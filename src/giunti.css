@@ -1,0 +1,87 @@
+#app[data-tab=joint] #work{container-type:inline-size;container-name:giunti}
+#app[data-tab=joint] .head>div+div{flex-wrap:wrap}
+#app[data-tab=joint] .input:has([data-field="load.rho"]) input{padding-right:47px}
+#app[data-tab=joint] .line select{width:48%;padding-left:8px}
+#app[data-tab=joint] .machine{line-height:1.6}
+.dfLine,.dfLegend,.dfTabs,.dfMarks{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.dfLine{justify-content:space-between}
+.dfTop{padding:14px 21px;border-bottom:1px solid var(--line)}
+.dfTop select{font-weight:550;color:var(--green);font-size:13px}
+.df h2,.dfLine h2{font-size:16px}
+.dfBody,.dfSub{display:grid;grid-template-columns:minmax(0,1fr) clamp(263px,30%,316px)}
+.dfStudio{display:flex;flex-direction:column;position:relative;min-width:0;align-items:center;justify-content:space-between;padding:17px 14px 9px;background:radial-gradient(#5574661b .92px,transparent 1px) center/18px 18px,#f4f6f2;border-right:1px solid var(--line)}
+.dfTabs{border:1px solid #d8dfd8;padding:3px;background:#fff;border-radius:9px;gap:2px;justify-content:center;font-size:12px}
+.dfTabs button,.dfMarks button{min-height:28px;font-size:12px;padding:4px 11px}
+.dfTabs button[aria-pressed=true],.dfMarks button[aria-pressed=true]{background:var(--green);color:#fff;font-weight:600}
+#dfViewport{height:clamp(231px,30vh,352px);position:relative;width:100%;margin-block:5px;min-width:0;flex:1 0 auto}
+#dfViewport canvas,.dfSection{display:block;position:absolute;inset:0;width:100%;height:100%}
+#dfViewport canvas{cursor:grab;outline:none;touch-action:none}
+#dfViewport canvas:active{cursor:grabbing}
+.dfLegend{font-size:12px;font-weight:500;gap:15px;justify-content:center;color:#49554d;min-height:31px}
+.dfLegend span{display:inline-flex;align-items:center;gap:5px}
+.dfLegend i{width:10px;height:10px;border-radius:3px;background:#e5bb80;box-shadow:inset 0 0 0 1px #42250016}
+.dfLegend span:nth-child(2) i{background:#18735b}
+.dfLegend span:nth-child(3) i{background:#c79358}
+.dfLegend button{color:var(--green);min-height:24px;padding:3px}
+.dfLegend svg{width:16px;height:16px}
+.dfFacts{padding:20px 23px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+.dfFacts .dfLine{width:100%;gap:4px}
+.dfFacts h3,.dfFacts .dfLine span{font-size:11px;font-weight:650;color:var(--green)}
+.dfFacts .dfLine span{padding:3px 7px;border-radius:5px;background:var(--soft);font-size:12px}
+.dfFacts strong{font-size:27px;letter-spacing:-.85px;font-weight:630;line-height:1.25;margin:5px 0 3px}
+.dfFacts p{color:var(--sub);font-size:13px}
+.dfNumbers{width:100%;border-top:1px solid var(--line);padding-top:9px;margin:16px 0 10px}
+.dfNumbers>div{display:flex;justify-content:space-between;align-items:center;gap:5px;padding-block:5px;font-size:12.5px;color:#59645d}
+.dfNumbers b{font-weight:600;color:var(--ink);white-space:nowrap}
+.dfSub{border-top:1px solid var(--line);grid-template-columns:1.32fr 1fr}
+.dfStrip,.dfReason{padding:18px 21px;min-width:0}
+.dfReason{border-left:1px solid var(--line);background:#fcfdfb}
+.dfSub p{font-size:12.5px;line-height:1.52;color:#58655d;margin-top:8px}
+.dfReason .outline{margin-top:10px}
+.dfStrip>.dfLine span{font-size:12px;color:var(--sub)}
+.dfStrip>svg{width:100%;max-height:100px;display:block;margin:6px auto}
+.dfMarks{gap:5px}
+.dfMarks button{border:1px solid #cbd9d1;min-height:27px;color:var(--green);font-weight:560}
+.dfTrace .dfLine b{color:var(--green);font-size:13px}
+.dfTrace td,.dfTrace th{padding:8px 12px}
+.dfTrace td:last-child{white-space:normal;min-width:138px}
+.dfFiles button,.df+.outline{margin:3px 9px 4px 0}
+@container giunti (max-width:810px){
+  .dfTop,.dfStrip,.dfReason,.dfFacts{padding:14px}
+  .dfBody{grid-template-columns:minmax(0,1fr) 240px}
+  .dfStudio{padding-inline:6px}
+  .dfLegend{gap:9px}
+  .dfTabs button{padding-inline:8px}
+  .dfSub{grid-template-columns:1fr}
+  .dfReason{border-left:0;border-top:1px solid var(--line)}
+}
+@container giunti (max-width:670px){
+  #app[data-tab=joint] .head{align-items:flex-start;flex-direction:column;margin-bottom:14px}
+  #app[data-tab=joint] .head>div+div{justify-content:flex-start}
+  .dfBody{grid-template-columns:minmax(0,1fr)}
+  .dfStudio{border-right:0;border-bottom:1px solid var(--line);padding-top:12px}
+  .dfTop select{width:100%}
+  #dfViewport{height:209px}
+  .dfNumbers{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}
+  .dfNumbers>div{flex-direction:column;align-items:flex-start;font-size:12px;gap:1px}
+  .dfTabs button{font-size:12px;padding-inline:8px}
+  .dfLegend{gap:8px;font-size:11px}
+  .dfStudio .dfLegend button{padding:2px}
+}
+@container giunti (max-width:390px){.dfTabs button{padding-inline:5px}.dfLegend{gap:5px}.dfNumbers{gap:2px}}
+@container (max-width:465px){#stage #options{top:60px}}
+
+.dfBits{display:flex;gap:4px}
+.dfBits label{position:relative;flex:1;cursor:pointer;min-width:0}
+.dfBits input{width:100%;height:100%;position:absolute;opacity:0;margin:0}
+.dfBits span{display:block;border:1px solid var(--line);color:var(--sub);border-radius:6px;line-height:29px;text-align:center;font-size:12px;font-weight:550}
+.dfBits input:checked+span{color:white;background:var(--green);border-color:var(--green)}
+.dfBits input:focus-visible+span{outline:2px solid #438f76;outline-offset:2px}
+#loads fieldset{border:1px solid var(--line);border-radius:9px;margin:12px 0;padding:8px 14px 15px}
+#loads legend{padding:1px 6px;font-size:13px;font-weight:600;color:var(--green)}
+#loads .input input::placeholder{color:#727d77;font-weight:400}
+#loads .dfLoadActions{position:sticky;bottom:0;background:#fff;padding-block:1px 6px;border-top:1px solid var(--line)}
+#loads .filebuttons{margin:8px 0 0}
+#loads #levelError:empty{display:none}
+.dfFix{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:14px 0}
+.dfFix p{margin:3px 0 0;color:var(--sub)}

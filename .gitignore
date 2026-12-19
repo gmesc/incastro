@@ -1,0 +1,16 @@
+# Dipendenze e dati del laboratorio
+node_modules/
+.DS_Store
+*.log
+*.pdf
+*.incastro.json
+*.obj
+*.stl
+*.glb
+*.csv
+*.zip
+.env
+.env.*
+!Esempi/*.incastro.json
+!Esempi/*.obj
+!Esempi/*.csv

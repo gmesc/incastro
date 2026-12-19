@@ -1,0 +1,21 @@
+{
+  "name": "incastro",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "node src/build.mjs",
+    "test": "node --test test/*.test.js",
+    "examples": "node src/esempi.mjs"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.1"
+  },
+  "license": "AGPL-3.0-only",
+  "engines": {
+    "node": ">=22"
+  }
+}

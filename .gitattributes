@@ -1,0 +1,7 @@
+# I CSV per l'officina usano CRLF e BOM, anche su Mac.
+*.csv -text whitespace=cr-at-eol
+*.png binary
+# L'HTML autonomo include anche gli shader GLSL di Three.js.
+Incastro.html -text -whitespace linguist-generated=true
+Esempi/*.html -text linguist-generated=true
+Esempi/*.obj -text linguist-generated=true

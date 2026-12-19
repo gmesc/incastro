@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Incastro · Studio di falegnameria</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="titlebar">
+      <div class="brand"><svg width="31" height="34" viewBox="0 0 34 36" aria-hidden="true">
+        <path fill="#195e49" d="M1 9 17 0l16 9-6.2 3.5L17 7 7.2 12.5Z"/>
+        <path fill="#195e49" d="M1 12.5 7 16v7.1l6.8 3.9v-7L20 16.5V34l-3 1.7-16-9Z"/>
+        <path fill="#4a8a71" d="M23 18.2 33 12.5v14.2l-10 5.6Z"/>
+        <path fill="#aa7846" d="m10.2 14.2 6.8-4 6.7 4-6.7 3.9Z"/>
+      </svg>Incastro</div>
+      <i class="sep"></i><button id="file" data-act="file"><b></b><span data-i="down"></span></button>
+    </div>
+    <nav aria-label="Area di lavoro">
+      <button data-tab="model"><span data-i="box"></span>Modello</button>
+      <button data-tab="kitchen"><span data-i="doors"></span>Cucina</button>
+      <button data-tab="parts"><span data-i="list"></span>Distinta</button>
+      <button data-tab="cut"><span data-i="cut"></span>Taglio</button>
+      <button data-tab="groove"><span data-i="groove"></span>Fresatura</button>
+      <button data-tab="joint"><span data-i="joint"></span>Giunti</button>
+      <button data-tab="draw"><span data-i="ruler"></span>Tavole</button>
+      <button data-tab="analysis"><span data-i="chart"></span>Analisi</button>
+      <button data-tab="assist"><span data-i="assist"></span>Assistente</button>
+    </nav>
+    <div class="actions">
+      <button data-act="undo" title="Annulla (⌘ Z)" id="undo" data-i="undo"></button>
+      <button data-act="redo" title="Ripeti (⇧ ⌘ Z)" id="redo" data-i="redo"></button>
+      <i class="sep"></i>
+      <button data-act="open" data-i="folder" title="Apri progetto o importa un modello 3D"></button>
+      <button class="primary" title="Salva una copia del progetto" data-act="save"><span data-i="save"></span><span class="saveTitle">Salva</span></button>
+    </div>
+  </header>
+  <main id="workspace">
+    <aside id="settings"></aside>
+    <section id="stage">
+      <div id="host">
+        <svg id="dimensions" aria-hidden="true"></svg>
+        <svg id="axes" viewBox="0 0 72 72" aria-hidden="true"></svg>
+      </div>
+      <div id="cam" class="float">
+        <button data-view="iso" aria-pressed="true">3D</button><button data-view="front">Fronte</button><button data-view="side">Lato</button><button data-view="top">Alto</button>
+      </div>
+      <div id="pieceCam" class="float" hidden>
+        <button data-view="piece">3D</button><button data-view="face">Faccia</button><button data-view="verso">Verso</button>
+        <button data-view="endFirst">Costa 1</button><button data-view="endLast">Costa 2</button>
+      </div>
+      <div id="options" class="float">
+        <button data-act="dims" title="Mostra le quote esterne" data-i="ruler"></button>
+        <button data-act="explode" title="Vista esplosa" data-i="explode"></button>
+        <button data-act="xray" title="Mostra i tasselli DOMINO in trasparenza" data-i="joint"></button>
+        <button data-act="openDoors" title="Nascondi le ante" data-i="doors"></button>
+      </div>
+      <div id="zoom" class="float">
+        <button data-act="technical" data-i="technical" title="Disegno tecnico 3D"></button>
+        <button data-act="section" data-i="section" title="Sezione in profondità"></button><i class="sep"></i>
+        <button data-act="less" data-i="minus" title="Riduci"></button>
+        <button data-act="more" data-i="plus" title="Ingrandisci"></button><i class="sep"></i>
+        <button data-act="fit" data-i="fit" title="Inquadra tutto"></button>
+        <button data-act="resetView" data-i="reset" title="Ripristina la vista 3D"></button>
+      </div>
+      <div id="selected"></div>
+      <div id="modelExtra" class="float" hidden></div>
+      <button id="mobileSettings" data-act="settings" class="float"><span data-i="settings"></span>Proprietà</button>
+      <button id="mobileComponents" data-act="components" class="float" title="Pannelli" data-i="layers"></button>
+    </section>
+    <aside id="pieces"></aside>
+    <section id="work"></section>
+    <button id="veil" data-act="closeSide" aria-label="Chiudi pannello"></button>
+  </main>
+  <footer><div id="status"></div><div id="hint"></div><button data-act="help"><span data-i="help"></span>Guida</button></footer>
+</div>
+<input type="file" accept=".json,application/json,.glb,.obj,.stl" id="input" hidden>
+<dialog id="dialog"></dialog>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<section id="print"></section>
+<script>/*BUNDLE*/</script>
+</body>
+</html>

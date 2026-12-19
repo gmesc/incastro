@@ -1,0 +1,103 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {Mesh,Raycaster,Vector3} from 'three'
+import {newProject,design,round} from '../src/mobile.js'
+import {machinedGeometry,tenonGeometry} from '../src/incastri.js'
+import {exportOBJ} from '../src/scambio.js'
+import {readReference} from '../src/riferimento.js'
+import {recognize} from '../src/riconoscimento.js'
+
+const near=(a,b,tol=.0001)=>assert(Math.abs(a-b)<=tol,a+' ≠ '+b+' (±'+tol+')')
+function meshVolume(g){
+  const {position,normal}=g.attributes
+  const verts=Array.from({length:position.count},(_,i)=>new Vector3().fromBufferAttribute(position,i))
+  const edges=new Map(),indices=g.index.array
+  let volume=0
+  for(let i=0;i<indices.length;i+=3){
+    const points=[0,1,2].map(k=>verts[indices[i+k]])
+    const [a,b,c]=points
+    const norm=b.clone().sub(a).cross(c.clone().sub(a)).normalize()
+    for(let k=0;k<3;k++){
+      near(norm.dot(new Vector3().fromBufferAttribute(normal,indices[i+k])),1,.00001)
+      const start=points[k].toArray().join(','),end=points[(k+1)%3].toArray().join(',')
+      const edge=start+'>'+end
+      assert.notEqual(start,end)
+      assert(!edges.has(edge),'Doppione '+edge)
+      edges.set(edge,end+'>'+start)
+    }
+    volume+=a.dot(b.clone().cross(c))/6
+  }
+  for(const [a,b] of edges)assert(edges.has(b),'Bordo aperto '+a)
+  assert(volume>0)
+  return volume
+}
+const volume=o=>((o.width-o.d)*o.d+12*Math.sin(Math.PI/12)*(o.d/2)**2)*(o.depth??o.length)
+test('Solidi chiusi e orientati. Volume esatto dei prismi con archi poligonali, cave e mortase sottratte',()=>{
+  for(const t of [13,18.4,20,24,30]){
+    const p={...newProject(1),t,d:528.6,topFit:t<20?'between':'cover',bottomFit:t<20?'cover':'between',backMode:'groove'}
+    p.domino.fit='play'
+    p.load.kg=40
+    const m=design(p)
+    assert.equal(m.issues.length,0)
+    const dowel=m.tenons[0]
+    near(meshVolume(tenonGeometry(dowel)),volume(dowel),.002)
+    for(const piece of m.parts.filter(o=>m.byPart[o.id])){
+      const holes=m.byPart[piece.id]
+      const geometry=machinedGeometry(piece,m.groove,holes)
+      const blank=piece.a*piece.b*piece.t
+      const channel=piece.groove?m.groove.depth*m.groove.width*piece.a:0
+      near(meshVolume(geometry),blank-channel-holes.reduce((s,h)=>s+volume(h),0),blank*2e-7)
+      const mesh=new Mesh(geometry)
+      mesh.position.fromArray(piece.xyz.map((x,k)=>x+piece.size[k]/2))
+      mesh.updateMatrixWorld()
+      for(const h of holes){
+        const dir=new Vector3().setComponent(h.axis,h.sign)
+        for(const [k,b] of [[2,0],[2,h.width/2-.01],[2,h.width/2+.01],[1-h.axis,h.d/2-.01],[1-h.axis,h.d/2+.01]]){
+          const start=new Vector3(...h.point).sub(dir).add(new Vector3().setComponent(k,b))
+          const hits=new Raycaster(start,dir).intersectObject(mesh)
+          assert(hits.length,'Nessun fondo su '+piece.id)
+          near(hits[0].distance,1+(b<(k===2?h.width:h.d)/2?h.depth:0))
+        }
+      }
+      geometry.dispose()
+    }
+  }
+})
+test('Lo scambio OBJ conserva gli oggetti separati. Un secondo lettore riconosce tutte le coppie cieche',async()=>{
+  for(const t of [13,19,25,30]){
+    const p={...newProject(),t,backMode:'groove',bottomFit:'cover'}
+    p.load.kg=40
+    const m=design(p)
+    assert(m.tenons.length)
+    for(const mode of ['mortises','assembly']){
+      const content=exportOBJ(m,mode)
+      assert.equal((content.match(/^o /gm)||[]).length,m.parts.length+(mode==='assembly'?m.tenons.length:0))
+      const r=recognize(await readReference(new File([content],'Test.obj')))
+      assert.equal(r.panels.length,m.parts.length)
+      assert.equal(r.collisions,0)
+      assert.equal(r.joints.filter(j=>j.type==='groove').length,4)
+      const pairs=r.joints.flatMap(j=>j.pairs||[])
+      assert.equal(pairs.length,m.tenons.length)
+      const slots=r.panels.flatMap(o=>o.features.filter(f=>f.type==='slot'))
+      assert.equal(slots.length,m.mortises.length)
+      assert(slots.every(f=>!f.through))
+      assert.deepEqual(pairs.map(({f,g})=>round(f.depth+g.depth)).sort(),m.tenons.map(o=>o.length).sort())
+      assert.equal(r.unknown,0)
+      assert.equal(r.inserts.length,mode==='mortises'?0:m.tenons.length)
+      if(mode==='assembly')for(const [index,j] of r.joints.entries()){
+        for(const pair of j.pairs||[]){
+          assert(pair.insert.triangles.every(k=>r.byFace[k]===-index-2))
+          assert.equal(pair.insert.length,round(pair.f.depth+pair.g.depth))
+        }
+      }
+    }
+  }
+})
+test('L’esportazione lavorata è disattivata quando il piano è sospeso',()=>{
+  for(const p of [{...newProject(),t:10},{...newProject(),method:'none'}]){
+    const m=design(p)
+    assert.throws(()=>exportOBJ(m,'assembly'))
+    assert.throws(()=>exportOBJ(m,'mortises'))
+    assert.match(exportOBJ(m),/^# Incastro/)
+  }
+})

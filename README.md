@@ -1,0 +1,235 @@
+# Incastro · Studio di falegnameria
+
+Apri **[Incastro.html](Incastro.html)** sul Mac con Chrome. L’app funziona offline. Il file HTML contiene l’interfaccia, il motore di calcolo e il visualizzatore 3D. Non richiede un server né un account. Il 3D richiede WebGL 2.
+
+Per iniziare da GitHub scarica [Incastro.html](https://github.com/gmesc/incastro/raw/refs/heads/main/Incastro.html) e apri il file salvato. Per scaricare anche esempi e sorgenti usa **Code → Download ZIP** e apri la cartella estratta.
+
+[Generatore e composizioni](#cucina-e-mobili-su-misura) · [Tavole di officina](#tavole-di-officina-e-riscontri) · [Ispezione 3D](#ispezione-3d) · [Compilazione](#sorgenti)
+
+![Incastro con la libreria di esempio](Anteprima.png)
+
+## Prove rapide
+
+- Per i giunti scegli **Libreria · DOMINO** nel menu del progetto. Vai al giunto **G13** e seleziona il centro a **190,4 mm**. [Apri la guida DOMINO](#mortase-e-tasselli-domino-in-3d).
+- Per provare l’assistente apri [Ripiani lunghi](Esempi/Ripiani%20lunghi.incastro.json) con la cartella e scegli **Assistente → Valuta proposta**.
+- Per il riconoscimento apri la [libreria OBJ](Esempi/Libreria%20con%20scanalature.obj) o il [giunto con asole](Esempi/Giunto%20con%20asole.obj). In **Giunzioni** seleziona la coppia e premi i tre strati per separarla. Puoi anche usare **Prova riconoscimento** nel menu del nome del progetto.
+
+## Dal mobile al foglio
+
+1. Seleziona il nome in alto per rinominare il progetto o partire da libreria, madia, pensile, colonna o scaffale aperto. **Salva** scarica una copia in formato `.incastro.json`. Riaprila con la cartella. Quando il browser lo consente, conserva automaticamente l’ultimo progetto. Salva una copia prima di iniziarne un altro.
+2. In **Modello** inserisci le dimensioni esterne e lo spessore misurato. Conferma con Invio o passa al campo successivo. Il separatore decimale può essere il punto o la virgola. L’ingombro comprende la schiena, lo zoccolo e le eventuali ante in battuta.
+3. Imposta il numero di vani e scegli ogni vano da sinistra. In **Fronte** trascina un ripiano o un divisorio. Puoi anche inserire le misure al decimo con **Quote ripiani** e **Larghezze**. Nascondi le ante con l’icona delle due porte per accedere all’interno. Il righello mostra le quote esterne e i tre strati separano i pannelli.
+4. Seleziona un pannello e premi **Nel foglio** per ritrovarlo sul piano. **Distinta** riporta ogni pezzo con il suo codice e consente di scaricare un CSV per il foglio di calcolo. La prima misura A è lungo la vena quando il vincolo è attivo.
+5. In **Taglio** indica formato lordo, rifilo per lato e perdita effettiva della sega. **Segui i tagli** evidenzia ogni passata. Il riquadro tratteggiato delimita la sezione corrente. Le coordinate X e Y partono dall’angolo superiore sinistro del foglio intero. La misura netta si prende invece dal bordo sinistro o superiore della sezione. Il solco è oltre la quota, a destra o in basso.
+6. In **Giunti** controlla gli accoppiamenti e seleziona una riga per leggere i centri dal fronte. **Stampa progetto** produce un fascicolo A4 con prospetti, distinta, riferimenti e sequenze di taglio. Usa le quote scritte. Le tavole sono fuori scala.
+
+## Cucina e mobili su misura
+
+Scegli **Cucina**. Puoi partire da una base, un pensile, una colonna o da **Su misura**. Per provare una composizione già pronta apri il menu del nome in alto a sinistra e scegli **Esempio di 5 moduli**, oppure importa [Cucina lineare](Esempi/Cucina%20lineare.cucina.incastro.json).
+
+| Modello iniziale | Larghezza | Altezza cassa | Profondità cassa | Zoccolo |
+| --- | ---: | ---: | ---: | ---: |
+| Base | 600 | 720 | 560 | 120 |
+| Pensile | 600 | 720 | 320 | 0 |
+| Colonna | 600 | 2040 | 560 | 120 |
+| Base H 800 | 600 | 800 | 600 | 80 |
+| Pensile H 800 | 600 | 800 | 370 | 0 |
+| Colonna H 2000 | 600 | 2000 | 600 | 80 |
+| Colonna H 2200 | 600 | 2200 | 600 | 80 |
+| Su misura | 900 | 900 | 400 | 0 |
+
+[Vedi una composizione di cinque moduli](Cucina.png)
+
+Le misure in mm sono riferimenti modificabili. Per la prima famiglia ho preso a riferimento le modularità e profondità illustrate da [Arredo3](https://pim.arredo3.it/allegati-email/arredo3/NL_prodotto_Arredo3_GENNAIO/Ante_maxi_Arredo3.pdf#page=2). La seconda riprende formati nominali di [basi](https://www.ikea.com/it/it/p/metod-mobile-base-bianco-50205626/), [pensili](https://www.ikea.com/it/it/p/metod-pensile-bianco-80205540/) e [colonne](https://www.ikea.com/it/it/p/metod-mobile-alto-bianco-60212565/) in commercio. I dettagli costruttivi, i valori iniziali per zoccoli, spessori e fughe e le larghezze rapide sono scelte di progetto di Incastro. Verifica sul posto le misure, le aperture e l’eventuale ferramenta. Non è prevista compatibilità automatica con sistemi di un produttore.
+
+- Con **Cassa** la profondità comprende la schiena e termina sul fronte della struttura. L’altezza parte dalla sommità dello zoccolo. Per esempio, con una cassa alta 720 e profonda 560, uno zoccolo da 120 e un’anta da 18, l’ingombro è alto 840 e profondo 578.
+- Con **Ingombro** le misure comprendono anche zoccolo e ante. Se cambi spessore o togli le ante, la cassa si adatta per conservare le quote esterne.
+- Le due file procedono da sinistra, con i dorsi allineati alla parete. **Spazio a sinistra** inserisce un vuoto prima del singolo modulo nella sua fila. **Base dei pensili** imposta la quota comune da terra. Se una colonna interferisce con un pensile, lascia il vuoto necessario nella fila alta. Il controllo confronta gli ingombri rettangolari ad ante chiuse. Le verifiche della parete, delle attaccaglie, delle aperture e degli impianti restano a carico del progettista.
+- Seleziona il mobile nel 3D o nella tabella. Con **Apri M01 in Modello** trasferisci il modulo attivo all’editor. Finite le modifiche, torna in **Cucina** e scegli **Aggiorna da Modello**. **Aggiungi modulo** permette anche di inserire il singolo mobile già aperto. Le due aree mantengono salvataggi e cronologie distinti. Prima di sostituire un progetto usa **Salva** per conservarne una copia.
+- In **Cucina** il comando **Salva** scrive un file `.cucina.incastro.json` con tutti i moduli. Aprilo con la cartella. Puoi creare fino a 24 moduli e modificare le misure di ogni cassa. Le basi hanno un cielo pieno. Piano di lavoro, forature per cerniere, cassetti, elettrodomestici, impianti e sistemi di fissaggio a parete restano esclusi.
+- Nel **Taglio congiunto** scegli il formato comune e la sega. I pezzi con stesso materiale e spessore possono condividere i fogli. Il prefisso M01, M02 e così via distingue i pannelli. Le file G1, G2 ripartono per ogni modulo. **Stampa tagli** comprende la distinta e le passate. **Tavole HTML** crea il fascicolo per pannello. **OBJ** esporta l’intera composizione con le lavorazioni disponibili. Per proseguire la modellazione conserva il JSON.
+
+La [cucina di esempio](Esempi/Cucina%20lineare.cucina.incastro.json) misura 2000 × 2160 × 578 mm. Con le impostazioni salvate ha 54 pannelli, 104 tasselli e [54 tavole](Esempi/Tavole%20cucina.html). Il piano usa 6 fogli da 18 mm e 2 da 6 mm nel formato 2500 × 1250. Pianificando ogni modulo separatamente servirebbero 13 fogli prima di riutilizzare i ritagli tra moduli.
+
+## Tavole di officina e riscontri
+
+![Tavola del fianco sinistro con riferimenti per DOMINO e OF 1400](Tavole.png)
+
+Apri **Tavole** oppure scegli **Tavola** dalla distinta o da un giunto. Stampa tutti i pannelli, soltanto quelli lavorati o il singolo pezzo. **Fascicolo HTML** conserva le pagine su disco. Puoi aprirlo e stamparlo su un altro computer senza Incastro. **SVG** salva solo il disegno visibile.
+
+1. Controlla codice, faccia e numero di pagina. La vista principale dispone il lato A da sinistra verso destra. Il punto pieno marca lo zero. Il tratto forte indica il bordo da cui parte B. Sui pannelli lavorati B si misura sempre dal fronte del corpo.
+2. Leggi **A** sulla faccia dal basso di un montante o dal bordo sinistro di un piano. Sulla costa **C** misura l’asse attraverso lo spessore, da sinistra sul montante e dal basso sul piano. Le quote si riferiscono al singolo pezzo con il mobile visto di fronte. I disegni delle coste mantengono il fronte a sinistra. I due versi di un divisorio sono su pagine distinte.
+3. Ogni riga **G** corrisponde al giunto nella scheda Giunti. La colonna **Con** indica la controparte. I centri B sono misure assolute. In **Apertura** due valori indicano la lunghezza della prima mortasa e delle successive. Distingui la profondità effettiva dalla battuta della DF 500, soprattutto con la fresa corta da 4. Se il piano DOMINO è sospeso, risolvi l’avviso prima della tracciatura.
+4. Il dettaglio della OF 1400 riporta larghezza e profondità della scanalatura passante, lembo dal retro, limiti dal fronte, lunghezza e materiale residuo. Le viste delle tavole ordinarie sono fuori scala. Usa i valori scritti e verifica su uno scarto.
+
+**Strisce 1:1** prepara riscontri separati per il solo pezzo selezionato. Stampa in A4 orizzontale al 100%, senza intestazioni, piè di pagina o adattamento. Misura su carta la barra da 100 mm e il quadrato da 10 × 10 mm. Se la misura non coincide, usa le quote numeriche. Mantieni il fronte a sinistra, allinea i crocini di uguale quota B e riporta l’asse A o C dal bordo indicato. I tratti consecutivi si sovrappongono di 40 mm. Il grigio ripete segni del tratto vicino. Verifica le misure sul pannello e rimuovi la carta prima della lavorazione.
+
+Per la [libreria DOMINO](Esempi/Libreria%20DOMINO.incastro.json) sono già pronti il [fascicolo di 19 pagine](Esempi/Tavole%20libreria.html) e le [strisce di F1](Esempi/Riscontri%20F1.html). I 17 pannelli richiedono due pagine supplementari per i versi dei divisori.
+
+## Ispezione 3D
+
+[Dettaglio di una mortasa](Mortasa.png) · [Sezione attraverso i tasselli](Sezione.png) · [Tasselli in trasparenza](Trasparenza.png)
+
+In **Modello** seleziona un pannello e scegli **Isola**. In **Tavole** usa **Pezzo 3D**. Le viste del diritto, del verso e delle due testate seguono il pannello. Seleziona una mortasa dal menu per inquadrarla e apri la tavola corrispondente. Usa la vista tecnica per togliere la texture.
+
+Il pulsante **Sezione in profondità** accanto allo zoom taglia virtualmente il mobile sul piano parallelo al fronte. Trascina il cursore, indica una misura o scegli la fermata su una fila DOMINO o al centro della cava. Lo zero è il fronte della cassa dietro le ante. Le parti in legno, i tasselli verdi e la sezione azzurra della schiena sono calcolati dai solidi di progetto. La sezione non è una verifica della tenuta. Usa **Chiudi** o **Esc** per tornare al modello. Il motore usa Three.js e WebGL 2. Senza WebGL restano disponibili prospetti, tavole vettoriali, calcoli e piani di taglio.
+
+## Mortase e tasselli DOMINO in 3D
+
+Apri **Giunti**. Per una prima prova scegli il nome in alto e poi **Libreria · DOMINO**. Puoi anche aprire il [progetto di esempio](Esempi/Libreria%20DOMINO.incastro.json) per usare esattamente le impostazioni della prova. L’esempio nel menu conserva le frese selezionate e le preferenze del laboratorio.
+
+1. In **Frese disponibili** lascia attivi solo i diametri che hai. All’avvio sono tutti attivi per simulare le alternative. Il programma non conosce il corredo della tua DF 500 Q-Plus.
+2. Inserisci lo spessore reale del corpo, la densità e il carico utile generale. Con **Carichi singoli** assegna un valore a ciascun ripiano, numerato dal basso nel suo vano. Il campo vuoto eredita il valore generale. Con zero resta il solo peso proprio. **Analisi** e **Assistente** usano i medesimi dati. Dividendo un vano nell’assistente, ciascuna metà riceve il carico intero del ripiano originale.
+3. Con **Automatica** la scelta segue ogni modifica. **Manuale** fissa formato e quantità per tutti i giunti, da 2 a 12 per estremità. I progetti precedenti si aprono con la loro tracciatura manuale 5 × 30. Puoi confrontarla con il suggerimento e passare all’automatico. Il comando **Annulla** ripristina i dati precedenti.
+4. Scegli il giunto nel menu o in **Tracciatura**, poi un centro. **Aperto** ruota i due campioni per mostrare gli imbocchi. **In asse** separa le parti lungo l’inserimento. **Unito** mostra la posizione in trasparenza. **Sezione** quota i due affondi e il fondo residuo ed è disponibile anche senza WebGL. Il dettaglio isola una singola coppia e orienta la costa a sinistra. Il disegno della fila riporta i centri dal davanti del mobile.
+5. In **Nel mobile 3D** il tassello scelto è arancione e gli altri sono verdi. Selezionane uno per tornare al relativo dettaglio. Nel modello puoi attivare la trasparenza con l’icona del giunto oppure separare i pannelli con l’icona degli strati.
+6. **Mortase CSV** esporta una riga per ciascuna lavorazione con codice comune alle due metà, lato, asse, centro, apertura, profondità, tacca, materiale residuo e ipotesi di carico. **Stampa progetto** usa le stesse coordinate. Nei due file **OBJ con mortase** e **OBJ con tasselli** le cavità sono scavate nelle superfici dei pannelli. Il secondo include anche i tasselli come oggetti separati. Per modificare carichi e parametri salva il progetto JSON.
+
+### Come leggere la proposta
+
+I formati e gli affondi sono nominali in millimetri. La tabella mostra gli intervalli ammessi dalla regola di Incastro con asse centrato. Lo spessore minimo in tabella è una scelta di progetto. Non è una portata del sistema né una prescrizione universale del produttore.
+
+| Tassello | Spessore da | Profondità in costa | Profondità in faccia | Apertura stretta |
+| --- | ---: | ---: | ---: | ---: |
+| 4 × 20 | 13 | 10 | 10 | 17 × 4 |
+| 5 × 30 | 18 | 15 | 15 | 18 × 5 |
+| 6 × 40 | 18 | 25 sotto 23, poi 20 | 15 sotto 23, poi 20 | 19 × 6 |
+| 8 × 40 | 24 | 20 | 20 | 21 × 8 |
+| 8 × 50 | 28 | 25 | 25 | 21 × 8 |
+| 10 × 50 | 30 | 25 | 25 | 23 × 10 |
+
+- **Misura**. Si sceglie il maggiore dei formati compatibili con le frese attive. Il diametro deve rientrare in un terzo dello spessore, con almeno un diametro di materiale per lato in costa e almeno 3 mm sotto la mortasa in faccia. Sotto mezza fascia di carico su un ripiano si scende di un formato se resta disponibile almeno un 5 × 30. Le sagome riproducono l’ingombro nominale dell’accoppiamento, senza nervature, smussi, compressione, tolleranze di produzione o colla.
+- **Quantità**. Minimo due tasselli per fila. Si considera il maggiore tra il conteggio per interasse e quello per carico. L’interasse massimo iniziale è 260 mm. Vale una fascia iniziale di 30 kg per ripiano, incluso il peso del pannello. Oltre la prima fascia, ogni ulteriore fascia iniziata aggiunge un tassello su ciascuna estremità. Puoi cambiare questi due criteri in **Giunti**. Sono ipotesi di pianificazione interne all’app. Non assegnano una resistenza a un tassello.
+- **Posizione**. Quote dal fronte al decimo. Il margine iniziale è 50 mm da ciascun limite utile. Il retro tiene conto della scanalatura e dell’eventuale distacco. Incastro protegge almeno due diametri netti tra le asole della fila e verso le estremità. L’interasse minimo è il maggiore fra 40 mm e la larghezza massima dell’asola aumentata di due diametri. Due file contrapposte sullo stesso divisorio vengono sfalsate quando il loro dislivello è inferiore al maggiore fra 15 mm e due volte e mezzo il diametro maggiore. Si usa il maggiore dei due conteggi. Le estremità destra e sinistra di un ripiano possono così avere riferimenti diversi.
+- **Riferimento**. Con asse centrato si usa metà dello spessore. Con asse a 10 mm, il lato basso di un piano corrisponde al lato sinistro di un montante, il lato alto al destro. Le coordinate sono riferite al mobile visto di fronte. Sui pannelli riceventi le quote sono locali al singolo pezzo, dal basso sui montanti e da sinistra sui piani. Il [manuale supplementare della DF 500 Q, p. 17](https://www.festoolusa.com/-/media/tts/fcp/festool-usa/downloads/manuals/domino_df_500_supplemental.pdf#page=17) illustra il riferimento fisso di 10 mm. Verifica su entrambi i pezzi quale faccia appoggia, soprattutto fuori dallo spessore di 20 mm.
+- **Gioco**. La prima mortasa è precisa. Puoi allungare le successive in faccia di 6 o 10 mm in totale. Le asole in costa restano precise. Il controllo di spazio comprende questo ingombro. Se una fila non entra, la tracciatura viene sospesa per l’intero mobile. Le eventuali correzioni proposte vengono prima ricalcolate sul progetto completo. Non cambiano carichi, frese attive o dimensioni del mobile.
+- **Forze**. Sui soli ripiani fissi il calcolo del giunto usa metà di `(kg utili + kg del pannello) × 9,80665` per estremità. La media per tassello divide questa reazione per il numero di tasselli su quel lato. La distribuzione uniforme tra i fissaggi è un’ipotesi. La trave è semplicemente appoggiata e il carico esterno è uniforme o centrato, come in Analisi. Per i collegamenti di cielo, fondo, fianchi e divisori la proposta è geometrica. I ripiani mobili contribuiscono a freccia e reazioni sugli appoggi, senza mortase. Sono esclusi ante, schiena e zoccolo dalla tracciatura DOMINO.
+- **Costi**. In **Assistente → Tasselli e frese DF 500** è possibile inserire prezzi per formato. Zero eredita il prezzo generale. Un cambio fresa richiede inizialmente tre minuti ipotetici. Si raggruppano le lavorazioni per diametro e si contano due mortase per tassello. La fresatura non cambia il rettangolo da tagliare.
+
+**Esempio verificato.** La [libreria da 19 mm](Esempi/Libreria%20DOMINO.incastro.json) con schiena in cava ha 17 pannelli e sei ripiani. Con i parametri salvati genera 20 giunti, 8 tasselli da 5 × 30 e 38 da 6 × 40, per 92 mortase. Sul giunto G13, ripiano R2.1 e divisorio D1, i centri sono a 90, 190,4 e 290,7 mm dal fronte. La fila sul lato opposto è sfalsata. Il tassello centrale ha affondi di 25 e 15 mm, con 4 mm residui. [Dettaglio del giunto](DOMINO.png) · [Posizione nel mobile](Trasparenza.png) · [Assieme 3D](Esempi/Libreria%20DOMINO.obj) · [Tracciatura delle 92 mortase](Esempi/Tracciatura%20DOMINO.csv).
+
+### Riscontri e limiti di lavorazione
+
+Festool descrive la [gamma DOMINO DF 500](https://www.festool.it/prodotti/sistema-di-giunzioni-domino), le [larghezze di fresatura](https://www.festool.it/-/media/tts/fcp/festool/knowledge/downloads-page/download-brochures/manual_domino/versions/festool-domino-manuale-aprile-2016-it-ch-it.pdf#page=19) e il [caso del 6 × 40 su pannello da 19 mm](https://www.festool.it/conoscenza/esempi-di-applicazione/giunzioni-di-pannelli-in-legno). Per il **4 × 20** serve la [fresa speciale corta D 4-NL 11](https://www.festoolusa.com/-/media/tts/fcp/festool-usa/_archive/finalbook.pdf#page=19). La tacca 20 corrisponde a 10 mm di profondità effettiva con quella fresa. Le [indicazioni su spessore e distanze](https://www.festoolusa.com/-/media/tts/fcp/festool-usa/downloads/manuals/domino_df_500_supplemental.pdf#page=10) vanno adattate al materiale.
+
+Prima della lavorazione controlla il manuale della tua versione, la fresa montata, le battute, lo spessore misurato e l’accessibilità. Prova su uno scarto dello stesso materiale e verifica il montaggio a secco. La regola automatica non certifica la portata. Non modella le proprietà di adesivo e supporto, flessione del giunto, cedimenti locali, strappo, urti, carichi eccentrici, durata, fissaggi a parete o ribaltamento.
+
+
+## Schiena in scanalatura con la OF 1400
+
+Per una prova immediata seleziona il nome del progetto e scegli **Libreria · OF 1400**. Per modificare il tuo progetto vai direttamente in **Fresatura → Schiena → In scanalatura**. I progetti della prima versione mantengono il montaggio originale. Puoi anche scegliere una schiena applicata o nessuna schiena.
+
+- **Lembo sul retro** misura dal retro del pannello al bordo più vicino della cava. Le quattro scanalature sono passanti sulle facce interne. Le estremità rimangono visibili sui bordi dei pannelli continui. La scheda di stampa indica quali sono.
+- **Gioco spessore** si somma allo spessore reale della schiena e determina la larghezza della cava. **Ø taglio fresa** è il diametro di taglio effettivo, distinto dal gambo. Se la fresa supera la larghezza della cava il programma rifiuta la scelta. Puoi modificare questi parametri anche prima di attivare la lavorazione.
+- **Profondità cava** indica quanto si entra nella faccia di ciascun pannello. Per la larghezza della schiena parti dalla luce interna del corpo, aggiungi due volte la profondità della cava e sottrai una volta il **gioco formato**. Ripeti per l’altezza. Il disegno mostra la schiena centrata.
+- **Distacco ripiani** lascia spazio tra il bordo posteriore dei ripiani o divisori e il bordo anteriore della cava. Il programma ricalcola il corpo, i traversi dello zoccolo, la schiena, i ripiani, i divisori e i centri DOMINO. Per ogni giunto il margine posteriore viene riservato rispetto al limite utile, prima della cava.
+- Controlla la sezione in **Fresatura**, osserva i pannelli separati con **Esploso 3D** e seleziona **Vedi taglio** per raggiungere S1. La distinta CSV riporta anche faccia e quote delle scanalature. La stampa comprende una scheda OF 1400. Le misure descrivono la lavorazione finita. Verifica il giunto su scarto e a secco prima di chiudere l’ultimo lato. Per la macchina segui il manuale della tua versione e la [guida Festool alle scanalature](https://www.festool.it/conoscenza/esempi-di-applicazione/fresatura-di-scanalature).
+
+### Esempio in millimetri
+
+Nella libreria OF 1400 da 1160 × 1040 × 306 con zoccolo da 60, fondo a tutta larghezza e cielo tra le spalle, lo spessore del corpo è 20. Con schiena da 6, cava da 6,3 × 8, lembo da 12, gioco formato di 1 e distacco di 1 si ottengono queste quote.
+
+| Pezzo | Larghezza o altezza × profondità | Spessore |
+|---|---:|---:|
+| Fondo B1 | 1160 × 306 | 20 |
+| Cielo C1 | 1120 × 306 | 20 |
+| Fianchi F1 e F2 | 960 × 306 | 20 |
+| Divisori D1 e D2 | 940 × 286,7 | 20 |
+| Cinque ripiani fissi | 360 × 286,7 | 20 |
+
+S1 misura **1135 × 955 × 6 mm**. I bordi della cava sono a 12 e 18,3 mm dal retro. La presa centrata è di 7,5 mm per lato. Questi sono valori dimostrativi, da adattare al pannello misurato.
+
+## Analisi e montaggio
+
+In **Analisi → Confronto dei montaggi** il fondo e il cielo si scelgono separatamente. Un piano **tra i fianchi** appoggia la propria costa sulla faccia interna delle spalle. Con il piano **a tutta larghezza** è la costa della spalla a incontrare la faccia del piano. Ogni riga mostra le dimensioni dei fianchi, i fogli necessari e i tagli esclusi i rifili. **Applica** aggiorna anche lo schema DOMINO. Le alternative possono richiedere lo stesso numero di tagli.
+
+Per la **flessione dei ripiani** inserisci la massa utile su ciascun ripiano, la distribuzione, la densità del pannello e il modulo elastico a flessione nella direzione della luce. I valori iniziali di 20 kg, 650 kg/m³, 6000 MPa e l’obiettivo di 2 mm sono ipotesi modificabili. Non sono dati certificati della finitura scelta. Il confronto con 3 mm di spessore aggiuntivo è una simulazione separata, priva di effetti sulla distinta.
+
+La stima usa il modello elastico lineare di una trave su due appoggi, anche per i ripiani fissi. La luce approssimata è la lunghezza del ripiano. Con sezione rettangolare di profondità B e spessore t, il momento d’inerzia è B·t³/12. Il peso proprio è sempre distribuito. Al contributo del peso proprio si aggiunge quello del carico scelto, uniforme o al centro. Vedi le [tabelle di flessione dell’Università dell’Illinois](https://courses.grainger.illinois.edu/tam251/fa2017/BeamDeflectionTables.pdf#page=2).
+
+La stima non stabilisce la portata e non considera lo scorrimento nel tempo, la resistenza dei giunti o l’ancoraggio. Le note su appoggi, controventatura e materiale residuo aiutano a individuare aspetti da controllare. Per approfondire la deformazione dell’insieme valuta [FreeCAD FEM con CalculiX](https://www.freecad.org/news/getting-started-with-fem/), specificando materiali, vincoli, contatti e carichi. Verifica separatamente il [rischio di ribaltamento](https://www.cpsc.gov/s3fs-public/AnchorIt_TipCard_Pub250_05_2019en.pdf).
+
+## Assistente costruttivo
+
+Apri **Assistente**. Su uno schermo piccolo usa **Parametri** per la colonna di sinistra. Imposta la priorità, poi apri **Prezzi di laboratorio**, **Tempi di lavoro**, **Taglio e recupero** e **Carico e materiale**. I numeri iniziali servono per provare il calcolo. Sostituiscili con le tue tariffe, lo spessore misurato, la scheda del pannello e i tempi delle tue lavorazioni. Dati e preferenze restano nel JSON del progetto. Quando scegli un altro modello vengono mantenuti tariffe, tempi e dati delle seghe. Ricontrolla il prezzo del materiale se cambi spessore, finitura o formato.
+
+Per ogni variante Incastro ricostruisce i pezzi, le luci dei vani, le cave, i giunti e il piano di taglio. Puoi confrontare quattro combinazioni di cielo e fondo, schiena applicata o in cava, due spessori e tre modi di usare le seghe. Se il corpo è aperto puoi valutare anche l’aggiunta di una schiena. La variante con **Divisorio aggiuntivo** divide il vano più largo che contiene ripiani e ha zero o due ante. Conserva i livelli e il numero totale di ante. Ciascuna metà riceve l’intero carico specificato per ripiano. L’ingombro esterno resta costante, mentre luce e profondità utili possono cambiare.
+
+| Priorità | Come viene confrontata |
+|---|---|
+| Rigidezza | Minore freccia elastica iniziale del ripiano più deformato. I dettagli riportano anche le reazioni sui montanti, gli appoggi e i controlli costruttivi. |
+| Costo | Fogli interi per spessore, tasselli, fissaggi della schiena applicata, extra e minuti alla tariffa oraria. A parità di spessore prevale il prezzo del foglio del corpo. |
+| Meno sfrido | Somma di solchi, rifili e ritagli con almeno un lato sotto la soglia. Gli avanzi recuperabili sono riportati a parte e non scontati dal prezzo d’acquisto. |
+| Facilità | Minuti per utensile, preparazioni e cambi di sega, quattro rifili per foglio quando attivi, tagli, due mortase per tassello, cave, montaggio, posa e levigatura. Inserisci per ogni cava il tempo di tutte le passate necessarie. |
+| Equilibrio | Media delle differenze rispetto al minimo per i soli criteri che variano. Costo, scarto e minuti sono divisi per il massimo osservato. Per la freccia il riferimento è il tuo obiettivo. |
+
+Le priorità singole scelgono il minimo del relativo indicatore. In caso di parità contano equilibrio, costo, tempo, appoggio dei fianchi e numero di modifiche. **Più efficienti** conserva le soluzioni che nessun’altra migliora su un criterio senza peggiorarne un altro. A parità di dati possono esserci più montaggi equivalenti. In assenza di ripiani il confronto omette la freccia.
+
+- **Esamina** mostra differenze dal mobile attuale, luci, appoggi, conto economico, avanzi e operazioni. Prima di scegliere, includi negli extra la ferramenta e le lavorazioni non conteggiate. Imposta a zero il tempo ETS se non prevedi levigatura.
+- **Con avvisi** raccoglie le alternative da verificare e quelle escluse. Se nessuna supera i controlli l’assistente non propone un vincitore. Le quote geometricamente valide restano esplorabili con **Applica con avvisi**. Un pezzo fuori foglio o uno schema di mortase non calcolabile impediscono di confrontare costi parziali.
+- **Applica soluzione** aggiorna il mobile e tutti i piani. Usa **⌘ Z** per annullare. Con lo spessore alternativo si scambiano anche i due prezzi. Il CSV riporta tutte le alternative, inclusi gli avvisi. L’icona di stampa confronta la proposta con la versione attuale. Nei dettagli stampa la variante selezionata.
+
+### Un caso da provare
+
+Apri [Ripiani lunghi.incastro.json](Esempi/Ripiani%20lunghi.incastro.json) con l’icona della cartella. In **Assistente** confronta il vano da 1140 mm con due vani da 560 mm separati da un divisorio di 20 mm. Con le ipotesi salvate, a 24 kg per ripiano la freccia massima stimata passa da 3,863 a 0,416 mm. Il costo indicativo sale da 269,28 a 289,84 € e il lavoro da 125 a 168,2 minuti. [Guarda il confronto](Assistente.png).
+
+### Appoggi e limiti strutturali
+
+In **Analisi** e nei dettagli di ciascuna variante, ogni ripiano trasferisce metà del peso proprio e del carico simmetrico a ciascuna estremità. Le forze in newton sommano i ripiani che insistono sullo stesso montante. Il calcolo segue l’equilibrio di una [trave semplicemente appoggiata](https://people.duke.edu/~hpgavin/egr201/CourseNotes/BeamAnalysisTables-AISC.pdf#page=5). Esclude i carichi del resto del mobile e qualsiasi ripartizione sulla schiena. Le aree in mm² sono le sovrapposizioni nominali delle superfici di appoggio, sottratte le aperture delle cave. Una superficie di contatto positiva non dimostra la tenuta. Senza zoccolo il supporto esterno resta da definire.
+
+## Riconoscimento di pannelli e giunzioni
+
+Per una prova immediata seleziona il nome del progetto e poi **Prova riconoscimento**. Incastro genera un OBJ del mobile corrente e lo rilegge in memoria. **OBJ senza mortase** salva i solidi in millimetri, con Y verticale e fronte verso +Z, incluse le scanalature modellate. Questo formato facilita la ricostruzione parametrica. **OBJ con mortase** e **OBJ con tasselli** includono anche le lavorazioni DOMINO. Nella scheda Giunti, **Verifica le asole** rilegge il modello lavorato in memoria. Per conservare il progetto con quote parametriche, lavorazioni previste, prezzi e impostazioni usa **Salva**.
+
+1. Con la cartella apri un **GLB 2.0 autonomo e non compresso**, un **OBJ** con facce o uno **STL** binario o ASCII. Verifica l’unità, la verticale Y o Z e il fronte. **Raddrizza** compensa la rotazione comune delle pareti nel piano orizzontale quando emerge una direzione dominante. Usa **Scambia L e P** o **Inverti fronte** per completare l’orientamento. Le dimensioni comprendono anche accessori e superfici escluse.
+2. In **Pannelli** seleziona una riga o un pezzo nella vista e premi **Isola**. A, B e spessore descrivono il rettangolo grezzo. Controlla ogni pezzo e assegna la vena su A, su B, libera o escludilo dal piano. La vena e il materiale sono ipotesi del progetto. I nomi esterni e le texture non vengono usati per identificare i pezzi.
+3. In **Giunzioni** seleziona la coppia. Il primo pezzo è verde, il secondo ocra. Il pulsante con i tre strati separa i pezzi nella sola anteprima. La sezione riporta le quote degli scavi. Un accostamento costa–faccia può indicare un angolo o un innesto a T. Vengono distinti anche contatto fra facce o coste, giochi, battute e interferenze. I giochi vengono elencati fino alla soglia scelta, da 0 a 2 mm. Una sovrapposizione richiede uno scavo realmente compatibile.
+4. Con **CSV pannelli** e **CSV giunzioni** salva anche le quote di riferimento. Nell’importazione l’origine comune è l’angolo inferiore sinistro posteriore dell’ingombro e Z aumenta verso il fronte. I centri degli scavi sono riferiti ai bordi locali di ciascun pezzo. I codici sono assegnati dalla geometria. P01, P02 e simili indicano grezzi privi di un ruolo parametrico certo.
+5. La scheda **Taglio** calcola il piano dei soli grezzi inclusi, con materiale, formato, rifilo e sega del progetto attivo. Puoi scaricare il foglio SVG, la sequenza CSV o stampare distinta e tavole. La mappa dei pezzi è nel CSV pannelli. Prima di tagliare risolvi le interferenze e controlla tutti gli elementi rimasti fuori dall’analisi. In un modello parziale il fascicolo riguarda solo i pannelli riconosciuti e inclusi.
+6. **Ricostruisci mobile** compare quando una scocca rigenerata da Incastro riproduce tutti i pannelli, le loro posizioni e le eventuali quattro cave. Il confronto usa una tolleranza numerica di 0,012 mm per dimensione e origine. Controlla il materiale e l’orientamento della vena. I ripiani a misura sono trattati come fissi, quelli con gioco di 1 mm per lato come mobili. La tracciatura DOMINO resta disattivata salvo scelta esplicita. **Applica le tre misure** trasferisce il solo ingombro al progetto corrente. Sono entrambe modifiche annullabili.
+
+### Cosa è effettivamente osservabile
+
+- [Libreria con scanalature.obj](Esempi/Libreria%20con%20scanalature.obj) contiene 16 solidi, quattro inserimenti in cava e 26 altri contatti. Il numero di contatti include anche zoccolo e appoggi e differisce dal numero di giunti strutturali proposti per la DF 500. [Guarda una sezione](Riconoscimento.png).
+- [Giunto con asole.obj](Esempi/Giunto%20con%20asole.obj) contiene un ripiano e una spalla con due asole modellate e allineate. Le profondità dimostrative descrivono il file e non sono regolazioni della macchina. Il lettore cerca corrispondenze delle aperture e dei centri entro 0,02 mm. Rileva anche asole dello stesso diametro con un incremento longitudinale di 6 o 10 mm, indicando la differenza. La sola forma non identifica marca, tassello, adesivo o sistema di fissaggio. Una vite o una mortasa invisibile nella geometria resta indeterminata.
+- [Libreria DOMINO.obj](Esempi/Libreria%20DOMINO.obj) ricostruisce visivamente 17 pannelli lavorati, 20 accoppiamenti con asole, quattro inserimenti in cava e 46 tasselli. Per individuare il tassello, il programma verifica un prisma oblungo chiuso, con sezione, posizione e lunghezza compatibili con entrambe le mortase. Non basta il nome del solido. Isolando e separando i due pannelli si vedono i tasselli tra le due file. Un modello commerciale con nervature o smussi può non superare questo controllo. La distinta dei grezzi non comprende i tasselli.
+
+**Limiti**. L’anteprima legge fino a 32 MiB e 500.000 triangoli. Il riconoscimento gestisce fino a 120.000 triangoli e 300 pannelli. Cerca solidi rettangolari chiusi con assi comuni, spessore distinguibile da 0,5 a 100 mm e lavorazioni semplici a sezione costante. Quando possibile separa i pezzi anche da una singola mesh. Esporta un solido per pannello e mantieni le superfici di contatto. Una fusione booleana, una scansione aperta, pannelli inclinati fra loro, biselli, bordi curvi o scavi complessi possono impedire il riconoscimento. Gli scavi diversi dalle quattro cave standard possono essere esaminati ed esportati senza ricostruire la scocca. I file STEP, IGES, SKP e BLEND richiedono una conversione preliminare. Le risorse esterne di OBJ, comprese MTL e texture, non vengono aperte. Tutti i calcoli sono locali.
+
+## Verifica con la libreria di esempio
+
+Con le impostazioni iniziali il mobile misura 1160 × 1040 × 306 mm. I tre vani hanno una luce di 360 mm. Lo zoccolo è alto 60 mm. Sottratta la schiena da 6 mm, il corpo è profondo 300 mm. I cinque ripiani fissi misurano 360 × 300 × 20 mm.
+
+Su formato 2500 × 1250 mm, con rifilo di 5 mm per lato e solco di 1,8 mm, entrano 15 pezzi nel foglio da 20 mm e la schiena in un foglio da 6 mm. Per il corpo sono indicati 18 accoppiamenti con due tasselli ciascuno. Queste misure sono un esempio di calcolo.
+
+## Convenzioni di progetto
+
+- Nel modello iniziale i fianchi sono continui, con cielo e fondo tra i fianchi. Cambia ciascun montaggio in **Analisi** o nelle proprietà del modello. I divisori sono tra cielo e fondo. Le luci personalizzate dei primi vani restano fisse e l’ultimo riceve la larghezza residua. Modificando il numero di vani si torna a luci uniformi. Le quote dei ripiani si misurano dalla faccia superiore del fondo al bordo inferiore del ripiano. Cambiando il numero di ripiani si ripristinano distanze uniformi nel vano.
+- I ripiani mobili hanno 1 mm di gioco per lato. Per escludere schiena o zoccolo, inserisci 0 nel rispettivo campo. La schiena applicata copre il retro del corpo. La vena della schiena segue il lato maggiore in entrambe le modalità. Lo zoccolo è arretrato di 40 mm dal fronte del corpo, 20 mm dal retro e 20 mm dai lati.
+- Le ante sono sovrapposte, con fuga regolabile. La profondità del corpo si riduce dello spessore di un’anta quando almeno un vano è chiuso. Il progetto non dimensiona cerniere, reggipiani, bordature, battute, profili, fissaggi della schiena o dello zoccolo. Verifica giochi, ferramenta e accessibilità dei giunti prima di acquistare o tagliare. Restano da verificare portata, stabilità e ancoraggi.
+- Nel singolo mobile materiale e formato grezzo sono comuni a tutti i pannelli. In Cucina il formato grezzo è comune e il materiale può variare per modulo. Gli spessori sono separati su fogli distinti. L’ottimizzatore confronta più disposizioni con tagli rettilinei passanti e non garantisce il minimo assoluto di fogli. La resa è riferita al formato lordo. I pezzi fuori formato bloccano la stampa e sono segnalati nel CSV.
+
+## Utensili e riscontri
+
+- **TSC 55 KEB e DeWalt DWE7492** hanno solchi distinti. I valori iniziali di 1,8 e 2,8 mm sono esempi. Misura la perdita effettiva con la lama montata. In **Taglio → TSC + DWE** rifili e prima divisione sono assegnati alla TSC. Per il banco vengono considerate solo sezioni già separate entro il lato massimo scelto. Se il solco della DWE non entra nel residuo, il piano mantiene la TSC. La posizione del taglio successivo viene calcolata con il solco della sega assegnata. I tempi includono i cambi di macchina nell’ordine indicato.
+- **Limiti separati**. La guida longitudinale del banco è confrontata con la quota dal bordo, fino a 825 mm. Le corse parallele all’asse Y del foglio o al lato corto della sezione sono trattate prudenzialmente come trasversali. La sigla DWE T richiede la verifica del riscontro dedicato. Con **Trasversale DWE** a 0, i tagli di quel tipo restano alla TSC nel piano misto e il piano solo banco viene segnalato. Imposta **TSC utile** in base alla corsa effettivamente disponibile. Con 0 la lunghezza del binario resta da verificare. Il piano è una sequenza geometrica. Verifica lame, guide appropriate, appoggio, ingombro, pezzi piccoli e fattibilità di ogni passata sul posto. Consulta le [lame Festool TSC 55 K](https://www.festool.it/blog/know-how/le-nuove-lame-di-festool), la [scheda DWE7492](https://www.dewalt.it/it-it/prodotto/dwe7492-qs/250mm-table-saw) e il [manuale DeWalt, sezione sui tagli trasversali](https://assets.dewalt.it/GLOBALBOM/QS/DWE7492/2/Instruction_Manual/EN/NA377612_DWE7492-T2-EANZ.pdf#page=84) della versione corrispondente alla macchina.
+- **ETS 125 REQ** entra nel preventivo come tempo per pannello. Le lavorazioni di KS 120 REB, PSC 420 EB e EHL 65 EQ restano fuori dal calcolo. Il progetto riguarda la lavorazione manuale e al banco.
+- **DOMINO DF 500 Q-Plus** usa i [sei formati e i riferimenti di lavorazione](#mortase-e-tasselli-domino-in-3d) della scheda Giunti.
+- La [OF 1400 EBQ-Plus](https://www.festool.it/prodotti/fresare/fresatrici-verticali/578940---of-1400-ebq-plus) è gestita nella scheda **Fresatura** per le scanalature passanti. Battute, cave interrotte e profili richiedono un progetto separato.
+
+Altre schermate del laboratorio sono disponibili per [i giunti](DOMINO.png), [la fresatura](Scanalatura%20OF%201400.png), [l’assistente](Assistente.png) e [il riconoscimento](Riconoscimento.png).
+
+## Sorgenti
+
+Incastro usa [Three.js](https://github.com/mrdoob/three) per la visualizzazione e la geometria dei solidi. La grafica delle tavole e la disposizione delle etichette adattano [Panelizer](https://github.com/pelletier197/Panelizer) di Sunny Pelletier, con [licenza MIT e riferimenti ai file originali](Panelizer-LICENSE.txt). Le licenze sono incluse anche nell’HTML. Nessun servizio esterno partecipa ai calcoli.
+
+Il file HTML distribuito è già pronto. Per ricompilarlo usa Node.js 22 o successivo con npm nella radice di questo repository.
+
+```sh
+npm ci
+npm run examples
+npm run build
+npm test
+```
+
+Il codice del progetto segue la licenza [GNU AGPL v3](LICENSE) del repository. Le librerie e i componenti di terzi conservano le rispettive licenze.
