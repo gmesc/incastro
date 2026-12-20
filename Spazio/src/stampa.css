@@ -1,0 +1,131 @@
+@media print {
+  @page { size: A4 portrait; margin: 12mm; }
+  html, body {
+    display: block !important;
+    height: auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: white !important;
+  }
+  body > :not(#print), dialog::backdrop { display: none !important; }
+  #print {
+    display: block !important;
+    position: static;
+    box-sizing: border-box;
+    height: auto;
+    width: auto;
+    padding: 0;
+    margin: 0;
+    overflow: visible;
+    font: 9pt/1.24 var(--font-text), var(--emoji-font), sans-serif;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    background: white;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  #print .sp-page { display: block; margin: 0; padding: 0; }
+  #print .sp-page + .sp-page { break-before: page; page-break-before: always; }
+  #print .sp-head, #print .sp-title {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 5mm;
+    color: var(--sub);
+    font-size: 8.5pt;
+    break-after: avoid;
+  }
+  #print .sp-head {
+    border-bottom: .5mm solid var(--ink);
+    padding-bottom: 2mm;
+  }
+  #print .sp-head strong { font-size: 15pt; letter-spacing: -.45pt; color: var(--ink); }
+  #print .sp-head span:first-of-type { flex: 1; overflow-wrap: anywhere; font-weight: 600; }
+  #print .sp-head span:last-of-type { white-space: nowrap; }
+  #print .sp-title { margin: 4mm 0 1.5mm; }
+  #print h2, #print h3 {
+    margin: 0;
+    padding: 0;
+    color: var(--ink);
+    font-weight: 650;
+    line-height: 1.2;
+    text-transform: none;
+    letter-spacing: normal;
+    font-size: 13pt;
+    break-after: avoid;
+  }
+  #print h3 { margin: 3.4mm 0 1mm; font-size: 10.5pt; }
+  #print p { margin: .9mm 0 1.2mm; font: inherit; color: inherit; }
+  #print .sp-summary { border-left: .75mm solid var(--sub); padding-left: 2.7mm; margin: 2mm 0; }
+  #print .sp-alert {
+    margin: 1.7mm 0;
+    padding: 1.6mm 2.2mm;
+    border: .25mm solid var(--line);
+    break-inside: avoid;
+  }
+  #print .sp-small { font-size: 8pt; color: var(--sub); }
+  #print table {
+    width: 100%;
+    table-layout: auto;
+    border-collapse: collapse;
+    margin: 1.4mm 0 2mm;
+    font-size: 8.5pt;
+    line-height: 1.14;
+    text-align: left;
+    color: var(--ink);
+  }
+  #print thead { display: table-header-group; }
+  #print tr { break-inside: avoid; page-break-inside: avoid; }
+  #print th, #print td {
+    position: static;
+    box-sizing: border-box;
+    border: 0;
+    border-bottom: .17mm solid var(--line);
+    background: transparent;
+    letter-spacing: normal;
+    text-transform: none;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    vertical-align: middle;
+    padding: .81mm 1.35mm;
+    height: auto;
+    white-space: normal;
+  }
+  #print th {
+    background: var(--paper);
+    border-bottom: .23mm solid var(--sub);
+    font-weight: 650;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  #print .sp-check { width: 5mm; }
+  #print .sp-check span {
+    display: block;
+    box-sizing: border-box;
+    width: 2.8mm;
+    height: 2.8mm;
+    border: .22mm solid var(--sub);
+  }
+  #print .sp-drawing { break-inside: avoid; margin: 1mm 0 2mm; }
+  #print .sp-drawing svg {
+    display: block;
+    position: static;
+    width: 100%;
+    height: auto;
+    max-height: var(--drawing-height);
+    margin: 0 auto;
+  }
+  #print .sp-items span { white-space: nowrap; }
+  #print .sp-elevation { width: 100%; height: 50mm; display: block; margin: 1mm auto; }
+  #print .sp-groove { width: 100%; height: 80mm; display: block; margin: 1mm auto; }
+}
+@media print{
+  #print .sp-joints table{font-size:8pt}
+  #print .sp-joints td,#print .sp-joints th{padding:.85mm 1.02mm;white-space:nowrap}
+  #print .sp-joints td:last-child{white-space:normal;min-width:31mm}
+}

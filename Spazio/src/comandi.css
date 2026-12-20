@@ -1,0 +1,17 @@
+/* Misure comuni a Incastro e al fascicolo HTML autonomo. */
+:root{
+  --action-h:40px;
+  --action-gap:8px;
+  --tb-h:32px;
+  --icon-size:18px;
+}
+button.iconButton{
+  --size:var(--action-h);
+  flex:none;
+  width:var(--size);
+  height:var(--size);
+  min-height:0;
+  padding:0;
+}
+button.iconButton svg{width:var(--icon-size);height:var(--icon-size)}
+.buttonRow{display:flex;flex-wrap:wrap;gap:var(--action-gap);align-items:center}

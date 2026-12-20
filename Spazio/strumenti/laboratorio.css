@@ -1,0 +1,31 @@
+:root{--red:#075985;--ink:#193647;--sky:#0ea5e9;--picked:#dff3ff;--picked-ink:#075075;--line:#d5e1e7;--muted:#506878;color:var(--ink)}
+:root[data-theme=b]{--picked:#cceefe}
+:root[data-theme=c]{--picked:#0ea5e9;--picked-ink:#082c44;--muted:#525e65;--line:#dcdad1}
+nav button[aria-pressed=true],.items button[aria-current=true],.pass [aria-pressed=true]{background:var(--picked)!important;color:var(--picked-ink)}
+nav [aria-pressed=true] :is(b,small),.items [aria-current=true] :is(b,small){color:inherit}
+nav [aria-pressed=true]{box-shadow:inset 0 -3px var(--sky)}
+nav:has(#phaseHighlight){isolation:isolate}
+nav:has(#phaseHighlight)>button{position:relative;background:transparent!important;box-shadow:none}
+nav:has(#phaseHighlight)>button:hover{background:#0ea5e90c!important}
+#phaseHighlight{
+  position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:var(--picked);box-shadow:inset 0 -3px var(--sky)
+}
+@media(forced-colors:active){
+  nav [aria-pressed=true]{outline:1px solid Highlight;outline-offset:-2px}
+}
+.items [aria-current=true]{box-shadow:inset 3px 0 var(--sky)}
+:root[data-theme=b] :is(button:not(nav button,.items button,.pass button),textarea,figure,.task){border-radius:8px}
+:root[data-theme=c] :is(nav,aside,header,footer){background:#f6f4ed}
+button:not(:disabled):hover,.task:hover,.task:has(:checked){background:#edf7fe}
+button:focus-visible{outline:2px solid #075985;outline-offset:-3px}
+#notes{border:0}
+#save,input:checked{background:var(--sky);color:#082c44;border-color:#0793ce}
+input:checked:after{border-color:#082c44}
+#save:hover{color:#062b42;background:#4cc4f7;border-color:#0781b9}
+.assembly .hot{fill:var(--sky);stroke:#075985}
+[data-piece]:hover rect{fill:#cceefe}
+.notice{background:#eaf6fd;border-color:var(--sky);color:var(--ink)}
+.instruction{color:var(--ink)}
+progress::-webkit-progress-value{background:var(--sky)}
+progress::-moz-progress-bar{background:var(--sky)}

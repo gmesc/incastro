@@ -1,0 +1,52 @@
+      <div id="toolSurface" aria-hidden="true"></div>
+      <div id="tools" role="group" aria-label="Strumenti di progetto">
+        <button id="collapseTools" type="button" data-act="closeSide" aria-controls="side" aria-label="Chiudi pannello" aria-keyshortcuts="Escape" title="Chiudi pannello (Esc)"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+        <button data-tool="sizes" aria-controls="side" title="Dimensioni esterne"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V3m18 6V3M3 6h18M6 3.5 3.5 6 6 8.5m12-5L20.5 6 18 8.5M4 12h16v8H4zM8 12v3m4-3v2m4-2v3"/></svg><span>Misure</span></button>
+        <button data-tool="bays" aria-controls="side" title="Numero e larghezza dei vani"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2.5 3.5h19v17h-19zM9 3.5v17m6-17v17M2.5 10H9m6 3h6.5"/></svg><span>Vani</span></button>
+        <button data-tool="shelves" aria-controls="side" title="Ripiani e ante per vano"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3v18M20 3v18M4 6h16M4 13h16M4 20h16M8 6V2m3 4V2m3 1 2 3M7 17h6v3"/></svg><span>Ripiani</span></button>
+        <button data-tool="build" aria-controls="side" title="Costruzione, schiena e montaggio"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 13h6v3h6v-3h6v8H3zM3 3h18v6h-6v3H9V9H3z"/></svg><span>Struttura</span></button>
+        <button data-tool="parts" aria-controls="side" title="Pannelli e piano di taglio"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 7 13-4 5 3-13 4zM3 7v2.5L8 13l13-4V6M3 13l5 3.5 13-4M3 17l5 3.5 13-4"/></svg><span>Pannelli</span></button>
+        <button data-tool="material" aria-controls="side" title="Materiali, spessore e vena"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v14.5a3.5 3.5 0 0 1-7 0ZM10 9.5l6-6 5 5L10 19M6.5 21H21v-7h-5.5"/><circle cx="6.5" cy="17.5" r=".7"/></svg><span>Materiali</span></button>
+        <span id="toolHighlight" aria-hidden="true"></span>
+      </div>
+<!--inspector-->
+      <div id="toolHead">
+        <h2 id="toolTitle"></h2>
+        <button type="button" id="moveTools" class="iconButton" aria-label="Sposta pannello con i tasti freccia" title="Trascina per spostare o usa i tasti freccia">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="6" cy="9" r="1.7"/><circle cx="12" cy="9" r="1.7"/><circle cx="18" cy="9" r="1.7"/>
+            <circle cx="6" cy="15" r="1.7"/><circle cx="12" cy="15" r="1.7"/><circle cx="18" cy="15" r="1.7"/>
+          </svg>
+        </button>
+      </div>
+      <div id="bayDock" role="group" aria-label="Vano attivo">
+        <button id="bayPick" aria-controls="bayList" aria-expanded="false" title="Scegli vano">
+          <svg id="miniPlan" width="43" height="40" viewBox="0 0 48 44" aria-hidden="true"></svg>
+          <span><b></b><small></small></span><span data-i="down"></span>
+        </button>
+        <div id="bayList" role="group" aria-label="Scegli vano" hidden></div>
+        <div id="shelving">
+          <span>Ripiani</span>
+          <div><button data-key="n" data-act="dec" data-i="minus" title="Rimuovi un ripiano"></button><b id="shelfCount" aria-live="polite"></b><button data-key="n" data-act="inc" data-i="plus" title="Aggiungi un ripiano"></button></div>
+        </div>
+        <div id="fronts" role="group" aria-label="Ante del vano">
+          <span>Ante</span>
+          <div>
+            <button data-doors="0" title="Nessuna anta" aria-label="Nessuna anta"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h18v18H3z" stroke-dasharray="3 3"/></svg></button>
+            <button data-doors="1" title="Anta singola" aria-label="Anta singola"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h18v18H3zM17 11v2"/></svg></button>
+            <button data-doors="2" title="Anta doppia" aria-label="Anta doppia"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h18v18H3zM12 3v18m-3-10v2m6-2v2"/></svg></button>
+          </div>
+        </div>
+        <button id="setLevels" data-act="levels" title="Modifica le quote dei ripiani"><span data-i="edit"></span>Quote ripiani</button>
+      </div>
+      <div id="finishes" role="group" aria-label="Scegli il materiale"><!--finishes--></div>
+<!--overlays-->
+      <div id="pins" aria-label="Seleziona un vano" role="group">
+        <svg id="targetBay" aria-hidden="true"><path/><path/><path/></svg>
+        <div id="bayKeys"></div>
+      </div>
+      <div id="measurements" role="group" aria-label="Modifica misure esterne"></div>
+      <form id="editMeasure" class="island" hidden>
+        <label for="valueMM"></label>
+        <div><input type="text" autocomplete="off" inputmode="decimal" id="valueMM"><small>mm</small><button title="Conferma misura" data-i="check"></button></div>
+      </form>

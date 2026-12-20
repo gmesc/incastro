@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Incastro · Transizioni di Spazio</title>
+<style>
+{{fonts}}
+:root {
+  color-scheme:light;
+  --ink:#16354a; --sub:#526979; --line:#dce4e9; --edge:#c6d5df;
+  --sky:#0ea5e9; --blue:#036b9f; --active:#def3ff; --hover:#f0f8fc; --bg:#f5f8fa;
+  font: 16px/1.4 'Atkinson Hyperlegible Next',system-ui,sans-serif;
+  background:var(--bg); color:var(--ink); scroll-padding-top:70px;
+}
+* {box-sizing:border-box}
+body,h1,h2,h3,p {margin:0}
+[hidden] {display:none!important}
+button,input {font:inherit;cursor:pointer;touch-action:manipulation}
+button {padding:0;border:0;background:none;color:inherit}
+button:focus-visible,input:focus-visible {outline:2px solid var(--blue); outline-offset:-3px}
+.wrap {width:min(calc(100% - 48px),1020px);margin:auto}
+header {background:white;position:sticky;top:0;z-index:5;border-bottom:1px solid var(--line)}
+header .wrap,.brand,label,h3 {display:flex;align-items:center}
+header .wrap {justify-content:space-between;min-height:58px}
+.brand {font-size:22px;font-weight:730;letter-spacing:-.045em;color:#103f5c;gap:7px}
+.brand svg {width:35px;height:35px;margin-left:-3px}
+.brand small {font-size:14px;font-weight:500;letter-spacing:0;color:var(--sub);border-left:1px solid var(--line);padding-left:16px;margin-left:10px}
+label {gap:11px;font-size:15px;font-weight:540;min-height:44px;cursor:pointer}
+input {appearance:none;width:39px;height:23px;border:1px solid #acbbc6;background:#e7eef2;border-radius:14px;position:relative;margin:0}
+input::before {content:"";position:absolute;top:3px;left:3px;width:15px;height:15px;border-radius:50%;background:var(--sub)}
+input:checked {background:var(--active);border-color:var(--sky)}
+input:checked::before {left:19px;background:var(--blue)}
+input:disabled {cursor:default}
+input:focus-visible {outline-offset:3px}
+main {padding:34px 0 44px}
+h1 {font-size:clamp(30px,3.5vw,40px);line-height:1.15;letter-spacing:-.045em;font-weight:700}
+p {color:var(--sub);text-wrap:pretty}
+.intro {margin:8px 0 26px;max-width:740px}
+h2 {font-size:21px;letter-spacing:-.025em;font-weight:660;margin:28px 0 12px}
+h3 {gap:10px;font-size:19px;line-height:1.24;font-weight:660;letter-spacing:-.024em}
+h3 svg {color:var(--blue);flex:none}
+.primary {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+article,.list {background:white;border:1px solid var(--line);border-radius:15px;box-shadow:0 2px 4px #193f5504,0 9px 20px #193f5504;min-width:0}
+.primary article {overflow:hidden;display:flex;flex-direction:column}
+article p,.list p,.quiet p {font-size:15px}
+.description {padding:20px 23px 17px;flex:1}
+.description p {margin-top:7px}
+.demo {border-top:1px solid var(--line);padding:19px 12px 13px;background:radial-gradient(#d5e2ea .8px,transparent 1px) center/19px 19px,#f8fbfd}
+.strip {display:flex;align-items:stretch;position:relative;width:fit-content;max-width:100%;margin-inline:auto;isolation:isolate;
+  background:#fff;border:1px solid var(--edge);border-radius:10px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.strip button {position:relative;flex:1 0 auto;min-height:38px;padding:0 15px;color:var(--ink);font-size:14px;font-weight:540;white-space:nowrap}
+.strip button+button {border-left:1px solid var(--line)}
+.strip button[aria-pressed=true] {color:var(--blue)}
+.strip button:not([aria-pressed=true]):hover {background:var(--hover)}
+.strip button>span:not(.marker),.strip button svg {position:relative;z-index:1}
+.strip b,.strip small {margin-left:6px;font-variant-numeric:tabular-nums}
+.strip b {font-weight:770}
+.strip small {font-size:13px;font-weight:470}
+.marker {position:absolute;inset:0;pointer-events:none;background:var(--active)}
+.picture {display:grid;place-items:center;height:188px;margin:6px auto 1px}
+.picture div {display:grid;place-items:center;width:100%}
+.picture img,.picture svg {display:block;width:min(100%,364px);height:auto}
+.picture .sheet {width:min(100%,308px)}
+.dfSection {max-height:178px}
+.imprint {height:auto;margin:0 auto 8px}
+.imprint svg {width:min(100%,340px)}
+.imprint text {font-size:19px}
+.sheet rect {stroke:#806744;stroke-width:.7}
+.sheet text {font-size:9px;fill:#3a2f25;font-weight:630;dominant-baseline:central;text-anchor:middle}
+output {display:block;text-align:center;font-size:14px;color:var(--sub);font-weight:510;font-variant-numeric:tabular-nums}
+.lab {grid-column:1/-1}
+.lab .strip {width:100%;border:0;border-block:1px solid var(--line);border-radius:0}
+.lab .strip button {min-height:51px;padding:0 6px;font-size:13px;font-weight:635;letter-spacing:.04em;text-transform:uppercase}
+.lab .strip b {margin:0 6px 0 0;font-weight:520;color:var(--blue);letter-spacing:0}
+.lab .marker {box-shadow:inset 0 -3px var(--sky)}
+.lab output {padding:13px 0;background:#f8fbfd}
+.list {padding-inline:24px}
+.list article {border:0;box-shadow:none;border-radius:0;display:grid;grid-template-columns:1fr minmax(0,1.08fr);align-items:center;gap:20px;padding:20px 0}
+.list article+article {border-top:1px solid var(--line)}
+.list p {margin-top:5px;max-width:395px}
+.list h3 {font-size:17px}
+.list output {font-size:13px;margin-top:6px}
+.list .strip button {padding:0 12px}
+.list .choices {min-width:0;container-type:inline-size}
+.doors .strip {gap:5px;border:0;border-radius:0}
+.doors button {display:grid;place-items:center;min-width:42px;min-height:40px;border:0!important;border-radius:8px}
+.doors .marker {border-radius:8px}
+.doors svg {width:22px;height:22px;stroke:currentColor;stroke-width:1.55;fill:none;stroke-linejoin:round;stroke-linecap:round}
+.quiet {border-top:1px solid var(--edge);margin-top:30px;padding-top:20px;display:grid;grid-template-columns:1fr 2fr;gap:28px}
+.quiet h2 {margin:0}
+.quiet p+p {margin-top:9px}
+.quiet b {color:var(--ink);font-weight:610}
+footer {font-size:13px;line-height:1.45;color:var(--sub);margin-top:30px}
+@media(max-width:950px) {
+  .list article {grid-template-columns:1fr 1.4fr}
+  .strip button,.list .strip button {padding-inline:10px}
+  .description {padding:18px}
+  .lab .strip button {font-size:12px}
+}
+@media(max-width:790px) {
+  .wrap {width:min(calc(100% - 32px),615px)}
+  main {padding-top:24px}
+  .primary,.list article,.quiet {grid-template-columns:minmax(0,1fr);gap:15px}
+  .list p {max-width:none}
+  .list {padding-inline:18px}
+  .list .strip button {font-size:14px}
+  .lab .strip button {font-size:13px;text-transform:none;letter-spacing:0;padding:5px;min-height:54px}
+  .lab .strip b {display:block;font-size:12px;margin:0}
+  .quiet h2 {font-size:20px}
+}
+@media(max-width:520px) {
+  .brand small {display:none}
+  .wrap {width:calc(100% - 24px)}
+  .list {padding-inline:14px}
+  .list .strip button,.strip button {padding:0 9px}
+  .lab .strip button {font-size:clamp(11px,3.2vw,13px);padding:4px 2px}
+  .demo .picture {height:clamp(140px,46vw,186px)}
+  .dfSection {max-height:42vw}
+  .picture .sheet {width:min(93%,310px)}
+  .description {padding:16px}
+  h3 {font-size:18px}
+  header .wrap {min-height:52px}
+  label {font-size:14px;gap:8px}
+}
+@media(max-width:375px) {
+  .strip button,.list .strip button {font-size:13px;padding:0 7px}
+  .list .ref button {padding-inline:5px}
+  .strip b {margin-left:2px}
+  .lab .strip b {margin:0}
+}
+@container (max-width:475px) {
+  .list .filter {width:100%}
+  .list .filter button {flex:1 1 auto;padding:4px;font-size:clamp(12px,4cqi,14px);white-space:normal;line-height:1.18;min-height:54px}
+  .filter small {display:block;margin:3px 0 0}
+}
+@container (max-width:335px) {
+  .list .filter button {display:flex;align-items:end;justify-content:center;padding:5px 3px}
+}
+@media(forced-colors:active) {
+  button[aria-pressed=true] {outline:2px solid Highlight;outline-offset:-3px}
+  input {appearance:auto}
+  input::before {display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand">{{brand}}<span>Incastro</span><small>Anteprima</small></div>
+    <label><span id="switchText">Anima le selezioni</span><input type="checkbox" id="motion" role="switch" checked></label>
+  </div>
+</header>
+<main class="wrap">
+  <h1>Transizioni di Spazio</h1>
+  <p class="intro">Prova i comandi con e senza animazione. L’indicatore scorre in 250 ms, come nella barra principale. I dati e i disegni cambiano subito.</p>
+  <h2>Le tre priorità</h2>
+  <section class="primary">
+    <article>
+      <div class="description">
+        <h3>{{joint}} Giunti DOMINO</h3>
+        <p>Le quattro viste mostrano lo stesso giunto. Lo sfondo azzurro segue la vista scelta, come nella bolla del modello.</p>
+      </div>
+      <div class="demo">
+        <div class="strip" role="group" aria-label="Viste del giunto">
+          <button data-note="Pezzi separati e tassello a vista"><span>Aperto</span></button>
+          <button data-note="Mortase e tassello allineati"><span>In asse</span></button>
+          <button data-note="Giunto chiuso"><span>Unito</span></button>
+          <button data-note="Affondi in costa e in faccia"><span>Sezione</span></button>
+        </div>
+        <div class="picture" aria-hidden="true">{{joints}}</div>
+        <output></output>
+      </div>
+    </article>
+    <article>
+      <div class="description">
+        <h3>{{cut}} Piano di taglio</h3>
+        <p>Lo sfondo evidenzia insieme il numero del foglio e lo spessore. Il disegno mantiene la stessa scala per facilitare il confronto.</p>
+      </div>
+      <div class="demo">
+        <div class="strip" role="group" aria-label="Fogli di taglio">{{sheetButtons}}</div>
+        <div class="picture" aria-hidden="true">{{sheets}}</div>
+        <output></output>
+      </div>
+    </article>
+    <article class="lab">
+      <div class="description">
+        <h3>{{lab}} Laboratorio</h3>
+        <p>La lineetta e lo sfondo seguono la fase di lavoro, dal taglio all’assemblaggio. Li userei anche nella scheda HTML da portare al banco.</p>
+      </div>
+      <div class="strip" role="group" aria-label="Fasi del laboratorio">{{phases}}</div>
+      <output></output>
+    </article>
+  </section>
+  <h2>Altre quattro proposte</h2>
+  <section class="list">
+    <article class="doors">
+      <div>
+        <h3>Ripiani · Ante del vano</h3>
+        <p>Lo sfondo collega le tre icone e rende più facile distinguere l’anta singola da quella doppia.</p>
+      </div>
+      <div class="choices">
+        <div class="strip" role="group" aria-label="Ante del vano">{{doors}}</div>
+        <output></output>
+      </div>
+    </article>
+    <article>
+      <div>
+        <h3>Giunti DOMINO · Centri dal fronte</h3>
+        <p>Il movimento resta tra i pulsanti. Il riferimento sul pezzo passa subito alla quota esatta.</p>
+      </div>
+      <div class="choices">
+        <div class="picture imprint" aria-hidden="true">{{imprints}}</div>
+        <div class="strip" role="group" aria-label="Centri dal fronte">{{marks}}</div>
+        <output></output>
+      </div>
+    </article>
+    <article>
+      <div>
+        <h3>Assistente costruttivo · Filtri</h3>
+        <p>L’indicatore segue il filtro scelto mentre cambia l’elenco. Le opzioni senza risultati restano disattivate.</p>
+      </div>
+      <div class="choices">
+        <div class="strip filter" role="group" aria-label="Filtri delle soluzioni">{{counts}}</div>
+        <output></output>
+      </div>
+    </article>
+    <article>
+      <div>
+        <h3>Scambio 3D · Riconoscimento</h3>
+        <p>Lo sfondo aiuta a seguire il passaggio dai pannelli alle giunzioni o al taglio del modello importato.</p>
+      </div>
+      <div class="choices">
+        <div class="strip ref" role="group" aria-label="Risultati del riconoscimento">{{reference}}</div>
+        <output></output>
+      </div>
+    </article>
+  </section>
+  <section class="quiet">
+    <h2>Dove terrei il cambio immediato</h2>
+    <div>
+      <p><b>Quote, Esploso e Giunti</b> hanno stati indipendenti. Un cursore unico suggerirebbe che si possa usare un solo comando alla volta.</p>
+      <p><b>Materiali e moduli cucina</b> cambiano disposizione in base allo spazio. Basta un contorno sul campione scelto.</p>
+      <p><b>Distinta, Tavole, Fresatura e Analisi</b> si leggono riga per riga. Terrei fermi gli indicatori sui pezzi e sulle misure, anche nelle liste del Laboratorio.</p>
+    </div>
+  </section>
+  <footer>Anteprima indipendente basata sulla libreria modulare di esempio. Puoi provare tutti i comandi senza modificare il tuo progetto.</footer>
+</main>
+<script>
+const pref=matchMedia('(prefers-reduced-motion: reduce)')
+const toggle=document.getElementById('motion')
+const reducedMotion={get matches(){return pref.matches||!toggle.checked}}
+{{motion}}
+const markers=[]
+for(const [index,bar] of Array.from(document.querySelectorAll('.strip')).entries()){
+  const marker=selectionMarker('cursor'+index)
+  markers.push(marker)
+  const buttons=Array.from(bar.querySelectorAll('button'))
+  const pictures=bar.parentElement.querySelectorAll('.picture>div')
+  const caption=bar.parentElement.querySelector('output')
+  function select(button){
+    if(button.getAttribute('aria-pressed')==='true')return
+    const which=buttons.indexOf(button)
+    buttons.forEach(b=>b.setAttribute('aria-pressed',b===button))
+    pictures.forEach((p,n)=>p.hidden=n!==which)
+    caption.textContent=button.dataset.note
+    marker.moveTo(button)
+  }
+  for(const b of buttons)b.addEventListener('click',()=>select(b))
+  bar.addEventListener('keydown',e=>{
+    const i=buttons.indexOf(e.target),n=buttons.length
+    if(i<0||e.altKey||e.ctrlKey||e.metaKey)return
+    const j={ArrowLeft:(i+n-1)%n,ArrowRight:(i+1)%n,Home:0,End:n-1}[e.key]
+    if(j===undefined)return
+    e.preventDefault()
+    buttons[j].focus()
+    buttons[j].click()
+  })
+  select(buttons[0])
+  document.getElementById('cursor'+index).className='marker'
+}
+function stop(){for(const marker of markers)marker.cancel()}
+function preference(){
+  stop()
+  toggle.checked=!pref.matches
+  toggle.disabled=pref.matches
+  document.getElementById('switchText').textContent=pref.matches?'Movimento ridotto':'Anima le selezioni'
+}
+pref.addEventListener('change',preference)
+toggle.addEventListener('change',stop)
+window.addEventListener('resize',stop)
+preference()
+</script>
+</body>
+</html>

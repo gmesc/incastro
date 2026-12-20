@@ -1,0 +1,319 @@
+/* ============================================================
+   SWISS GRID LAYOUT — design system di riferimento
+   Bianco, nero, griglia rigorosa, UN accento colore.
+   Origine: artiplastiche.insegnai.ch — adottato anche nel
+   progetto "Immobiliare" (Tool AI Domande di Costruzione Ticino).
+   ============================================================ */
+
+:root {
+  --nero: #000;
+  --bianco: #fff;
+  --grigio: #6b6b6b;
+  --grigio-chiaro: #d9d9d9;
+  --accento: #e30613; /* rosso svizzero — cambia SOLO questo per un'altra identità */
+  --verde: #1e9e4f;
+  --giallo: #b28f00;
+
+  /* Font di testo SENZA fallback generico in coda: il generico va
+     DOPO l'emoji-font nello stack effettivo, altrimenti l'emoji
+     cade sul sistema (bug tipico — vedi nota in fondo al file). */
+  --font-text: "Helvetica Neue", Helvetica, Arial;
+  --emoji-font: 'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji';
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  /* ordine corretto: testo → emoji → generico, MAI generico prima di emoji */
+  font-family: var(--font-text), var(--emoji-font), sans-serif;
+  background: var(--bianco);
+  color: var(--nero);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+.container { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+
+a { color: inherit; }
+
+/* ---------- Header / nav ---------- */
+
+.site-header { border-bottom: 1px solid var(--nero); }
+
+.site-header .container {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  padding-top: 20px;
+  padding-bottom: 20px;
+}
+
+.logo {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+.logo span { color: var(--accento); } /* il punto/lettera finale del logo */
+
+.site-nav { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+
+.site-nav a {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: none;
+  padding-bottom: 2px;
+  border-bottom: 2px solid transparent;
+}
+
+.site-nav a:hover { color: var(--accento); }
+.site-nav a[aria-current="page"] { border-bottom-color: var(--accento); }
+
+/* ---------- Titoli di pagina ---------- */
+
+.page-head { padding: 48px 0 28px; border-bottom: 1px solid var(--nero); }
+
+.page-head .kicker {
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--grigio);
+  margin-bottom: 8px;
+}
+
+.page-head h1 {
+  font-size: clamp(32px, 5vw, 56px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.02;
+  text-transform: uppercase;
+}
+
+.page-head .lead { margin-top: 12px; max-width: 640px; color: var(--grigio); }
+
+/* ---------- Griglia tile (dashboard / cataloghi) ---------- */
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  border-left: 1px solid var(--nero);
+  border-top: 1px solid var(--nero);
+  margin: 32px 0;
+}
+
+.tile {
+  border-right: 1px solid var(--nero);
+  border-bottom: 1px solid var(--nero);
+  padding: 20px;
+  text-decoration: none;
+  display: block;
+  min-height: 150px;
+  position: relative;
+}
+
+.tile:hover { background: #f6f6f6; }
+
+.tile .num {
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  color: var(--accento);
+  font-weight: 700;
+}
+
+.tile h2 { font-size: 20px; text-transform: uppercase; letter-spacing: -0.01em; margin: 6px 0 8px; }
+.tile p { font-size: 13px; color: var(--grigio); }
+
+.tile .meta {
+  position: absolute;
+  bottom: 16px;
+  left: 20px;
+  right: 20px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* ---------- Sezioni ---------- */
+
+.sezione { border-bottom: 1px solid var(--nero); padding: 28px 0; }
+
+.sezione > h2 {
+  font-size: 13px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+}
+
+.sezione > h2 .num { color: var(--accento); margin-right: 10px; }
+
+/* ---------- Form ---------- */
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px 20px;
+}
+
+.campo { display: flex; flex-direction: column; gap: 4px; }
+
+.campo label {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--grigio);
+}
+
+.campo input, .campo select, .campo textarea {
+  font-family: var(--font-text), var(--emoji-font), sans-serif;
+  font-size: 14px;
+  padding: 8px 10px;
+  border: 1px solid var(--nero);
+  border-radius: 0; /* mai border-radius in questo stile */
+  background: var(--bianco);
+}
+
+.campo input:focus, .campo select:focus, .campo textarea:focus {
+  outline: 2px solid var(--accento);
+  outline-offset: -1px;
+}
+
+textarea.editor { width: 100%; min-height: 420px; font-family: "SF Mono", Menlo, monospace; font-size: 13px; line-height: 1.5; }
+
+/* ---------- Bottoni ---------- */
+
+.btn {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 10px 18px;
+  border: 1px solid var(--nero);
+  background: var(--bianco);
+  color: var(--nero);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.btn:hover { background: var(--nero); color: var(--bianco); }
+
+.btn-accento { background: var(--accento); border-color: var(--accento); color: var(--bianco); }
+.btn-accento:hover { background: var(--nero); border-color: var(--nero); }
+
+.btn[disabled] { opacity: 0.4; cursor: not-allowed; }
+
+.azioni { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+
+/* ---------- Tabelle ---------- */
+
+table.lista { width: 100%; border-collapse: collapse; font-size: 13px; }
+
+table.lista th {
+  text-align: left;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--grigio);
+  border-bottom: 1px solid var(--nero);
+  padding: 8px 10px 6px 0;
+}
+
+table.lista td { border-bottom: 1px solid var(--grigio-chiaro); padding: 9px 10px 9px 0; vertical-align: top; }
+
+/* ---------- Semaforo / stato ---------- */
+
+.stato { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.stato::before { content: "●"; margin-right: 6px; }
+.stato-ok { color: var(--verde); }
+.stato-errore { color: var(--accento); }
+.stato-attenzione { color: var(--giallo); }
+
+/* ---------- Badge / avvisi ---------- */
+
+.badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border: 1px solid currentColor;
+}
+
+.badge-bozza { color: var(--giallo); }
+.badge-pronto { color: var(--verde); }
+
+.avviso {
+  border: 1px solid var(--accento);
+  color: var(--accento);
+  padding: 12px 16px;
+  font-size: 13px;
+  margin: 16px 0;
+}
+
+.nota { font-size: 12px; color: var(--grigio); margin-top: 8px; }
+
+.conflitto { background: #fdeaea; }
+
+/* ---------- Citazioni / riferimenti ---------- */
+
+.citazione {
+  display: inline-block;
+  border: 1px solid var(--nero);
+  border-left: 4px solid var(--accento);
+  padding: 6px 12px;
+  margin: 6px 8px 0 0;
+  font-size: 12px;
+}
+
+.citazione .doc { font-weight: 700; }
+.citazione .data { color: var(--grigio); margin-left: 8px; }
+
+.risposta {
+  border: 1px solid var(--nero);
+  padding: 20px;
+  margin-top: 20px;
+  white-space: pre-wrap;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* ---------- Footer ---------- */
+
+.site-footer { border-top: 1px solid var(--nero); margin-top: 48px; }
+
+.site-footer .container {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  padding: 18px 24px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--grigio);
+}
+
+/* ---------- Utility ---------- */
+
+.hidden { display: none !important; }
+.mt { margin-top: 16px; }
+
+/* ============================================================
+   NOTA sull'ordine font-family (bug tipico):
+   l'emoji-font DEVE stare subito dopo il font di testo, PRIMA di
+   ogni fallback generico ("sans-serif"). Se --font-text include già
+   un fallback generico in coda e poi si accoda --emoji-font DOPO,
+   il generico vince e le emoji cadono sullo stile di sistema
+   (Apple su macOS/iPhone) invece che Noto Color Emoji.
+   ============================================================ */

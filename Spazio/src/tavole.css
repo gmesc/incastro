@@ -1,0 +1,88 @@
+.tq {
+  color: var(--nero);
+  font-variant-numeric: tabular-nums;
+}
+.tq .head > div:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tq-sheet {
+  display: grid;
+  grid-template-columns: minmax(0,3fr) minmax(0,2fr);
+  border: 1px solid var(--nero);
+  background: var(--bianco);
+}
+.tq figure { margin: 0; min-width: 0 }
+.tq figure:nth-child(even) { border-left: 1px solid var(--nero) }
+.tq figure:nth-child(n+3) { border-top: 1px solid var(--nero) }
+.tq figcaption {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 12px 16px 0;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .13em;
+}
+.tq figcaption b { color: var(--accento); font-weight: 750 }
+.tq figcaption span {
+  margin-left: auto;
+  color: var(--grigio);
+  text-align: right;
+  font-size: 11px;
+  font-weight: 550;
+}
+.tq figure svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+.tq rect { stroke: var(--nero); stroke-width: 1.25; fill: #eee }
+.tq-measure path { fill: none; stroke: var(--nero); stroke-width: 1 }
+.tq-measure path:first-child { stroke: var(--grigio); stroke-width: .8 }
+.tq-measure text { fill: var(--nero); text-anchor: middle; font-size: 16px; font-weight: 550 }
+.tq dl { padding: 8px 16px 12px; margin: 0; font-size: 14px }
+.tq dl div { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0 }
+.tq dl div + div { border-top: 1px solid var(--grigio-chiaro) }
+.tq dt { color: var(--grigio); flex-shrink: 0 }
+.tq dd { margin: 0; font-weight: 600; text-align: right }
+/* Le quattro viste condividono la stessa scala quando c’è spazio. */
+@media screen and (min-width:841px){
+  #app[data-tab=board] .page { padding-block: 24px }
+  .tq .head { margin-bottom: 18px }
+  .tq figure:nth-child(-n+2) svg { max-height:clamp(297px,100dvh - 500px,45vh) }
+  .tq figure:nth-child(3) svg { max-height:clamp(148.5px,50dvh - 250px,22.5vh) }
+  .tq dl div { padding-block:4px }
+}
+@media screen and (max-width: 840px) {
+  .tq-sheet { grid-template-columns: minmax(0,1fr) }
+  .tq figure:nth-child(even) { border-left: none }
+  .tq figure + figure { border-top: 1px solid var(--nero) }
+  .tq figure:nth-child(2) svg { max-width: 400px }
+  .tq .head { flex-wrap: wrap }
+}
+@media screen and (max-width: 500px) {
+  .tq figure:nth-child(odd) text { font-size: 21px }
+  .tq figcaption { gap: 8px; padding-inline: 12px }
+  .tq figcaption span { letter-spacing: .08em }
+  .tq dl { padding-inline: 12px; font-size: 13px }
+}
+@media print {
+  @page incastro-tavola { size: A4 landscape; margin: 10mm }
+  #print:has(.tq) { page: incastro-tavola }
+  #print .tq {
+    font-family: var(--font-text), var(--emoji-font), sans-serif;
+    max-width: 249mm;
+    margin: auto;
+    break-inside: avoid;
+  }
+  #print .tq .head { margin: 0 0 2mm }
+  #print .tq .head > div + div { display: none }
+  #print .tq h1 { font-size: 14pt; margin: 0 }
+  #print .tq figcaption { padding: 2mm 3mm 0; font-size: 8.5pt }
+  #print .tq figcaption span { font-size: 8pt }
+  #print .tq dl { padding: 1.8mm 3mm; font-size: 9pt }
+  #print .tq dl div { padding: 1mm 0 }
+}

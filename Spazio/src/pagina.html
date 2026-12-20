@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; connect-src blob: data:">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20fill-rule%3D%22evenodd%22%3E%3Cpath%20fill%3D%22%23103F5C%22%20d%3D%22M8%2010.5L92%2010.5L92%2089.5L8%2089.5ZM17%2019.5L57%2019.5L57%2056.5L17%2056.5ZM17%2065.5L57%2065.5L57%2080.5L17%2080.5ZM66%2019.5L83%2019.5L83%2036.5L66%2036.5ZM66%2045.5L83%2045.5L83%2080.5L66%2080.5Z%22%2F%3E%3Cpath%20fill%3D%22%230EA5E9%22%20d%3D%22M66%2019.5L83%2019.5L83%2036.5L66%2036.5ZM66%2045.5L83%2045.5L83%2080.5L66%2080.5Z%22%2F%3E%3C%2Fsvg%3E">
+<title>Incastro · Proposta UI</title>
+<style id="fonts">/*FONTS*/</style>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<div id="app" data-tab="model">
+  <header>
+    <div class="titlebar">
+      <div class="brand"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill-rule="evenodd"><path fill="#103F5C" d="M8 10.5L92 10.5L92 89.5L8 89.5ZM17 19.5L57 19.5L57 56.5L17 56.5ZM17 65.5L57 65.5L57 80.5L17 80.5ZM66 19.5L83 19.5L83 36.5L66 36.5ZM66 45.5L83 45.5L83 80.5L66 80.5Z"/><path fill="#0EA5E9" d="M66 19.5L83 19.5L83 36.5L66 36.5ZM66 45.5L83 45.5L83 80.5L66 80.5Z"/></svg>Incastro</div>
+      <i class="sep"></i>
+      <button id="file" data-act="file" aria-haspopup="dialog" title="Progetto, modelli ed esportazione"><b></b><span data-i="down"></span></button>
+    </div>
+    <nav aria-label="Area di lavoro">
+      <button data-tab="model">Modello</button>
+      <button data-tab="parts">Distinta</button>
+      <button data-tab="board" title="Tavole quotate di officina">Tavole</button>
+      <div class="dropdown">
+        <button aria-expanded="false" aria-controls="shopMenu" class="drop">Officina<span data-i="down"></span></button>
+        <div id="shopMenu" class="menu" hidden>
+          <button data-tab="cut"><span data-i="cut"></span>Piano di taglio</button>
+          <button data-tab="groove"><span data-i="groove"></span>Fresatura</button>
+          <button data-tab="joint"><span data-i="joint"></span>Giunti DOMINO</button>
+          <button data-tab="lab"><span data-i="lab"></span>Laboratorio</button>
+          <button data-act="tools"><span data-i="settings"></span>Utensili</button>
+        </div>
+      </div>
+      <div class="dropdown">
+        <button aria-expanded="false" aria-controls="testMenu" class="drop">Verifiche<span data-i="down"></span></button>
+        <div id="testMenu" class="menu" hidden>
+          <button data-tab="analysis"><span data-i="chart"></span>Analisi dei ripiani</button>
+          <button data-tab="assist"><span data-i="assist"></span>Assistente</button>
+        </div>
+      </div>
+    </nav>
+    <div class="actions tbar">
+      <button class="iconButton" data-act="undo" title="Annulla (⌘ Z)" id="undo" data-i="undo"></button>
+      <button class="iconButton" data-act="redo" title="Ripeti (⇧ ⌘ Z)" id="redo" data-i="redo"></button>
+      <i class="sep"></i>
+      <button class="iconButton" data-act="open" data-i="folder" title="Apri progetto o importa un modello 3D"></button>
+      <button class="iconButton" data-act="save" data-i="save" title="Salva una copia del progetto"></button>
+    </div>
+  </header>
+  <main id="workspace">
+    <aside id="side" aria-label="Impostazioni e pannelli">
+      <div id="sideTabs">
+        <button data-act="settings" aria-controls="settings" aria-pressed="true">Proprietà</button>
+        <button data-act="components" aria-controls="pieces" aria-pressed="false">Pannelli <span id="partCount"></span></button>
+        <button class="sideClose" data-act="closeSide" data-i="close" title="Chiudi pannello"></button>
+      </div>
+      <div id="settings"></div>
+      <div id="pieces" hidden></div>
+    </aside>
+    <section id="stage" aria-label="Modello interattivo">
+      <div id="host">
+        <svg id="dimensions" aria-hidden="true"></svg>
+        <svg id="axes" viewBox="0 0 72 72" aria-hidden="true"></svg>
+      </div>
+      <div id="cam" class="float" role="group" aria-label="Viste">
+        <button data-view="iso" aria-pressed="true" title="Vista 3D"><span data-i="cube"></span>3D</button>
+        <button data-view="front">Fronte</button><button data-view="side">Lato</button><button data-view="top">Alto</button>
+      </div>
+      <div id="options" class="float" role="group" aria-label="Visualizzazione">
+        <button data-act="dims" title="Quote esterne" data-i="ruler"></button>
+        <button data-act="explode" title="Vista esplosa" data-i="explode"></button>
+        <button data-act="xray" title="Mostra i giunti in trasparenza" data-i="joint"></button>
+        <button data-act="openDoors" title="Nascondi le ante" data-i="doors"></button>
+      </div>
+      <div id="zoom" class="float" role="group" aria-label="Inquadratura">
+        <button data-act="less" data-i="minus" title="Riduci"></button>
+        <button data-act="fit" title="Inquadra tutto" id="scale">100%</button>
+        <button data-act="more" data-i="plus" title="Ingrandisci"></button>
+        <button data-act="resetView" data-i="reset" title="Ripristina la vista 3D"></button>
+        <button data-act="expand" data-i="fit" aria-pressed="false" title="Amplia l’area 3D"></button>
+      </div>
+      <div id="selected" aria-live="polite"></div>
+      <button id="mobileSettings" data-act="settings" class="float iconButton" data-i="settings" title="Proprietà e pannelli"></button>
+    </section>
+    <section id="work"></section>
+    <button id="veil" data-act="closeSide" aria-label="Chiudi pannello" tabindex="-1"></button>
+  </main>
+  <footer>
+    <div id="status" role="status"></div>
+    <div id="totals"></div>
+    <div id="hint"></div>
+    <button class="iconButton" data-act="help" data-i="help" title="Guida rapida"></button>
+  </footer>
+</div>
+<input type="file" accept=".json,application/json,.glb,.obj,.stl" id="input" hidden>
+<dialog id="dialog" aria-label="Incastro"></dialog>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<section id="print"></section>
+<script>/*BUNDLE*/</script>
+</body>
+</html>
