@@ -1,4 +1,8 @@
+import {bandNote} from './bordi.js'
+import {connectors} from './parco.js'
 import {fmt,round} from './misure.js'
+import {shortSide,edgeName} from './coste.js'
+import {axesOf,measure} from './giunti-pannelli.js'
 import {floorSides} from './mobile.js'
 import {faceLabel,drillFace,backContours} from './ferramenta.js'
 import {mountPage,mountView,cleatSection} from './tavola-sospensione.js'
@@ -7,7 +11,7 @@ import {mountPage,mountView,cleatSection} from './tavola-sospensione.js'
 // dall'imbocco della mortasa sul pezzo effettivo, inclusi gli assi decentrati.
 // A crescente verso destra nelle viste di faccia. B parte sempre dal fronte
 // sui pannelli lavorati. Sul verso cambia la posizione del fronte sulla carta.
-const labels={sx:'sinistra',dx:'destra',alto:'alta',basso:'bassa',sotto:'inferiore',sopra:'superiore',front:'frontale'}
+const labels={sx:'sinistra',dx:'destra',alto:'alta',basso:'bassa',sotto:'inferiore',sopra:'superiore',front:'frontale',fronte:'frontale',retro:'posteriore'}
 const getFace=o=>o.groove?.face||({V:o.id==='F2'?'sx':'dx',H:o.id==='C1'?'sotto':'sopra',T:'dx'}[o.kind]||'front')
 const from=side=>side==='basso'?'dal basso':side==='fronte'?'dal fronte':'da '+side
 const dimensions=(...v)=>v.map(fmt).join(' × ')
@@ -25,15 +29,17 @@ function faceInfo(piece,side){
   return {side,label:piece.bevel?'Grezzo · Vista dal fronte':'Faccia '+labels[side],left,right,zero,other,down}
 }
 export function projectRows(piece,m){
-  const grouped=new Map(),vertical=piece.kind==='V'
+  const grouped=new Map(),[a]=axesOf(piece)
   for(const pocket of m.byPart[piece.id]||[]){
     const {joint,face,side,point,index,d,width,depth,stop}=pocket
     const j=m.joints[joint]
-    const axis=face===vertical?1:0
-    const from=axis?'basso':'sinistra'
-    const at=round(point[axis]-piece.xyz[axis]),z=round(piece.xyz[2]+piece.size[2]-point[2])
+    const run=pocket.run??2,axis=3-pocket.axis-run,swap=run===a
+    const from=['sinistra','basso','fronte'][axis]
+    const at=measure(piece,axis,point),z=measure(piece,run,point)
+    const start=['Sinistra','Basso','Fronte'][run],end=['Destra','Alto','Retro'][run]
+    const span=piece.size[run]
     if(!grouped.has(joint))grouped.set(joint,{
-      code:'G'+(joint+1),joint,face,side,other:face?j.edge:j.face,from,at,d,depth,stop,
+      machine:pocket.machine,code:'G'+(joint+1),joint,face,side,other:face?j.edge:j.face,from,at,d,depth,stop,swap,run,start,end,span,
       label:(face?'Faccia ':'Costa ')+labels[side],tenon:j.profile.label,centers:[]
     })
     grouped.get(joint).centers.push({z,index,width,id:pocket.id})
@@ -64,7 +70,7 @@ export function panelPages(p,m,piece){
     let page
     for(const group of groups.length?groups:[null]){
       const lines=group?split(group):[]
-      if(!page||page.lines.length+lines.length>MAX_ROWS){
+      if(!page||page.lines.length+lines.length>MAX_ROWS||group&&!group.face&&page.groups.filter(r=>!r.face).length>=2){
         page={face,groove,groups:[],lines:[],piece,issues:m.issues,project:p.name,method:p.method,
           count:rows.reduce((n,g)=>n+g.centers.length,0),index:m.parts.indexOf(piece)+1,panels:m.parts.length}
         pages.push(page)
@@ -90,6 +96,14 @@ export function panelPages(p,m,piece){
       pages.push({cutStart:start,face:{side:'sopra',label:'Scassi passanti · vista dall’alto'},groups:[],lines:[],piece,
         issues:m.fitIssues||[],project:p.name,method:p.method,index:m.parts.indexOf(piece)+1,panels:m.parts.length})
   }
+  if(piece.mitres?.length)pages.push({angled:true,piece,face:{label:'Coste a 45°'},groups:[],lines:[],issues:[],project:p.name,
+    index:m.parts.indexOf(piece)+1,panels:m.parts.length})
+  const drills=m.connectors?.cuts.filter(h=>h.part===piece.id)||[]
+  for(const side of new Set(drills.map(h=>h.side))){
+    const list=drills.filter(h=>h.side===side).sort((a,b)=>a.v-b.v||a.u-b.u)
+    for(let i=0;i<list.length;i+=8)pages.push({locks:list.slice(i,i+8),face:{side,label:'Connettori · '+side},
+      groups:[],lines:[],piece,issues:[],project:p.name,index:m.parts.indexOf(piece)+1,panels:m.parts.length})
+  }
   const foot=piece.role==='side'&&floorSides(p)?{bottom:p.base,top:round(p.base+p.t)}:null
   const supports=piece.id==='B1'?m.parts.filter(o=>o.support):[]
   const skipped=m.fitIssues?.find(s=>s.startsWith(piece.id+' · ')&&s.includes('Apertura sospesa'))
@@ -99,11 +113,12 @@ export function panelPages(p,m,piece){
 }
 
 export function drawingBook(p,m,filter='all'){
-  const items=m.parts.filter(o=>filter==='all'||(filter==='hardware'&&(m.holesByPart?.[o.id]?.length||o.notches))||
-    (filter==='milled'&&(o.bevel||o.cutouts?.length||o.groove||m.byPart[o.id]?.length||m.holesByPart?.[o.id]?.length||o.notches))||filter===o.id)
+  const locks=new Set(m.connectors?.cuts.map(h=>h.part))
+  const items=m.parts.filter(o=>((filter==='locks'||filter==='milled')&&locks.has(o.id))||filter==='all'||(filter==='hardware'&&(m.holesByPart?.[o.id]?.length||o.notches))||
+    (filter==='milled'&&(o.bevel||o.mitres?.length||o.cutouts?.length||o.groove||m.byPart[o.id]?.length||m.holesByPart?.[o.id]?.length||o.notches))||filter===o.id)
   const pages=items.flatMap(o=>panelPages(p,m,o))
   if(m.mount&&(filter==='all'||filter==='mount'))pages.push(mountPage(p,m))
-  return filter==='hardware'?pages.filter(page=>page.holes):pages
+  return filter==='locks'?pages.filter(page=>page.locks):filter==='hardware'?pages.filter(page=>page.holes):pages
 }
 
 // Coordinate della pagina in mm. La scala della vista principale è uniforme,
@@ -149,11 +164,16 @@ function panelView(page){
   const x=82-w/2,y=66-h/2,X=x+w,Y=y+h
   const by=z=>f.down?y+z*s:Y-z*s
   const faceRows=page.groups.filter(r=>r.face)
-  const range=faceRows.map(r=>x+r.at*s),tags=layoutLabels(range,15,155,25)
+  const range=faceRows.map(r=>x+(r.swap?r.centers[0].z:r.at)*s),tags=layoutLabels(range,15,155,25)
   const front=f.down?f.zero:f.other,back=f.down?f.other:f.zero
   const title=f.label+(page.total>1?'   ·   Pagina '+page.number+' di '+page.total:'')
   let svg=txt(3.5,23.9,title,4,700)+txt(168,23.8,'A '+from(f.left.toLowerCase())+'    /    B '+from(f.zero.toLowerCase()),3.2,500,'end',80,sub)
   svg+=rect(x,y,w,h,'white',ink,.45)
+  for(const cut of o.mitres||[]){
+    const [a]=axesOf(o),first=cut.sign===(cut.axis===2?1:-1)
+    const u=first?x:X,v=by(first?0:o.b)
+    svg+=cut.axis===a?line(u,y,u,Y,1.05,'#ac490b'):line(x,v,X,v,1.05,'#ac490b')
+  }
   if(page.foot)svg+=footLines(page.foot,a=>'M'+round(x+a*s)+' '+round(y)+'V'+round(Y))
   if(g){
     const a=by(o.b-g.offset),b=by(o.b-g.offset-g.width)
@@ -161,6 +181,13 @@ function panelView(page){
   }
   for(const [i,row] of faceRows.entries()){
     const pos=range[i]
+    if(row.swap){
+      const yy=by(row.at)
+      svg+=line(x,yy,X,yy,.18,soft)
+      for(const c of row.centers)svg+=pocket(x+c.z*s,yy,c.width*s,row.d*s)
+      svg+=txt(tags[i],31.6,row.code+' · B '+fmt(row.at),3.2,700,'middle',23)
+      continue
+    }
     svg+=path('M'+pos+' '+y+'V'+Y,.18,soft,'none','stroke-dasharray="1.3 .7"')
     svg+=path('M'+pos+' '+y+'L'+pos+' '+(y-2.4)+'L'+tags[i]+' 32.7',.23,sub)
     svg+=txt(tags[i],31.6,row.code+' · '+fmt(row.at),3.2,700,'middle',23)
@@ -173,7 +200,7 @@ function panelView(page){
   svg+=view(x-3.1,66,-90,txt(0,0,f.left,3,600,'middle'))+
     txt(82,Y+5,back.toUpperCase(),2.85,f.down?500:700,'middle',0,sub)
   // Il bordo superiore viene identificato fuori dalle linee di richiamo.
-  const orientation=o.bevel?'Rifilo sul bordo '+(o.bevel==='bottom'?'basso':'alto'):'In alto  ·  '+front
+  const orientation=o.mitres?.length?'Coste arancioni a 45° · vedi pagina '+page.total:o.bevel?'Rifilo sul bordo '+(o.bevel==='bottom'?'basso':'alto'):'In alto  ·  '+front
   svg+=txt(4,106.7,orientation,3,600)+txt(168,106.7,f.left+'  →  '+f.right,3,600,'end')
   const legend=page.foot?footNote(page.foot)+' · Tratteggio di montaggio. ':'Punto pieno = origine. Tratto forte = bordo di riferimento B. '
   const key=legend+(o.grain?'Vena parallela ad A.':'Vena libera.')
@@ -202,12 +229,49 @@ function section(page){
   html+=txt(176,70.4,(page.grooveRepeat?'Cava già indicata  ·  ':'')+'Limiti dal fronte  '+fmt(o.b-g.offset-g.width)+'  e  '+fmt(o.b-g.offset),3.05,500,'start',97,sub)
   return html
 }
+function bevelDiagram({piece:o}){
+  const [a,b]=axesOf(o),s=Math.min(122/o.a,66/o.b),w=o.a*s,h=o.b*s
+  const x=78-w/2,y=66-h/2,brown='#98400a',color='#f6e3c8'
+  const start=k=>k===2?1:-1
+  const at=(axis,sign)=>o.mitres.find(c=>c.axis===axis&&c.sign===sign)
+  let svg=txt(5,26,'Coste a 45° · grezzo, punta lunga ('+o.mitres[0].longFace+')',4.25,700,'start',139)+
+    txt(5,32,'A da '+edgeName(a,start(a))+' verso '+edgeName(a,-start(a))+'   /   B da '+edgeName(b,start(b))+' verso '+edgeName(b,-start(b)),3.2,500,'start',138,sub)+
+    rect(x,y,w,h,'#f6f8f8',ink,.4)+dim(x,y+h,w,8,'A   '+fmt(o.a))+dim(x+w,y+h,h,6,'B   '+fmt(o.b),-90)
+  for(const [i,c] of o.mitres.entries()){
+    const first=c.sign===start(c.axis),dx=first?1:-1
+    const u=first?x:x+w,v=first?y:y+h
+    const lineAt=offset=>c.axis===a?'M'+(u+dx*offset)+' '+y+'v'+h:'M'+x+' '+(v+dx*offset)+'h'+w
+    svg+=path(lineAt(0),1,brown)+path(lineAt(o.t*s),.34,brown,'none','stroke-dasharray="1.7 1"')
+    const rowY=133+i*9
+    svg+=txt(6,rowY,c.edge,3.65,700)+txt(47,rowY,c.other||'Costa libera',3.65)+
+      txt(102,rowY,c.longFace,3.65)+txt(155,rowY,c.axis===a?'A':'B',3.65,700)+
+      txt(197,rowY,fmt(o.size[c.axis]),3.65,700,'end')+txt(263,rowY,fmt(shortSide(o,c.axis)),3.65,700,'end')+
+      line(5,rowY+2.8,271,rowY+2.8,.16,soft)
+  }
+  for(const [i,k] of [a,b].entries()){
+    const y0=41+i*43,L=at(k,start(k))?12:0,R=at(k,-start(k))?12:0
+    svg+=txt(164,y0-10,'Sezione '+(i?'B':'A')+'   ·   '+edgeName(k,start(k))+' → '+edgeName(k,-start(k)),3.7,700)+
+      path('M165 '+y0+'h89l-'+R+' 12H'+(165+L)+'Z',.34,ink,color)+
+      dim(254,y0+12,12,7,fmt(o.t),-90)+
+      dim(165+L,y0+12,89-L-R,6,'Corta   '+fmt(shortSide(o,k)))+
+      txt(209.5,y0-2,'Lunga   '+fmt(o.size[k]),3.5,620,'middle')
+    if(L)svg+=txt(180,y0+8,'45°',3.45,700,'start',20,brown)
+    if(R)svg+=txt(239,y0+8,'45°',3.45,700,'end',20,brown)
+  }
+  svg+=line(5,116,271,116,.35)+rect(5,118,266,8,'#e6ecec','none')+
+    join([[6,'Costa'],[47,'Incontro'],[102,'Punta lunga'],[155,'Asse'],[175,'Lunga · mm'],[239,'Corta · mm']],([x,label])=>txt(x,123.6,label,3.3,700))+
+    txt(5,170,'Linea continua = punta lunga. Tratteggio = arretramento sulla faccia opposta. La misura corta tiene conto di entrambi i lati.',3.4,500,'start',265)+
+    txt(5,176,'Verifica l’inclinazione su scarto e la squadra a secco. Non usare le quote dei giunti diritti per forare una costa inclinata.',3.35,500,'start',265,sub)
+  return svg
+}
 function sectionFlat(page){
   const {piece:o}=page
   if(o.bevel)return cleatSection(o,pen)
   let html=txt(176,23.8,'Sezione e riferimenti',3.8,700)
   html+=rect(184,35,72,12,'#e9eceb')+dim(256,47,12,7,fmt(o.t),-90)+dim(184,35,72,-5.1,'B   '+fmt(o.b))
   html+=txt(176,55.7,'Spessore finito   '+fmt(o.t)+' mm',3.6,700)
+  if(o.mitres?.length)return html+txt(176,62.4,'Grezzo alle punte lunghe. Coste a 45° nella pagina '+page.total+'.',3.25,700,'start',97)+
+    txt(176,69.2,'Vedi il profilo quotato prima di rifilare.',3.1,500,'start',97,sub)
   if(o.raised)return html+
     txt(176,62.4,'Guida a scomparsa   ·   Fondo CB rialzato',3.38,700,'start',97)+
     txt(176,69.2,'Dal basso a sotto il fondo '+fmt(o.raised.rise)+' mm   ·   spessore '+fmt(o.raised.t)+' mm',3.15,500,'start',97,sub)
@@ -222,22 +286,22 @@ function edgeViews(page){
   let svg=''
   for(const [i,g] of edges.entries()){
     const y=78.8+i*20,up=g.side==='dx'||g.side==='basso'
-    // B orizzontale, con il fronte sul lato sinistro per entrambe le coste.
+    // A sinistra compare lo zero della fila in base all'asse del giunto.
     // Esalta il solo spessore su pezzi profondi per mostrare l'asse decentrato.
-    const X=z=>180+z*90/o.b,Y=t=>y+4+(up?1-t/o.t:t/o.t)*7
+    const X=z=>180+z*90/g.span,Y=t=>y+4+(up?1-t/o.t:t/o.t)*7
     svg+=txt(176,y,g.code+'   '+g.label,3.35,700)+txt(273,y,'Asse '+fmt(g.at)+' '+from(g.from),3.05,500,'end')
     svg+=rect(180,y+4,90,7,'#fff',ink,.3)+line(180,Y(0),270,Y(0),.67)
     svg+=line(180,y+4,180,y+11,.66)
     svg+=path('M180 '+Y(g.at)+'h90',.18,soft,'none','stroke-dasharray="1.3 .7"')
     for(const c of g.centers){
       // Stessa trasformazione affine per asola e contorno della costa.
-      svg+='<g transform="translate('+X(c.z)+' '+Y(g.at)+') scale('+(90/o.b)+' '+(7/o.t)+')">'+
+      svg+='<g transform="translate('+X(c.z)+' '+Y(g.at)+') scale('+(90/g.span)+' '+(7/o.t)+')">'+
         rect(-c.width/2,-g.d/2,c.width,g.d,ink,ink,0,g.d/2)+'</g>'
     }
-    svg+=txt(180,y+14.9,'Fronte',2.8,700)+txt(270,y+14.9,'Retro',2.8,500,'end')+
+    svg+=txt(180,y+14.9,g.start,2.8,700)+txt(270,y+14.9,g.end,2.8,500,'end')+
       txt(225,y+14.9,'Bordo forte = '+g.from,2.8,500,'middle',52,sub)
   }
-  if(edges.length!==2){
+  if(edges.length<2){
     if(edges.length===1)return svg+txt(176,105,'Quota C misurata dal bordo in grassetto.',3.2)
     const c=page.groups[0]
     if(c){
@@ -260,7 +324,7 @@ function edgeViews(page){
 function dataTable(page){
   const {piece,piece:{id},lines}=page
   const text=page.issues.length?'PIANO DOMINO SOSPESO    /    Non usare per tracciare le giunzioni':lines.length?
-    'DOMINO DF 500    /    '+(page.total>1?'File in questa vista':'Tracciatura')+'    ·    '+page.count+' mortase sul pezzo':
+    'DOMINO '+(lines[0].machine==='xl'?'DF 700 XL':'DF 500')+'    /    '+(page.total>1?'File in questa vista':'Tracciatura')+'    ·    '+page.count+' mortase sul pezzo':
     page.method==='none'?'DOMINO disattivato nel progetto':'Nessuna mortasa DOMINO su '+id
   let svg=txt(3.5,121.1,text,3.68,700,'start',168)+txt(273.5,121.1,'Quote assolute ai centri   /   mm',3.45,700,'end')
   if(!lines.length){
@@ -275,24 +339,55 @@ function dataTable(page){
     return svg
   }
   const cols=[0,16,49,68,96,170,184,211,229,248,277]
-  const headers=['Fila','Superficie','Con','Asse A / C','Centri B dal fronte','Ø','Apertura','Prof.','Battuta','Tassello']
+  const headers=['Fila','Superficie','Con','Asse','Centri · origine indicata','Ø','Apertura','Prof.','Battuta','Tassello']
   svg+=rect(.3,124,276.4,7.2,'#e9eceb','none')
   const values=(list,baseline,title=false)=>join(list,(v,i)=>txt(cols[i]+1.8,baseline,v,title?2.98:3.25,title||[0,3,4].includes(i)?700:400,'start',cols[i+1]-cols[i]-3.3))
   svg+=values(headers,129,true)
   for(const [i,l] of lines.entries()){
     const marks=l.centers.map(c=>fmt(c.z)).join('  ·  ')
     const widths=[...new Set(l.centers.map(c=>fmt(c.width)))]
-    const place=l.face?'A   '+fmt(l.at):'C   '+fmt(l.at)
+    const place=(l.face?(l.swap?'B':'A'):'C')+'   '+fmt(l.at)
     const range=l.total>MAX_MARKS?'  ('+l.first+'–'+l.last+')':''
     const label=l.label+range
-    svg+=values([l.code,label,l.other,place,marks,fmt(l.d),widths.join(' / '),fmt(l.depth),fmt(l.stop),l.tenon],136.1+i*6.35)
+    svg+=values([l.code,label,l.other,place,(l.swap?'A':'B')+' '+l.start+' · '+marks,fmt(l.d),widths.join(' / '),fmt(l.depth),fmt(l.stop),l.tenon],136.1+i*6.35)
     svg+=line(.25,137.9+i*6.35,276.75,137.9+i*6.35,.17,soft)
   }
   svg+=join(cols.slice(1,-1),x=>line(x,124,x,131.55+lines.length*6.35,.16,soft))
-  const axis=page.piece.kind==='V'?'sinistra':'basso'
-  svg+=txt(3.5,174.5,'A sulla faccia '+from(page.face.left.toLowerCase())+'   ·   C sulla costa '+from(axis)+'   ·   Apertura = lunghezza asola, prima / successive. Le parentesi numerano i centri della fila.',3.08,500,'start',269)
-  svg+=txt(3.5,179.1,'Prof. = scavo effettivo   ·   Battuta = profondità impostata sulla DF 500   ·   Tassello = spessore × lunghezza. Verifica su scarto prima di lavorare.',3.08,500,'start',269,sub)
+  const axis=['sinistra','basso','fronte'][axesOf(page.piece)[2]]
+  svg+=txt(3.5,174.5,'A sulla faccia '+from(page.face.left.toLowerCase())+'   ·   B '+from(page.face.zero.toLowerCase())+'   ·   C sulla costa '+from(axis)+'   ·   Apertura = lunghezza asola, prima / successive. Le parentesi numerano i centri della fila.',3.08,500,'start',269)
+  svg+=txt(3.5,179.1,'Prof. = scavo effettivo   ·   Battuta = profondità impostata sulla fresatrice   ·   Tassello = spessore × lunghezza. Verifica su scarto prima di lavorare.',3.08,500,'start',269,sub)
   return svg
+}
+// Proiezione nei due assi locali dichiarati, senza inversioni fra i lati.
+function lockView({locks}){
+  const h=locks[0],[w,d]=h.span
+  const s=Math.min(192/w,49/d),x=110-w*s/2,y=60+d*s/2
+  const accent='#006582'
+  let svg=txt(4,25,'Connettori DOMINO    /    lato '+h.side,4.6,700)+
+    txt(273,25,'Pezzo finito    /    quote in mm',3.4,600,'end',96,sub)+
+    rect(x,y-d*s,w*s,d*s,'#f1f6f7',ink,.4)+
+    txt(214,44,'ORIGINE  U / V',3,700,'start',58,accent)+
+    txt(214,51,'U   →   '+h.ref.split(' / ')[0],3.55,500,'start',58)+
+    txt(214,57,'V   ↑   '+h.ref.split(' / ')[1],3.55,500,'start',58)+
+    txt(214,68,dimensions(w,d)+' mm',3.55,600,'start',58)+
+    txt(x-1,y+5,'0',3.2,600,'end',6,accent)
+  for(const [i,c] of locks.entries()){
+    const X=x+c.u*s,Y=y-c.v*s,horizontal=c.run===c.coords[0]
+    const W=(horizontal?c.width:c.d)*s,H=(horizontal?c.d:c.width)*s
+    const labelX=20+(i+.5)*180/locks.length
+    svg+=rect(X-W/2,Y-H/2,W,H,'#b8dfed',accent,.27,Math.min(W,H)/2)+
+      line(X-1.5,Y,X+1.5,Y,.27,accent)+line(X,Y-1.5,X,Y+1.5,.27,accent)+
+      line(X,Y,labelX,90,.19,accent)+txt(labelX,94,c.id,3.15,600,'middle',20,accent)
+  }
+  const xs=[4,22,66,108,128,148,165,191,240,274]
+  const row=(y,labels,head)=>join(labels,(a,i)=>txt(xs[i],y,a,head?3:3.2,head||!i?700:450,'start',xs[i+1]-xs[i]-2,head?sub:ink))
+  svg+=line(3,96,274,96,.32)+row(101,['Codice','Sistema','Operazione','U','V','Ø','Apertura','Prof. / arresto','Controparte'],true)
+  for(const [i,c] of locks.entries()){
+    const yy=107.5+i*7.6
+    svg+=line(3,yy-4.6,274,yy-4.6,.17,soft)+row(yy,[c.id,connectors[c.key][0],c.job,fmt(c.u),fmt(c.v),fmt(c.d),c.round?'—':fmt(c.width)+' '+c.along,c.depthText,c.other])
+  }
+  return svg+txt(4,172,'Abbina gli stessi codici K prima del punto. U o V indica il verso dell’asola. Traccia dopo la bordatura e il rifilo. Controlla dime e arresti su scarto.',3.25,500,'start',269)+
+    txt(4,178,'Lo schema mostra gli assi di misura. Verifica il lato indicato e lo spazio per serrare. Connettori per interni, senza funzione portante.',3.15,500,'start',269,sub)
 }
 export function pageSVG(page){
   const {piece:o,index,panels,number,total,mount}=page
@@ -302,13 +397,13 @@ export function pageSVG(page){
   return '<svg xmlns="http://www.w3.org/2000/svg" class="tp-paper" viewBox="0 0 277 190" width="277mm" height="190mm" role="img" aria-label="'+esc(mount?id:id+' · '+page.face.label)+'" font-family="Arial, Helvetica, sans-serif" style="font-variant-numeric:tabular-nums">'+
     '<title>'+esc(id+' / '+page.project)+'</title>'+
     rect(.25,.25,276.5,189.5,'white',ink,.42)+line(.25,17.25,276.75,17.25,.4)+line(.25,181.5,276.75,181.5,.34)+
-    (page.holes||mount||page.cutStart!=null?'':line(172,17.25,172,115.5,.3)+line(.25,115.5,276.75,115.5,.4)+line(172,73.5,276.75,73.5,.25))+
+    (page.locks||page.angled||page.holes||mount||page.cutStart!=null?'':line(172,17.25,172,115.5,.3)+line(.25,115.5,276.75,115.5,.4)+line(172,73.5,276.75,73.5,.25))+
     txt(3.5,8.1,id,6.45,700,'start',162)+txt(3.7,14.1,page.project,3.6,500,'start',164,sub)+
     txt(273.5,7.9,size+' mm',5.55,700,'end',99)+
-    txt(273.5,14.1,legend,3.32,500,'end',99,sub)+
-    (mount?mountView(page,pen):page.cutStart!=null?cutoutView(page):page.holes?drillView(page):panelView(page)+(page.groove?section(page):sectionFlat(page))+edgeViews(page)+dataTable(page))+
+    txt(273.5,14.1,o?.blank?'Finito A × B × s · '+bandNote(o):legend,3.32,500,'end',99,sub)+
+    (mount?mountView(page,pen):page.locks?lockView(page):page.angled?bevelDiagram(page):page.cutStart!=null?cutoutView(page):page.holes?drillView(page):panelView(page)+(page.groove?section(page):sectionFlat(page))+edgeViews(page)+dataTable(page))+
     txt(3.5,187,mount?'INCASTRO    /    PENSILE':'INCASTRO    /    '+o.id+'    /    '+index+' di '+panels,3.32,700,'start',62)+
-    txt(136,187,page.skipped?'SCASSO SOSPESO   /   '+page.skipped:page.blocked?'FORATURE SOSPESE   /   '+page.blocked:page.drills&&!page.holes?page.drills+' fori ferramenta sulle tavole dedicate   ·   Quote in mm   ·   Fuori scala':'Misure nette in mm   ·   Viste fuori scala   ·   Usa le quote scritte',3.2,page.blocked?700:500,'middle',140)+
+    txt(136,187,page.locks?'Connettori · centri sul finito · schema fuori scala':page.angled?'Coste a 45°   ·   Quote in mm   ·   Sezioni schematiche':page.skipped?'SCASSO SOSPESO   /   '+page.skipped:page.blocked?'FORATURE SOSPESE   /   '+page.blocked:page.drills&&!page.holes?page.drills+' fori ferramenta sulle tavole dedicate   ·   Quote in mm   ·   Fuori scala':'Misure nette in mm   ·   Viste fuori scala   ·   Usa le quote scritte',3.2,page.blocked?700:500,'middle',140)+
     txt(273.5,187,mount?'Posa a parete':'Tavola   '+o.id+'   ·   '+number+' / '+total,3.32,700,'end',60)+'</svg>'
 }
 export const printDrawings=pages=>join(pages,page=>'<div class="tp-sheet">'+pageSVG(page)+'</div>')

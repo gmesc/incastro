@@ -46,7 +46,7 @@ header nav .menu button svg{color:var(--sub)}
   .titlebar{gap:5px}
 }
 @media(max-width:345px){
-  header{padding-inline:8px}
+  header{padding-inline:10px}
   nav{gap:clamp(4px,calc((100vw - 292px)/5),9px)}
 }
 footer{padding-inline:var(--edge);gap:18px;background:white}
@@ -74,7 +74,20 @@ footer>.iconButton{margin-left:0!important}
 #stage .float button[aria-pressed=true]{color:var(--on-active);background:var(--active)}
 #stage .float button:hover:not(:disabled){background:#ecf7fe;color:var(--accento)}
 #stage #cam{top:var(--edge);left:var(--edge);isolation:isolate}
-#stage #options{top:var(--edge);right:var(--edge)}
+#stage #options,#stage #retry3D{top:var(--edge);right:var(--edge)}
+#stage #retry3D{height:40px}
+.simple-view{position:absolute;inset:0;touch-action:none;cursor:grab;user-select:none;overflow:hidden}
+.simple-view:active{cursor:grabbing}
+.simple-view>div,.simple-view [data-panel]{position:absolute;transform-style:preserve-3d}
+.simple-view>div{top:50%;left:50%}
+.simple-view [data-panel][data-chosen]{--panel-color:#46bdf6!important}
+.simple-view [data-panel]>div{
+  position:absolute;backface-visibility:hidden;background:var(--panel-color);border:1px solid #52361955
+}
+@media(max-width:560px){
+  #stage #retry3D{top:58px;right:9px;height:34px}
+  #stage #retry3D button{font-size:12px}
+}
 #stage #zoom{bottom:var(--edge);right:var(--edge)}
 #stage #scale{font-size:13px;min-width:46px;padding:0}
 #stage #zoom [data-act=resetView]{margin-left:4px;position:relative}
@@ -142,7 +155,7 @@ dialog {box-shadow:0 20px 80px #132d4330;border-radius:19px}
 #app[data-tab=model] #workspace.expanded #stage{background-image:none}
 .expanded :is(#toolbox,#pins){display:none!important}
 #app[data-tab=model] #workspace:not(:is([data-tool=shelves],[data-tool=bays])) #targetBay{visibility:hidden}
-#workspace:not(:is([data-tool=shelves],[data-tool=bays])) #stage .pin:not(:hover){color:var(--ink);background:#fffffff2}
+#workspace:not([data-tool=bays]) #bayKeys{display:none}
 #stage .pin:focus-visible{outline-offset:2px}
 body:has(#app[data-tab=model]) #toast{bottom:124px;pointer-events:none}
 #toolbox{display:contents}

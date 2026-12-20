@@ -42,11 +42,11 @@ button.primary,.outline{letter-spacing:.07em}
 .exportGroup,.fileTools,.segments,#rename{border-radius:var(--r)}
 :where(.float,.exportGroup,.fileTools,.segments,#rename,#sideTabs,.template)>button,button.template{border-radius:0}
 :where(.exportGroup,.fileTools,.segments)>button:first-child{border-radius:var(--r) 0 0 var(--r)}
-:where(.exportGroup,.fileTools,.segments)>button:last-child,#rename button{border-radius:0 var(--r) var(--r) 0}
+:where(.exportGroup,.fileTools,.segments)>button:last-of-type,#rename button{border-radius:0 var(--r) var(--r) 0}
 .segments button:only-child{border-radius:var(--r)}
 #rename input{border-radius:var(--r) 0 0 var(--r)}
 .exportGroup button:first-child{border-right:1px solid #087aa9}
-.exportGroup button:first-child:last-child{border-radius:var(--r)}
+.exportGroup button:first-child:last-of-type{border-radius:var(--r)}
 :focus-visible,button.primary:focus-visible,.dfBits input:focus-visible+span{outline:2px solid #075985;outline-offset:-3px}
 button:disabled{opacity:.44}
 #sideTabs button[aria-pressed=true],.float button[aria-pressed=true],#options button[aria-pressed=true],.segments button[aria-pressed=true],.dfBits input:checked+span,.ref-focus button[aria-pressed=true]{

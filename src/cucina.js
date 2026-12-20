@@ -1,3 +1,6 @@
+import {connectorPlan,planConnectors} from './connettori.js'
+import {cutSize,bandNote} from './bordi.js'
+import {mitreOptions} from './coste.js'
 import {readOptions,newRoom} from './opzioni.js'
 import {annotateGrain,readMatching} from './venatura.js'
 import {addWorktops,readTops,cutFor} from './piani.js'
@@ -98,8 +101,13 @@ export function configure(entry,patch,mode='shell'){
       return b
     })
   }
-  const keys=['mat','t','backMode','back','base','floorSides','supports','hanging','fixed','bottomFit','topFit','gap','method','w']
+  const keys=['mat','t','backMode','back','base','floorSides','baseDomino','baseToBottom','supports','hanging','fixed','bottomFit','topFit','gap','method','w']
   for(const key of keys)if(key in patch)next[key]=patch[key]
+  if('mitresEnabled' in patch)next.mitres=patch.mitresEnabled?mitreOptions(next).map(o=>o.key):[]
+  if(next.mitres?.length&&('base' in patch||'floorSides' in patch)){
+    const available=new Set(mitreOptions(next).map(o=>o.key))
+    next.mitres=next.mitres.filter(k=>available.has(k))
+  }
   if('mat' in patch&&Object.hasOwn(mats,patch.mat))next.grain=mats[patch.mat][2]
   if(patch.backMode==='none'||patch.back===0){next.back=0;next.backMode='applied'}
   else if(patch.backMode&&!next.back)next.back=6
@@ -122,7 +130,7 @@ export function arrange(kitchen){
     const {q,type,space}=entry,wall=+(isWall(type)||isHanging(q))
     const x=round(cursor[wall]+space),y=wall?kitchen.level:0,id=moduleCode(i)
     const end=round(x+q.w),top=round(y+q.h)
-    const model=design(q)
+    const model=design(q,{fleet:kitchen.fleet||q.fleet,order:kitchen.order?{}:undefined})
     for(const prev of units){
       if(Math.min(prev.end,end)>Math.max(prev.x,x)&&Math.min(prev.top,top)>Math.max(prev.y,y))
         conflicts.push(prev.id+' e '+id+' si sovrappongono. Modifica lo spazio a sinistra o la quota dei pensili.')
@@ -157,7 +165,7 @@ export function assemble(kitchen){
     for(const o of m.parts){
       const slots=o.notches?.map(n=>({...n,part:label(n.part),id:label(n.id),other:label(n.other),group:label(n.group)}))
       if(slots)notches.push(...slots)
-      parts.push({...o,...(o.sequence?{sequence:label(o.sequence)}:{}),...(o.cutouts?{cutouts:o.cutouts.map(c=>({...c,id:label(c.id)}))}:{}),...(o.support?{centerX:round(x+o.centerX)}:{}),...(slots?{notches:slots}:{}),xyz:translate(o.xyz),id:label(o.id),module:index,mat:o.mat||q.mat,channel:m.groove,
+      parts.push({...o,...(o.mitres?{mitres:o.mitres.map(c=>({...c,other:c.other?label(c.other):''}))}:{}),...(o.sequence?{sequence:label(o.sequence)}:{}),...(o.cutouts?{cutouts:o.cutouts.map(c=>({...c,id:label(c.id)}))}:{}),...(o.support?{centerX:round(x+o.centerX)}:{}),...(slots?{notches:slots}:{}),xyz:translate(o.xyz),id:label(o.id),module:index,mat:o.mat||q.mat,channel:m.groove,
         ...(o.drawer?{drawer:label(o.drawer)}:{}),...(o.pivot!=null?{pivot:round(o.pivot+x)}:{})})
       if(m.byPart[o.id])byPart[label(o.id)]=m.byPart[o.id].map(c=>({...c,id:label(c.id),part:label(c.part),joint:c.joint+offset,point:translate(c.point)}))
     }
@@ -188,14 +196,28 @@ export function assemble(kitchen){
   const originY=Math.min(...units.map(u=>u.y),...tops.map(a=>a.y))
   const view={...units[0].q,w,h:round(h-originY),d,base:0,name:kitchen.name}
   const model={devices,fitIssues,fitNotes,parts,mountBoxes,byPart,tenons,joints,notches,holes,holesByPart,hardwareIssues,hardwareWarnings,hinges,slides,drawers,inventory:inventory(joints),issues,D:d,rear:0,combined:true,originY}
-  annotateGrain(kitchen.matching,parts,stock)
+  annotateGrain(kitchen.matching,parts,stock,kitchen.fleet)
+  if(kitchen.order){
+    model.interfaces=units.flatMap(({id,model:m})=>m.interfaces.map(pair=>pair.map(v=>id+'-'+v)))
+    model.connectors=planConnectors(kitchen,model)
+    for(const unit of units){
+      const prefix=unit.id+'-'
+      const local=s=>s.slice(prefix.length)
+      const shift=[unit.x,unit.y,round(unit.q.d-frontOf(unit.q)-d)]
+      const groups=model.connectors.groups.filter(g=>g.members[0].startsWith(prefix)).map(g=>({
+        ...g,members:g.members.map(local),holes:g.holes.map(h=>({...h,part:local(h.part),
+          other:h.other.split(' + ').map(local).join(' + '),point:h.point.map((n,k)=>round(n-shift[k]))}))
+      }))
+      unit.model.connectors=connectorPlan(groups,[],kitchen.fleet)
+    }
+  }
   const worktops=addWorktops(tops,units,model,d,conflicts)
   return {units,worktops,conflicts,issues,stock,view,model,layout:plan(parts,stock)}
 }
 
 function frontData(m,id){
   const o=m.parts.find(q=>q.id===id&&q.sequence)
-  return o?{kind:o.kind,a:o.a,b:o.b,sequence:o.sequence}:{}
+  return o?{kind:o.kind,a:o.a,b:o.b,blank:o.blank,bandIssue:o.bandIssue,sequence:o.sequence}:{}
 }
 export function batchDrawings(result){
   const pages=[]
@@ -219,13 +241,14 @@ export function batchDrawings(result){
 }
 export function kitchenRows(result){
   const {model,layout}=result
+  const band=model.parts.some(o=>o.blank||o.bandIssue)
   const sheets=new Map(),hasCuts=model.parts.some(o=>o.cutouts?.length),grain=model.parts.some(o=>o.sequence)
   for(const [i,s] of layout.sheets.entries())for(const c of s.items)sheets.set(c.id,[i+1,c])
-  return [['Codice','Pezzo','A mm','B mm','Spessore mm','Materiale','Vena su A','Mortase','Faccia cava','Foglio','X mm','Y mm','Rotazione 90°','Fori ferramenta',...(model.notches.length?['Scassi passanti']:[]),...(hasCuts?['Scassi in pianta','Conferma dime']:[]),...(grain?['Gruppo vena']:[])],
+  return [['Codice','Pezzo','A mm','B mm','Spessore mm','Materiale','Vena su A','Mortase','Faccia cava','Foglio','X mm','Y mm','Rotazione 90°','Fori ferramenta',...(model.notches.length?['Scassi passanti']:[]),...(hasCuts?['Scassi in pianta','Conferma dime']:[]),...(grain?['Gruppo vena']:[]),...(band?['A finito mm','B finito mm','Bordatura']:[])],
     ...model.parts.map(o=>{
       const [i,c]=sheets.get(o.id)||[]
-      return [o.id,o.name,fmt(o.a),fmt(o.b),fmt(o.t),o.material,o.grain?'Sì':'Libera',model.byPart[o.id]?.length||0,o.groove?.face||'',
-        i||'Fuori formato',c?fmt(c.x):'',c?fmt(c.y):'',c?(c.rotated?'Sì':'No'):'',model.holesByPart[o.id]?.length||0,...(model.notches.length?[o.notches?.length||0]:[]),...(hasCuts?[o.cutouts?.length||0,o.cutouts?.length?(o.cutouts.every(c=>c.checked)?'Sì':o.cutouts.some(c=>c.issue)?'Sospesa':'Da verificare'):'']:[]),...(grain?[o.sequence||'']:[])]
+      return [o.id,o.name,fmt(cutSize(o).a),fmt(cutSize(o).b),fmt(o.t),o.material,o.grain?'Sì':'Libera',model.byPart[o.id]?.length||0,o.groove?.face||'',
+        i||'Fuori formato',c?fmt(c.x):'',c?fmt(c.y):'',c?(c.rotated?'Sì':'No'):'',model.holesByPart[o.id]?.length||0,...(model.notches.length?[o.notches?.length||0]:[]),...(hasCuts?[o.cutouts?.length||0,o.cutouts?.length?(o.cutouts.every(c=>c.checked)?'Sì':o.cutouts.some(c=>c.issue)?'Sospesa':'Da verificare'):'']:[]),...(grain?[o.sequence||'']:[]),...(band?[fmt(o.a),fmt(o.b),bandNote(o)]:[])]
     })]
 }
 

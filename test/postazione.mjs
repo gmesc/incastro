@@ -20,7 +20,15 @@ const click=s=>$(s).first().click(),resize=(width,height)=>page.setViewportSize(
 const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('incastro.progetto.v1')))
 const tick=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))))
 const esc=()=>page.keyboard.press('Escape')
-const tab=async name=>{const el=$('[data-tab="'+name+'"]').first();if(!await el.isVisible())await click('[aria-controls=shopMenu]');await el.click();await tick()}
+const tab=async name=>{
+  if(name==='kitchen'){
+    await click('#file')
+    if(!await $('#dialog [data-act=toKitchen]').count()&&!await $('#dialog #kRename').count())await click('#dialog [data-family=kitchen]')
+    if(await $('#dialog [data-act=toKitchen]').count())await click('#dialog [data-act=toKitchen]')
+    else await esc()
+    return tick()
+  }
+  const el=$('[data-tab="'+name+'"]').first();if(!await el.isVisible())await click('[aria-controls=shopMenu]');await el.click();await tick()}
 const b=key=>click('[data-act="'+key+'"]')
 const ix=key=>click('#dialog [data-ix="'+key+'"]')
 const form=sel=>$('#dialog form '+sel)
@@ -63,6 +71,11 @@ assert(!await form('[name="c.checked"]').isChecked())
 await save()
 assert.equal((await kitchen()).tops[0].cuts[0].x,405)
 for(const k of ['kDraw','kSheetBook','kCSV','kCuts','kBuy','kOBJ']){
+  const button=$('[data-act="'+k+'"]').first()
+  await button.scrollIntoViewIfNeeded()
+  const before=await button.boundingBox()
+  await button.hover()
+  assert.deepEqual(await button.boundingBox(),before,k+' si sposta al passaggio del puntatore')
   const data=await download(()=>b(k))
   if(k==='kCuts'){assert.equal(data.trim().split(/\r?\n/).length,6);assert.match(data,/M06-CA1/);assert.match(data,/405/)}
   if(k==='kSheetBook'){assert.match(data,/Scassi provvisori/);assert.match(data,/Sequenza delle passate/)}
@@ -216,10 +229,13 @@ await esc()
 await open('guided','#ixAssembly')
 assert.match(await form('[data-counter]').innerText(),/^1 di/)
 await esc()
-await open('optimize','#ixPlan')
-await form('[name="stock.saw"]').selectOption('mixed')
-await fill('estimate.rail',2700)
-await save()
+await tab('optimize')
+assert.ok(await $('#ixOptimize').isVisible())
+await $('#settings [name="stock.saw"]').selectOption('mixed')
+await $('#settings [name="estimate.rail"]').fill('2700')
+await $('#settings [name="estimate.rail"]').press('Tab')
+await $('#ixOptimize [type=submit]').click()
+await tick()
 await open('production','#ixPlan')
 await form('[name="machineFilter"]').selectOption('domino')
 await fits()
@@ -300,6 +316,13 @@ console.log('Bussole filettate verificate dal pannello alla vista 3D e alle tavo
 await tab('kitchen')
 await resize(390,740);await tick()
 for(const [key,dialog] of Object.entries({collisions:'Motion',preGlue:'Glue',optimize:'Plan',tolerances:'Tolerance',substitute:'Swap',guided:'Assembly',matching:'Grain',survey:'Room'})){
+  if(key==='optimize'){
+    await tab('optimize')
+    assert.ok(await $('#ixOptimize').evaluate(f=>f.scrollWidth<=f.clientWidth+2))
+    await click('#file');await click('#dialog [data-act=close]')
+    await tab('model');await tab('kitchen')
+    continue
+  }
   await open(key,'#ix'+dialog)
   await fits();await esc()
 }

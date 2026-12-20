@@ -57,7 +57,8 @@ export function specs(a){
     (trials.length?section('Prove del produttore sul pannello',join(trials,v=>'<p>'+esc(trialLabel(v))+(webAddress(v.fonte)?' · <a href="'+esc(webAddress(v.fonte))+'" target="_blank" rel="noopener noreferrer">Fonte</a>':'')+'</p>')+'<p>Risultati indicativi. Non sostituiscono la dima e la prova sul materiale effettivo.</p>'):'' )+
     section('Identificazione e fornitore',dict(basic),a.kind==='board')+(Object.keys(a.meta).length?section('Fonte e informazioni del catalogo',dict(a.meta)):'')
 }
-const marks={appliance:'kitchen',sink:'groove',tap:'settings',hood:'kitchen',woodScrew:'joint',machineScrew:'settings',hinge:'joint',guide:'width',hanger:'technical',rail:'groove',peg:'box',connector:'joint',pin:'layers',flap:'doors',other:'settings'}
+import {tableKey} from './famiglie.js'
+const marks={frameFix:'fittings',topFix:'technical',plankJoin:'joint',tableFoot:'settings',appliance:'kitchen',sink:'groove',tap:'settings',hood:'kitchen',woodScrew:'joint',machineScrew:'settings',hinge:'joint',guide:'width',hanger:'technical',rail:'groove',peg:'box',connector:'joint',pin:'layers',flap:'doors',other:'settings'}
 export const articleRow=(a,id)=>{
   const used=a.used?.length
   const variants=used&&a.mat==='mdf'&&!a.generic?[...new Set(a.used.map(r=>r.tint))]:[]
@@ -71,8 +72,11 @@ export const articleRow=(a,id)=>{
 }
 export const useSection=(a,m)=>a.used?.length?`<div class="sh-uses"><h3>In uso nel modello</h3>
   <div>${join(a.used,r=>`<span>${r.unitId?esc(r.label+(a.kind==='board'?'':' × '+r.qty)):a.kind==='board'?button('piece',esc(r.label+(r.mat==='mdf'&&r.tint?' · '+toneName(r.tint):'')),'','link','data-target="'+r.target+'" title="'+esc(targetName(m,r.target))+'"'):esc(r.label)+' × '+r.qty}
-    ${r.unitId?'<small>nel modulo</small>':r.device?'<small>da incasso</small>':r.profile?'<small>da profilo</small>':a.generic?'':button('unlink', '', 'close','sh-remove','data-target="'+r.target+'" aria-label="Scollega da '+esc(r.label)+'" title="Scollega da '+esc(r.label)+'"')}</span>`)}</div></div>`:''
+    ${r.unitId?'<small>nel modulo</small>':r.device?'<small>da incasso</small>':r.requirement?'<small>da progetto</small>':r.profile?'<small>da profilo</small>':a.generic?'':button('unlink', '', 'close','sh-remove','data-target="'+r.target+'" aria-label="Scollega da '+esc(r.label)+'" title="Scollega da '+esc(r.label)+'"')}</span>`)}</div></div>`:''
 const orderFields=(a,p,m,bay,chosen)=>{
+  const table=tableKey(a.id)
+  if(table&&table!=='inserto')return '<div class="sh-order"><p>Voce generica senza prezzo. I pezzi proposti dipendono dal progetto. Verifica misure e accessori prima dell’acquisto.</p>'+
+    (p.family==='table'&&a.match.ok&&!a.used?.length?button('tableSpec','Usa nel tavolo','plus','primary'):'')+'</div>'
   const board=a.kind==='board'
   const bayBased=['hinge','guide','flap'].includes(a.kind)
   const fallback=board?m.parts[0].id:bayBased?'vano'+(bay+1):'mobile'
@@ -101,7 +105,7 @@ function mounting(a){
       ${r.reason||r.note?'<p>'+esc(r.reason||r.note)+'</p>':''}</div>`
   })
 }
-export function detail(a,{m,p,bay},chosen){
+export function detail(a,{m,p,bay,kitchenSelected},chosen){
   const board=a.kind==='board',editable=!a.generic&&!a.missing
   const href=webAddress(a.raw.url_prodotto)
   return `<div class="sh-info"><div class="sh-kicker">${esc(groups[a.kind])} · ${esc(a.maker)}</div>
@@ -112,10 +116,10 @@ export function detail(a,{m,p,bay},chosen){
       <small><span data-variant>${board?'Campione indicativo':'Forma semplificata'}</span> · trascina per ruotare</small></div>
     ${a.generic?'':`<div class="sh-cost"><b>${chf(a.cost)}</b> / ${esc(shortUnit(a))} ${board?' · '+pieceFormat(a)+' · '+chf(a.total)+' / foglio':''}</div>`}
     <p class="sh-match ${a.match.ok?'ok':''}">${icon(a.match.ok?'check':'warning')}<span>${esc(a.match.reason)}</span></p>
-    ${editable&&['appliance','sink','tap','hood'].includes(a.kind)&&a.raw.categoria_incastro?button('kitchen','Usa in cucina','kitchen','primary'):''}
+    ${kitchenSelected&&editable&&['appliance','sink','tap','hood'].includes(a.kind)&&a.raw.categoria_incastro?button('kitchen','Usa in cucina','kitchen','primary'):''}
     ${editable&&connectorKind(a)?fitSummary(a,p):''}
     ${mounting(a)}
-    ${editable&&(!a.raw.categoria_incastro||!['appliance','sink','tap','hood'].includes(a.kind))?orderFields(a,p,m,bay,chosen):''}
+    ${editable&&!(p.family&&['hinge','guide','flap','rail','hanger'].includes(a.kind))&&(!a.raw.categoria_incastro||!['appliance','sink','tap','hood'].includes(a.kind))?orderFields(a,p,m,bay,chosen):''}
     ${useSection(a,m)}
     ${editable?specs(a):a.missing?'<p>I dati di acquisto del progetto rimangono disponibili. Per rivedere la scheda completa, reimporta l’articolo.</p>':''}
     ${editable?'<div class="sh-actions">'+button('edit','Modifica scheda','edit','link')+button('remove','Rimuovi dallo Shop','minus','link sh-delete')+'</div>':''}

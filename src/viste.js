@@ -1,10 +1,12 @@
 import {round} from './misure.js'
 import {allPockets} from './ferramenta.js'
-import {apertureSections,bevelSections,removeRect,sectionAt,sectionStops} from './sezione.js'
+import {sectionBevels} from './coste.js'
+import {apertureSections,cutFeature,removeRect,sectionAt,sectionStops} from './sezione.js'
 import {visibleMounts} from './sospensione3d.js'
 
 // Coordinate del mobile. Il verso del taglio punta dall'osservatore verso
 // l'interno. Le proiezioni e le asportazioni usano sempre gli stessi assi.
+export {cutFeature}
 export const views={
   iso:[.62,.42,1],front:[0,0,1],rear:[0,0,-1],
   side:[-1,0,0],right:[1,0,0],top:[0,1,0],bottom:[0,-1,0]
@@ -35,6 +37,7 @@ export function sectionMarks(m,f){
     groups.get(d).add(name)
   }
   for(const o of m.tenons)add(o.center[k],'G'+(o.joint+1))
+  for(const h of m.connectors?.pockets||[])add(h.point[k]+(k===h.axis?h.sign*h.depth/2:0),h.id)
   for(const h of m.holes||[])add(h.point[k]+(k===h.axis?h.sign*h.depth/2:0),h.label)
   for(const part of m.parts){
     for(const cut of part.cutouts||[])add(part.xyz[k]+[cut.x,part.t/2,part.size[2]-cut.y][k],cut.id+' · '+cut.label)
@@ -54,32 +57,6 @@ const project=(f,a,b)=>[a[f.u],a[f.v],b[f.u],b[f.v]]
 const end=o=>o.xyz.map((x,i)=>x+o.size[i])
 const cutBox=(f,c,lo,hi)=>between(c,lo[f.axis],hi[f.axis])?project(f,lo,hi):null
 const faces={dx:[0,1],sx:[0,-1],sopra:[1,1],sotto:[1,-1]}
-
-// Sezione di un cilindro o di una capsula estrusa. Le asole DOMINO sono
-// allungate lungo Z. La sezione perpendicolare alla fresa è suddivisa
-// in fasce lungo il diametro, lasciando libere anche le mortase cieche.
-export function cutFeature(o,f,c,peg=false){
-  if(o.flare&&!peg)return bevelSections(o,f.axis,c).flatMap(h=>cutFeature(h,f,c))
-  const k=o.axis,a=f.axis,x=peg?o.center:o.point,r=o.d/2
-  const lo=[...x],hi=[...x]
-  lo[k]-=peg?o.length/2:Math.max(0,-o.sign*o.depth)
-  hi[k]+=peg?o.length/2:Math.max(0,o.sign*o.depth)
-  const along=i=>i===2&&!o.round?(o.width-o.d)/2:0
-  if(k!==a){
-    const i=3-k-a,q=Math.max(0,Math.abs(c-x[a])-along(a))
-    if(q>=r)return []
-    const w=Math.sqrt(r*r-q*q)+along(i)
-    lo[i]-=w;hi[i]+=w
-    return [project(f,lo,hi)]
-  }
-  if(!between(c,lo[k],hi[k]))return []
-  const strips=[],i=f.u,j=f.v
-  for(let n=0;n<32;n++){
-    const l=r*(n/16-1),h=r*((n+1)/16-1),w=Math.sqrt(r*r-((l+h)/2)**2)+along(j)
-    strips.push([x[i]+l,x[j]-w,x[i]+h,x[j]+w])
-  }
-  return strips
-}
 
 export function sliceModel(m,f,depth){
   const c=coordinate(f,depth)
@@ -113,7 +90,7 @@ export function sliceModel(m,f,depth){
       subtract(cutBox(f,c,[x,y,lo[2]],[x+n.w,y+n.h,hi[2]]))
     }
     for(const h of allPockets(m,part.id))for(const hole of cutFeature(h,f,c))subtract(hole)
-    pieces.push({part,patches,outline,polygon})
+    pieces.push({part,patches,outline,polygon,...sectionBevels(part,patches,outline,f,c)})
   }
   for(const peg of m.tenons)for(const cut of cutFeature(peg,f,c,true)) pegs.push({peg,cut,bands:peg.axis===f.axis})
   for(const mount of visibleMounts(m)){
@@ -123,6 +100,10 @@ export function sliceModel(m,f,depth){
   return {pieces,pegs,mounts}
 }
 export function onCap(piece,x,y){
+  if(piece.polygons)return piece.polygons.some(loop=>loop.every(([a,b],i)=>{
+    const [c,d]=loop[(i+1)%loop.length]
+    return (c-a)*(y-b)-(d-b)*(x-a)>=-1e-6
+  }))
   if(piece.polygon){
     const [a,b,c,d]=piece.polygon
     if(y<a[1]||y>d[1])return false

@@ -1,3 +1,4 @@
+import {crossedPockets} from './sedi-incrociate.js'
 import {engine} from './engine/kernel.js'
 import {backContours} from './ferramenta.js'
 import {BufferGeometry,Float32BufferAttribute,ShapeUtils,Vector2,Vector3} from 'three'
@@ -22,19 +23,23 @@ function oblong(o,c){
   for(const end of [1,-1])for(let i=0;i<=segments;i++){
     const a=Math.PI*i/segments
     const u=end*r*Math.cos(a),z=end*(b+r*Math.sin(a))
-    points.push(c.clone().add(along(1-o.axis,u)).add(along(2,z)))
+    const run=o.run??2
+    points.push(c.clone().add(along(3-run-o.axis,u)).add(along(run,z)))
   }
   return points
 }
 
-function solid(){
+export function solid(){
   const vertices=[],normals=[],shade=[],indices=[]
   function polygon(outer,normal,light=1,holes=[]){
     // Si proietta sul piano a massima area. Rimane valido anche per
     // le pareti oblique che approssimano i due archi semicircolari.
     const n=normal.toArray().map(Math.abs),axis=n.indexOf(Math.max(...n))
     const u=(axis+1)%3,v=(axis+2)%3
-    const coords=loop=>loop.map(p=>new Vector2(p.getComponent(u),p.getComponent(v)))
+    // Traccia le diagonali alla stessa precisione dei vertici della mesh.
+    // Due asole allineate possono altrimenti formare sottili triangoli
+    // che collassano durante la conversione in Float32, lasciando un bordo aperto.
+    const coords=loop=>loop.map(p=>new Vector2(Math.fround(p.getComponent(u)),Math.fround(p.getComponent(v))))
     const triangles=ShapeUtils.triangulateShape(coords(outer),holes.map(coords))
     const all=outer.concat(...holes),start=vertices.length/3
     for(const p of all){
@@ -106,10 +111,41 @@ export function routerLoop(piece,c,y){
   return points
 }
 
+import {axisOf} from './giunti-pannelli.js'
+
+// L'origine resta al centro del grezzo. Il piano a 45° arretra di un
+// millimetro per ogni millimetro dalla faccia lunga. Le cavità restano
+// nelle loro coordinate fisiche e non vengono deformate con il perimetro.
+function bevelSurface(piece,loop,axis,sign){
+  const normal=along(axis,sign)
+  if(!piece.mitres?.length)return {loop,normal}
+  const thickness=axisOf(piece)
+  const points=loop.map(v=>v.clone())
+  for(const cut of piece.mitres){
+    const end=cut.sign*piece.size[cut.axis]/2
+    let moved=0
+    for(const point of points)if(Math.abs(point.getComponent(cut.axis)-end)<1e-6){
+      const depth=piece.t/2-cut.outer*point.getComponent(thickness)
+      point.setComponent(cut.axis,end-cut.sign*depth)
+      moved++
+    }
+    if(axis===cut.axis&&moved===points.length)normal.setComponent(thickness,-cut.outer).normalize()
+  }
+  return {loop:points,normal}
+}
 export function machinedGeometry(piece,groove,pockets){
   const {polygon,walls,geometry}=solid()
   const midpoint=new Vector3(...piece.xyz.map((v,k)=>v+piece.size[k]/2))
-  const cuts=pockets.map(o=>{
+  // Un kit può avere due ingressi sullo stesso pannello. Trattiamo
+  // l'incrocio una sola volta, indipendentemente dall'ordine delle sedi.
+  const kits=new Map()
+  for(const h of pockets)if(h.kit){
+    if(!kits.has(h.kit))kits.set(h.kit,[])
+    kits.get(h.kit).push(h)
+  }
+  const cuts=pockets.flatMap(o=>{
+    const pair=kits.get(o.kit)
+    if(pair?.length===2)return o===pair[0]?crossedPockets(o,pair[1],midpoint,polygon):[]
     const center=new Vector3(...o.point).sub(midpoint)
     const bore=o.round?cylinder(o,center):oblong(o,center),floor=shifted(bore,o.axis,o.sign*o.depth)
     let rim=bore
@@ -121,8 +157,9 @@ export function machinedGeometry(piece,groove,pockets){
       walls(rim,transition,center,true)
       walls(transition,floor,center,true)
     }else walls(rim,floor,center,true)
+    if(o.through)return [{o,rim,center},{o:{...o,sign:-o.sign},rim:floor,center:center.clone().add(along(o.axis,o.sign*o.depth))}]
     polygon(floor,along(o.axis,-o.sign),.23)
-    return {o,rim,center}
+    return [{o,rim,center}]
   })
   // Sezione XZ o YZ. In presenza della scanalatura, estrudi direttamente
   // la sagoma concava fino alle due teste, anche quando sono forate.
@@ -157,7 +194,8 @@ export function machinedGeometry(piece,groove,pockets){
       }
     }
     used+=holes.length
-    polygon(loop,along(axis,sign),light,[...windows,...holes.map(v=>v.rim)])
+    const surface=bevelSurface(piece,loop,axis,sign)
+    polygon(surface.loop,surface.normal,light,[...windows,...holes.map(v=>v.rim)])
   }
   if(piece.notches?.length){
     // Estrusione del contorno XY. Le normali degli spigoli rientranti

@@ -263,6 +263,12 @@ function pocket(data,list,box,hole,open,missing){
   if(seen.size!==outline.size||!areaOK(perimeter*depth,wall)||(!through&&!areaOK(area,floor)))return
   const center=hole.lo.map((v,k)=>round(v+hole.size[k]/2))
   center[axis]=sign>0?box.hi[axis]:box.lo[axis]
+  for(const index of open)missing[index]+=area
+  return describePocket(hole,axis,sign,center,through,area,points)
+}
+
+function describePocket(hole,axis,sign,center,through,area,points){
+  const [u,v]=other(axis),depth=hole.size[axis]
   const w=hole.size[u],h=hole.size[v],r=Math.min(w,h)/2
   const radius=Math.hypot(points[0][0]-center[u],points[0][1]-center[v])
   const circular=points.length>=8&&points.every(([x,y])=>
@@ -273,8 +279,61 @@ function pocket(data,list,box,hole,open,missing){
     return Math.abs(Math.hypot(dx,dy)-r)<Math.max(.003,r*.015)
   })
   const type=areaOK(w*h,area)?'rect':circular?'bore':slot?'slot':'pocket'
-  for(const index of open)missing[index]+=area
   return {...hole,type,axis,sign,center,through,depth,w,h,area}
+}
+
+// Due tasche cieche comunicanti formano una sola componente interna.
+// Identifichiamo ciascun profilo dai due anelli uguali di imbocco e
+// fondo. Le pareti superstiti devono appartenere a una delle due estrusioni.
+function crossing(data,list,hole,open,missing){
+  const rows=list.map(i=>data.faces[i])
+  function identify(plane){
+    const axis=plane>>1,sign=plane%2?1:-1,[u,v]=other(axis)
+    const bottom=sign===1?hole.lo[axis]:hole.hi[axis]
+    const top=sign===1?hole.hi[axis]:hole.lo[axis]
+    const floor=list.filter(i=>data.faces[i].axis===axis&&data.faces[i].lo[axis]===bottom)
+    if(floor.length<6||floor.length>126)return
+    const box=bounds(data.faces,floor)
+    box.lo[axis]=hole.lo[axis];box.hi[axis]=hole.hi[axis];box.size[axis]=hole.size[axis]
+    const center=box.lo.map((n,k)=>round(n+box.size[k]/2))
+    center[axis]=top
+    const rim=new Map(),base=new Set()
+    for(const t of rows)for(const id of t.ids){
+      const p=data.vertices[id],key=p[u]+','+p[v]
+      if(p[axis]===top)rim.set(key,[p[u],p[v]])
+      if(p[axis]===bottom)base.add(key)
+    }
+    if(rim.size!==floor.length+2||rim.size!==base.size||[...rim.keys()].some(k=>!base.has(k)))return
+    const angle=([x,y])=>Math.atan2(y-center[v],x-center[u])
+    const points=[...rim.values()].sort((a,b)=>angle(a)-angle(b))
+    const area=floor.reduce((n,i)=>n+data.faces[i].area,0)
+    const lines=points.map(([x,y],i)=>{
+      const [X,Y]=points[(i+1)%points.length]
+      return {x,y,dx:X-x,dy:Y-y,len:Math.hypot(X-x,Y-y)}
+    })
+    if(!areaOK(area,lines.reduce((sum,l)=>sum+l.x*l.dy-l.y*l.dx,0)/2))return
+    const f=describePocket(box,axis,sign,center,false,area,points)
+    if(f.type!=='slot'&&f.type!=='bore')return
+    // Tolleranza di lettura in mm dopo l’arrotondamento della mesh importata.
+    const wall=vertices=>lines.some(({x,y,dx,dy,len})=>vertices.every(p=>{
+      const a=p[u]-x,b=p[v]-y,d=a*dx+b*dy
+      return d>=-.005*len&&d<=len*(len+.005)&&Math.abs(a*dy-b*dx)<=.005*len
+    }))
+    return {f,floor,wall}
+  }
+  const a=identify(open[0]),b=identify(open[1])
+  if(!a||!b||a.f.type==='bore'&&b.f.type==='bore')return
+  for(const [s,t] of [[a.f,b.f],[b.f,a.f]]){
+    if(s.lo[t.axis]<=t.lo[t.axis]||s.hi[t.axis]>=t.hi[t.axis])return
+  }
+  const bottoms=new Set([...a.floor,...b.floor])
+  for(const i of list)if(!bottoms.has(i)){
+    const points=data.faces[i].ids.map(id=>data.vertices[id])
+    if(!a.wall(points)&&!b.wall(points))return
+  }
+  missing[open[0]]+=a.f.area
+  missing[open[1]]+=b.f.area
+  return [{...a.f,crossed:true},{...b.f,crossed:true}]
 }
 
 function inspect(data,list){
@@ -299,6 +358,12 @@ function inspect(data,list){
       if(hole.size.some(n=>n<=0))return
       const open=boundary(box,hole)
       if(!open.length||open.length>4)return
+      if(open.length===2&&open[1]!== (open[0]^1)){
+        const pair=crossing(data,part,hole,open,missing)
+        if(!pair)return
+        features.push(...pair)
+        continue
+      }
       const notch=open.length>=3&&open.includes(2*axis)&&open.includes(2*axis+1)
       const feature=notch?throughNotch(data,part,hole,open,missing,axis)
         :open.length===4?null:open.length===3?channel(data,part,box,hole,open,missing)
@@ -411,6 +476,77 @@ function oblongPrism(data,list){
 }
 
 
+// Convalida la distinta degli oggetti OBJ. Un componente mancante,
+// duplicato o appartenente a un'altra serie lascia il gruppo da esaminare.
+function completeKit(members){
+  const {family,d}=members[0],xl=family==='EV'||family==='FV',middle=family.startsWith('MSV')
+  if(d!==(xl?14:8)||members.some(o=>o.family!==family||o.d!==d))return false
+  const covers=members.some(o=>o.code==='TAPPO')
+  const found=new Set(members.map(o=>o.side+'_'+o.code))
+  if(found.size!==members.length)return false
+  for(const side of middle||family==='FV'?[1,2]:[1]){
+    const expected=['GUSCIO_A','GUSCIO_B','VITE',xl?'SV_QA':'FERMO']
+    if(covers)expected.push('TAPPO')
+    if(xl&&found.has(side+'_SV_V_A'))expected.push('SV_V_A','SV_V_B')
+    if(middle){
+      if(family==='MSV')expected.push('MSV')
+      expected.push(side===1?'MSV_M':'MSV_F')
+    }else if(family==='KV')expected.push('KV','TIRANTE')
+    else if(family==='KV32')expected.push('EURO')
+    else if(family==='EV')expected.push('SV_SA','SV_AB')
+    else if(side===1)expected.push('SV_DB')
+    for(const code of expected)if(!found.delete(side+'_'+code))return false
+  }
+  return found.size===0
+}
+
+function inPocket(p,h,cap=false){
+  const height=(p[h.axis]-h.center[h.axis])*h.sign
+  if(cap?height< -2.35||height>1.3:height< -h.depth-.01||height>.01)return false
+  const [u,v]=other(h.axis),r=Math.min(h.w,h.h)/2
+  const x=Math.max(0,Math.abs(p[u]-h.center[u])-h.w/2+r)
+  const y=Math.max(0,Math.abs(p[v]-h.center[v])-h.h/2+r)
+  return Math.hypot(x,y)<=r+(cap&&height>0?2:.01)
+}
+
+// Un nome OBJ da solo non identifica la ferramenta. I componenti di un kit
+// devono essere solidi chiusi, vicini a un incrocio e contenuti nelle cavità
+// riconosciute. I tappi sono l'unica sporgenza ammessa sul piano di accesso.
+function seatedKits(data,model,panels,used){
+  if(!model.kitTags?.length)return []
+  const holes=panels.flatMap(p=>p.features.filter(h=>h.type==='slot'||h.type==='bore'))
+  if(!holes.some(h=>h.crossed))return []
+  const groups=new Map(),accepted=[]
+  for(const tag of model.kitTags){
+    const {index,id}=tag
+    if(!groups.has(id))groups.set(id,[])
+    const start=model.groups[index],stop=model.groups[index+1]??data.faces.length
+    groups.get(id).push({...tag,start,stop})
+  }
+  for(const [id,members] of groups){
+    if(members.length>24||!completeKit(members))continue
+    if(members.some(o=>o.stop-o.start<32||o.stop-o.start>1024))continue
+    const bodies=members.map(o=>({...o,faces:Array.from({length:o.stop-o.start},(_,i)=>o.start+i)}))
+    const all=bodies.flatMap(o=>o.faces),box=bounds(data.faces,all)
+    if(all.some(i=>used[i])||Math.max(...box.size)>118)continue
+    const nearby=holes.filter(h=>A.every(k=>box.hi[k]>=h.lo[k]-.1&&box.lo[k]<=h.hi[k]+.1))
+    if(!nearby.some(h=>h.crossed)||nearby.length>64)continue
+    const valid=bodies.every(({faces,code})=>{
+      const map=edges(data,faces)
+      if(!closed(map)||components(data,faces,map).length!==1)return false
+      const points=new Set(faces.flatMap(i=>data.faces[i].ids))
+      if(code==='TAPPO')return nearby.some(h=>h.crossed&&[...points].every(i=>inPocket(data.vertices[i],h,true)))
+      for(const i of points)if(!nearby.some(h=>inPocket(data.vertices[i],h)))return false
+      return true
+    })
+    if(valid){
+      for(const i of all)used[i]=1
+      accepted.push({id,components:members.length,triangles:all})
+    }
+  }
+  return accepted
+}
+
 export function solids(model,frame){
   const n=model.positions.length/9,panels=[],used=new Uint8Array(n)
   function limit(reason){return {panels:[],unknown:n,reason}}
@@ -447,6 +583,7 @@ export function solids(model,frame){
   process(unused())
   if(!exceeded)rectangles(data,unused(),accept)
   if(exceeded)return limit('Più di 300 pannelli. Esporta un singolo modulo per volta.')
+  const kits=seatedKits(data,model,panels,used)
   const rest=unused(),prisms=[]
   if(rest.length>=28&&panels.some(a=>a.features.some(f=>f.type==='slot'))){
     for(const cluster of components(data,rest)){
@@ -454,5 +591,5 @@ export function solids(model,frame){
       if(prism)prisms.push(prism)
     }
   }
-  return {panels,unknown:rest.length,prisms}
+  return {panels,unknown:rest.length,prisms,kits}
 }

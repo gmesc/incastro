@@ -1,3 +1,4 @@
+import {tableKinds} from './famiglie.js'
 import {readInserts} from './inserti.js'
 import {fmt} from './misure.js'
 
@@ -24,7 +25,7 @@ export const materialSummary=m=>{
   return set.size===1?[...set][0]:set.size+' materiali'
 }
 export const grainSummary=m=>m.parts.every(o=>o.grain)?'Vena su A':m.parts.some(o=>o.grain)?'Vena per pannello':'Vena libera'
-export const materialKinds=['hinge','guide','hanger','rail','peg','connector','pin','flap','woodScrew','machineScrew','appliance','hood','sink','tap','other']
+export const materialKinds=['hinge','guide','hanger','rail','peg','connector','pin','flap','woodScrew','machineScrew','appliance','hood','sink','tap',...Object.keys(tableKinds),'other']
 export const validTint=v=>typeof v==='string'&&(!v||/^#[\da-f]{6}$/i.test(v))
 export const validPart=id=>typeof id==='string'&&/^[A-Z]{1,3}\d{1,3}(\.\d{1,3})?$/.test(id)
 const plain=v=>v&&typeof v==='object'&&!Array.isArray(v)
@@ -49,6 +50,7 @@ function cleanFinish(a){
     const b=common(a.offer),{w,h,t,rho}=a.offer
     if(!number(w,10,20000)||!number(h,10,20000)||!number(t,.1,150)||!number(rho,0,3000))fail()
     f.offer={...b,w,h,t,rho}
+    if(a.offer.solid===true)f.offer.solid=true
   }
   return f
 }

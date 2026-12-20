@@ -1,0 +1,16 @@
+{
+  "formato": "incastro-utensili",
+  "versione": 1,
+  "utensili": [
+    {
+      "tipo": "binario",
+      "nome": "Binario di prova",
+      "corsa": 1250
+    },
+    {
+      "tipo": "fresa",
+      "nome": "Fresa diritta di prova",
+      "diametro": 6
+    }
+  ]
+}

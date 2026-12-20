@@ -1,0 +1,352 @@
+"""Installazione e aggiornamento protetto. Letto e verificato da release.py."""
+
+import fcntl
+import hashlib
+import io
+import os
+import re
+import subprocess
+import sys
+import tarfile
+import tempfile
+from pathlib import Path
+
+SITE = "incastro.insegnai.ch"
+HOME = Path.home().resolve()
+ROOT = HOME / "sites" / SITE
+PRIVATE = HOME / ".incastro-private"
+DATA = PRIVATE / "data"
+CURRENT = PRIVATE / "current"
+BACKUP = PRIVATE / "pagina-precedente"
+ORIGINAL = {
+    "index.html": "b4d5e9dde0b9241d320e22ee26124e84ced020d193c2f391dcc1768a37af66e3",
+    ".htaccess": "5ee2e5bcce8faae5d0acead6c6f676174634dc95c2a1bae1ead28d6609f4c034",
+    ".user.ini": "85d014fdd1666e45aa346a0fe409ca64cc6e349705253908c2aa0d4aa97c9a97",
+    ".infomaniak-maintenance.html": "6291ea57c10379071bdb7d5ccbbe5e113e3f529c51fa8e1520089b350fc0ed0a",
+}
+ACCESS = DATA / "access.json"
+MAX_SIZE = 32 * 1024 * 1024
+entrypoints = {"index.php": "server/index.php", ".htaccess": "server/htaccess"}
+
+
+def check(condition, reason):
+    if not condition:
+        raise ValueError(reason)
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def directory(path):
+    path.mkdir(mode=0o700, exist_ok=True)
+    check(
+        path.is_dir()
+        and not path.is_symlink()
+        and path.stat().st_uid == os.getuid()
+        and path.stat().st_mode & 0o077 == 0,
+        "permissions",
+    )
+
+
+def read(path):
+    check(path.is_file() and not path.is_symlink(), "file")
+    return path.read_bytes()
+
+
+def write(path, data):
+    with path.open("xb") as out:
+        out.write(data)
+    check(read(path) == data, "write")
+
+
+def publish_file(name, data, mode):
+    # Il temporaneo non è mai leggibile via web.
+    with tempfile.NamedTemporaryFile(dir=PRIVATE, delete=False) as out:
+        out.write(data)
+        os.fchmod(out.fileno(), mode)
+    check(read(Path(out.name)) == data, "copy")
+    os.replace(out.name, ROOT / name)
+
+
+def original(base):
+    check({x.name for x in base.iterdir()} == set(ORIGINAL), "inventory")
+    for name, expected in ORIGINAL.items():
+        check(digest(read(base / name)) == expected, "original")
+
+
+def before():
+    original(ROOT)
+    check(
+        not os.path.lexists(CURRENT) and not os.path.lexists(ACCESS), "already-active"
+    )
+
+
+def unpack(payload, release, expected):
+    check(0 < len(payload) <= MAX_SIZE and digest(payload) == expected, "transfer")
+    files = {}
+    size = 0
+    with tarfile.open(fileobj=io.BytesIO(payload), mode="r:gz") as tar:
+        for member in tar:
+            name = member.name
+            check(
+                member.isreg()
+                and not member.linkname
+                and re.fullmatch(
+                    r"(?:app/(?:assets/)?|login/|server/|deploy/)[a-zA-Z0-9][a-zA-Z0-9.-]*",
+                    name,
+                )
+                and name not in files
+                and member.size > 0
+                and member.mode == 0o600,
+                "member",
+            )
+            size += member.size
+            check(size <= MAX_SIZE and len(files) < 100, "size")
+            files[name] = tar.extractfile(member).read()
+            check(len(files[name]) == member.size, "truncated")
+    if not os.path.lexists(release):
+        folder = Path(tempfile.mkdtemp(dir=release.parent))
+        for name, content in files.items():
+            item = folder / name
+            item.parent.mkdir(parents=True, exist_ok=True)
+            write(item, content)
+        folder.rename(release)
+    directory(release)
+    present = {}
+    for item in release.rglob("*"):
+        check(not item.is_symlink(), "link")
+        if not item.is_dir():
+            present[item.relative_to(release).as_posix()] = read(item)
+    check(files == present, "unpack")
+    for name in files:
+        if name.endswith(".php"):
+            result = subprocess.run(
+                ["php", "-l", str(release / name)], capture_output=True
+            )
+            check(result.returncode == 0, "php-lint")
+    return files
+
+
+def stage(release, transaction, fingerprint):
+    before()
+    directory(BACKUP)
+    for name in ORIGINAL:
+        if not os.path.lexists(BACKUP / name):
+            write(BACKUP / name, read(ROOT / name))
+    original(BACKUP)
+    check(not os.path.lexists(transaction), "transaction")
+    directory(transaction)
+    files = unpack(sys.stdin.buffer.read(MAX_SIZE + 1), release, fingerprint)
+    # Verifichiamo nuovamente i file prima di attivarli.
+    write(transaction / "inventory", inventory(files))
+    result = subprocess.run(
+        ["php", str(release / "deploy/provision.php"), str(transaction), SITE],
+        capture_output=True,
+    )
+    check(
+        result.returncode == 0
+        and re.fullmatch(b"[A-Za-z0-9_-]{24}", result.stdout)
+        and read(transaction / "pending.json"),
+        "provision",
+    )
+    sys.stdout.buffer.write(result.stdout)
+
+
+def inventory(files):
+    return "".join(
+        digest(files[name]) + " " + name + "\n" for name in sorted(files)
+    ).encode()
+
+
+def verify_release(release, transaction):
+    directory(release)
+    directory(transaction)
+    files = {}
+    for path in release.rglob("*"):
+        check(not path.is_symlink(), "link")
+        if not path.is_dir():
+            files[path.relative_to(release).as_posix()] = read(path)
+    check(inventory(files) == read(transaction / "inventory"), "changed")
+    original(BACKUP)
+    return files
+
+
+def activate(release, transaction):
+    before()
+    files = verify_release(release, transaction)
+    pending = transaction / "pending.json"
+    write(transaction / "active", digest(read(pending)).encode())
+    pending.rename(ACCESS)
+    CURRENT.symlink_to(release.relative_to(PRIVATE), target_is_directory=True)
+    for name, source in entrypoints.items():
+        publish_file(name, files[source], 0o644)
+    check(digest(read(ROOT / "index.html")) == ORIGINAL["index.html"], "changed")
+    (ROOT / "index.html").rename(transaction / "placeholder")
+    check(
+        CURRENT.resolve() == release
+        and all(
+            read(ROOT / name) == files[source] for name, source in entrypoints.items()
+        ),
+        "activate",
+    )
+
+
+def restore(release, transaction):
+    files = verify_release(release, transaction)
+    if not os.path.lexists(transaction / "active"):
+        before()
+        return
+    if os.path.lexists(CURRENT):
+        check(CURRENT.is_symlink() and CURRENT.resolve() == release, "other-release")
+    if os.path.lexists(ACCESS):
+        check(
+            digest(read(ACCESS)).encode() == read(transaction / "active"),
+            "other-access",
+        )
+    check(
+        {x.name for x in ROOT.iterdir()} <= set(ORIGINAL) | {"index.php"}, "inventory"
+    )
+    for name in set(ORIGINAL) | {"index.php"}:
+        path = ROOT / name
+        if os.path.lexists(path):
+            content = read(path)
+            check(
+                (name in ORIGINAL and digest(content) == ORIGINAL[name])
+                or (name in entrypoints and content == files[entrypoints[name]]),
+                "external-change",
+            )
+        else:
+            check(name in ("index.php", "index.html"), "external-change")
+    for name in ["index.html", ".htaccess"]:
+        publish_file(name, read(BACKUP / name), 0o644)
+    if (ROOT / "index.php").exists():
+        (ROOT / "index.php").rename(transaction / "retired.php")
+    if CURRENT.is_symlink():
+        CURRENT.unlink()
+    if ACCESS.exists():
+        ACCESS.rename(transaction / "retired.json")
+    before()
+
+
+def content_id(files):
+    # Stesso ordine e formato di LC_ALL=C sort seguito da sha256sum.
+    return digest("".join(digest(files[k]) + "  " + k + "\n" for k in sorted(files)).encode())
+
+
+def active_files():
+    check(CURRENT.is_symlink(), "inactive")
+    link = os.readlink(CURRENT)
+    check(re.fullmatch(r"releases/[a-f0-9]{64}", link), "release-link")
+    base = PRIVATE / link
+    check(base.resolve() == base and base.is_dir(), "release-path")
+    check({p.name for p in ROOT.iterdir()} == (set(ORIGINAL) - {"index.html"}) | {"index.php"}, "web-root")
+    check(ACCESS.is_file() and not ACCESS.is_symlink() and ACCESS.stat().st_mode & 0o077 == 0, "credentials")
+    files = {}
+    for item in base.rglob("*"):
+        check(not item.is_symlink(), "link")
+        if not item.is_dir():
+            files[item.relative_to(base).as_posix()] = read(item)
+    for name, source in entrypoints.items():
+        check(read(ROOT / name) == files[source], "entrypoint")
+    return link, files
+
+
+def prepare_update(release, transaction, fingerprint, previous):
+    old, current = active_files()
+    check(content_id(current) == previous, "other-release")
+    check(old != "releases/" + fingerprint, "already-active")
+    check(not os.path.lexists(transaction), "transaction")
+    original(BACKUP)
+    files = unpack(sys.stdin.buffer.read(MAX_SIZE + 1), release, fingerprint)
+    # Un aggiornamento funzionale può sostituire solo il codice applicativo.
+    stable = lambda group: {k: v for k, v in group.items() if not k.startswith("app/")}
+    check(stable(files) == stable(current), "server-change")
+    directory(transaction)
+    write(transaction / "inventory", inventory(files))
+    write(transaction / "previous", old.encode())
+
+
+def switch_update(release, transaction, previous, action):
+    files = verify_release(release, transaction)
+    old = read(transaction / "previous").decode()
+    check(re.fullmatch(r"releases/[a-f0-9]{64}", old), "previous")
+    new = str(release.relative_to(PRIVATE))
+    current, installed = active_files()
+    if action == "update-check":
+        check(current == new and files == installed, "verify-update")
+        return
+    if action == "update-restore":
+        if current == old and content_id(installed) == previous:
+            return
+        check(current == new and files == installed, "other-release")
+        saved = PRIVATE / old
+        check(saved.resolve() == saved and saved.is_dir(), "previous")
+        prior = {}
+        for item in saved.rglob("*"):
+            check(not item.is_symlink(), "link")
+            if not item.is_dir():
+                prior[item.relative_to(saved).as_posix()] = read(item)
+        check(content_id(prior) == previous, "changed-previous")
+        target, expected = old, prior
+    else:
+        check(current == old and content_id(installed) == previous, "other-release")
+        target, expected = new, files
+    pending = transaction / action
+    pending.symlink_to(target, target_is_directory=True)
+    check(os.readlink(CURRENT) == current, "other-release")
+    os.replace(pending, CURRENT)
+    link, installed = active_files()
+    check(link == target and installed == expected, "activate")
+
+
+def main():
+    os.umask(0o077)
+    action, fingerprint, stamp, *args = sys.argv[1:]
+    updating = action in ("update-stage", "update-activate", "update-restore", "update-check")
+    check(
+        ((updating and len(args) == 1 and re.fullmatch("[a-f0-9]{64}", args[0]))
+         or (not args and action in ("stage", "activate", "restore")))
+        and re.fullmatch("[a-f0-9]{64}", fingerprint)
+        and re.fullmatch("[0-9]{18,21}", stamp),
+        "arguments",
+    )
+    check(
+        ROOT.resolve() == ROOT and ROOT.is_dir() and ROOT.stat().st_uid == os.getuid(),
+        "site",
+    )
+    directory(PRIVATE)
+    with (PRIVATE / "installation.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        for folder in (
+            DATA,
+            DATA / "sessions",
+            PRIVATE / "releases",
+            PRIVATE / "transactions",
+        ):
+            directory(folder)
+        release = PRIVATE / "releases" / fingerprint
+        transaction = PRIVATE / "transactions" / stamp
+        if action == "update-stage":
+            prepare_update(release, transaction, fingerprint, args[0])
+        elif updating:
+            switch_update(release, transaction, args[0], action)
+        elif action == "stage":
+            stage(release, transaction, fingerprint)
+        elif action == "activate":
+            activate(release, transaction)
+        else:
+            restore(release, transaction)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as e:
+        reason = (
+            str(e)
+            if type(e) is ValueError and re.fullmatch("[a-z-]{2,24}", str(e))
+            else type(e).__name__
+        )
+        print("incastro-stop-" + reason, file=sys.stderr)
+        sys.exit(1)

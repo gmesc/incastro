@@ -1,3 +1,4 @@
+import {connectorWarning} from './connettori.js'
 import {esc} from './shop-dati.js'
 import {hardwareWork} from './ferramenta.js'
 import {strips,drillStrips,stripSVG,stripCSS,printStrips,standaloneStrips} from './riscontri.js'
@@ -7,10 +8,10 @@ export function drawingController({act,multi,dims,warn},saveFile){
   let pageIndex=0,scope='all',zoom=1,focusHole=''
   const actual=()=>scope==='strips'||scope==='drill'
   const hasHardware=m=>m.holes.length||m.notches.length
-  const choices=m=>scope==='hardware'&&hasHardware(m)?m.parts.filter(o=>m.holesByPart[o.id]||o.notches):m.parts
+  const choices=m=>scope==='locks'&&m.connectors?.cuts.length?m.parts.filter(o=>m.connectors.cuts.some(h=>h.part===o.id)):scope==='hardware'&&hasHardware(m)?m.parts.filter(o=>m.holesByPart[o.id]||o.notches):m.parts
   const pick=(m,sel)=>choices(m).find(o=>o.id===sel)||choices(m)[0]
   const pages=(p,m,sel)=>actual()?(scope==='drill'?drillStrips:strips)(p,m,pick(m,sel)):drawingBook(p,m,scope==='panel'?pick(m,sel).id:scope)
-  const preview=(p,m,sel)=>actual()||scope==='mount'?pages(p,m,sel):drawingBook(p,m,pick(m,sel).id).filter(pg=>scope!=='hardware'||pg.holes)
+  const preview=(p,m,sel)=>actual()||scope==='mount'?pages(p,m,sel):drawingBook(p,m,pick(m,sel).id).filter(pg=>scope==='locks'?pg.locks:scope!=='hardware'||pg.holes)
   const pageCount=n=>n===1?'1 pagina':n+' pagine'
   function current(p,m,sel){
     const list=preview(p,m,sel)
@@ -20,26 +21,27 @@ export function drawingController({act,multi,dims,warn},saveFile){
     focusHole=hole||''
     if(hole){
       scope='panel'
-      pageIndex=Math.max(0,drawingBook(p,m,id).findIndex(page=>page.holes?.some(h=>h.id===hole)||page.piece.notches?.some(h=>h.id===hole)))
+      pageIndex=Math.max(0,drawingBook(p,m,id).findIndex(page=>page.locks?.some(h=>h.id===hole)||page.holes?.some(h=>h.id===hole)||page.piece.notches?.some(h=>h.id===hole)))
       return
     }
     scope='panel'
     pageIndex=joint===undefined?0:Math.max(0,drawingBook(p,m,id).findIndex(page=>page.groups.some(g=>g.joint===+joint)))
   }
   function page(p,m,sel,webgl,unplaced){
-    if(scope==='mount'&&!m.mount||scope==='hardware'&&!hasHardware(m))scope='all'
+    if(scope==='locks'&&!m.connectors?.cuts.length||scope==='mount'&&!m.mount||scope==='hardware'&&!hasHardware(m))scope='all'
     const panel=pick(m,sel),parts=choices(m),i=parts.indexOf(panel)
     const bands=strips(p,m,panel),drill=drillStrips(p,m,panel)
     if(scope==='strips'&&!bands.length||scope==='drill'&&!drill.length)scope='panel'
     const list=preview(p,m,sel)
     pageIndex=Math.max(0,Math.min(pageIndex,list.length-1))
-    const selected=list[pageIndex],hasWork=m.mortises.length||m.groove||hasHardware(m)||m.parts.some(o=>o.cutouts?.length)
+    const selected=list[pageIndex],hasWork=m.connectors?.cuts.length||m.mortises.length||m.groove||hasHardware(m)||m.parts.some(o=>o.mitres?.length||o.cutouts?.length)
     if(scope==='milled'&&!hasWork)scope='all'
+    const lock=selected.locks?.find(h=>h.id===focusHole)||selected.locks?.[0]
     const n=pages(p,m,sel).length
     const option=(k,name,current)=>'<option value="'+k+'" '+(k===current?'selected':'')+'>'+name+'</option>'
     const choose='<select id="tp-panel" aria-label="Pannello da visualizzare">'+multi(parts,o=>option(o.id,o.id+' · '+o.name,panel.id))+'</select>'
     const range='<select id="tp-scope" aria-label="Pagine da stampare o scaricare">'+option('all','Tutti i pannelli',scope)+(m.mount?option('mount','Posa a parete',scope):'')+option('panel','Solo '+panel.id,scope)+
-      (hasWork?option('milled','Solo pezzi lavorati',scope):'')+(hasHardware(m)?option('hardware',m.notches.length?'Ferramenta · fori e scassi':'Solo forature ferramenta',scope):'')+(drill.length?option('drill','Fori 1:1 · '+panel.id,scope):'')+(bands.length?option('strips','Strisce 1:1 · '+panel.id,scope):'')+'</select>'
+      (m.connectors?.cuts.length?option('locks','Connettori DOMINO',scope):'')+(hasWork?option('milled','Solo pezzi lavorati',scope):'')+(hasHardware(m)?option('hardware',m.notches.length?'Ferramenta · fori e scassi':'Solo forature ferramenta',scope):'')+(drill.length?option('drill','Fori 1:1 · '+panel.id,scope):'')+(bands.length?option('strips','Strisce 1:1 · '+panel.id,scope):'')+'</select>'
     const pagination=list.length>1?'<div class="tp-switch">'+multi(list,(entry,i)=>act('drawingPage',entry.drill?(i+1)+' · '+entry.group:actual()?'Gruppo '+entry.batch+' · '+(entry.n+1)+'/'+entry.total:(i+1)+' · '+entry.face.label,null,'','data-index="'+i+'" aria-pressed="'+(i===pageIndex)+'"'))+'</div>':''
     const controls=scope==='mount'?'<b>'+selected.face.label+'</b><div class="tp-tools">'+
       act('drawingZoom',zoom===1?'Ingrandisci':'Adatta',zoom===1?'plus':'fit','link')+
@@ -48,8 +50,12 @@ export function drawingController({act,multi,dims,warn},saveFile){
       '<div class="tp-tools">'+(drill.length?act('drillStrips',scope==='drill'?'Tavola quotata':'Fori 1:1','ruler','link','data-id="'+panel.id+'"'):'')+
       (bands.length&&scope!=='drill'?act('strips',scope==='strips'?'Tavola quotata':drill.length?'DF / OF 1:1':'Strisce 1:1','ruler','link','data-id="'+panel.id+'"'):'')+act('drawingZoom',zoom===1?'Ingrandisci':'Adatta',zoom===1?'plus':'fit','link')+
       act('drawingSVG','SVG','download','link','title="Scarica il disegno visibile"')+
-      (webgl?act('isolate','Pezzo 3D','box','link','data-id="'+panel.id+'" data-side="'+(selected.face?.side||'')+'"'):'')+act('sheetPart','Nel foglio','cut','link','data-id="'+panel.id+'"')+'</div>'
-    const joins=selected.groups?.length?'<div class="tp-links"><span>Dettagli DOMINO</span>'+multi(selected.groups,g=>act('jointrow',g.code+' con '+g.other,'joint','link','data-index="'+g.joint+'"'))+'</div>':''
+      (webgl?act('isolate','Pezzo 3D','box','link','data-id="'+panel.id+'" data-side="'+(selected.face?.side||'')+'" data-hole="'+(lock?.id||'')+'"'):'')+act('sheetPart','Nel foglio','cut','link','data-id="'+panel.id+'"')+'</div>'
+    const joins=lock&&webgl?multi(selected.locks,c=>{
+      const kit=m.connectors.groups.find(g=>g.id===c.kit)
+      return '<div class="tp-links">'+act('kitView','Kit '+c.kit+' in 3D','explode','outline','data-kit="'+c.kit+'"')+multi(kit.holes,h=>
+        act('isolate',h.id+' · '+h.part+' · '+h.job,'box','link','data-id="'+h.part+'" data-hole="'+h.id+'"'))+'</div>'
+    }):selected.groups?.length?'<div class="tp-links"><span>Dettagli DOMINO</span>'+multi(selected.groups,g=>act('jointrow',g.code+' con '+g.other,'joint','link','data-index="'+g.joint+'"'))+'</div>':''
     const features=[...(selected.holes||[]),...(panel.notches||[])]
     const mountWork=features.some(h=>h.kind==='hanger'||h.mount),bayWork=features.find(h=>!['hanger','threaded'].includes(h.kind)&&!h.mount)
     const inserts=new Map(features.filter(h=>h.kind==='threaded').map(o=>[o.articleId,o]))
@@ -61,8 +67,9 @@ export function drawingController({act,multi,dims,warn},saveFile){
     )+multi([...inserts.values()],h=>act('insertArticle',esc('Shop · '+h.other),'diagonal','link','data-hole="'+h.id+'"'))+
       (bayWork?act('hardware','Regola ferramenta','edit','link','data-bay="'+bayWork.bay+'"'):'')+
       (mountWork?act('hardware','Regola pensile','edit','link','data-pensile="1"')+act('mountPage','Posa a parete','ruler','link'):'')+'</div>':''
-    return '<div class="head"><div><h1>Tavole di officina</h1><p>'+m.parts.length+' pannelli · '+m.mortises.length+' mortase · '+m.parts.filter(o=>o.groove).length+' scanalature'+(m.holes.length?' · '+m.holes.length+' fori':'')+(m.notches.length?' · '+m.notches.length+' scassi':'')+'</p></div>'+
+    return '<div class="head"><div><h1>Tavole di officina</h1><p>'+m.parts.length+' pannelli · '+m.mortises.length+' mortase · '+m.parts.filter(o=>o.groove).length+' scanalature'+(p.mitres?.length?' · '+m.parts.reduce((n,o)=>n+(o.mitres?.length||0),0)+' coste a 45°':'')+(m.holes.length?' · '+m.holes.length+' fori':'')+(m.notches.length?' · '+m.notches.length+' scassi':'')+'</p></div>'+
       '<div>'+range+(hasHardware(m)?act('hardwareCSV',m.notches.length?'CSV ferramenta':'CSV fori','download','link'):'')+act('drawingHTML',actual()?'Riscontri HTML':'Fascicolo HTML','download','outline')+act('print','Stampa · '+pageCount(n),'print','primary')+'</div></div>'+
+      (m.connectors?.missing.map(item=>warn(esc(connectorWarning(item)))).join('')||'')+
       (m.hardwareIssues.length?warn('Forature ferramenta sospese. '+m.hardwareIssues[0]+' '+act('hardware','Verifica',null,'link')):'')+
       (m.hardwareWarnings.length?warn(m.hardwareWarnings[0]):'')+
       (m.issues.length?warn('Piano DOMINO sospeso. Le tavole riportano solo le lavorazioni disponibili. '+act('toJoint','Controlla i giunti',null,'link')):'')+
@@ -82,7 +89,7 @@ export function drawingController({act,multi,dims,warn},saveFile){
     }
     if(svg&&scope==='mount')return saveFile(' - Posa a parete.svg',pageSVG(sheet),'image/svg+xml;charset=utf-8')
     if(svg)return saveFile(' - '+sheet.piece.id+' - '+sheet.number+'.svg',pageSVG(sheet),'image/svg+xml;charset=utf-8')
-    const name=scope==='mount'?'posa a parete':scope==='all'?'completo':scope==='milled'?'lavorazioni':scope==='hardware'?'forature':sheet.piece.id
+    const name=scope==='mount'?'posa a parete':scope==='all'?'completo':scope==='milled'?'lavorazioni':scope==='hardware'?'forature':scope==='locks'?'connettori':sheet.piece.id
     saveFile(' - Tavole '+name+'.html',standaloneDrawings(p,pages(p,m,sel)),'text/html;charset=utf-8')
   }
   function print(p,m,sel,host){

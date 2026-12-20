@@ -51,12 +51,12 @@ test('Prezzo per formato e cambio fresa conteggiati una volta, anche dopo il sal
   const p=await demo()
   const a=compare(p).current
   assert.equal(a.cutterChanges,1)
-  assert.equal(a.dowels,46)
-  assert.equal(a.mortises,92)
-  assert.equal(a.prices.dowels,7.36)
+  assert.equal(a.dowels,50)
+  assert.equal(a.mortises,100)
+  assert.equal(a.prices.dowels,8)
   Object.assign(p.estimate,{price5x30:.113,price6x40:.284,cutter:7})
   const b=compare(readProject(p)).current
-  assert.equal(b.prices.dowels,11.7)
+  assert.equal(b.prices.dowels,12.83)
   assert.equal(b.time.cutter,7)
   near(b.minutes-a.minutes,4)
   assert.deepEqual(a.material,b.material)
@@ -95,7 +95,7 @@ test('Suola a 10 mm. Spostamento solidale di mortase, tassello e asse in faccia 
       const hardware=m.tenons.filter(o=>o.joint===i)
       assert.equal(hardware.length,j.marks.length)
       for(const peg of hardware){
-        const k=1-peg.axis
+        const k=3-peg.axis-(peg.run??2)
         near(peg.point[k],src.xyz[k]+delta)
         near(peg.center[k],dst.xyz[k]+j.at)
         const sample=jointSample(m,i,peg.index)
@@ -109,7 +109,7 @@ test('Suola a 10 mm. Spostamento solidale di mortase, tassello e asse in faccia 
     const html=output(p,m)
     assert.match(html,reference==='center'?/metà spessore, 9,5 mm/:reference==='low'?/dal basso sui piani/:/dall’alto sui piani/)
     assert.match(html,/8 da 5 × 30/)
-    assert.match(html,/38 da 6 × 40/)
+    assert.match(html,/42 da 6 × 40/)
   }
   const p=newProject()
   p.domino.reference='high'
@@ -140,7 +140,7 @@ test('CSV e stampa usano le profondità reali. La tacca della fresa corta resta 
   assert.match(output(p,m),/tacca 20 produce 10 mm/)
   p.t=30;p.margin=30
   const high=design(p)
-  assert(high.joints.every(o=>o.pitchMin===53&&o.border===36.5&&o.rearGap>=20))
+  assert(high.joints.every(o=>o.family==='plinth'?o.marks.length===1&&o.rearGap>=2*o.profile.d:o.pitchMin===53&&o.border===36.5&&o.rearGap>=20))
 })
 test('Rilettura di asole con gioco di 6 e 10 mm. Centri, profondità e differenze di apertura restano misurabili',async()=>{
   const p=await demo(),file=await readFile(new URL('../Esempi/Libreria DOMINO.obj',import.meta.url),'utf8')
@@ -177,7 +177,7 @@ test('Le correzioni proposte verificano tutto il mobile, conservano il carico e 
   assert.match(m.issues[0],/365 mm/)
   const options=correctionOptions(p,m)
   assert.deepEqual(options.map(o=>o.key),['tight','margin'])
-  assert.deepEqual(options.map(o=>design(o.q).tenons.length),[46,56])
+  assert.deepEqual(options.map(o=>design(o.q).tenons.length),[50,60])
   assert.equal(options[1].q.margin,37.8)
   for(const {q,inventory} of options){
     assert.deepEqual(q.bays,p.bays)

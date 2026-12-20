@@ -91,8 +91,6 @@ em{font-style:normal;font-size:12px;color:var(--sub)}
 .blocktitle button:before{content:counter(sections,decimal-leading-zero);color:var(--accento);letter-spacing:.05em;font-weight:720}
 .blocktitle small{color:var(--sub);font-size:12px;font-weight:500;text-transform:lowercase;letter-spacing:.02em}
 .blocktitle svg{margin-left:auto;width:16px}
-.blocktitle [aria-expanded=true] path{d:path("M3 12h18")}
-.blocktitle [aria-expanded=false] path{d:path("M3 12h18M12 3v18")}
 .blocktitle:has([aria-expanded=false])+.params{display:none}
 .blocktitle button:hover{background-color:var(--paper)}
 .params,.block:not(:has(.params)){padding:2px var(--pad) 20px}

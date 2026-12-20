@@ -1,6 +1,6 @@
 import {studioCamera} from './render/camera.js'
 import {finishMaps,studioLighting} from './render/look.js'
-import {roomOverlay,markOverlap,previewStep,trialTenons} from './verifica3d.js'
+import {roomOverlay,markOverlap,previewStep,trialTenons,stepBounds,entryDistance} from './verifica3d.js'
 import {proiezione} from './proiezione.js'
 import {holeLabels} from './ispezione.js'
 import {superfici,birchEdges,tintedMDF} from './superfici.js'
@@ -16,7 +16,9 @@ import {allPockets,panelFeatures} from './ferramenta.js'
 import {applianceMeshes,movingDoors} from './cucina3d.js'
 import {openings,hardwareMeshes,finish} from './ferramenta3d.js'
 import {movement,travelBox,fittingFrame} from './movimento3d.js'
-import {mountMeshes,mountOffset,wallMarkers} from './sospensione3d.js'
+import {putConnectors,kitDetail} from './kit3d.js'
+import {explodedOffsets,betweenPanels} from './esploso.js'
+import {mountMeshes,wallMarkers} from './sospensione3d.js'
 
 const V=T.Vector3,clamp=(a,l,h)=>Math.max(l,Math.min(h,a))
 
@@ -64,9 +66,12 @@ function shadow(){
   return new T.CanvasTexture(c)
 }
 export function scene3D(host,pick,onOrbit,onMove){
-  const r=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true})
+  const canvas=document.createElement('canvas')
+  const options={alpha:true,preserveDrawingBuffer:true}
+  const context=canvas.getContext('webgl2',{...options,antialias:true})||canvas.getContext('webgl2',options)
+  if(!context)throw Error('WebGL 2 non disponibile')
+  const r=new T.WebGLRenderer({...options,canvas,context,antialias:context.getContextAttributes()?.antialias})
   r.localClippingEnabled=true
-  const canvas=r.domElement
   canvas.setAttribute('aria-label','Vista 3D del mobile. Trascina per ruotare e scorri per ingrandire.')
   host.prepend(canvas)
   const dims=host.querySelector('#dimensions,[data-dims]'),axes=host.querySelector('#axes,[data-axes]')
@@ -257,7 +262,34 @@ export function scene3D(host,pick,onOrbit,onMove){
       progress?.(Math.round(100*v),done)
     })
   }
+  // Ingrandimento nella guida di montaggio. Si riusa il contesto WebGL
+  // e si ripristina lo stesso passaggio alla chiusura del dettaglio.
+  let kitGroup,activeKit,poseKit
+  function releaseKit(){
+    if(!kitGroup)return
+    kitGroup.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})
+    scene.remove(kitGroup)
+    kitGroup=activeKit=poseKit=null
+    root.visible=true
+  }
+  function inspectKit(kit,amount,index=-1,frame=false){
+    if(activeKit!==kit){
+      releaseKit()
+      activeKit=kit;kitGroup=new T.Group()
+      poseKit=kitDetail(kitGroup,kit)
+      root.visible=false;scene.add(kitGroup)
+      frame=true
+    }
+    if(frame){
+      poseKit(1)
+      bounds(new T.Box3().setFromObject(kitGroup))
+      fit('iso')
+    }
+    poseKit(amount,index)
+    draw()
+  }
   function update(project,model,options,articles=new Map()){
+    releaseKit()
     animation?.stop()
     animation=null
     travelKey=''
@@ -274,7 +306,7 @@ export function scene3D(host,pick,onOrbit,onMove){
     })
     root.clear()
     panels.begin()
-    const offsets=new Map()
+    const offsets=flags.explode?explodedOffsets(m,p):null
     const spread=flags.explode?Math.min(p.h,p.w)*.16:0
     const assembled=!piece&&!flags.explode&&!flags.section&&!flags.open
     const ghost=!!flags.install||flags.xray
@@ -283,7 +315,7 @@ export function scene3D(host,pick,onOrbit,onMove){
     m.parts.forEach((o,i)=>{
       if(piece?o!==piece:(o.role==='door'||o.drawer)&&flags.open&&!flags.section)return
       const detail=!!piece||flags.assembly||flags.explode||flags.xray||flags.section
-      const cuts=detail||flags.install||m.holesByPart?.[o.id]?allPockets(m,o.id):[]
+      const cuts=detail||flags.install||m.holesByPart?.[o.id]||m.connectors?.byPart?.[o.id]?allPockets(m,o.id):[]
       const milled=cuts.length||o.notches?.length||o.cutouts?.length?cuts:null
       const {geo,edges}=panels.panel(p,m,o,i,detail||!!o.drawer||o.role==='door',milled,flags.realistic)
       const material=o.mat||p.mat
@@ -295,14 +327,7 @@ export function scene3D(host,pick,onOrbit,onMove){
       mesh.userData.tint=o.tint
       mesh.position.fromArray(o.xyz.map((v,k)=>v+o.size[k]/2));mesh.name=o.id;mesh.userData.part=true;mesh.userData.mat=material
       if(o.drawer||o.role==='door')mobile.push(mesh)
-      if(flags.explode){
-        const f=o.bevel?mountOffset(o):{side:[i?1:-1,0,0],top:[0,1,0],worktop:[0,1.6,0],brace:[0,1,0],support:[0,0,1],bottom:[0,-1,0],divider:[0,.32,0],shelf:[0,0,1.5],door:[0,0,3.6],drawerFace:[0,0,5.5],drawerInner:[0,0,4.2],drawerBack:[0,0,2.5],drawerBottom:[0,-.65,3.3],drawerSide:[o.id.startsWith('CS')?-.85:.85,0,3.3],back:[0,0,-1.45],base:[0,-2,0]}[o.role]
-        if(o.role==='shelf')f[1]=(mesh.position.y/p.h-.5)*spread/(p.h*.003+1)/120
-        if(o.role==='base')f[2]=o.kind==='P'?(o.id==='Z1'?1:-1):0
-        const movement=new V(...f).multiplyScalar(spread)
-        offsets.set(o.id,movement)
-        mesh.position.add(movement)
-      }
+      if(flags.explode)mesh.position.add(offsets.panels.get(o.id))
       mesh.add(new T.LineSegments(edges,new T.LineBasicMaterial({transparent:true,depthWrite:false})))
       if(o.bevel==='top')wallMarkers(mesh,o,m)
       root.add(mesh)
@@ -314,7 +339,7 @@ export function scene3D(host,pick,onOrbit,onMove){
       const kinds=new Map()
       for(const o of m.tenons){
         if(flags.install&&(articles.get(o.id)!==flags.install||flags.mountKey&&flags.mountKey!==o.id))continue
-        const key=[o.d,o.length,o.axis].join('/')
+        const key=[o.d,o.length,o.axis,o.run??2].join('/')
         if(!kinds.has(key))kinds.set(key,[])
         kinds.get(key).push(o)
       }
@@ -326,7 +351,7 @@ export function scene3D(host,pick,onOrbit,onMove){
           const center=new V(...o.center)
           if(flags.explode){
             const j=m.joints[o.joint]
-            center.addScaledVector(offsets.get(j.edge),.5).addScaledVector(offsets.get(j.face),.5)
+            center.add(betweenPanels(offsets,j.edge,j.face))
           }
           mesh.setMatrixAt(index,new T.Matrix4().makeTranslation(center))
           const article=articles.get(o.id)
@@ -336,6 +361,7 @@ export function scene3D(host,pick,onOrbit,onMove){
         root.add(mesh)
       }
     }
+    putConnectors(root,m.connectors,flags,offsets)
     const hardware=assembled?hardwareMeshes(root,m,new Map(),flags.technical,articles,flags.install,flags.mountKey):null
     const devices=!piece&&!flags.install&&!flags.explode&&!flags.noDevices&&m.devices?.length?applianceMeshes(root,m,flags):null
     mountMeshes(root,m,flags,spread,articles)
@@ -343,7 +369,7 @@ export function scene3D(host,pick,onOrbit,onMove){
       new T.Box3(new V(0,m.originY||0,-m.D-m.rear),new V(p.w,p.h+(m.originY||0),p.d-m.D-m.rear))
     if(devices)closedBox.union(new T.Box3().setFromObject(root))
     if(flags.room)roomOverlay(root,m,flags.room)
-    if(flags.assembly){trialTenons(root,m);closedBox.expandByScalar(Math.min(270,Math.max(110,m.D*.35)))}
+    if(flags.assembly){trialTenons(root,m);closedBox.expandByScalar(entryDistance(m))}
     if(assembled&&(mobile.length||devices&&movingDoors(m).length)){
       const only=selection()
       animation=movement(m,mobile,moves=>{hardware?.(moves);devices?.(moves)},openings(m,(moving||0)/100,only),draw)
@@ -371,7 +397,15 @@ export function scene3D(host,pick,onOrbit,onMove){
   function hit(e){
     const rect=canvas.getBoundingClientRect()
     ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/width*2-1,1-(e.clientY-rect.top)/height*2),cam)
+    if(kitGroup){
+      const hit=ray.intersectObjects(kitGroup.children,false)[0]
+      return hit?.object.userData.kitPart||{kit:activeKit.id,id:''}
+    }
     const results=ray.intersectObjects(root.children,false).filter(a=>!flags.section||cut.plane.distanceToPoint(a.point)>=-.001)
+    if(flags.assembly){
+      const current=results.find(({object:o})=>o.visible&&o.userData.stageKit&&!o.material.depthTest)
+      return current?.object.userData.stageKit||''
+    }
     if(flags.section&&cut.plane.distanceToPoint(cam.position)<0){
       const point=ray.ray.intersectPlane(cut.plane,new V())
       if(point){
@@ -392,6 +426,8 @@ export function scene3D(host,pick,onOrbit,onMove){
       }
       if(flags.install)return ''
     }
+    const kit=results.find(a=>a.object.userData.kits)
+    if(kit&&!m.combined&&(flags.xray||kit===results[0]))return kit.object.userData.kits[kit.instanceId]
     const peg=results.find(a=>a.object.userData.tenons)
     if(peg&&(flags.xray||peg===results[0]))return peg.object.userData.tenons[peg.instanceId]
     return results.find(a=>a.object.userData.part)?.object.name||''
@@ -443,6 +479,10 @@ export function scene3D(host,pick,onOrbit,onMove){
     if(e.type!=='pointerup'||!click)return
     if(move?.value)onMove(move)
     else if(!piece)pick(move?.o.id||hit(e))
+    else if(m.connectors?.byPart[piece.id]){
+      const part=hit(e)
+      if(part?.kit)pick(part)
+    }
   }
   canvas.addEventListener('pointerup',release)
   canvas.addEventListener('pointercancel',release)
@@ -503,7 +543,14 @@ export function scene3D(host,pick,onOrbit,onMove){
     },
     stats:()=>({...panels.stats(),...r.info.memory,calls:r.info.render.calls,triangles:r.info.render.triangles}),
     alarm(ids){markOverlap(root,ids);draw()},
-    instruction(step,v,ghost){previewStep(root,m,step,v,ghost);draw()},
+    inspectKit,
+    instruction(step,v,ghost,frame){
+      releaseKit()
+      previewStep(root,m,step,v,ghost)
+      if(!frame)return draw()
+      bounds(ghost?closedBox:stepBounds(m,step)??closedBox)
+      fit(frame==='iso'?'iso':null)
+    },
     roomFit(){bounds(new T.Box3().setFromObject(root));fit('iso')},
     objectFit(){bounds(closedBox);fit('iso')},
     zoom(n){auto=false;followFitting=false;cam.zoom=clamp(cam.zoom*n,.02,24);cam.updateProjectionMatrix();draw()}}

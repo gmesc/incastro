@@ -1,4 +1,7 @@
+import {readFleet,readOrder} from './parco.js'
+import {readBenches} from './dotazioni.js'
 import {fmt} from './misure.js'
+import {toolParameters} from './utensili.js'
 import {clean} from './shop-dati.js'
 
 function range(v,label,lo=0,max=100){
@@ -35,6 +38,10 @@ export const processDefaults=()=>({machine:true,ksKerf:0,sand:true,plane:false,m
 export const glueDefaults=()=>({diag1:0,diag2:0,span:0,clamps:0,needed:2,minutes:0,available:0})
 export function readOptions(p){
   const data={}
+  if(p.fleet!==undefined)data.fleet=readFleet(p.fleet)
+  if(p.order!==undefined)data.order=readOrder(p.order)
+  if(p.benches!==undefined)data.benches=readBenches(p.benches,process=>readOptions({process}).process)
+  if(p.tools!==undefined)data.tools=toolParameters(p.tools)
   if(p.room!==undefined)data.room=readRoom(p.room)
   for(const [key,shape] of [['tolerances',toleranceDefaults],['process',processDefaults],['glue',glueDefaults]]){
     const v=p[key]

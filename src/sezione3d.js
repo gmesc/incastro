@@ -33,7 +33,7 @@ export function sectionRenderer(scene){
     const corners=([x,y,X,Y])=>[[x,y],[X,y],[X,Y],[x,Y]]
     function add(loop,color,outline=false){
       const tint=new T.Color(color)
-      for(const i of [0,1,2,0,2,3]){
+      for(let k=1;k+1<loop.length;k++)for(const i of [0,k,k+1]){
         positions.push(...point(loop[i]))
         colors.push(tint.r,tint.g,tint.b)
       }
@@ -42,9 +42,12 @@ export function sectionRenderer(scene){
     function border(loop){
       loop.forEach((a,i)=>lines.push(...point(a,.03),...point(loop[(i+1)%loop.length],.03)))
     }
-    for(const {part,patches,outline,polygon} of pieces){
+    for(const {part,patches,outline,polygon,polygons,contour} of pieces){
       const tint=part.id===selected?0xf1aa38:part.role==='back'?0xc5d8db:part.kind==='V'?0xe5ae70:0xf7d4a4
-      if(polygon)add(polygon,tint,true)
+      if(polygons){
+        for(const loop of polygons)add(loop,tint)
+        if(polygons.length)border(contour)
+      }else if(polygon)add(polygon,tint,true)
       else{
         for(const patch of patches)add(corners(patch),tint)
         if(patches.length)border(corners(outline))

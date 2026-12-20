@@ -43,9 +43,12 @@ export function workTools(base){
     studio:c=>studioDialog(api,c),collisions:api.motion,survey:api.survey,preGlue:api.glue,
     tolerances:c=>toleranceDialog(api,c),guided:c=>guideDialog(api,c),
     matching:c=>matchingDialog(api,c),substitute:c=>substituteDialog(api,c),
-    optimize:c=>programDialog(api,c,true),production:c=>programDialog(api,c)
+    production:c=>programDialog(api,c)
   }
-  return Object.fromEntries(Object.entries(actions).map(([key,fn])=>[key,()=>{
+  function openOptimizer(page){
+    programDialog(api,api.context(),page)
+  }
+  return {openOptimizer,kitView:b=>guideDialog(api,api.context(),b.dataset.kit||'first',b.dataset.component),...Object.fromEntries(Object.entries(actions).map(([key,fn])=>[key,()=>{
     try{fn(api.context())}catch(e){base.notify(e.message);console.error(e)}
-  }]))
+  }]))}
 }

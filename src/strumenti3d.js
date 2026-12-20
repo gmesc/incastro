@@ -5,6 +5,9 @@ import {esc} from './shop-dati.js'
 import {fmt,round} from './misure.js'
 import {toleranceDefaults} from './opzioni.js'
 import {motionOptions,compileMotion,roomCheck} from './collisioni.js'
+import {kitParts} from './kit3d.js'
+import {kitInstructions,kitLabel,kitCaution} from './kit-domino.js'
+import {connectorWarning} from './connettori.js'
 import {assemblyGuide,stepState} from './percorso.js'
 import {join,button,press,pick,check,row,bar,notice,toolDialog} from './strumenti-ui.js'
 
@@ -16,7 +19,9 @@ function stage(form,ctx,flags){
       host=document.createElement('div')
       host.innerHTML='<svg data-dims aria-hidden="true"></svg><svg data-axes viewBox="0 0 72 72" aria-hidden="true"></svg>'
       container.append(host)
-      viewer=scene3D(host,()=>{},()=>{})
+      viewer=scene3D(host,hit=>{
+        if(hit?.kit)host.dispatchEvent(new CustomEvent('kitpick',{bubbles:true,detail:hit}))
+      },()=>{})
     }
     container.append(host)
     viewer.resize()
@@ -42,7 +47,8 @@ function play(form,duration,move,done){
     if(t<1)animation=requestAnimationFrame(draw)
     else{stop();done?.()}
   }
-  if(!canAnimate()){move(1);done?.()}
+  // In una finestra in secondo piano WebKit può sospendere i fotogrammi.
+  if(document.hidden||!canAnimate()){move(1);done?.()}
   else animation=requestAnimationFrame(draw)
 }
 const range=(key,label,v,max=100)=>`<input type="range" aria-label="${label}" name="${key}" min="0" max="${max}" step="0.01" value="${v}">`
@@ -162,23 +168,40 @@ export function motionDialog(api,ctx,initial=''){
   recheck()
 }
 
-export function guideDialog(api,ctx){
+export function guideDialog(api,ctx,initialKit='',component=''){
   const steps=assemblyGuide(ctx),log=api.progress(ctx,'montaggio',steps.map(s=>[s.title,s.ids,s.note]))
   const done=new Set(Array.isArray(log.value)?log.value.filter(i=>Number.isInteger(i)&&i>=0&&i<steps.length):[])
   let index=steps.findIndex((s,i)=>!done.has(i)),fraction=1
   if(index<0)index=steps.length-1
+  const kits=steps.flatMap(s=>s.kits).sort((a,b)=>Number(a.id.slice(1))-Number(b.id.slice(1)))
+  let active=null,amount=1,selected=-1,inspected=[]
+  const kitTools=kits.length?pick('kit','Connettori DOMINO','',[['','Mostra il passaggio'],...kits.map(k=>[k.id,kitLabel(k)])]):''
   const html='<div class="ix-view"><div>'+stageMarkup+
-    row(button('play','Ripeti ingresso')+range('progress','Inserimento del pezzo',100))+nav()+'</div><div class="ix-view-side">'+
+    '<div data-entry>'+row(button('play','Ripeti ingresso')+range('progress','Inserimento del pezzo',100))+'</div>'+
+    (kits.length?'<div data-spread hidden>'+row(button('join-kit','Monta')+range('spread','Separazione dei componenti',100)+button('split-kit','Separa'))+'</div>':'')+
+    nav()+'</div><div class="ix-view-side">'+
     pick('step','Passaggio',index,steps.map((o,i)=>[i,(i+1)+' · '+(o.unit?o.unit+' · ':'')+o.title]))+
-    '<div data-step></div>'+check('ghost','Mostra in trasparenza i pezzi successivi',false)+
+    row(button('prev','Indietro')+button('next','Avanti','primary'))+
+    kitTools+'<div data-inspector hidden></div><div data-guide><div data-step></div>'+check('ghost','Mostra in trasparenza i pezzi successivi',false)+'</div>'+
     '<div data-counter></div>'+check('done','Passaggio verificato',false)+'</div></div>'+
-    notice('Il movimento mostra la relazione fra i pezzi. Verifica su banco accessi, sequenza di innesto e fissaggi prima di incollare.')+
-    bar(button('list','Esporta sequenza')+button('glue','Prima della colla')+button('prev','Indietro')+button('next','Avanti','primary'))
+    (kits.length?notice('Azzurro · connettori del passaggio. Arancio · tasselli incollati. Il movimento illustra gli accoppiamenti. '+kitCaution):notice('I DOMINO del passaggio sono evidenziati in arancio anche attraverso il legno. Il movimento mostra la relazione fra i pezzi. Verifica su banco accessi, sequenza di innesto e fissaggi prima di incollare.'))+
+    join(ctx.model.connectors?.missing||[],item=>notice(connectorWarning(item),true))+
+    bar(button('list','Esporta sequenza')+(kits.length&&!ctx.model.tenons.length?'':button('glue','Prima della colla')))
   const form=toolDialog(api,'Montaggio guidato 3D','ixAssembly',html,(cmd,el)=>{
+    if(cmd==='iso'){if(active)spread(amount,true);else pose(fraction,'iso');return}
+    if(cmd==='view-kit'){inspect(el.dataset.kit);return}
+    if(cmd==='back-step'){show(index);return}
+    if(cmd==='join-kit'||cmd==='split-kit'){
+      const start=amount,target=cmd==='split-kit'?1:0
+      play(form,950,t=>spread(start+(target-start)*t*t*(3-2*t)))
+      return
+    }
     if(orbit(cmd,view))return
     if(cmd==='change'){
+      if(el.name==='kit'){if(el.value)inspect(el.value);else show(index)}
+      if(el.name==='component')highlight(Number(el.value))
       if(el.name==='step')show(Number(el.value))
-      if(el.name==='ghost')pose(fraction)
+      if(el.name==='ghost')pose(fraction,true)
       if(el.name==='done'){
         if(el.checked)done.add(index);else done.delete(index)
         log.save([...done]);summary()
@@ -189,34 +212,88 @@ export function guideDialog(api,ctx){
     if(cmd==='next'){if(index<steps.length-1)show(index+1);else api.close()}
     if(cmd==='glue'){stop();api.glue(ctx)}
     if(cmd==='list')api.csv('Montaggio',[['N.','Modulo','Fase','Pannelli','Giunti','Controllo','Note','Verificato'],
-      ...steps.map((s,i)=>[i+1,s.unit,s.title,s.ids.join(', '),s.fits.join(', '),s.text,s.note,done.has(i)?'Sì':'No'])],ctx.file.name)
+      ...steps.map((s,i)=>[i+1,s.unit,s.title,s.ids.join(', '),s.fits.join(', '),[s.text,...s.instructions].join(' '),s.note,done.has(i)?'Sì':'No'])],ctx.file.name)
   },{cls:'ix-wide'})
   const view=stage(form,ctx,{preview:true,assembly:true})
   const slider=form.elements.progress
+  const badge=document.createElement('output')
+  badge.className='ix-component'
+  badge.hidden=true
+  form.querySelector('.ix-stage').append(badge)
   let state
-  function pose(v){
+  function spread(v,frame=false){
+    amount=v
+    form.elements.spread.value=100*v
+    view?.inspectKit(active,v,selected,frame)
+  }
+  function highlight(i){
+    selected=i
+    const part=inspected[i]
+    badge.hidden=!part
+    badge.textContent=part?part.hole+' · '+part.label:''
+    form.elements.component.value=i
+    spread(amount)
+  }
+  function mode(k){
+    active=k
+    badge.hidden=true
+    form.querySelector('[data-entry]').hidden=!!k
+    form.querySelector('[data-inspector]').hidden=!k
+    form.querySelector('[data-guide]').hidden=!!k
+    if(kits.length){
+      form.elements.kit.value=k?.id||''
+      form.querySelector('[data-spread]').hidden=!k
+    }
+  }
+  function inspect(id,focus=''){
+    const kit=kits.find(k=>k.id===id)
+    if(!kit)return
+    stop()
+    const target=steps.findIndex(s=>s.kits.includes(kit))
+    if(index!==target||!state)show(target,false)
+    mode(kit)
+    inspected=kitParts(kit)
+    selected=inspected.findIndex(p=>p.id===focus)
+    form.querySelector('[data-inspector]').innerHTML=
+      '<h3>'+esc(kit.id+' · '+kit.name)+'</h3>'+
+      pick('component','Evidenzia un componente',selected,[[-1,'Tutti · '+inspected.length+' componenti'],...inspected.map((p,i)=>[i,p.hole+' · '+p.label])])+
+      '<ol>'+join(kitInstructions(kit),t=>'<li>'+esc(t)+'</li>')+'</ol>'+
+      (kit.estimated?notice('Fondo cieco indicativo. Controlla la battuta D8 sul provino.'):'')+
+      row(button('back-step','Torna al passaggio '+(index+1),'outline'))
+    amount=1
+    highlight(selected)
+  }
+  function pose(v,frame=false){
     fraction=v;slider.value=v*100
-    view?.instruction(state,v,form.elements.ghost.checked)
+    view?.instruction(state,v,form.elements.ghost.checked,frame)
   }
   function summary(){
     form.querySelector('[data-counter]').textContent=done.size+' di '+steps.length+' verificati'
     form.elements.done.checked=done.has(index)
   }
-  function show(i){
-    stop();index=i;state=stepState(steps,i)
+  function show(i,animate=true){
+    stop();mode(null);index=i;state=stepState(steps,i)
     const s=steps[i]
     form.elements.step.value=i
     form.querySelector('[data-step]').innerHTML='<h3>'+esc(s.title)+'</h3><p>'+esc(s.text)+'</p>'+
       (s.ids.length?'<b>'+esc(s.ids.join(' · '))+'</b>':'')+(s.note?notice(s.note):'')+
-      (s.fits.length?'<p>'+esc(s.fits.join(' · '))+'</p>':'')
+      (s.kits.length?join(s.kits,k=>'<div class="ix-kit">'+button('view-kit',kitLabel(k)+' · 3D','outline','data-kit="'+k.id+'"')+
+        '<ol>'+join(kitInstructions(k),t=>'<li>'+esc(t)+'</li>')+'</ol></div>'):'')+
+      (s.joints.length?'<p>'+esc(s.fits.slice(0,s.joints.length).join(' · '))+'</p>':'')
     form.querySelector('[data-ix=prev]').disabled=i===0
     form.querySelector('[data-ix=next]').textContent=i+1===steps.length?'Chiudi':'Avanti'
     slider.disabled=!s.ids.length
     summary()
-    if(!s.ids.length){pose(1);return}
-    pose(0)
+    if(!s.ids.length||!animate){pose(1,true);return}
+    pose(0,true)
     play(form,820,t=>pose(t*t*(3-2*t)))
   }
   slider.oninput=()=>{stop();pose(+slider.value/100)}
-  show(index)
+  if(kits.length)form.elements.spread.oninput=()=>{stop();spread(+form.elements.spread.value/100)}
+  form.addEventListener('kitpick',({detail})=>{
+    if(!active){inspect(detail.kit,detail.id);return}
+    highlight(inspected.findIndex(p=>p.id===detail.id))
+  })
+  if(initialKit&&kits.length)inspect(kits.find(k=>k.id===initialKit)?.id||kits[0].id,component)
+  else show(index)
 }

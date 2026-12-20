@@ -53,21 +53,21 @@ test('Orientamento e origine di ogni DOMINO nelle varianti di scocca, anche con 
       const outer=p.bays.some(b=>b.doors)?p.t:0
       assert.equal(round(m.D+m.rear+outer),p.d)
       assert.equal(m.issues.length,0)
-      assert.equal(m.joints.length,4+2*(p.bays.length-1+p.bays.reduce((s,b)=>s+b.n,0)))
+      assert.equal(m.joints.length,(p.base?8:4)+2*(p.bays.length-1+p.bays.reduce((s,b)=>s+b.n,0)))
       assert.equal(by('C1').a,p.topFit==='cover'?p.w:round(p.w-2*p.t))
       assert.equal(by('B1').a,p.bottomFit==='cover'?p.w:round(p.w-2*p.t))
       assert.equal(by('F1').a,round(p.h-p.base-(p.bottomFit==='cover'?p.t:0)-(p.topFit==='cover'?p.t:0)))
       for(const j of m.joints){
         const a=by(j.edge),b=by(j.face)
-        const index={sx:0,dx:0,alto:1,basso:1}[j.end]
-        const high=j.end==='dx'||j.end==='alto'
+        const index={sx:0,dx:0,alto:1,basso:1,fronte:2,retro:2}[j.end]
+        const high=j.end==='dx'||j.end==='alto'||j.end==='fronte'
         assert.equal(round(a.xyz[index]+(high?a.size[index]:0)),round(b.xyz[index]+(high?0:b.size[index])))
-        const perpendicular=1-index
+        const perpendicular=3-index-(j.run??2)
         assert.equal(round(b.xyz[perpendicular]+j.lo),a.xyz[perpendicular])
         assert.equal(round(b.xyz[perpendicular]+j.hi),round(a.xyz[perpendicular]+p.t))
-        assert.equal(j.length,Math.min(a.size[2],b.size[2]))
-        assert(j.marks.at(-1)<=round(j.length-p.margin))
-        if(m.groove)assert(j.marks.at(-1)<=round(m.D-m.groove.offset-m.groove.width-p.margin))
+        assert.equal(j.length,Math.min(a.size[j.run??2],b.size[j.run??2]))
+        assert(j.marks.at(-1)<=round(j.length-j.border))
+        if(m.groove&&!j.family)assert(j.marks.at(-1)<=round(m.D-m.groove.offset-m.groove.width-p.margin))
       }
     }
   }

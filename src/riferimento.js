@@ -57,6 +57,7 @@ export async function reference(file,dialog,apply,config={}){
   const {model,initial}=await analyze({file,source})
   if(config.isCurrent&&!config.isCurrent())return
   if(dialog.open)throw Error('Chiudi la finestra aperta e riprova.')
+  dialog.classList.remove('view-tool','view-full')
   dialog.innerHTML=markup()
   const find=name=>dialog.querySelector('.ref-'+name)
   const title=find('head'),stage=find('stage'),unit=find('unit'),up=find('up'),swap=find('swap')
@@ -101,6 +102,7 @@ export async function reference(file,dialog,apply,config={}){
         (detached?'<p class="above">Per ricostruire tutti i pezzi con la stessa regola di vena, <button class="ref-defaults link">ripristina le scelte</button>.</p>':'')
     }else html='<b>'+panels.length+(panels.length===1?' pannello riconosciuto':' pannelli riconosciuti')+'</b><p>'+reason+'</p>'
     const facts=[]
+    if(result.kits?.length)facts.push(result.kits.length+' kit DOMINO · '+result.kits.reduce((n,k)=>n+k.components,0)+' componenti')
     if(result.inserts.length)facts.push(result.inserts.length+(result.inserts.length===1?' tassello oblungo':' tasselli oblunghi'))
     if(unknown)facts.push(unknown.toLocaleString('it-IT')+' triangoli esclusi')
     if(collisions)facts.push(collisions+(collisions===1?' interferenza':' interferenze'))

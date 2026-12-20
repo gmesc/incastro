@@ -2,6 +2,7 @@ import {massOf,gravity,shelfLoad} from './misure.js'
 import {design,stockOf,fmt,floorSides} from './mobile.js'
 import {isCradle,isApplianceDoor} from './incasso.js'
 import {plan} from './tagli.js'
+import {familyCaption,movementText} from './famiglie.js'
 
 // Trave semplicemente appoggiata, flessione elastica iniziale.
 // Forze in N, lunghezze in mm, E in MPa (N/mm²). Il peso proprio è
@@ -28,7 +29,7 @@ export function shelfCheck(p,m){
   return [...bySize.values()].sort((a,b)=>b.sag-a.sag)
 }
 export function variants(p){
-  if(p.builtin?.kind==='dishwasher')return []
+  if(p.family||p.builtin?.kind==='dishwasher')return []
   const rows=[],floor=floorSides(p)
   for(const bottomFit of floor?[p.bottomFit]:['between','cover'])for(const topFit of isCradle(p.builtin)?['between']:['between','cover']){
     const q={...p,bottomFit,topFit}
@@ -46,6 +47,18 @@ export function observations(p,m,layout,rows){
   if(layout.unplaced.length)add('Piano incompleto',layout.unplaced.join(', ')+' fuori formato. Verifica il formato utile e il verso della vena.','cut',true)
   if(m.issues.length)add('Giunti da rivedere',m.issues.join(' '),'joint',true)
   for(const msg of m.alerts)add('Profilo DOMINO manuale',msg,'joint',true)
+  const cuts=m.parts.reduce((n,o)=>n+(o.mitres?.length||0),0)
+  if(cuts)add('Coste a 45°',cuts+' tagli inclinati. Verifica le punte lunghe e la chiusura degli angoli con una prova a secco.','model')
+  if(p.family){
+    if(p.table){
+      add('Fissaggio del piano',movementText(p),'model',p.table.top==='solid'&&(!p.table.movement||p.table.travel<p.table.movement))
+      add('Sottostruttura',familyCaption(p)+'. Controlla controventamento, appoggi e luce libera sotto le fasce.','model')
+    }else{
+      add('Involucro',familyCaption(p)+'. Prova la squadratura confrontando le diagonali sulle facce opposte.','model')
+      if(p.volume.lid)add('Coperchio','Appoggiato e rimovibile. Prevedi il ritegno e il gioco necessari prima di tagliare.','model')
+    }
+    return notes
+  }
   if(rows.some(x=>x.high))add('Freccia oltre l’obiettivo','Accorcia la luce con un divisorio o confronta uno spessore maggiore. Controlla i dati del pannello effettivo prima di scegliere.','model',true)
   const g=m.groove
   if(g){

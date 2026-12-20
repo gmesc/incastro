@@ -1,9 +1,10 @@
 import {fmt} from './misure.js'
 import {names,opposite} from './viste.js'
-import {reducedMotion,selectionMarker,slideHighlight,switchTiming} from './selezione.js'
+import {hoverBars,reducedMotion,selectionMarker,slideHighlight,switchTiming} from './selezione.js'
 
 export function spazio({$, $$,ui,state,setBay,fields,components,closed,hardwareLinks,smallScreen,
   closeSide,showPanel,highlight,modelView,renderWork,change,update,notify,number,expand}){
+  hoverBars()
   const {act,section,count,field,toggle,multi,dims}=ui
   // Un solo pannello di progetto. La sua apertura non chiama mai il renderer.
   const deck=$('workspace'), dock=$('bayDock'), editor=$('editMeasure'), list=$('bayList')
@@ -110,8 +111,8 @@ export function spazio({$, $$,ui,state,setBay,fields,components,closed,hardwareL
       const shown=b===active?view:key
       b.firstChild.nodeValue=names[shown]
       b.dataset.direction=shown
-      b.title='Clic per '+names[key]+' · Clic destro o Maiusc + Invio per '+names[shown===key?other:key]
-      b.setAttribute('aria-keyshortcuts','Shift+Enter')
+      b.title='Clic per '+names[key]+' · Clic destro o Maiusc + Spazio per '+names[shown===key?other:key]
+      b.setAttribute('aria-keyshortcuts','Shift+Space')
     }
     for(const b of $$('#pieceCam [data-view]'))b.setAttribute('aria-pressed',b.dataset.view===view)
     viewHighlight.moveTo(active)
@@ -303,6 +304,11 @@ export function spazio({$, $$,ui,state,setBay,fields,components,closed,hardwareL
   function syncBench(){
     const {p,m,bay,scene}=state()
     const current=p.bays[bay],selected=m.openings[bay]
+    if(!selected){
+      $('bayKeys').replaceChildren()
+      for(const el of $$('[data-wood]'))el.setAttribute('aria-pressed',el.dataset.wood===p.mat)
+      return
+    }
     $('shelfCount').textContent=current.n
     dock.querySelector('[data-act=dec]').disabled=current.n<=(current.drawers&&current.doors?1:0)
     dock.querySelector('[data-act=inc]').disabled=current.n>=12

@@ -1,4 +1,7 @@
+import {cutSize} from './bordi.js'
 import {shopFloorPages} from './allegati.js'
+import {projectRows,comparisonFoot} from './verifiche-famiglie.js'
+import {familyCaption} from './famiglie.js'
 import {loadCaption} from './misure.js'
 import {inventoryText} from './domino.js'
 import {fmt,mats,floorSides} from './mobile.js'
@@ -20,6 +23,11 @@ const back=q=>!q.back?'Assente':(q.backMode==='groove'?'In cava':'Applicata')+' 
 const valid=o=>o?.status&&o.status!=='excluded'
 const sag=o=>o.sag==null?'Senza ripiani':fmt(o.sag)+' mm'
 export function comparisonBook(p,report,selected){
+  if(p.family){
+    const [head,...rows]=projectRows(selected?{...report,rows:[selected]}:report)
+    return pages(p.name,['<h2>Confronto · '+familyCaption(p)+'</h2>'+table(head.slice(0,-1),rows.map(r=>r.slice(0,-1)))+
+      rows.filter(r=>r.at(-1)).map(r=>'<p>'+esc(r[0]+' · '+r.at(-1))+'</p>').join('')+'<p>'+comparisonFoot+'</p>'])
+  }
   const c=report.current,r=selected||report.recommended
   const params=p.estimate
   const choice=r===report.recommended?'Consiglio':r?.current?'Attuale':'In esame'
@@ -32,7 +40,7 @@ export function comparisonBook(p,report,selected){
     ['Freccia massima iniziale',sag],
     ['Fogli e pezzi',o=>o.sheets+' / '+o.parts],
     ['Pezzi · recupero · sfrido',o=>[o.material.parts,o.material.recoverable,o.waste].map(area).join(' · ')],
-    ['Passate TSC / DWE inclusi rifili',o=>o.runs.tsc+' / '+o.runs.dewalt],
+    ['Passate TSC / banco inclusi rifili',o=>o.runs.tsc+' / '+(o.runs.csc??o.runs.dewalt)],
     ['Cambi sega · mortase · cave',o=>[o.transfers,o.mortises,o.channels].join(' · ')],
     ['DOMINO · cambi fresa',o=>o.dowels?inventoryText(o.hardware)+' · '+o.cutterChanges:'Esclusi'],
     ['Tempo stimato',o=>minute(o.minutes)],
@@ -67,7 +75,7 @@ export function comparisonBook(p,report,selected){
     ' · tassello '+fmt(params.dowelPrice)+' CHF'+[...new Map(cols.filter(valid).flatMap(o=>o.hardware).filter(h=>h.unit!==params.dowelPrice).map(h=>[h.key,' · '+h.label+' a '+fmt(h.unit)+' CHF'])).values()].join('')+' · fissaggi schiena applicata '+franchi(params.backFix)+' · altre spese '+franchi(params.extras)+'.</p>'+
     (p.bays.some(b=>b.drawers||b.hinge&&b.doors)?'<p>Cerniera con basetta '+franchi(params.hingePrice)+' · coppia di guide '+franchi(params.slidePrice)+' · altri spessori '+franchi(params.otherPrice)+' per foglio · '+fmt(params.drill)+' min per foro · '+fmt(params.notch)+' min per scasso.</p>':'')+
     (overrides.length?'<p>Prezzi specifici applicati · '+overrides.join(' · ')+'</p>':'')+
-    '<p>Minuti per operazione · preparazione '+fmt(params.setup)+' · TSC '+fmt(params.tsc)+' · DWE '+fmt(params.dewalt)+' · cambio sega '+fmt(params.transfer)+
+    '<p>Minuti per operazione · preparazione '+fmt(params.setup)+' · TSC '+fmt(params.tsc)+' · DWE '+fmt(params.dewalt)+' · CSC '+fmt(params.csc)+' · cambio sega '+fmt(params.transfer)+
     ' · cambio fresa DF '+fmt(params.cutter)+' · mortasa '+fmt(params.mortise)+' · cava '+fmt(params.channel)+' · posa schiena '+fmt(params.fitBack)+' · levigatura '+fmt(params.sanding)+' · montaggio '+fmt(params.assembly)+'.</p>'+
     '<p class="sp-alert">Valori iniziali di esempio. Le stime non determinano portata, resistenza dei giunti o stabilità. Controlla appoggi, ancoraggi, utensili e singole passate. Verifica prezzi e tempi prima del preventivo.</p>'
   return pages(p.name,[title+head+body+info+structural+highlights+rates])
@@ -137,8 +145,8 @@ export function kitchenBook(result){
   const sheets=new Map()
   layout.sheets.forEach((s,i)=>s.items.forEach(o=>sheets.set(o.id,i+1)))
   for(let i=0;i<model.parts.length;i+=25){
-    const rows=model.parts.slice(i,i+25).map(o=>[o.id,o.name,fmt(o.a),fmt(o.b),fmt(o.t),o.material,o.grain?'Su A':'Libera',sheets.get(o.id)])
-    blocks.push('<div class="sp-title"><h2>Distinta di taglio</h2><span>Quote nette in mm · bordi esclusi</span></div>'+
+    const rows=model.parts.slice(i,i+25).map(o=>[o.id,o.name,fmt(cutSize(o).a),fmt(cutSize(o).b),fmt(o.t),o.material,o.grain?'Su A':'Libera',sheets.get(o.id)])
+    blocks.push('<div class="sp-title"><h2>Distinta di taglio</h2><span>Taglio in mm · spessore dei bordi già sottratto</span></div>'+
       table(['Codice','Pannello','A','B','Sp.','Materiale','Vena','Foglio'],rows))
   }
   layout.sheets.forEach((s,i)=>blocks.push(...sheetPages(s,i+1,layout.sheets.length,stock)))

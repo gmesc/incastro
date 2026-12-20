@@ -133,7 +133,8 @@ export function recognize(model,options={},project){
   const frame=frameOf(model,options)
   const result=solids(model,frame),{panels}=result
   let {unknown}=result
-  const rebuild=unknown?{reason:result.reason||'Alcune superfici non sono attribuibili a pannelli. Esporta i soli solidi per ricostruire il mobile.'}:reconstruct(panels,frame.size,project)
+  const kits=result.kits||[]
+  const rebuild=unknown||kits.length?{reason:result.reason||'Alcune superfici non sono attribuibili a pannelli. Esporta i soli solidi per ricostruire il mobile.'}:reconstruct(panels,frame.size,project)
   const byFace=new Int32Array(model.positions.length/9).fill(-1)
   panels.sort((a,b)=>rebuild.labels?rebuild.labels.get(a).order-rebuild.labels.get(b).order:
     a.axis-b.axis||a.lo[0]-b.lo[0]||a.lo[1]-b.lo[1]||a.lo[2]-b.lo[2])
@@ -155,9 +156,10 @@ export function recognize(model,options={},project){
   const inserts=matchInserts(joints,result.prisms,byFace)
   unknown-=inserts.reduce((s,o)=>s+o.triangles.length,0)
   if(inserts.length&&!unknown)rebuild.reason='Tasselli e mortase modellati. Il piano dei pannelli esclude gli inserti. Per modificare le lavorazioni riapri il progetto originale.'
+  if(kits.length&&!unknown)rebuild.reason='Sedi e connettori inclusi. Il piano di taglio comprende solo i pannelli. Per modificare i kit riapri il progetto Incastro.'
   const collisions=joints.filter(j=>j.type==='overlap').length
   const gaps=joints.filter(j=>j.type==='gap').length
   const machined=joints.filter(j=>j.type==='groove'||j.pairs).length
   if(collisions){delete rebuild.project;rebuild.reason='Risolvi le interferenze nel modello di origine.'}
-  return {frame,panels,unknown,joints,inserts,byFace,collisions,gaps,machined,project:rebuild.project,reason:rebuild.reason,error:rebuild.error}
+  return {frame,panels,unknown,joints,inserts,kits,byFace,collisions,gaps,machined,project:rebuild.project,reason:rebuild.reason,error:rebuild.error}
 }

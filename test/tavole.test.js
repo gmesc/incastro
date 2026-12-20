@@ -16,16 +16,17 @@ function checkProject(p){
     assert.match(svg,/viewBox="0 0 277 190"/)
     for(const row of page.lines){
       assert.ok(row.centers.length<=6)
-      const v=o.kind==='V'
-      const axis=row.face===v?1:0
-      assert.equal(row.from,axis?'basso':'sinistra')
+      const hole=m.byPart[o.id].find(h=>h.joint===row.joint)
+      const axis=3-hole.axis-row.run
+      assert.equal(row.from,['sinistra','basso','fronte'][axis])
       for(const c of row.centers){
         pairs.push(c.id+' '+o.id)
         const slot=m.byPart[o.id].find(h=>h.id===c.id)
         assert.equal(slot.face,row.face)
         assert.equal(row.side,slot.side)
-        assert.equal(row.at,round(slot.point[axis]-o.xyz[axis]))
-        assert.equal(c.z,-slot.point[2])
+        const coord=k=>round(k===2?o.xyz[2]+o.size[2]-slot.point[2]:slot.point[k]-o.xyz[k])
+        assert.equal(row.at,coord(axis))
+        assert.equal(c.z,coord(row.run))
         assert.equal(row.d,slot.d)
         assert.equal(row.depth,slot.depth)
         assert.equal(row.stop,slot.stop)
@@ -44,10 +45,10 @@ function checkProject(p){
   return {pages,m}
 }
 
-test('Libreria con schiena in cava · 17 pannelli, 19 tavole e 92 riferimenti univoci',()=>{
+test('Libreria con schiena in cava · 17 pannelli, 19 tavole e 100 riferimenti univoci',()=>{
   const p=dominoExample(),{m,pages}=checkProject(p)
   assert.equal(pages.length,19)
-  assert.equal(m.mortises.length,92)
+  assert.equal(m.mortises.length,100)
   const sides=pages.filter(q=>q.piece.id==='D1')
   assert.deepEqual(sides.map(q=>q.face.side),['sx','dx'])
   assert.notEqual(sides[0].face.down,sides[1].face.down)
@@ -55,7 +56,7 @@ test('Libreria con schiena in cava · 17 pannelli, 19 tavole e 92 riferimenti un
   const f1=pages[0],svg=pageSVG(f1)
   for(const value of ['310,8','50  ·  170,4  ·  290,7','341,7  e  348','19 / 25','G9'])assert.ok(svg.includes(value))
   assert.equal(drawingBook(p,m,'D1').length,2)
-  assert.equal(drawingBook(p,m,'milled').length,14)
+  assert.equal(drawingBook(p,m,'milled').length,18)
   assert.equal((printDrawings(pages).match(/class="tp-sheet"/g)||[]).length,pages.length)
 })
 
@@ -66,7 +67,7 @@ test('Le tavole seguono le quattro battute di montaggio e i riferimenti non cent
     p.domino.fit='wide'
     const {m}=checkProject(p)
     assert.equal(m.issues.length,0)
-    for(const h of m.mortises)if(!h.face)assert.equal(h.point[1-h.axis]-m.parts.find(o=>o.id===h.part).xyz[1-h.axis],reference==='low'?10:reference==='high'?13:11.5)
+    for(const h of m.mortises)if(!h.face)assert.equal(round(h.point[3-h.axis-(h.run??2)]-m.parts.find(o=>o.id===h.part).xyz[3-h.axis-(h.run??2)]),reference==='low'?10:reference==='high'?13:11.5)
   }
 })
 

@@ -5,6 +5,7 @@ import {mats,plyCount} from './finiture.js'
 import {superfici,birchEdges,tintedMDF} from './superfici.js'
 import {applianceMeshes} from './cucina3d.js'
 import {family,thread} from './fissaggi.js'
+import {tableKey} from './famiglie.js'
 import {cupPattern} from './shop-progetto.js'
 
 // Campioni illustrativi. Nessuna delle quote di disegno di questi solidi
@@ -33,7 +34,65 @@ export function sample3D(a,coat){
     g.rotateX(-Math.PI/2)
     return add(name,g,x,y,z,c)
   }
+  // Sagome di riconoscimento, prive di quote di foratura.
+  function plate(width,length,holes){
+    const shape=new T.Shape(),w=width/2,l=length/2
+    shape.moveTo(-w,-l);shape.lineTo(w,-l);shape.lineTo(w,l);shape.lineTo(-w,l);shape.closePath()
+    for(const [x,z,r,travel=0] of holes){
+      const path=new T.Path()
+      path.absarc(x+travel/2,z,r,-Math.PI/2,Math.PI/2,false)
+      path.absarc(x-travel/2,z,r,Math.PI/2,Math.PI*1.5,false)
+      path.closePath()
+      shape.holes.push(path)
+    }
+    const g=new T.ExtrudeGeometry(shape,{depth:2,curveSegments:24,bevelEnabled:false})
+    g.rotateX(-Math.PI/2)
+    return g
+  }
   switch(a.kind){
+    case 'topFix':{
+      const key=tableKey(a.id)
+      if(key==='otto'){
+        for(const x of [-8,8])ring('Occhiello',8,5,2,x,0,0,metal)
+        box('Unione',6,2,9,0,1,0,metal)
+      }else if(key==='clip'){
+        add('Ala di fissaggio',plate(24,20,[[0,0,3]]),0,5,0)
+        box('Piega',2,7,20,11,3.5,0)
+        box('Linguetta',13,2,20,17.5,1,0)
+      }else{
+        add('Ala con asola',plate(40,24,[[0,0,3,19]]),0,0,0)
+        add('Risvolto',plate(40,17,[[-11,0,2.4],[11,0,2.4]]),0,-8,-10).rotation.x=-Math.PI/2
+      }
+      break
+    }
+    case 'frameFix':{
+      if(tableKey(a.id)==='inserto'){
+        ring('Boccola',7,3,16,-11,-8,0,0xc5a172)
+        for(let i=0;i<6;i++)ring('Filetto',8,1.2,1,-11,i*2.5-7,0,0xb79360)
+        tube('Gambo',3.8,26,11,1,0)
+        tube('Testa',7,5,11,16,0,dark)
+      }else{
+        add('Base della squadra',plate(32,30,[[0,0,3]]),0,0,0)
+        add('Ala verticale',plate(32,32,[[-7,0,2.5],[7,0,2.5]]),0,16,-13).rotation.x=-Math.PI/2
+      }
+      break
+    }
+    case 'tableFoot':
+      tube('Stelo',4.8,36,0,13,0)
+      tube('Piede',17,7,0,-8,0,plastic)
+      tube('Rondella',12,2,0,-4,0,light)
+      add('Controdado',new T.CylinderGeometry(9,9,6,6),0,5,0,dark)
+      break
+    case 'plankJoin':
+      if(tableKey(a.id)==='spina'){
+        tube('Spina',4,36,0,0,0,0xe9bc83)
+        for(let i=0;i<12;i++)tube('Rigatura',.34,34,4*Math.sin(i*Math.PI/6),0,4*Math.cos(i*Math.PI/6),0xbb905c)
+      }else{
+        const biscuit=tube('Lamella',13,4,0,0,0,0xe5bc8a)
+        biscuit.scale.x=2.1
+        for(let i=-5;i<=5;i++)box('Trama',.42,.2,22*Math.sqrt(1-i*i/36),i*4.5,2,0,0xc89f71).rotation.y=.4
+      }
+      break
     case 'board':{
       const w=Math.min(165,a.w||165),l=Math.min(108,a.h||108),t=a.t||19
       const g=new T.BoxGeometry(w,t,l),{position,normal}=g.attributes

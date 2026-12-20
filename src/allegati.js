@@ -1,3 +1,4 @@
+import {shortSide} from './coste.js'
 import {fmt} from './misure.js'
 import {esc} from './shop-dati.js'
 import {cutoutRows} from './piani.js'
@@ -14,6 +15,11 @@ export function shopFloorPages(model,layout,worktops=[]){
         <tbody>${data.map(r=>'<tr>'+r.map(x=>'<td>'+esc(String(x))+'</td>').join('')+'</tr>').join('')}</tbody></table>`)
     }
   }
+  const angles=model.parts.flatMap(o=>(o.mitres||[]).map(c=>[o.id,c.edge,c.other||'Libera',c.longFace,fmt(o.size[c.axis]),fmt(shortSide(o,c.axis))]))
+  paginate('Coste a 45°','Quote in mm lungo l’asse perpendicolare alla costa. La misura corta considera entrambe le estremità. Controlla le coppie a secco e usa la tavola del pezzo per il verso del taglio.',
+    ['Pezzo','Costa','Incontro','Punta lunga','Misura lunga','Misura corta'],angles,23)
+  if(model.tableHardware)paginate('Ferramenta del tavolo','Quantità di progetto. Definisci viti, misure e forature con la scheda dei componenti scelti.',
+    ['Accessorio','Pezzi','Verifica'],model.tableHardware.map(r=>[r.name,r.qty,r.note]),10)
   const devices=model.devices||[],checks=model.fitIssues||[],notes=model.fitNotes||[]
   const [, ...cuts]=cutoutRows(model)
   paginate('Piani di lavoro','X dal lato sinistro della cucina, Y dal pavimento al lato inferiore. Distanza dalla parete misurata fino al bordo posteriore.',

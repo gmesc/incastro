@@ -1,5 +1,10 @@
+import {familySteps} from './montaggio-famiglie.js'
+import {mitreInstruction} from './coste.js'
 import {fmt,round} from './misure.js'
 import {bottomMount,floorSides} from './mobile.js'
+import {readyKits,kitLabel,kitCaution} from './kit-domino.js'
+import {connectorNote} from './consumi.js'
+import {inventory,inventoryText} from './domino.js'
 import {frontSummary} from './posa.js'
 
 const dim=(...values)=>values.map(fmt).join(' × ')
@@ -7,16 +12,32 @@ const dim=(...values)=>values.map(fmt).join(' × ')
 // Le prove dei sottogruppi si fanno separatamente. Con innesti su assi
 // diversi l'ordine di chiusura va verificato prima del montaggio definitivo.
 export function montaggio(p,m){
-  const steps=[]
+  const steps=[],seen=new Set()
   const ids=role=>m.parts.filter(q=>q.role===role).map(q=>q.id)
   const dividers=ids('divider'),doors=ids('door'),base=ids('base')
   const walls=['F1',...dividers,'F2'],frame=[...walls,'B1','C1']
   const g=m.groove
   const joints=filter=>m.joints.flatMap((j,i)=>filter(j)?['G'+(i+1)]:[])
-  const step=(title,text,parts=[],links=[])=>steps.push({title,text,parts,links})
-  step('Prepara i pezzi',`Controlla i ${m.parts.length} pannelli e i riferimenti di fronte, alto e sinistra guardando il mobile dal davanti. ${m.tenons.length?'Raggruppa i '+m.tenons.length+' tasselli per misura e abbina le sigle G sui due pezzi di ogni giunto.':'Definisci prima le unioni tra pannelli. Il progetto non prevede lavorazioni DOMINO.'} Esegui le prove a secco per gruppi, lasciando liberi gli innesti perpendicolari.`)
-  const fit=mode=>mode==='cover'?'copre i fianchi':'entra tra i fianchi'
-  step('Orienta il corpo',`Disponi F1 a sinistra e F2 a destra. Il fondo B1 ${fit(bottomMount(p))} e il cielo C1 ${fit(p.topFit)}. ${g?'Rivolgi tutte le cave verso l’interno, a '+fmt(g.offset)+' mm dal retro. ':''}Controlla la profondità del corpo di ${fmt(m.D)} mm.`,['F1','F2','B1','C1'],joints(j=>[j.edge,j.face].some(id=>['F1','F2'].includes(id))&&[j.edge,j.face].some(id=>['B1','C1'].includes(id))))
+  const step=(title,text,parts=[],links=[])=>{
+    const group=links.map(label=>m.joints[Number(label.slice(1))-1])
+    if(group.length)text+=' DOMINO · '+inventoryText(inventory(group))+' mm. Abbina '+group.map((j,i)=>links[i]+' ('+j.edge+' ↔ '+j.face+')').join(', ')+'.'
+    const fresh=parts.filter(id=>!seen.has(id))
+    const kits=readyKits(m.connectors,fresh,seen)
+    for(const id of fresh)seen.add(id)
+    if(kits.length)text+=' Prova a secco i connettori smontabili. '+kits.map(kitLabel).join('. ')+'. Verifica gli accessi al serraggio sulle schede K.'
+    steps.push({title,text,parts,links,kits})
+  }
+  step('Prepara i pezzi',`Controlla i ${m.parts.length} pannelli e i riferimenti di fronte, alto e sinistra guardando il mobile dal davanti. ${m.tenons.length?'Raggruppa i '+m.tenons.length+' tasselli per misura e abbina le sigle G sui due pezzi di ogni giunto.':m.connectors?.groups.length?'Abbina i codici K dei connettori alle sedi dei pannelli.':'Definisci prima le unioni tra pannelli. Il progetto non prevede lavorazioni DOMINO.'} Esegui le prove a secco per gruppi, lasciando liberi gli innesti perpendicolari.`)
+  if(connectorNote(p.order,m.connectors))step('Prepara i connettori smontabili',connectorNote(p.order,m.connectors)+' '+kitCaution)
+  const angled=mitreInstruction(m.parts)
+  if(angled)steps.push({title:'Controlla le coste a 45°',text:angled,parts:m.parts.filter(o=>o.mitres?.length).map(o=>o.id),links:[]})
+  if(p.family){
+    for(const s of familySteps(p,m))step(s.title,s.text,s.ids,s.joints.map(i=>'G'+(i+1)))
+    step('Verifica finale','Controlla le diagonali, l’appoggio e l’ingombro di '+dim(p.w,p.h,p.d)+' mm. Verifica separatamente fissaggi, stabilità e portata.')
+    return steps
+  }
+  const fit=(mode,id)=>m.parts.find(o=>o.id===id)?.mitres?.length?'segue le coste indicate in tavola':mode==='cover'?'copre i fianchi':'entra tra i fianchi'
+  step('Orienta il corpo',`Disponi F1 a sinistra e F2 a destra. Il fondo B1 ${fit(bottomMount(p),'B1')} e il cielo C1 ${fit(p.topFit,'C1')}. ${g?'Rivolgi tutte le cave verso l’interno, a '+fmt(g.offset)+' mm dal retro. ':''}Controlla la profondità del corpo di ${fmt(m.D)} mm.`,['F1','F2','B1','C1'],joints(j=>[j.edge,j.face].some(id=>['F1','F2'].includes(id))&&[j.edge,j.face].some(id=>['B1','C1'].includes(id))))
   if(dividers.length)step('Prova i divisori',`Accosta i divisori a B1 e C1, a filo del fronte. Misura dal lato esterno sinistro del mobile alla faccia sinistra di ciascun divisorio. ${dividers.map((id,i)=>id+' a '+fmt(m.openings[i+1].x-p.t)+' mm').join(' · ')}. Le luci da sinistra sono ${m.openings.map(o=>fmt(o.width)).join(' / ')} mm.`,dividers,joints(j=>dividers.includes(j.edge)))
   function shelves(){
     m.openings.forEach(({ys,width},i)=>{
@@ -37,8 +58,10 @@ export function montaggio(p,m){
     const through=floorSides(p),supports=m.parts.filter(o=>o.support)
     const sides=through?'tra F1 e F2, prolungati fino al pavimento':'con Z3 a sinistra e Z4 a destra, arretrati di 20 mm dai lati'
     const centers=supports.map(o=>o.id+' a '+fmt(round(o.xyz[0]+o.size[0]/2))+' mm')
+    const joined=m.joints.some(j=>j.family==='plinth'&&j.face==='B1')
+    const fastening=joined?' Verifica i DOMINO tra le fasce Z1 e Z2 e la faccia inferiore di B1.':' Verifica l’appoggio e il fissaggio scelto.'
     const marks=centers.length?' Centri dei supporti interni dal lato esterno sinistro del mobile · '+centers.join(' · ')+'.':''
-    step('Monta lo zoccolo',`Posiziona Z1 davanti e Z2 dietro ${sides}. Altezza ${fmt(p.base)} mm, rientro di 40 mm dal fronte e di 20 mm dal retro del corpo.${marks} Verifica l’appoggio e il fissaggio scelto.`,through?[...base,'F1','F2']:base)
+    step('Monta lo zoccolo',`Posiziona Z1 davanti e Z2 dietro ${sides}. Altezza ${fmt(p.base)} mm, rientro di 40 mm dal fronte e di 20 mm dal retro del corpo.${marks}${fastening}`,through?[...base,'F1','F2']:base,joints(j=>j.family==='plinth'))
   }
   if(m.mount){
     const wood=m.mount.mode==='cleat'
@@ -59,7 +82,7 @@ export function montaggio(p,m){
 
 // Prospetto frontale, con il retro in trasparenza. Per lo zoccolo
 // la vista dall’alto mostra anche i supporti e i fianchi a pavimento.
-export function assemblyView(p,m,parts){
+export function assemblyView(p,m,parts,links=[],kits=[]){
   const base=parts.includes('Z1')
   const height=base?m.D:p.h,s=Math.min(490/p.w,264/height)
   const w=p.w*s,h=height*s
@@ -75,9 +98,20 @@ export function assemblyView(p,m,parts){
     const hot=parts.includes(id),label=hot&&Math.max(W,H)>id.length*10+6&&Math.min(W,H)>12&&id!=='S1'
     return `<rect x="${X}" y="${Y}" width="${W}" height="${H}" class="${hot?'hot':''}"/>${label?`<text transform="translate(${X+W/2} ${Y+H/2}) rotate(${W<H?-90:0})" dy=".35em" fill="#fff" font-size="12">${id}</text>`:''}`
   }).join('')
+  const pegs=m.tenons.filter(o=>links.includes('G'+(o.joint+1))).map(o=>{
+    const x=o.center[0]*s,y=(base?m.D+o.center[2]:height-o.center[1])*s
+    const normal=base?2:1
+    const width=Math.max(4,(o.axis===0?o.length:o.d)*s),high=Math.max(4,(o.axis===normal?o.length:o.d)*s)
+    return '<g data-domino="'+o.id+'"><title>G'+(o.joint+1)+' · '+o.id+'</title><rect x="'+(x-width/2)+'" y="'+(y-high/2)+'" width="'+width+'" height="'+high+'" rx="1.2" style="fill:#f29e32;stroke:#532e04;stroke-width:.75"/></g>'
+  }).join('')
+  const marks=kits.map(k=>{
+    const points=k.sides.map(([,cam])=>[cam.point[0]*s,(base?m.D+cam.point[2]:height-cam.point[1])*s])
+    return '<g data-kit="'+k.id+'"><title>'+kitLabel(k)+'</title>'+points.map(([x,y])=>
+      '<circle cx="'+x+'" cy="'+y+'" r="4.2" fill="#0ea5e9" stroke="#06334a" stroke-width="1.1"/>').join('')+'</g>'
+  }).join('')
   return `<svg class="assembly" viewBox="0 0 580 324" role="img" aria-label="${base?'Zoccolo in pianta':'Prospetto'} · ${parts.join(', ')||'Mobile completo'}">
     <g transform="translate(${(580-w)/2} ${(320-h)/2})" text-anchor="middle">
-    ${base?`<rect width="${w}" height="${h}" stroke-dasharray="5 4"/>`:''}${shapes}
+    ${base?`<rect width="${w}" height="${h}" stroke-dasharray="5 4"/>`:''}${shapes}${pegs}${marks}
     <text x="${w/2}" y="${h+22}">${base?'Fronte · ':''}${fmt(p.w)} mm</text>
     <text transform="translate(-14 ${h/2}) rotate(-90)">${fmt(round(height))} mm</text></g></svg>`
 }

@@ -1,9 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Mesh,Raycaster,Vector3} from 'three'
+import {readOrder,readFleet} from '../src/parco.js'
+import {sectionFrame,sectionMarks,sliceModel,onCap} from '../src/viste.js'
+import {DoubleSide,Mesh,Raycaster,Vector3} from 'three'
 import {allPockets} from '../src/ferramenta.js'
-import {newProject,design,round,hardwareExample,concealedExample} from '../src/mobile.js'
+import {newProject,tableProject,design,round,hardwareExample,concealedExample} from '../src/mobile.js'
 import {machinedGeometry,tenonGeometry} from '../src/incastri.js'
+import {placedComponents} from '../src/kit3d.js'
+import {connectorGeometry} from '../src/connettori3d.js'
 import {exportOBJ} from '../src/scambio.js'
 import {readReference} from '../src/riferimento.js'
 import {recognize} from '../src/riconoscimento.js'
@@ -32,6 +36,122 @@ function meshVolume(g){
   assert(volume>0)
   return volume
 }
+
+function withLocks(key){
+  const p=key==='fv'?tableProject(newProject()):newProject()
+  p.order=readOrder({[key]:4,wide14:1})
+  p.fleet=readFleet({lr32:true})
+  if(p.table)Object.assign(p.table,{top:'solid',boards:3,topT:36})
+  else{
+    if(key==='ev')p.t=36
+    p.bays[1].n=p.bays[0].n
+    p.margin=85
+  }
+  return p
+}
+
+test('Componenti DOMINO · ogni sagoma è un solido chiuso con normali esterne',()=>{
+  const seen=new Set()
+  for(const key of ['kv','msv','kv32','msv32','ev','fv']){
+    const p=withLocks(key)
+    p.fleet=readFleet({lr32:true,cap8:'wht',cap14:'brn1'})
+    const m=design(p)
+    assert.equal(m.connectors.groups.length,4)
+    for(const part of placedComponents(m.connectors)){
+      const sig=JSON.stringify(part.shape)
+      if(seen.has(sig))continue
+      seen.add(sig)
+      const geo=connectorGeometry(part.shape)
+      meshVolume(geo)
+      geo.dispose()
+    }
+  }
+  assert.ok(seen.size>=16)
+})
+
+test('Sedi K · solidi chiusi, incroci senza pareti interne, passanti e fondi ciechi',()=>{
+  for(const key of ['kv','msv','kv32','msv32','ev','fv']){
+    const p=withLocks(key),m=design(p)
+    assert.equal(m.connectors.groups.length,4)
+    for(const part of m.parts){
+      const locks=m.connectors.byPart[part.id]
+      if(!locks)continue
+      const g=machinedGeometry(part,m.groove,allPockets(m,part.id))
+      meshVolume(g)
+      const mesh=new Mesh(g)
+      mesh.material.side=DoubleSide
+      mesh.position.fromArray(part.xyz.map((x,k)=>x+part.size[k]/2))
+      mesh.updateMatrixWorld()
+      for(const h of locks){
+        const dir=new Vector3().setComponent(h.axis,h.sign)
+        const start=new Vector3(...h.point).sub(dir)
+        const cast=pos=>new Raycaster(pos,dir).intersectObject(mesh)
+        // Nessun diaframma all'incrocio. Raggio centrale e decentrato
+        // su entrambi gli ingressi, anche dal lato opposto del mobile.
+        for(const z of [.13,h.width/2-.15]){
+          const hits=cast(start.clone().add(new Vector3().setComponent(h.run,z)))
+          if(h.through)assert.equal(hits.length,0)
+          else near(hits[0].distance,h.depth+1,.001)
+        }
+        near(cast(start.clone().add(new Vector3().setComponent(h.run,h.width/2+.2)))[0].distance,1,.001)
+        if(h.jig){
+          const reverse=start.clone().addScaledVector(dir,part.t+2)
+          near(new Raycaster(reverse,dir.clone().negate()).intersectObject(mesh)[0].distance,1)
+        }
+      }
+      g.dispose()
+    }
+  }
+})
+test('OBJ lavorati D8 e D14 · riapertura geometrica di ogni pannello e di entrambe le sedi',async()=>{
+  for(const key of ['kv','msv','kv32','msv32','ev','fv']){
+    const p=withLocks(key)
+    if(key==='msv32')p.method='none'
+    const m=design(p)
+    const raw=exportOBJ(m)
+    assert.doesNotMatch(raw,/^# K/m)
+    const mode=key==='ev'||key==='kv'?'assembly':'mortises'
+    const obj=exportOBJ(m,mode)
+    assert.equal(obj.match(/^# K/gm).length,m.connectors.cuts.length)
+    assert.doesNotMatch(obj,/NaN|Infinity|undefined/)
+    const r=recognize(await readReference(new File([obj],'Sedi.obj')))
+    assert.equal(r.unknown,0)
+    assert.equal(r.collisions,0)
+    assert.equal(r.panels.length,m.parts.length)
+    assert.equal(r.inserts.length,mode==='assembly'?m.tenons.length:0)
+    const features=r.panels.flatMap(p=>p.features.filter(h=>['slot','bore'].includes(h.type)))
+    const sizes=list=>list.map(h=>[h.axis,h.through||false,h.depth,...[h.w,h.h].sort()].join('/')).sort()
+    const expected=[...m.mortises,...m.connectors.pockets].map(h=>({...h,w:h.d,h:h.width}))
+    assert.deepEqual(sizes(features),sizes(expected))
+  }
+})
+
+test('D8 · quote di battuta distinte dal volume riservato e dai fondi del modello',()=>{
+  const p=withLocks('kv32')
+  p.method='none'
+  const m=design(p)
+  assert.ok(m.connectors.cuts.length)
+  assert.match(exportOBJ(m,'mortises'),/fondo indicativo/)
+  const edge=m.connectors.pockets[0],lock=m.connectors.pockets[1]
+  const frame=sectionFrame(p,m,'front'),at=-edge.point[2]
+  assert.ok(sectionMarks(m,frame).some(s=>s.at===at&&s.name.includes(edge.id)))
+  const cut=sliceModel(m,frame,at).pieces.find(o=>o.part.id===edge.part)
+  const middle=[...edge.point]
+  middle[edge.axis]=lock.point[edge.axis]
+  assert.equal(onCap(cut,middle[0],middle[1]),false)
+  p.fleet=readFleet({camDepth:15.5,lrDepth:11.2})
+  const measured=design(p)
+  assert.deepEqual(measured.connectors.cuts,m.connectors.cuts)
+  assert.deepEqual(measured.connectors.pockets.slice(0,3).map(h=>h.depth),[28,15.5,11.2])
+  assert.doesNotMatch(exportOBJ(measured,'mortises'),/indicativo/)
+  p.fleet=readFleet({camDepth:13,lrDepth:p.t})
+  const bad=design(p)
+  for(const h of bad.connectors.pockets.filter(h=>h.jig)){
+    assert.ok(h.invalidDepth&&h.estimated)
+    assert.ok(h.depth<p.t)
+  }
+})
+
 const volume=o=>((o.width-o.d)*o.d+(o.round?16*Math.sin(Math.PI/16):12*Math.sin(Math.PI/12))*(o.d/2)**2)*(o.depth??o.length)
 test('Solidi chiusi e orientati. Volume esatto dei prismi con archi poligonali, cave e mortase sottratte',()=>{
   for(const t of [13,18.4,20,24,30]){
@@ -53,11 +173,12 @@ test('Solidi chiusi e orientati. Volume esatto dei prismi con archi poligonali, 
       mesh.updateMatrixWorld()
       for(const h of holes){
         const dir=new Vector3().setComponent(h.axis,h.sign)
-        for(const [k,b] of [[2,0],[2,h.width/2-.01],[2,h.width/2+.01],[1-h.axis,h.d/2-.01],[1-h.axis,h.d/2+.01]]){
+        const along=h.run??2,across=3-along-h.axis
+        for(const [k,b] of [[along,0],[along,h.width/2-.01],[along,h.width/2+.01],[across,h.d/2-.01],[across,h.d/2+.01]]){
           const start=new Vector3(...h.point).sub(dir).add(new Vector3().setComponent(k,b))
           const hits=new Raycaster(start,dir).intersectObject(mesh)
           assert(hits.length,'Nessun fondo su '+piece.id)
-          near(hits[0].distance,1+(b<(k===2?h.width:h.d)/2?h.depth:0))
+          near(hits[0].distance,1+(b<(k===along?h.width:h.d)/2?h.depth:0))
         }
       }
       geometry.dispose()

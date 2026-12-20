@@ -100,6 +100,8 @@ figure,dl,.surface,.task,.summary,.pass{
   border:1px solid var(--line);border-radius:var(--group);background:white;box-shadow:var(--tile-shadow)
 }
 figure{margin-bottom:14px;overflow:hidden}
+.kit-key{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:6px 29px;font-size:14px;padding-left:24px}
+.kit-key li::marker{font-weight:650;color:#086586}
 figcaption{border-bottom:1px solid var(--line);padding:3px 5px 3px 16px;gap:10px;justify-content:space-between;font-size:15px;font-weight:590}
 figure>svg,#large>div>svg{display:block;width:100%;height:auto;cursor:zoom-in}
 figure>svg:not(.tp-paper){padding:clamp(8px,1.2vw,20px)}
@@ -334,4 +336,13 @@ textarea{display:block;width:100%;padding:13px;min-height:88px;height:min(32dvh,
   input[type=checkbox]{appearance:auto}
   input[type=checkbox]:checked:after{content:none}
   :focus-visible{outline:2px dashed Highlight}
+}
+
+@media screen{
+  .embedded header{padding:var(--view-pad) var(--view-inset) 12px;align-items:flex-start}
+  .embedded h1{font-size:var(--view-title);font-weight:640;letter-spacing:-.025em;line-height:1.19}
+  .embedded h1 b{font-size:16px;letter-spacing:-.02em}
+}
+@media screen and (max-width:760px){
+  .embedded h1 :is(span,b){display:none}
 }

@@ -1,8 +1,11 @@
-import {selectionMarker,reducedMotion} from './selezione.js'
+import {fieldEnter} from './runtime/input.js'
+import {hoverBars,selectionMarker,reducedMotion} from './selezione.js'
 
 // Interfaccia del fascicolo. Banco conserva il documento originale prima di
 // aggiungere i controlli, così "Salva copia" non duplica icone, menu o disegni.
 export function strumentiLaboratorio({$,all,phases,menus,embedded,icons}){
+  fieldEnter(document)
+  hoverBars()
   const compact=matchMedia('(max-width:890px)')
   const body=document.body
   const el=(name,cls,html='')=>{

@@ -28,10 +28,10 @@ test('DF 500. Sei formati nominali, soli fine corsa previsti e fondo cieco in fa
 test('Il carico cambia misura e numero. La reazione tiene conto del peso proprio una sola volta',()=>{
   const p=newProject(),row=m=>m.joints.find(j=>j.edge==='R1.1')
   const m=design(p),j=row(m)
-  assert.equal(m.joints.length,18)
-  assert.equal(m.mortises.length,72)
-  assert.equal(m.tenons.length,36)
-  assert.equal(inventoryText(m.inventory),'36 da 6 × 40')
+  assert.equal(m.joints.length,22)
+  assert.equal(m.mortises.length,80)
+  assert.equal(m.tenons.length,40)
+  assert.equal(inventoryText(m.inventory),'40 da 6 × 40')
   assert.equal(j.mass,shelfCheck(p,m)[0].mass)
   assert.equal(j.force,(20+.36*.3*.02*650)*9.80665/2)
   assert.equal(j.perTenon,j.force/2)
@@ -42,14 +42,14 @@ test('Il carico cambia misura e numero. La reazione tiene conto del peso proprio
   const light=design(p)
   assert.equal(row(light).profile.key,'5x30')
   assert.equal(light.joints[0].profile.key,'6x40')
-  assert.equal(inventoryText(light.inventory),'20 da 5 × 30 · 16 da 6 × 40')
+  assert.equal(inventoryText(light.inventory),'20 da 5 × 30 · 20 da 6 × 40')
   p.load.kg=40
   const heavy=design(p)
   assert.deepEqual(row(heavy).marks,[50,150,250])
-  assert.equal(heavy.tenons.length,46)
+  assert.equal(heavy.tenons.length,50)
   assert.equal(row(heavy).perTenon,row(heavy).force/3)
   assert.deepEqual(m.parts,heavy.parts)
-  assert.equal(compare(p).current.dowels,46)
+  assert.equal(compare(p).current.dowels,50)
   p.domino.step=14
   assert.equal(row(design(p)).marks.length,4)
   p.load.kg=0

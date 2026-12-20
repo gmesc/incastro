@@ -11,7 +11,7 @@ export function jointSample(m,index,mark){
   const j=m.joints[index],o=m.tenons.find(q=>q.joint===index&&q.index===mark)
   const pair=m.mortises.filter(q=>q.id===o.id)
   const [a,b]=[j.edge,j.face].map(id=>m.parts.find(v=>v.id===id))
-  const top=1-o.axis,t=a.t,length=Math.max(42,j.profile.edgeDepth+15)
+  const top=j.cross??1-o.axis,t=a.t,length=Math.max(42,j.profile.edgeDepth+15)
   const y=j.profile.fromLow
   const low=Math.max(-j.at,-y-20),high=Math.min(b.size[top]-j.at,t-y+20)
   const extent=Math.min(29,j.marks[mark],j.usable-j.marks[mark])
@@ -19,7 +19,7 @@ export function jointSample(m,index,mark){
     {id:a.id,kind:'H',xyz:[-length,-y,-extent],size:[length,t,2*extent]},
     {id:b.id,kind:'V',xyz:[0,low,-extent],size:[b.t,high-low,2*extent]}
   ]
-  const local=piece=>({...piece,point:[0,0,0],axis:0})
+  const local=piece=>({...piece,point:[0,0,0],axis:0,run:2})
   const pockets=pair.map((v,i)=>({...local(v),sign:i?1:-1}))
   const peg={...local(o),sign:1,center:[(j.profile.faceDepth-j.profile.edgeDepth)/2,0,0]}
   return {parts,pockets,peg}

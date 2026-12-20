@@ -81,7 +81,7 @@ test('Assi della costa e della faccia con quote da bordi diversi', () => {
   assert.match(html,/suola fissa è a 10 mm e non coincide/)
   for (const [i,j] of m.joints.entries()) {
     const row = html.split('data-print-joint="'+(i+1)+'">')[1].split('</tr>')[0]
-    assert.ok(row.includes(fmt(j.at)+(['B1','C1'].includes(j.face)?' da sinistra':' dal basso')))
+    assert.ok(row.includes(fmt(j.at)+(['B1','C1','Z1','Z2'].includes(j.face)?' da sinistra':' dal basso')))
     assert.ok(row.includes(j.marks.map(fmt).join(' · ')))
   }
 })

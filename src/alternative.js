@@ -105,7 +105,9 @@ const changedHoles=list=>list.map(h=>h.part+' · '+h.label+' · '+fmt(h.u)+' / '
 export function substituteDialog(api,ctx){
   const targets=replacementTargets(ctx)
   if(!targets.length){
-    api.modal('Sostituzione della ferramenta',notice('Aggiungi un’anta, un cassetto o una sospensione a binario, oppure associa un connettore o una vite nello Shop.'))
+    const tip=ctx.view.family?ctx.view.family==='table'?'Scegli i fissaggi del piano nella struttura del tavolo o nelle categorie Tavoli dello Shop.':'Le giunzioni del volume si configurano in Struttura e in Giunti DOMINO.':
+      'Aggiungi un’anta, un cassetto o una sospensione a binario, oppure associa un connettore o una vite nello Shop.'
+    toolDialog(api,'Sostituzione della ferramenta','ixSwap',notice('Nessuna ferramenta sostituibile in questo progetto. '+tip),()=>{})
     return
   }
   let options,choice,selected

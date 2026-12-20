@@ -1,3 +1,4 @@
+import {meetsMitre,overlap} from './interferenze.js'
 import {insertRows} from './inserti.js'
 import {checkSpec,specDefaults,checkCompatibility,checkNote} from './compatibilita.js'
 import {fmt,round} from './misure.js'
@@ -236,22 +237,6 @@ export function guideCenters(profile,key,length){
   return Array.from({length:n},(_,i)=>[Math.round(100*(profile.setback+(n===1?length/2:margin+i*(length-2*margin)/(n-1))))/100,0])
 }
 
-// Due fori ciechi opposti sul medesimo supporto possono allinearsi se
-// rimane legno tra i due fondi. Con gli assi paralleli la distanza si
-// calcola dal segmento centrale della mortasa, lungo Z. Sugli assi
-// ortogonali usiamo l'ingombro circoscritto, lato prudenziale.
-function overlap(a,b){
-  if(a.axis===b.axis){
-    const k=a.axis,lo=h=>h.point[k]+Math.min(0,h.sign*h.depth)
-    if(Math.max(lo(a),lo(b))>Math.min(lo(a)+a.depth,lo(b)+b.depth)+1e-6)return false
-    const u=k===2?0:2,v=k===2?1:1-k
-    const ends=((a.width-a.d)+(b.width-b.d))/2
-    return Math.hypot(Math.max(0,Math.abs(a.point[u]-b.point[u])-ends),a.point[v]-b.point[v])<=(a.d+b.d)/2+1e-6
-  }
-  const min=(h,k)=>h.axis===k?h.point[k]+Math.min(0,h.sign*h.depth):h.point[k]-(k===2?h.width:h.d)/2
-  const max=(h,k)=>h.axis===k?h.point[k]+Math.max(0,h.sign*h.depth):h.point[k]+(k===2?h.width:h.d)/2
-  return a.point.every((_,k)=>Math.max(min(a,k),min(b,k))<=Math.min(max(a,k),max(b,k))+1e-6)
-}
 export function planHardware(p,m,walls,drawers){
   const pieces=new Map(m.parts.map(o=>[o.id,o])),holes=[],holesByPart={},hinges=[],slides=[],notches=[]
   const faults=new Set(),warnings=new Set()
@@ -269,6 +254,7 @@ export function planHardware(p,m,walls,drawers){
     const envelope=a=>a.body?{...a,d:Math.max(a.body,a.flare||0),width:Math.max(a.body,a.flare||0)}:a
     const check=envelope(hole),r=check.d/2
     if(round(Math.min(u,v,width-u,height-v)-r)<=0)issue(ref,'Foro sul bordo o fuori pannello. Controlla centro e diametro.')
+    if(meetsMitre(piece,check))issue(ref,'Il foro raggiunge la costa a 45°. Allontana il centro dallo spigolo.')
     if(piece.groove){
       const g=m.groove,end=piece.size[2]-g.offset,at=axis===1?v:u
       const face=side==='upper'?'sopra':side==='under'?'sotto':side
@@ -490,7 +476,7 @@ export function hardwareRows(m){
       ...(cuts?[h.side==='under'||h.side==='upper'?'Fronte del fondo':'Basso',h.w?fmt(h.w):'',h.h?fmt(h.h):'']:[]),h.id])]
 }
 export const hardwareWork=m=>[...m.holes,...m.notches]
-export const allPockets=(m,id)=>[...(m.byPart[id]||[]),...(m.holesByPart?.[id]||[])]
+export const allPockets=(m,id)=>[...(m.byPart[id]||[]),...(m.holesByPart?.[id]||[]),...(m.connectors?.byPart?.[id]||[])]
 
 
 export function panelFeatures(m,id){

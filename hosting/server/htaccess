@@ -1,0 +1,8 @@
+# Le pagine di login e tutte le risorse dell'app passano dal controller.
+DirectoryIndex index.php
+RewriteEngine On
+RewriteRule ^\.well-known/acme-challenge/[-_A-Za-z0-9]+$ - [END]
+RewriteRule (^|/)\. - [R=404,L]
+RewriteRule ^index\.php$ - [END]
+RewriteRule ^ index.php [END]
+

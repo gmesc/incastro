@@ -43,13 +43,55 @@ export function markOverlap(root,ids){
     })
   }
 }
+export const entryDistance=m=>Math.min(270,Math.max(110,m.D*.35))
+// Calcola il riquadro una sola volta per passaggio. Contiene sia l'inizio
+// sia la fine della corsa e i pezzi già in opera, senza inseguire il moto.
+export function stepBounds(m,{step,prior}){
+  if(!step.ids.length)return null
+  const active=new Set(step.ids),box=new T.Box3()
+  const shift=new T.Vector3(...step.dir).multiplyScalar(entryDistance(m))
+  for(const o of m.parts){
+    if(!active.has(o.id)&&!prior.has(o.id))continue
+    const lo=new T.Vector3(...o.xyz),hi=lo.clone().add(new T.Vector3(...o.size))
+    box.expandByPoint(lo).expandByPoint(hi)
+    if(active.has(o.id))box.expandByPoint(lo.add(shift)).expandByPoint(hi.add(shift))
+  }
+  return box.isEmpty()?null:box
+}
 export function previewStep(root,m,{step,prior,installed,tops},fraction,ghost){
   const active=new Set(step.ids),end=step.purpose==='end'
+  const currentKits=new Set(step.kits?.map(k=>k.id))
+  const shift=new T.Vector3(...step.dir).multiplyScalar(entryDistance(m)*(1-fraction))
   for(const o of root.children){
     const d=o.userData
     if(!d.part){
-      if(d.device)o.visible=end||installed.has(d.device.module??0)&&!d.device.part||tops.has(d.device.part)
-      else if(d.stageJoint!=null)o.visible=!end&&step.joints.includes(d.stageJoint)
+      if(d.stageKit){
+        const part=d.stageKit,current=currentKits.has(part.kit)
+        const moving=active.has(part.part)
+        o.visible=end||current||prior.has(part.part)||moving
+        if(part.code==='TAPPO'&&!end){
+          o.visible=current?fraction>=.98:part.members.every(id=>prior.has(id))
+        }
+        o.position.setFromMatrixPosition(part.matrix)
+        if(moving)o.position.add(shift)
+        // Le fasi successive conservano i kit già posati. Solo la ferramenta
+        // del giunto corrente risalta attraverso il legno.
+        o.material.depthTest=!current
+        o.material.depthWrite=!current
+        o.material.emissive.set(current?0x095578:0)
+        o.material.color.set(current?0x26b5f5:part.color)
+        o.renderOrder=current?21:0
+      }
+      else if(d.device)o.visible=end||installed.has(d.device.module??0)&&!d.device.part||tops.has(d.device.part)
+      else if(d.stageJoint!=null){
+        o.visible=!end&&step.joints.includes(d.stageJoint)
+        d.origin??=o.position.clone()
+        o.position.copy(d.origin)
+        const joint=m.joints[d.stageJoint]
+        // Se le due pareti entrano assieme, i tasselli interni seguono
+        // il gruppo. Negli altri casi restano nel pezzo già montato.
+        if(o.visible&&active.has(joint.edge)&&active.has(joint.face))o.position.add(shift)
+      }
       else o.visible=end
       continue
     }
@@ -59,7 +101,7 @@ export function previewStep(root,m,{step,prior,installed,tops},fraction,ghost){
     d.baseColour??=mat.color.clone()
     o.position.copy(d.origin)
     o.visible=!future||ghost
-    if(current)o.position.addScaledVector(new T.Vector3(...step.dir),Math.min(270,Math.max(110,m.D*.35))*(1-fraction))
+    if(current)o.position.add(shift)
     mat.transparent=!!future;mat.opacity=future?.07:1;mat.depthWrite=!future
     o.children[0].material.opacity=future?.095:current?1:.43
     if(current)mat.color.set(0x42c4d8)
@@ -69,10 +111,11 @@ export function previewStep(root,m,{step,prior,installed,tops},fraction,ghost){
 export function trialTenons(root,m){
   const templates=new Map()
   for(const t of m.tenons){
-    const k=[t.d,t.length,t.axis].join('-')
+    const k=[t.d,t.length,t.axis,t.run??2].join('-')
     if(!templates.has(k))templates.set(k,tenonGeometry(t))
-    const node=new T.Mesh(templates.get(k),new T.MeshStandardMaterial({color:0xb06414,roughness:.7}))
+    const node=new T.Mesh(templates.get(k),new T.MeshBasicMaterial({color:0xef8b1d,transparent:true,opacity:.96,depthTest:false,depthWrite:false}))
     node.position.fromArray(t.center)
+    node.renderOrder=20
     node.userData.stageJoint=t.joint
     root.add(node)
   }

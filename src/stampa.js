@@ -1,7 +1,10 @@
+import {cutLabel} from './bordi.js'
+import {familyCaption,movementText} from './famiglie.js'
+import {references,startOf} from './giunti-pannelli.js'
 import {shopFloorPages} from './allegati.js'
 import {frontPart,hasFront} from './ferramenta.js'
 import {frontSummary} from './posa.js'
-import {edgeReference,playOf,markLabels} from './domino.js'
+import {machineFor,edgeReference,playOf,markLabels} from './domino.js'
 import {loadCaption,loadNotes} from './misure.js'
 import {materialSummary,grainSummary} from './finiture.js'
 import { fmt, stockOf, floorSides, bottomMount } from './mobile.js'
@@ -38,7 +41,7 @@ function elevations(p,m){
   if (m.rear > 0) visible.add('S1')
   if (p.topFit === 'cover') visible.add('C1')
   if (bottomMount(p) === 'cover') visible.add('B1')
-  const profile=m.parts.filter(q=>visible.has(q.id)||frontPart(q)&&!q.inset).map(q=>{
+  const profile=m.parts.filter(q=>p.family||visible.has(q.id)||frontPart(q)&&!q.inset).map(q=>{
     const x=side+(p.d-m.D-m.rear-q.xyz[2]-q.size[2])*scale
     const outline=rect(x,base-(q.xyz[1]+q.size[1])*scale,q.size[2]*scale,q.size[1]*scale,q.role==='side'?'#f2e5d2':'#d9c29e')
     return `<g data-profile="${escape(q.id)}">${outline}</g>`
@@ -66,17 +69,23 @@ function overview(p, m, layout) {
   const openings = m.openings.map((o,i) => `<tr>
     <td>${i+1}</td><td>${fmt(o.x)}</td><td>${fmt(o.width)}</td>
     <td>${p.builtin?.doors||p.bays[i].doors}</td><td>${p.bays[i].drawers?.count||0}</td><td>${o.ys.map(fmt).join(' · ') || '—'}</td></tr>`)
+  if(p.family)return title('Distinta dei pannelli',m.parts.length+' pezzi · '+layout.sheets.length+' fogli · resa '+percent(layout.yield))+
+    '<div class="sp-summary"><p><b>'+escape(familyCaption(p))+'</b> · Ingombro '+dims(p.w,p.h,p.d)+' mm · Spessore '+fmt(p.t)+' mm</p>'+
+    '<p>'+escape(materialSummary(m))+' · '+stock+' · '+saw(s)+' · Rifilo '+fmt(s.trim)+' mm per lato.</p>'+
+    '<p>'+m.tenons.length+' DOMINO · '+m.parts.reduce((n,o)=>n+(o.mitres?.length||0),0)+' coste a 45°. Quote di taglio sulle punte lunghe.</p>'+
+    (p.table?'<p>'+escape(movementText(p))+'</p>':'')+'</div>'+elevations(p,m)+
+    [...m.issues,...m.hardwareIssues,...m.alerts].slice(0,3).map(msg=>'<p class="sp-alert">'+escape(msg)+'</p>').join('')
   const alerts = m.issues.length
     ? `<p class="sp-alert"><b>Tracciatura DOMINO sospesa.</b> ${m.issues.map(escape).join(' ')}</p>` : ''
   return `${title('Distinta dei pannelli', `${m.parts.length} pezzi · ${layout.sheets.length} ${layout.sheets.length === 1 ? 'foglio' : 'fogli'} · Resa ${percent(layout.yield)}`)}
     <div class="sp-summary">
       <p><b>Ingombro L × H × P</b> ${dims(p.w,p.h,p.d)} mm · Profondità corpo ${fmt(m.D)} · Zoccolo ${fmt(p.base)} · Schiena ${rear}</p>
-      <p>${noBox?'Vano aperto · solo frontale':(braces?'Traverse fra i fianchi':'Cielo '+fit(p.topFit))+' · Fondo '+fit(bottomMount(p))+' · '+(p.builtin||m.parts.some(o=>o.role==='shelf'&&o.size[2]<m.innerD)?'Profondità utile del corpo':'Profondità ripiani e divisori')+' '+fmt(m.innerD)}</p>
+      <p>${p.mitres?.length?'Coste a 45° · misure alle punte lunghe. Vedi allegato per le quote interne.':noBox?'Vano aperto · solo frontale':(braces?'Traverse fra i fianchi':'Cielo '+fit(p.topFit))+' · Fondo '+fit(bottomMount(p))+' · '+(p.builtin||m.parts.some(o=>o.role==='shelf'&&o.size[2]<m.innerD)?'Profondità utile del corpo':'Profondità ripiani e divisori')+' '+fmt(m.innerD)}</p>
       <p><b>${escape(materialSummary(m))}</b> · Spessore corpo ${fmt(p.t)} · Fogli ${formats.size===1?[...formats][0]:'in '+formats.size+' formati'} · ${stock}</p>
       <p><b>${saw(s)}</b> · Rifilo ${fmt(s.trim)} per lato · Verificare spessore reale e solco su scarto.</p>
-      <p>Ripiani ${p.fixed ? 'fissi' : 'mobili con 1 mm di gioco per lato'}${hasFront(p) ? ' · '+frontSummary(p) : ''} · ${p.method === 'domino' ? 'Giunti DOMINO DF 500' : 'Senza tracciatura dei giunti'}.</p>
+      <p>Ripiani ${p.fixed ? 'fissi' : 'mobili con 1 mm di gioco per lato'}${hasFront(p) ? ' · '+frontSummary(p) : ''} · ${p.method === 'domino' ? 'Giunti DOMINO '+machineFor(p.domino) : 'Senza tracciatura dei giunti'}.</p>
     </div>
-    <p>Esclusi bordi aggiunti, reggipiani e fissaggi di schiena, zoccolo e cassetti. Verificare ferramenta e giochi prima del taglio.</p>
+    <p>Le misure di taglio scontano i bordi assegnati. Verifica ferramenta, giochi e quote finite prima di forare.</p>
     ${m.hardwareIssues.length?'<p class="sp-alert"><b>Forature sospese.</b> '+escape(m.hardwareIssues[0])+'</p>':m.holes.length||m.notches.length?'<p><b>Ferramenta</b> · '+m.hinges.length+' cerniere con basetta · '+m.drawers.length+' coppie di guide · '+m.holes.length+' fori'+(m.notches.length?' · '+m.notches.length+' scassi passanti':'')+'. Stampa le quote dal pannello Tavole.</p>':''}
     ${alerts}${elevations(p,m)}
     ${noBox?'':floorSides(p)?'<p class="sp-small">Fianchi F1 e F2 fino a terra. B1 a '+fmt(p.base)+' mm dal pavimento. Z1 e Z2 tra i fianchi, rientro di 40 mm sul fronte e 20 mm sul retro.</p>':p.base?'<p class="sp-small">Rientri dello zoccolo rispetto al corpo · 40 mm sul fronte, 20 mm sul retro e sui lati. Z1 e Z2 a tutta larghezza dello zoccolo.</p>':''}
@@ -90,8 +99,8 @@ function overview(p, m, layout) {
 function partsTable(p, parts, reference) {
   const rows = parts.map(q => {
     const ref = reference.get(q.id)
-    return `<tr data-print-piece="${escape(q.id)}">${tick}<td><b>${escape(q.id)}</b></td><td>${escape(q.name)}${p.finishes||p.mdfTint?'<br><small>'+escape(q.material)+' · '+(q.grain?'Vena su A':'Libera')+'</small>':''}</td>
-      <td>${dims(q.a,q.b)}</td><td>${fmt(q.t)}</td><td>${axis[q.kind]}</td>
+    return `<tr data-print-piece="${escape(q.id)}">${tick}<td><b>${escape(q.id)}</b></td><td>${escape(q.name)}${q.mitres?.length?' · 45°':''}${p.finishes||p.mdfTint?'<br><small>'+escape(q.material)+' · '+(q.grain?'Vena su A':'Libera')+'</small>':''}</td>
+      <td>${cutLabel(q)}</td><td>${fmt(q.t)}</td><td>${axis[q.kind]}</td>
       <td>${ref.number}</td><td>${ref.rotated ? '90°' : '—'}</td></tr>`
   })
   return `<h3>Misure nette di taglio</h3>
@@ -102,13 +111,13 @@ function partsTable(p, parts, reference) {
 function jointTable(p,m,joints,start){
   const custom=loadNotes(p).length>0
   const rows=joints.map((j,i)=>{
-    const reference=j.face==='C1'||j.face==='B1'?'da sinistra':'dal basso'
+    const reference=j.anchor?references[j.cross]:j.face==='C1'||j.face==='B1'?'da sinistra':'dal basso'
     const o=j.profile
     return '<tr data-print-joint="'+(start+i+1)+'"><td>G'+(start+i+1)+'</td>'+
       '<td><b>'+escape(j.edge)+'</b> '+escape(j.end)+'</td><td><b>'+escape(j.face)+'</b> '+escape(j.side)+'</td>'+
       '<td>'+fmt(j.lo)+' – '+fmt(j.hi)+'</td><td>'+fmt(j.at)+' '+reference+'</td>'+
       '<td>'+fmt(j.length)+'</td><td>'+o.d+'×'+o.length+'</td><td>'+o.edgeDepth+' / '+o.faceDepth+'</td>'+
-      (custom?'<td>'+(j.kg===null?'—':fmt(j.kg))+'</td>':'')+'<td>'+markLabels(j).join('<br>')+(j.offset?' *':'')+'</td></tr>'
+      (custom?'<td>'+(j.kg===null?'—':fmt(j.kg))+'</td>':'')+'<td>'+startOf(j)+' · '+markLabels(j).join('<br>')+(j.offset?' *':'')+'</td></tr>'
   })
   const stock=m.inventory.map(item=>{
     const q=m.joints.find(j=>j.profile.key===item.key).profile
@@ -117,17 +126,17 @@ function jointTable(p,m,joints,start){
   }).join('<br>')
   const four=m.inventory.some(o=>o.d===4)
   const mode=p.domino.mode==='auto'?'Automatica':'Manuale'
-  return '<div class="sp-joints">'+title('DOMINO DF 500 · tracciatura',m.joints.length+' giunti · '+m.tenons.length+' tasselli · '+m.mortises.length+' mortase')+
+  return '<div class="sp-joints">'+title('DOMINO '+machineFor(p.domino)+' · tracciatura',m.joints.length+' giunti · '+m.tenons.length+' tasselli · '+m.mortises.length+' mortase')+
     '<div class="sp-summary"><p>'+stock+'</p><p>'+mode+' · '+fmt(p.t)+' mm di spessore · '+loadCaption(p)+' · densità di base '+fmt(p.load.rho)+' kg/m³'+(m.parts.some(o=>o.rho)?' (salvo dati Shop)':'')+
     (p.domino.mode==='auto'?' · fascia '+fmt(p.domino.step)+' kg · interasse max '+fmt(p.domino.pitch):'')+'.</p></div>'+
-    '<p>Vista frontale del mobile montato. Misura impronta e asse sulla <b>faccia</b> dal bordo indicato dello stesso pezzo. L. è la profondità comune. Misura dal fronte di ciascun pezzo. Per i ripiani arretrati usa C in costa e F in faccia. '+(joints.some(j=>j.offset)?'* Fila sfalsata. ':'')+
+    '<p>Vista frontale del mobile montato. Misura impronta e asse sulla <b>faccia</b> dal bordo indicato dello stesso pezzo. L. indica lo sviluppo comune. Misura i centri dall’origine riportata per la fila. Per i ripiani arretrati usa C in costa e F in faccia. '+(joints.some(j=>j.offset)?'* Fila sfalsata. ':'')+
     '<b>C / F</b> indica gli affondi effettivi in costa e in faccia. '+(playOf(p.domino)?'Asole strette in costa. In faccia solo la prima è stretta, le altre hanno '+playOf(p.domino)+' mm di gioco in larghezza.':'Tutte le aperture sono strette.')+'</p>'+
     '<p class="sp-alert"><b>Quote nominali.</b> Asse in costa '+edgeReference(p)+'. L’asse dalla suola fissa è a 10 mm'+(p.t===20?'':' e non coincide con il centro del pannello')+'. '+
       (four?'<b>Per il 4 × 20 usa la fresa corta dedicata D 4-NL 11. La tacca 20 produce 10 mm di scavo.</b> ':'')+
       'Controlla riferimenti, fresa e profondità sul manuale e su scarto. Nessuna verifica di portata.</p>'+
     (m.alerts.length?'<p><b>Verifica la scelta manuale.</b> La proposta automatica differisce per misura, quantità o spazio utile.</p>':'')+
-    table(['N.','Costa','Faccia','Impronta','Asse sulla faccia','L.','Tipo','C / F',...(custom?['kg utili']:[]),'Centri dal fronte'],rows)+
-    '<p class="sp-small">Riferimenti · Festool, DF 500 Q, manuale supplementare p. 17 e manuale di utilizzo DOMINO, capitolo 1.4. Tutte le misure sono in mm.</p></div>'
+    table(['N.','Costa','Faccia','Impronta','Asse sulla faccia','L.','Tipo','C / F',...(custom?['kg utili']:[]),'Centri · origine'],rows)+
+    '<p class="sp-small">Riferimenti · Festool, manuale di utilizzo DOMINO per '+machineFor(p.domino)+'. Tutte le misure sono in mm.</p></div>'
 }
 
 // La lista dei centri può occupare più righe nei mobili profondi.
@@ -225,7 +234,7 @@ function cutTable(cuts, start, s) {
     const vertical = c.axis === 'x'
     return `<tr data-print-cut="${start+i+1}">${tick}<td>${start+i+1}</td>
       <td>${fmt(x)} · ${fmt(y)}</td><td>${dims(w,h)}</td>
-      <td>${c.saw||s.saw==='dewalt'?((c.saw||s.saw)==='tsc'?'TSC':transverse(c.axis,c.section)?'DWE T':'DWE')+' · '+fmt(c.kerf??s.kerf):(vertical?'Verticale':'Orizzontale')}</td>
+      <td>${c.saw||s.saw==='dewalt'?((c.saw||s.saw)==='tsc'?'TSC':(c.saw==='csc'?'CSC':'DWE')+(transverse(c.axis,c.section)?' T':''))+' · '+fmt(c.kerf??s.kerf):(vertical?'Verticale':'Orizzontale')}</td>
       <td><b>${fmt(c.size)}</b> ${vertical ? 'da sinistra' : 'dall’alto'}</td>
       <td>${vertical ? 'A destra' : 'In basso'}</td><td>${fmt(c.length)}</td></tr>`
   })
@@ -246,7 +255,7 @@ export function sheetPages(sheet, number, total, s) {
     <div class="sp-drawing" style="--drawing-height:${maxHeight}mm">${drawing(sheet)}</div>
     <p class="sp-items"><b>Pezzi</b> · ${listing}</p>
     <p class="sp-small">Quote X × Y sul foglio. Il tratteggio indica gli sfridi. Disegno indicativo, usare le quote scritte.</p>
-    <p class="sp-small">${s.saw==='mixed'?'Rifilo e prima divisione con TSC 55. DWE T indica le corse da verificare come trasversali con il riscontro dedicato. Verifica solco, appoggi e corsa.':s.saw === 'dewalt' ? 'DWE7492 · 825 mm longitudinali. DWE T indica le corse da verificare come trasversali con il riscontro dedicato. Verifica appoggi e fattibilità.' : 'TSC 55 KEB · Il piano non verifica la lunghezza utile del binario e il sostegno del foglio.'}</p>`
+    <p class="sp-small">${s.saw==='mixed'?'Rifilo e prima divisione con TSC 55. La sigla T indica le corse da verificare come trasversali con il riscontro dedicato. Verifica solco, appoggi e corsa.':s.saw === 'dewalt' ? 'DWE7492 · 825 mm longitudinali. DWE T indica le corse da verificare come trasversali con il riscontro dedicato. Verifica appoggi e fattibilità.' : 'TSC 55 KEB · Il piano non verifica la lunghezza utile del binario e il sostegno del foglio.'}</p>`
   const pages = [first + (cuts.length ? cutTable(cuts.slice(0,limit),0,s) : '<p>Il pannello occupa tutto il formato utile. Nessuna passata dopo il rifilo.</p>')]
   for (let i = limit; i < cuts.length; i += 36) {
     pages.push(head + info + cutTable(cuts.slice(i, i+36),i,s))
@@ -269,7 +278,7 @@ export function book(p, m, layout) {
   const firstLimit = 20 - m.openings.length - extraLines - notes - 3 * m.issues.length
   let capacity = Math.max(1,firstLimit-(m.hardwareIssues.length?4:m.holes.length||m.notches.length?2:0))
   for (let i = 0; i < m.parts.length;) {
-    const mixed=!!p.finishes||!!p.mdfTint
+    const mixed=!!p.finishes||!!p.mdfTint||!!p.table
     const rows = m.parts.slice(i,i+(mixed?Math.max(1,Math.floor(capacity*.5)):capacity))
     const heading = i === 0 ? overview(p,m,layout) : title('Distinta dei pannelli', 'Segue')
     pages.push(heading + partsTable(p,rows,reference))

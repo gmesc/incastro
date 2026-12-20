@@ -57,7 +57,7 @@ try{
   await page.waitForFunction(name=>JSON.parse(localStorage.getItem('incastro.progetto.v1')).name===name,first.name)
   await input('Errore.incastro.json',Buffer.from('{"v":100}'))
   assert.deepEqual(await val('progetto'),first)
-  await menu('shopMenu','[data-tab=kitchen]')
+  await click('#file');await click('#dialog [data-family=kitchen]');await click('#dialog [data-act=toKitchen]')
   await click('#file');await click('[data-act=kExample]')
   const kitchen=await val('cucina')
   await click('#file');await click('[data-act=kNew]')

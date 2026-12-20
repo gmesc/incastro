@@ -17,7 +17,8 @@ test('Sottrazione delle impronte a cavallo dei bordi e nessun doppio riempimento
   }
 })
 test('Il piano attraversa i fondi ciechi lasciando esattamente i due volumi del tassello',()=>{
-  const m=design(dominoExample())
+  // In questa prova il piano è longitudinale a ciascun tassello.
+  const m=design({...dominoExample(),baseDomino:false})
   for(const z of sectionStops(m).slice(0,-1).map(s=>s.at)){
     const section=sectionAt(m,z)
     assert.ok(section.pegs.length)

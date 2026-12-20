@@ -23,3 +23,8 @@ f6d99b3d2f0d3513fa4f2302386e500c74472a30a9660aa63c0e1d3545a9615d # Riconosciment
 c8f664c1089ee7b4283d19da11ac028da858362e4252ba49f1cf289495ff2b43 # Sezione.png
 ed1465248484901a207142413887189b4d35efbb2c3143214b2ad156c42de1af # Tavole.png
 01d944b9d0ac1b6a731f4ad523a1c5535de26029a96649214fd526c18954f3bf # Trasparenza.png
+
+# Render sintetico di Incastro 2.0, esempio madia, ottenuto in locale con e19aa2a.
+# Controllo visivo, OCR IT/EN senza testo e analisi WebP del 20 dicembre 2026.
+# Solo un flusso VP8 da 1600 × 1200 pixel, privo di metadati.
+a43607a83d5225b3f8c384cf08459b6a92eae38aea3960777992e51cd8d9da5a # hosting/login/madia.webp

@@ -1,3 +1,4 @@
+import {applyBands} from './bordi.js'
 import {round,fmt} from './misure.js'
 
 export const isFront=o=>o.role==='door'||o.role==='drawerFace'
@@ -6,7 +7,8 @@ export function readMatching(v){
   if(!valid||!['x','y'].includes(v.axis)||!['all','bay','selection'].includes(v.scope))throw Error('Controlla il gruppo di venatura dei frontali.')
   return {axis:v.axis,scope:v.scope,ids:[...new Set(v.ids)]}
 }
-export function annotateGrain(pref,parts,stock){
+export function annotateGrain(pref,parts,stock,fleet){
+  applyBands(parts,fleet)
   if(!pref)return
   const groups=new Map()
   for(const o of parts.filter(isFront)){
@@ -25,6 +27,7 @@ export function annotateGrain(pref,parts,stock){
       o.a=o.size[horizontal?0:1];o.b=o.size[horizontal?1:0]
       o.grain=true
     }
+    applyBands(items,fleet)
     const block=grainTree(items,stock.kerf)
     if(block.error)continue
     const setOrigin=(tree,x,y)=>{
@@ -48,7 +51,7 @@ function grainTree(list,kerf){
   const material=o=>JSON.stringify([o.t,o.material,o.tint,o.layers,o.offer?.id,o.offer?.w,o.offer?.h,o.offer?.price,o.kind])
   if(list.some(o=>material(o)!==material(first)))return {error:'Materiali, formati, direzioni o spessori diversi nello stesso gruppo.'}
   const vertical=first.kind==='F'
-  const rects=list.map(o=>({item:o,w:o.a,h:o.b,x:vertical?o.xyz[1]:o.xyz[0],y:vertical?o.xyz[0]:-o.xyz[1]-o.size[1]}))
+  const rects=list.map(o=>({item:o,w:o.blank?.a??o.a,h:o.blank?.b??o.b,x:vertical?o.xyz[1]:o.xyz[0],y:vertical?o.xyz[0]:-o.xyz[1]-o.size[1]}))
   const pad=(a,b)=>round(Math.max(a,b)+(Math.abs(a-b)>.0001&&Math.abs(a-b)+.0001<kerf?kerf:0))
   const split=pieces=>{
     if(pieces.length===1)return pieces[0]

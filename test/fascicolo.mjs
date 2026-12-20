@@ -106,6 +106,8 @@ try{
   await page.keyboard.press('Home')
   await page.keyboard.press('ArrowDown')
   await page.keyboard.press('Enter')
+  assert.equal(await $('.picker').getAttribute('aria-expanded'),'true')
+  await page.keyboard.press('Space')
   assert.equal(await $('.picker').getAttribute('aria-expanded'),'false')
   assert.match(await $('article:not([hidden])').getAttribute('id'),/^part-/)
   await $('.picker').click()

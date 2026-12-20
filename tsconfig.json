@@ -10,5 +10,5 @@
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": []
   },
-  "include": ["src/runtime/archive.js", "src/runtime/storage.js", "src/runtime/dialog.js", "src/runtime/resources.js"]
+  "include": ["src/runtime/archive.js", "src/runtime/storage.js", "src/runtime/dialog.js", "src/runtime/resources.js", "src/runtime/edition.d.ts"]
 }

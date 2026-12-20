@@ -29,13 +29,11 @@
           <button data-tab="joint"><span data-i="joint"></span>Giunti DOMINO</button>
           <button data-tab="lab"><span data-i="lab"></span>Laboratorio</button>
           <button data-tab="draw"><span data-i="ruler"></span>Tavole dei pannelli</button>
-          <button data-tab="kitchen"><span data-i="kitchen"></span>Composizione cucina</button>
           <button data-act="matching"><span data-i="layers"></span>Venatura continua</button>
           <button data-act="production"><span data-i="list"></span>Piano di lavorazione</button>
-          <button data-act="optimize"><span data-i="settings"></span>Ottimizza per macchina</button>
+          <button data-tab="optimize"><span data-i="settings"></span>Ottimizza per macchina e utensili</button>
           <button data-act="studio"><span data-i="camera"></span>Studio di rendering</button>
           <button data-act="guided"><span data-i="cube"></span>Montaggio guidato 3D</button>
-          <button data-act="tools"><span data-i="settings"></span>Utensili</button>
         </div>
       </div>
       <button data-tab="shop">Shop</button>
@@ -129,6 +127,9 @@
         <button data-view="piece">3D</button><button data-view="face">Faccia</button><button data-view="verso">Verso</button>
         <button data-view="endFirst">Costa 1</button><button data-view="endLast">Costa 2</button>
       </div>
+      <div id="retry3D" class="float" hidden>
+        <button data-act="retry3D" title="Mostra gli ingombri dei pannelli. Riprova ad attivare la vista completa con WebGL 2.">Riprova WebGL</button>
+      </div>
       <div id="options" class="float" role="group" aria-label="Visualizzazione">
         <button data-act="dims" title="Quote esterne" data-i="ruler"></button>
         <button data-act="explode" title="Vista esplosa" data-i="explode"></button>
@@ -137,6 +138,8 @@
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><circle cx="4" cy="10" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="16" cy="10" r="1.5"/></svg>
         </button>
         <div id="extraViews">
+          <button id="kitView" data-act="kitView" title="Connettori DOMINO in 3D e montaggio" hidden>Kit K</button>
+          <button id="emptyLocks" data-act="emptyLocks" title="Mostra le sedi dei connettori senza ferramenta" aria-pressed="false" hidden>Sedi vuote</button>
           <button data-act="fittings" data-i="fittings" title="Ferramenta dello Shop sul mobile" aria-label="Ferramenta dello Shop sul mobile" hidden></button>
           <button data-act="technical" data-i="technical" title="Disegno tecnico 3D"></button>
           <button data-act="section" data-i="section" title="Sezione e profondità"></button>

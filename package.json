@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node src/build.mjs",
     "test": "node --test test/*.test.js",
-    "test:ui": "node test/spazio.mjs && node test/fascicolo.mjs && node test/shop.mjs && node test/postazione.mjs",
+    "test:ui": "node test/spazio.mjs && node test/fascicolo.mjs && node test/shop.mjs && node test/postazione.mjs && node test/coerenza.mjs && node test/progetti.mjs && node test/grafica.mjs && node test/parco.mjs",
     "examples": "node src/esempi.mjs",
     "build:cpp": "node scripts/cpp.mjs",
     "build:web": "node src/build.mjs --web",

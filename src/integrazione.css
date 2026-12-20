@@ -4,13 +4,18 @@
 #stage.detailing #dimensions text{opacity:1}
 #stage #modelExtra{height:auto;padding:7px 10px;gap:7px}
 #stage #modelExtra button{min-height:34px}
+#stage #modelExtra:not(.mt-view){align-items:center;flex-wrap:wrap}
+#stage #modelExtra:not(.mt-view) > button.link{width:auto;flex:none;padding-inline:9px;font-size:12px}
 #stage #pieceCam{left:var(--edge);top:var(--edge)}
 #stage .float [hidden],#stage .float[hidden],#fronts[hidden]{display:none!important}
 #stage #selected:not(:empty){gap:5px}
 #stage #moreViews{display:none}
 #extraViews{display:contents}
+#stage #kitView,#stage #emptyLocks{white-space:nowrap;font-size:13px;padding-inline:8px}
 @media(max-width:699px){
   #stage #moreViews{display:flex}
+  #stage #moreViews[aria-expanded=true]+#extraViews:has(#kitView:not([hidden])){flex-wrap:wrap;width:min(315px,calc(100vw - 22px));height:auto}
+  #stage #extraViews:has(#kitView:not([hidden])) button{height:34px}
   #extraViews{display:none}
   #stage #options:has(#moreViews[aria-expanded=true]){z-index:6}
   #moreViews[aria-expanded=true]+#extraViews{position:absolute;display:flex;right:-1px;top:calc(100% + 6px);padding:3px;height:42px;background:white;border:1px solid var(--floatline);border-radius:12px;box-shadow:var(--lift)}

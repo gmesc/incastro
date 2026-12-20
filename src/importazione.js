@@ -65,7 +65,7 @@ export function cutRows(cut){
     if(!s.cuts.length)return [[...data,...Array(11).fill(''),parts]]
     return s.cuts.map((c,j)=>[...data,sawNames[c.saw||cut.stock.saw],fmt(c.kerf??cut.stock.kerf),j+1,...[c.section.w,c.section.h,c.section.x,c.section.y].map(fmt),
       c.axis==='x'?'Sinistro':'Superiore',fmt(c.size),fmt(c.length),
-      (c.saw||cut.stock.saw)==='dewalt'?(transverse(c.axis,c.section)?'Trasversale con riscontro dedicato':'Longitudinale'):'',parts])
+      ['dewalt','csc'].includes(c.saw||cut.stock.saw)?(transverse(c.axis,c.section)?'Trasversale con riscontro dedicato':'Longitudinale'):'',parts])
   })]
 }
 export function panelList(result,orientations){

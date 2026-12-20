@@ -1,3 +1,4 @@
+import {connectorWarning} from './connettori.js'
 import {fmt,round} from './misure.js'
 import {workshopRevision,toleranceDefaults,glueDefaults} from './opzioni.js'
 import {cutDistance} from './piani.js'
@@ -12,7 +13,7 @@ function gaps(parts){
   for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){
     const a=all[i],b=all[j]
     if(span(a,b,2)<-.001)continue
-    for(const axis of [0,1])if(span(a,b,1-axis)>0)list.push({value:round(-span(a,b,axis)),label:a.id+' / '+b.id})
+    for(const axis of [0,1])if(span(a,b,1-axis)>0)list.push({value:round(-span(a,b,axis)),label:a.id+' / '+b.id,untrimmed:Number(!a.blank)+Number(!b.blank)})
   }
   return list
 }
@@ -27,13 +28,15 @@ export function tolerances(ctx,c=toleranceDefaults()){
     const low=lowest(list)
     if(low)test(prefix+' · '+low.label,low.value,loss,limit,action,strict)
   }
-  const edge=c.edge+c.paint,cut=c.saw+c.runout
-  const group=gaps(model.parts)
-  checkMin('Fuga tra frontali',group,2*(cut+edge)+c.square,c.travel,'Aumenta la fuga o prevedi un grezzo ridotto per il bordo. Verifica la squadra.',true)
+  const cut=c.saw+c.runout
+  const group=gaps(model.parts).map(g=>({...g,net:g.value-c.edge*g.untrimmed}))
+  const low=group.reduce((a,b)=>!a||b.net<a.net?b:a,null)
+  if(low)test('Fuga tra frontali · '+low.label,low.value,2*(cut+c.paint)+c.edge*low.untrimmed+c.square,c.travel,'Controlla la fuga e la squadra dei frontali.',true)
   for(const {q,model:m,id} of units){
     const tag=id?id+' · ':''
     const all=m.parts.filter(isFront)
     if(all.length){
+      const edge=c.paint+(all.some(o=>!o.blank)?c.edge:0)
       const inset=all.filter(q=>q.inset)
       if(inset.length){
         const measures=[]
@@ -64,6 +67,13 @@ export function tolerances(ctx,c=toleranceDefaults()){
       test(tag+'Retro cassetto '+item.code,free,cut+c.stock+c.bore,b.rear,'Controlla profondità del cassetto e arretramento guida.')
       test(tag+'Spazio guida per lato '+item.code,b.gap,c.stock+cut+c.bore,0,'Confronta il campo utile con la scheda del sistema di scorrimento.',true)
     }
+    if(q.table?.top==='solid'){
+      const {movement,travel}=q.table
+      const label='Corsa utile dei fissaggi'
+      if(movement&&travel)test(label,travel,movement,0,'Aumenta la corsa utile o rivedi il tipo di fissaggio del piano.')
+      else out.push({label,state:'check',nominal:travel,loss:movement||0,rest:0,min:0,diff:0,
+        action:'Dati incompleti. Indica movimento previsto e corsa utile in Struttura. Confronta i dati sullo stesso riferimento.'})
+    }
     const n=m.niche,ref=q.builtin?.ref
     if(n&&ref)for(const key of ['w','h','d']){
       const suffix=key.toUpperCase(),min=ref['min'+suffix],max=ref['max'+suffix]
@@ -87,9 +97,16 @@ export function tolerances(ctx,c=toleranceDefaults()){
 }
 
 export function glueFrames(ctx){
-  return ctx.units.filter(u=>u.q.builtin?.kind!=='dishwasher').map(({id,q})=>({
-    label:id||'Cassa',width:q.w,height:q.h-q.base,nominal:round(Math.hypot(q.w,q.h-q.base))
-  }))
+  const frame=(label,width,height,clamp)=>({label,width,height,nominal:round(Math.hypot(width,height)),...(clamp?{clamp}:{})})
+  return ctx.units.filter(u=>u.q.builtin?.kind!=='dishwasher').flatMap(({id,q,model})=>{
+    if(q.volume)return [frame('Volume in pianta',q.w,q.d)]
+    if(!q.table)return [frame(id||'Cassa',q.w,q.h-q.base)]
+    const legs=model.parts.filter(o=>o.role==='leg')
+    const span=i=>round(Math.max(...legs.map(o=>o.xyz[i]+o.size[i]))-Math.min(...legs.map(o=>o.xyz[i])))
+    const rows=[frame('Struttura in pianta',span(0),span(2))]
+    if(q.table.top==='solid')rows.push(frame('Piano affiancato',q.w,q.d,q.d))
+    return rows
+  })
 }
 export function trialMeasurements(ctx,stored=ctx.file.glue){
   const measuredFor=workshopRevision(ctx.file)
@@ -119,7 +136,7 @@ export function glueReview(ctx,g=trialMeasurements(ctx),motion=glueMotion(ctx)){
   const {model:m,layout,file,units}=ctx,rows=[],c=file.tolerances||toleranceDefaults()
   const log=(state,label,info)=>rows.push({state,label,info})
   const warning=(test,name,text)=>log(test?'stop':'good',name,test?text:'Nessuna anomalia rilevata.')
-  const faults=[...ctx.conflicts||[],...m.issues,...m.hardwareIssues,...m.fitIssues||[],...layout.unplaced.map(id=>'Fuori formato · '+id)]
+  const faults=[...ctx.conflicts||[],...m.issues,...m.hardwareIssues,...m.fitIssues||[],...(m.connectors?.missing||[]).map(connectorWarning),...layout.unplaced.map(id=>'Fuori formato · '+id)]
   warning(faults.length,'Geometria, taglio e lavorazioni',faults.slice(0,5).join(' '))
   rows.push(...motion)
   const mating=m.tenons.filter(t=>{
@@ -143,11 +160,11 @@ export function glueReview(ctx,g=trialMeasurements(ctx),motion=glueMotion(ctx)){
     const diff=round(Math.abs(t.diag1-t.diag2)),delta=round(Math.max(Math.abs(t.diag1-nominal),Math.abs(t.diag2-nominal)))
     const allowed=round(c.square+2*(c.saw+c.stock+c.runout+c.edge+c.paint))
     log(diff>c.square?'stop':delta>allowed?'check':'good',label+' · Scarto diagonali',fmt(diff)+' mm · soglia '+fmt(c.square)+
-      ' mm. Nominale '+fmt(nominal)+' mm · scarto massimo dal nominale '+fmt(delta)+' mm.'+(delta>allowed?' Verifica riferimenti e dimensioni della cassa.':''))
+      ' mm. Nominale '+fmt(nominal)+' mm · scarto massimo dal nominale '+fmt(delta)+' mm.'+(delta>allowed?' Verifica riferimenti e dimensioni del gruppo.':''))
   }
   if(!frames.length)log('check','Vano libero','Non c’è una cassa da incollare. Verifica gli attacchi del frontale e i supporti esterni.')
-  const span=Math.max(...frames.map(f=>f.width),0)
-  if(span)log(!g.span||!g.clamps||!g.needed?'check':g.span<span||g.clamps<g.needed?'stop':'good','Serraggio in larghezza',
+  const span=Math.max(...frames.map(f=>f.clamp||f.width),0)
+  if(span)log(!g.span||!g.clamps||!g.needed?'check':g.span<span||g.clamps<g.needed?'stop':'good',file.family?'Apertura di serraggio':'Serraggio in larghezza',
     'Larghezza massima '+fmt(span)+' mm senza protezioni · '+g.clamps+' morsetti su '+g.needed+' richiesti dal piano di prova.')
   log(!g.minutes||!g.available?'check':g.minutes>=g.available?'stop':'good','Tempo di montaggio',
     g.minutes&&g.available?'Margine sul tempo utile dichiarato '+fmt(g.available-g.minutes)+' min.':'Cronometra la prova. Ricava il tempo utile dalla scheda della colla alle condizioni reali.')
@@ -158,6 +175,9 @@ export function glueReview(ctx,g=trialMeasurements(ctx),motion=glueMotion(ctx)){
   for(const note of m.hardwareWarnings||[])actions.push('Ho verificato l’avviso sulla ferramenta. '+note)
   if(motion.length)actions.push('Ho verificato sul mobile le aperture e gli ingombri di maniglie, slitte e cerniere.')
   if(units.some(u=>u.model.groove))actions.push('La schiena entra nelle cave prima della chiusura dell’ultimo fianco.')
+  if(m.parts.some(o=>o.mitres?.length))actions.push('Ho verificato punte lunghe, chiusura degli angoli a 45° e squadro a secco.')
+  if(file.table?.top==='solid')actions.push('Ho controllato la corsa dei fissaggi trasversali e lasciato libero il movimento del piano.')
+  if(file.volume?.lid)actions.push('Il coperchio resta rimovibile e ho provato il gioco e il ritegno.')
   if(m.tenons.length)actions.push('Ho verificato inserimento dei DOMINO e chiusura delle spalle senza forzare.')
   if(m.holes.length||m.devices?.length)actions.push('Ho verificato accesso alle viti, alle dime e agli impianti dopo la chiusura.')
   if(units.some(u=>u.q.builtin))actions.push('Ho separato parti smontabili e incollate e verificato gli incassi con i componenti reali.')

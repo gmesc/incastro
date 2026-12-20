@@ -6,12 +6,20 @@
 | --- | --- | --- |
 | File unico completo | `npm run build` | `Incastro.html`, apribile da disco |
 | File unico leggero | `npm run build:lite` | `dist/lite/Incastro.html`, senza lettore PDF e OCR |
+| Sito riservato Apache/PHP | `node hosting/build.mjs` | [Procedura separata per il sito con password](../hosting/README.md) |
 | Hosting statico | `npm run build:web` | `dist/web/`, compreso `assets/` |
 | Tutte e tre le versioni HTML | `npm run build:all` | I tre risultati precedenti |
 | App locale per macOS | `npm run build:desktop` sul Mac | `dist/desktop/Incastro.app` |
 | Copia personale | `npm run build:personal` | `dist/personale/Incastro.html`, riservato alla postazione |
 
-Il sito conserva le funzioni del file completo. L'indice pesa circa 238 KB. Alla prima apertura la pagina di prova carica circa 2,45 MB prima della compressione HTTP, inclusi il codice, il catalogo, il motore e il rovere visibile. Il traffico può variare con i pannelli e le finiture già salvate. Il lettore PDF, i dizionari OCR e i processi di calcolo più pesanti vengono richiesti quando servono. L'intero sito pesa circa 12,8 MB. Il file portatile completo pesa circa 15,61 MB e il Lite circa 4,39 MB. MB indica un milione di byte.
+Il sito conserva le funzioni del file completo. L'indice pesa circa 247 KB. Alla prima apertura la pagina di prova carica circa 2,53 MB prima della compressione HTTP, inclusi il codice, il catalogo, il motore e il rovere visibile. Il traffico può variare con i pannelli e le finiture già salvate. Il lettore PDF, i dizionari OCR e i processi di calcolo più pesanti vengono richiesti quando servono. L'intero sito pesa circa 12,9 MB. Il file portatile completo pesa circa 15,72 MB e il Lite circa 4,50 MB. MB indica un milione di byte.
+
+### Punti di estensione
+
+- `src/progetti-ui.js` espone il menu dei progetti. `src/famiglie.js` definisce tavoli e volumi. `src/mobile.js` e `src/cucina.js` ricostruiscono i pannelli da dati convalidati.
+- `src/coste.js` applica le coste alle dimensioni dei grezzi. `src/giunti-pannelli.js` definisce orientamento e origini delle file. `src/interferenze.js` controlla gli ingombri rispetto ad altre lavorazioni. Sezioni e tavole riusano queste stesse quote.
+- `src/utensili.js` valida le importazioni e conserva le schede nel progetto. `src/processo.js` assegna le operazioni dopo il sezionamento. La pagina per macchina e la finestra del piano leggono la stessa sequenza.
+- `src/vista-base.css` è comune alla pagina e al fascicolo. `src/runtime/input.js` gestisce Invio all’ingresso di entrambi i documenti. Le [linee guida](LINEE-GUIDA.md) specificano le verifiche richieste per una nuova vista.
 
 ### Provare il sito in locale
 

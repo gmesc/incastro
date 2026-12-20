@@ -1,5 +1,8 @@
 // Tutte le coordinate sono in mm. Origine sul pavimento, a sinistra,
 // sul fronte del corpo. X verso destra, Y verso l'alto, Z verso chi guarda.
+import {applyBands} from './bordi.js'
+import {planConnectors} from './connettori.js'
+import {cscDefaults,validateBench} from './parco.js'
 import {readOptions} from './opzioni.js'
 import {annotateGrain,readMatching} from './venatura.js'
 import {readBuiltin,makeBuiltin} from './incasso.js'
@@ -10,7 +13,10 @@ import {specDefaults} from './compatibilita.js'
 import {frontPlan,frontSpan,frontDefaults,projection} from './posa.js'
 import {frontThickness,checkHardware,copyHardware,bayLayout,addDrawers,planHardware,hingeDefaults,drawerDefaults,concealedDefaults} from './ferramenta.js'
 export {round,fmt} from './misure.js'
-import {defaultDomino,checkDomino,planDomino,toolDefaults} from './domino.js'
+import {defaultDomino,checkDomino,planDomino,toolDefaults,switchDomino} from './domino.js'
+import {applyMitres} from './coste.js'
+import {familyData,makeFamily,tableDefaults,legTypes} from './famiglie.js'
+import {plinthLinks} from './giunti-pannelli.js'
 import {exampleRates,checkRates} from './profilo.js'
 import {mats,readFinishes,finishPart} from './finiture.js'
 export {mats} from './finiture.js'
@@ -23,7 +29,7 @@ export const templates=[
 ]
 const workshop=()=>({
   estimate:exampleRates(),domino:defaultDomino(),
-  topFit:'between',bottomFit:'between',floorSides:false,backMode:'applied',
+  topFit:'between',bottomFit:'between',floorSides:false,baseDomino:true,baseToBottom:false,backMode:'applied',
   groove:{offset:12,depth:8,clearance:.3,play:1,bit:6,relief:1},
   load:{kg:20,E:6000,rho:650,limit:2,mode:'uniform'}
 })
@@ -31,16 +37,19 @@ export function newProject(k=0,shop={}){
   const [name,w,h,d,base,counts,doors]=templates[k]
   return {v:1,name,w,h,d,t:20,base,back:k===4?0:6,mat:'rovere',grain:true,...workshop(),
     gap:2, fixed:true, widths:[], bays:counts.map((n,i)=>({n,doors:doors[i],levels:[]})),
-    count:2,margin:50, method:'domino',stock:{w:2500,h:1250,tsc:1.8,dewalt:2.8,trim:5,saw:'tsc',...shop}}
+    count:2,margin:50, method:'domino',stock:{w:2500,h:1250,tsc:1.8,dewalt:2.8,trim:5,saw:'tsc',...cscDefaults(),...shop}}
 }
 // Conserva il profilo del laboratorio quando si parte da un altro modello.
 // Se il formato di esempio coincide con lo spessore B scambia anche i costi.
 export function fromTemplate(k,current,thickness=20){
   const q=newProject(k,current.stock),e=current.estimate
   q.t=thickness
+  for(const name of ['tools','process','fleet','benches'])if(current[name])q[name]=structuredClone(current[name])
+  if(current.groove.bit<=6+q.groove.clearance)q.groove.bit=current.groove.bit
   const {step,pitch,fit,reference,...options}=current.domino
   Object.assign(q.domino,{step,pitch,fit,reference})
   for(const k of Object.keys(toolDefaults()))q.domino[k]=options[k]
+  switchDomino(q.domino,q.domino.machine)
   for(const key of Object.keys(q.estimate))if(typeof e[key]==='number')q.estimate[key]=e[key]
   if(current.t!==q.t&&e.altT===q.t){
     q.estimate.bodyPrice=e.altPrice
@@ -48,6 +57,20 @@ export function fromTemplate(k,current,thickness=20){
     q.estimate.altT=current.t
   }
   return q
+}
+function familyBase(current,family){
+  const p=fromTemplate(4,current,20)
+  Object.assign(p,{family,bays:[{n:0,doors:0,levels:[]}],back:0,base:0,mitres:[]})
+  return p
+}
+export function volumeProject(current,faces=5,opening='top',lid=false){
+  const p=familyBase(current,'volume')
+  return Object.assign(p,{name:faces===4||faces===5&&opening==='bottom'?'Piedistallo':lid||faces===5?'Contenitore':'Volume chiuso',
+    w:500,h:faces===4||opening==='bottom'?750:400,d:400,volume:{faces,opening,lid}})
+}
+export function tableProject(current,legs='elle'){
+  const p=familyBase(current,'table')
+  return Object.assign(p,{name:'Tavolo · '+legTypes[legs],w:1600,h:750,d:850,table:{...tableDefaults(),legs}})
 }
 // Stesso esempio per l'applicazione e per la coppia di file JSON/OBJ.
 export function dominoExample(current){
@@ -83,7 +106,9 @@ export function insetExample(current){
   right.hinge.spec={...specDefaults('hinge'),name:'Cerniera per anta interna · a filo',mount:'inset'}
   return p
 }
-export const stockOf=p=>p.stock.saw==='mixed'?
+export const stockOf=p=>p.stock.saw==='compact'?
+  {...p.stock,saw:'mixed',bench:'csc',kerf:p.stock.tsc,benchMax:p.estimate.benchMax,fence:p.stock.cscFence,cross:p.stock.cscCross}:
+  p.stock.saw==='mixed'?
   {...p.stock,kerf:p.stock.tsc,benchMax:p.estimate.benchMax,fence:p.estimate.fence,cross:p.estimate.cross}:
   {...p.stock,kerf:p.stock[p.stock.saw]}
 export const rearOf=p=>p.backMode==='groove'?0:p.back
@@ -104,13 +129,14 @@ export function readProject(value){
     proposal.domino={reference:'center',...toolDefaults(),...proposal.domino}
   if(proposal.estimate&&typeof proposal.estimate==='object'&&!Array.isArray(proposal.estimate))
     proposal.estimate={...exampleRates(),...proposal.estimate}
+  if(proposal.stock)proposal.stock={...cscDefaults(),...proposal.stock}
   const src=validate(proposal)
   const copy=(source,shape)=>Object.fromEntries(Object.keys(shape).map(k=>[k,source[k]]))
   const shape=newProject(),p=copy(src,shape)
   p.bays=src.bays.map(b=>({...copy(b,shape.bays[0]),...copyHardware(b),...(b.loads?{loads:[...b.loads]}:{})}))
   if(src.supports)p.supports={...copy(src.supports,supportDefaults()),centers:[...src.supports.centers]}
   if(src.hanging)p.hanging=copyHanging(src.hanging)
-  Object.assign(p,readFinishes(src),readOptions(src))
+  Object.assign(p,readFinishes(src),readOptions(src),familyData(src,range))
   if(src.builtin)p.builtin=readBuiltin(src)
   if(src.matching)p.matching=readMatching(src.matching)
   if(src.frontT!==undefined)p.frontT=src.frontT
@@ -137,10 +163,10 @@ export function widthsOf(p){
 }
 export const levelsOf=(p,b)=>Array.from({length:b.n},(_,i)=>b.levels[i]??round(Math.round((inside(p)+p.t)*(i+1)*10/(b.n+1))/10-p.t))
 function check(cond,text){if(!cond)throw new Error(text)}
+const range=(v,min,max,label,step=.1,unit='mm')=>check(Number.isFinite(v)&&v>=min&&v<=max&&Math.abs(v/step-Math.round(v/step))<1e-6,label+' da '+fmt(min)+' a '+fmt(max)+(step===1?'':' '+unit+', passo '+fmt(step))+'.')
 export function validate(p){
-  const range=(v,min,max,label,step=.1,unit='mm')=>check(Number.isFinite(v)&&v>=min&&v<=max&&Math.abs(v/step-Math.round(v/step))<1e-6,label+' da '+fmt(min)+' a '+fmt(max)+(step===1?'':' '+unit+', passo '+fmt(step))+'.')
   check(p?.v===1&&typeof p.name==='string'&&p.name.trim()&&p.name.length<=72&&typeof p.mat==='string'&&Object.hasOwn(mats,p.mat)&&
-    ['domino','none'].includes(p.method)&&typeof p.grain==='boolean'&&typeof p.fixed==='boolean'&&p.stock&&['tsc','dewalt','mixed'].includes(p.stock.saw),'Formato di progetto non riconosciuto.')
+    ['domino','none'].includes(p.method)&&typeof p.grain==='boolean'&&typeof p.fixed==='boolean'&&p.stock&&['tsc','dewalt','mixed','compact'].includes(p.stock.saw),'Formato di progetto non riconosciuto.')
   readFinishes(p);readOptions(p)
   range(p.w,200,6000,'Larghezza')
   range(p.h,200,4000,'Altezza')
@@ -150,6 +176,8 @@ export function validate(p){
   if(p.frontT)check(p.frontT>=4,'Spessore frontali da 4 a 50 mm, oppure 0 come il corpo.')
   range(p.back,0,40,'Schiena')
   range(p.base,0,400,'Zoccolo')
+  check(p.baseToBottom===undefined||typeof p.baseToBottom==='boolean','Impostazione dei fissaggi al fondo non valida.')
+  check(p.baseDomino===undefined||typeof p.baseDomino==='boolean','Impostazione dei giunti dello zoccolo non valida.')
   check(p.floorSides===undefined||typeof p.floorSides==='boolean','Impostazione dei fianchi a pavimento non valida.')
   range(p.gap,1,10,'Fuga')
   checkDomino(p.domino,range)
@@ -171,6 +199,7 @@ export function validate(p){
   check(['uniform','center'].includes(p.load.mode),'Distribuzione del carico non riconosciuta.')
   checkRates(p.estimate)
   const s=p.stock
+  validateBench(s)
   range(s.w,100,8000,'Lunghezza foglio')
   range(s.h,100,4000,'Larghezza foglio')
   range(s.trim,0,100,'Rifilo')
@@ -189,6 +218,7 @@ export function validate(p){
     }
     check(Array.isArray(b.levels)&&b.levels.length<=b.n,'Controlla le altezze dei ripiani.')
   }
+  familyData(p,range)
   if(p.builtin!==undefined)readBuiltin(p)
   if(p.matching!==undefined)readMatching(p.matching)
   checkHanging(p,range)
@@ -230,7 +260,13 @@ export function validate(p){
   return p
 }
 
-export function design(p){
+function shopModel(file,model,edges){
+  if(!file.order)return model
+  model.interfaces=[...edges.connections.map(c=>[c.edge,c.face]),...edges.links]
+  model.connectors=planConnectors(file,model)
+  return model
+}
+export function design(p,shop=p){
   validate(p)
   const {w,h,t,base,back,bays}=p, D=depth(p),H=inside(p),n=bays.length,parts=[],connections=[],openings=[],drawers=[]
   const groove=channel(p),innerD=groove?.innerD??D,rear=rearOf(p)
@@ -247,6 +283,23 @@ export function design(p){
     }
     parts.push(part)
     return part
+  }
+  if(p.family){
+    const {links,tableHardware}=makeFamily(p,add)
+    const edges=applyMitres(p,parts,[],links)
+    for(const part of parts){
+      if(part.solid){
+        part.mat=p.table.wood||'rovere'
+        part.material=mats[part.mat][0]
+        part.grain=true
+      }
+      finishPart(p,part)
+      if(part.solid&&!/massello/i.test(part.material))part.material+=' · massello'
+    }
+    const m={parts,openings:[],mount:null,mountBoxes:[],D,H,innerD,groove,rear,
+      ...planDomino(p,parts,[],null,D,edges.links),...(tableHardware?{tableHardware}:{})}
+    applyBands(parts,shop.fleet)
+    return shopModel(shop,{...m,...planHardware(p,m,[],[])},edges)
   }
   const vertical=(...args)=>add(...args,'V'),horizontal=(...args)=>add(...args,'H')
   // Una coppia è sempre descritta dal pezzo di costa al pezzo di faccia.
@@ -321,15 +374,16 @@ export function design(p){
   }
   const built=makeBuiltin(p,{parts,connections,add,link,left,right,top,bottom,D,innerD})
   const mount=suspension(p,D,add)
+  const edges=applyMitres(p,parts,connections,plinthLinks(p,parts))
   // Includi i listelli prima di assegnare i materiali. La massa per il
   // dimensionamento DOMINO e quella per l’analisi usano la stessa densità.
   for(const part of parts)finishPart(p,part)
-  annotateGrain(p.matching,parts,stockOf(p))
-  const m={parts,openings,...built,...mount,...planDomino(p,parts,connections,groove,D),D,H,innerD,groove,rear}
+  annotateGrain(p.matching,parts,stockOf(p),shop.fleet)
+  const m={parts,openings,...built,...mount,...planDomino(p,parts,edges.connections,groove,D,edges.links),D,H,innerD,groove,rear}
   const result={...m,...planHardware(p,m,walls,drawers)}
   if(p.builtin?.kind==='hood'){
     const reason=result.openingConflict||result.fitIssues[0]||result.hardwareIssues[0]
     if(reason)for(const o of parts)for(const c of o.cutouts||[]){c.checked=false;c.issue=reason}
   }
-  return result
+  return shopModel(shop,result,edges)
 }

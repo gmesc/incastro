@@ -55,7 +55,7 @@ test('Madia di esempio · sei pannelli per cassetto, fondi applicati e piani di 
   assert.equal(m.parts.length,31)
   assert.equal(m.holes.length,56)
   assert.equal(m.hinges.length,4);assert.equal(m.slides.length,6)
-  assert.equal(m.mortises.length,48)
+  assert.equal(m.mortises.length,56)
   assert.deepEqual(m.drawers.map(o=>o.faceH),[290,240,222])
   assert.deepEqual(m.drawers.map(o=>o.sideH),[235,202,167])
   for(const d of m.drawers){

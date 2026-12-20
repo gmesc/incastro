@@ -62,7 +62,7 @@ try{
   await click('#cam [data-view=iso]');await rotate();await section()
   assert.equal(await $('label[for=sliceControl]').innerText(),'Dal fronte')
   await click('[data-act=exitDetail]')
-  await $('#cam [data-view=side]').press('Shift+Enter')
+  await $('#cam [data-view=side]').press('Shift+Space')
   assert.equal(await $('#cam [data-view=side]').innerText(),'Lato dx')
   console.log('Sei sezioni, rotazione e vista libera verificate')
   const tab=async name=>{

@@ -8,6 +8,13 @@ import {join,button,num,pick,check,grid,row,bar,notice,table,patch,applyButton,t
 
 export function matchingDialog(api,ctx){
   const fronts=ctx.model.parts.filter(isFront),file=ctx.file
+  if(file.family){
+    const parts=ctx.model.parts.filter(o=>file.table?o.role==='tabletop':true)
+    const text=file.table?.top==='solid'?'Disponi le tavole dal fronte al retro. La vena segue il lato A. Scegli la sequenza e segna il verso sul legno prima della giunzione.':'Controlla il verso della vena sui singoli pannelli. Il raggruppamento automatico richiede ante o frontali di cassetti.'
+    toolDialog(api,'Venatura continua','ixGrain',notice(text)+
+      table(['Pezzo','Materiale','Lato A','Vena'],parts.map(o=>[o.id+' · '+o.name,o.material,fmt(o.a)+' mm',o.grain?'Vincolata su A':'Libera'])),()=>{})
+    return
+  }
   const initial=file.matching||{axis:'x',scope:'all',ids:[]}
   const html=grid(pick('axis','Direzione sul mobile',initial.axis,[['x','Orizzontale'],['y','Verticale']])+pick('scope','Gruppo',initial.scope,
     [['all','Tutti i frontali'],['bay','Un gruppo per vano'],['selection','Scelta manuale']]),2)+
@@ -45,16 +52,16 @@ export function matchingDialog(api,ctx){
 }
 
 const toleranceLabels={saw:'Scarto di taglio',runout:'Variazione solco',bore:'Errore di foratura',router:'Errore di fresatura',
-  stock:'Variazione spessore',edge:'Bordo aggiunto per lato',paint:'Finitura per faccia',square:'Fuori squadra ammesso',travel:'Gioco minimo in moto',wall:'Riserva pareti',web:'Lembo minimo scassi'}
+  stock:'Variazione spessore',edge:'Bordo non compensato',paint:'Finitura per faccia',square:'Fuori squadra ammesso',travel:'Gioco minimo in moto',wall:'Riserva pareti',web:'Lembo minimo scassi'}
 const status={stop:'Critico',check:'Verifica',good:'Entro soglia'}
 const tolerancesTable=rows=>[['Esito','Quota','Nominale','Perdita','Residuo','Obiettivo','Se fuori soglia'],
   ...rows.map(r=>[status[r.state],r.label,fmt(r.nominal),fmt(r.loss),fmt(r.rest),fmt(r.min),r.state==='good'?'—':r.action])]
 export function toleranceDialog(api,ctx){
   const config={...toleranceDefaults(),...ctx.file.tolerances}
-  const html=notice('Somma prudenziale degli scarti in mm. Sostituisci le ipotesi iniziali con misure su provini. Bordi e finitura sono incrementi rispetto al taglio netto.')+
+  const html=notice('Somma prudenziale degli scarti in mm. Sostituisci le ipotesi iniziali con misure su provini. Il bordo aggiunto qui vale per i lati senza compensazione. I frontali già bordati in Officina mantengono le quote finite.')+
     grid(join(Object.entries(config),([k,v])=>num(k,toleranceLabels[k],v)),4)+
     '<div data-live role="status"></div>'+
-    '<details><summary>Come vengono calcolati i margini</summary><p>Per la fuga tra due frontali si sottraggono due volte taglio, variazione del solco, bordo e finitura, oltre al fuori squadra. Il gioco della schiena si riduce per spessore, fresatura e due facce finite. Le quote più sfavorevoli rappresentano il gruppo. Per guide, cerniere e incassi prevalgono le schede specifiche.</p></details>'+
+    '<details><summary>Come vengono calcolati i margini</summary><p>Per la fuga tra due frontali si sottraggono taglio, variazione del solco e finitura per ogni lato, più il fuori squadra. Si sottrae il bordo solo se il taglio non è già compensato. Il gioco della schiena si riduce per spessore, fresatura e due facce finite. Le quote più sfavorevoli rappresentano il gruppo. Per guide, cerniere e incassi prevalgono le schede specifiche.</p></details>'+
     bar(button('csv','Esporta CSV')+button('reset','Ripristina')+applyButton('Salva tolleranze'))
   const form=toolDialog(api,'Assistente delle tolleranze','ixTolerance',html,(cmd,el)=>{
     if(cmd==='change')patch(config,el)
@@ -84,7 +91,8 @@ export function glueDialog(api,ctx){
   const confirm=new Set(Array.isArray(log.value?.checked)?log.value.checked:[])
   const g=trialMeasurements(ctx,log.value?.measure||ctx.file.glue)
   const html='<h3>Prova a secco · misure effettive</h3>'+
-    notice('Misura le diagonali tra gli spigoli esterni della cassa, sopra lo zoccolo, con le ante smontate. Controlla ogni modulo separatamente.')+
+    notice(ctx.file.table?'Confronta le diagonali in pianta sulla struttura, tra gli angoli esterni degli appoggi in alto. Per il piano in massello misura anche le tavole affiancate.':
+      ctx.file.volume?'Misura le due diagonali della bocca esterna in pianta, senza il coperchio.':'Misura le diagonali tra gli spigoli esterni della cassa, sopra lo zoccolo, con le ante smontate. Controlla ogni modulo separatamente.')+
     join(frames,({label,nominal},i)=>{
       const t=i?g.frames[i-1]:g,key=i?'frames.'+(i-1)+'.':''
       return grid('<b>'+esc(label)+' · '+fmt(nominal)+' mm nominali</b>'+num(key+'diag1','Diagonale 1',t.diag1)+num(key+'diag2','Diagonale 2',t.diag2))

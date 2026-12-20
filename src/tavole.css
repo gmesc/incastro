@@ -39,7 +39,7 @@
   height: auto;
   margin: 0 auto;
 }
-.tq rect { stroke: var(--nero); stroke-width: 1.25; fill: #eee }
+.tq rect, .tq polygon { stroke: var(--nero); stroke-width: 1.25; fill: #eee }
 .tq-measure path { fill: none; stroke: var(--nero); stroke-width: 1 }
 .tq-measure path:first-child { stroke: var(--grigio); stroke-width: .8 }
 .tq-measure text { fill: var(--nero); text-anchor: middle; font-size: 16px; font-weight: 550 }

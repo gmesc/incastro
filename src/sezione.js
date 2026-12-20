@@ -1,4 +1,5 @@
 import {round} from './misure.js'
+import {sectionBevels} from './coste.js'
 import {allPockets} from './ferramenta.js'
 import {cleatSection} from './geometria.js'
 import {visibleMounts} from './sospensione3d.js'
@@ -39,9 +40,16 @@ export function apertureSections(part,axis,c){
 }
 export function profileCut(o,depth,tenon=false){
   const c=tenon?o.center:o.point
-  const end=Math.max(0,Math.abs(-depth-c[2])-(o.width-o.d)/2)
+  if(o.axis===2){
+    const lo=c[2]+(tenon?-o.length/2:Math.min(0,o.sign*o.depth))
+    if(!inside(-depth,lo,lo+(tenon?o.length:o.depth)))return null
+    const w=o.run===0?o.width:o.d,h=o.run===1?o.width:o.d
+    return rect(c[0]-w/2,c[1]-h/2,w,h)
+  }
+  const run=o.run??2,extra=(o.width-o.d)/2
+  const end=Math.max(0,Math.abs(-depth-c[2])-(run===2?extra:0))
   if(end>=o.d/2)return null
-  const r=Math.sqrt((o.d/2)**2-end**2)
+  const r=Math.sqrt((o.d/2)**2-end**2)+(run===2?0:extra)
   const lo=tenon?c[o.axis]-o.length/2:c[o.axis]+Math.min(0,o.sign*o.depth)
   const length=tenon?o.length:o.depth
   return o.axis?rect(c[0]-r,lo,2*r,length):rect(lo,c[1]-r,length,2*r)
@@ -64,6 +72,36 @@ export function bevelSections(h,axis,c){
   parts.push(drill(h.d,len,h.depth-len))
   return parts
 }
+// Sezione di un cilindro o di una capsula estrusa. Le asole DOMINO sono
+// allungate lungo l’asse della fila. La sezione perpendicolare alla fresa è suddivisa
+// in fasce lungo il diametro, lasciando libere anche le mortase cieche.
+export function cutFeature(o,f,c,peg=false){
+  if(o.flare&&!peg)return bevelSections(o,f.axis,c).flatMap(h=>cutFeature(h,f,c))
+  const k=o.axis,a=f.axis,x=peg?o.center:o.point,r=o.d/2
+  const lo=[...x],hi=[...x]
+  lo[k]-=peg?o.length/2:Math.max(0,-o.sign*o.depth)
+  hi[k]+=peg?o.length/2:Math.max(0,o.sign*o.depth)
+  const along=i=>i===(o.run??2)&&!o.round?(o.width-o.d)/2:0
+  if(k!==a){
+    const i=3-k-a,q=Math.max(0,Math.abs(c-x[a])-along(a))
+    if(q>=r)return []
+    const w=Math.sqrt(r*r-q*q)+along(i)
+    lo[i]-=w;hi[i]+=w
+    return [[lo[f.u],lo[f.v],hi[f.u],hi[f.v]]]
+  }
+  if(!inside(c,lo[k],hi[k]))return []
+
+  // Il diametro è l'asse comune anche quando l'asola di faccia è più
+  // larga. Il tassello e la mortasa usano esattamente le stesse fasce.
+  const strips=[],swap=along(f.u)>0,i=swap?f.v:f.u,j=swap?f.u:f.v
+  for(let n=0;n<32;n++){
+    const l=r*(n/16-1),h=r*((n+1)/16-1),w=Math.sqrt(r*r-((l+h)/2)**2)+along(j)
+    strips.push(swap?[x[j]-w,x[i]+l,x[j]+w,x[i]+h]:[x[i]+l,x[j]-w,x[i]+h,x[j]+w])
+  }
+  return strips
+}
+
+const front={axis:2,u:0,v:1}
 export function sectionAt(m,depth){
   const pieces=[],pegs=[],mounts=[]
   for(const part of m.parts){
@@ -83,26 +121,11 @@ export function sectionAt(m,depth){
     let patches=[outline]
     for(const hole of apertureSections(part,2,-depth))patches=patches.flatMap(box=>removeRect(box,hole))
     for(const n of part.notches||[])patches=patches.flatMap(box=>removeRect(box,rect(x+n.u,y+n.v,n.w,n.h)))
-    for(const feature of allPockets(m,part.id))for(const pocket of bevelSections(feature,2,-depth)){
-      if(pocket.axis===2){
-        // Disco visto in sezione trasversale, approssimato con fasce.
-        const [cx,cy,cz]=pocket.point,r=pocket.d/2
-        if(inside(-depth,cz+Math.min(0,pocket.sign*pocket.depth),cz+Math.max(0,pocket.sign*pocket.depth)))for(let i=0;i<24;i++){
-          const dy=(i-12)*r/12,dx=Math.sqrt(r*r-(dy+r/24)**2)
-          const cut=rect(cx-dx,cy+dy,2*dx,r/12)
-          patches=patches.flatMap(box=>removeRect(box,cut))
-        }
-        continue
-      }
-      const cut=profileCut(pocket,depth)
-      if(cut)patches=patches.flatMap(box=>removeRect(box,cut))
-    }
-    pieces.push({part,patches,outline})
+    for(const feature of allPockets(m,part.id))
+      for(const cut of cutFeature(feature,front,-depth))patches=patches.flatMap(box=>removeRect(box,cut))
+    pieces.push({part,patches,outline,...sectionBevels(part,patches,outline,front,-depth)})
   }
-  for(const peg of m.tenons){
-    const cut=profileCut(peg,depth,true)
-    if(cut)pegs.push({peg,cut})
-  }
+  for(const peg of m.tenons)for(const cut of cutFeature(peg,front,-depth,true))pegs.push({peg,cut,bands:peg.axis===2})
   for(const mount of visibleMounts(m)){
     const [x,y,z]=mount.xyz,[w,h,d]=mount.size
     if(inside(-depth,z,z+d))mounts.push({mount,cut:rect(x,y,w,h)})
@@ -125,6 +148,11 @@ export function sectionStops(m){
     const o=m.parts.find(o=>o.id===n.part),z=round(-o.xyz[2]-o.t/2)
     if(!all.has(z))all.set(z,new Set())
     all.get(z).add('Scassi '+n.part)
+  }
+  for(const h of m.connectors?.pockets||[]){
+    const z=round(-h.point[2]-(h.axis===2?h.sign*h.depth/2:0))
+    if(!all.has(z))all.set(z,new Set())
+    all.get(z).add(h.id)
   }
   for(const h of m.holes||[])if(h.side!=='inside'||h.point[2]<0){
     const z=round(-h.point[2]-(h.axis===2?h.sign*h.depth/2:0))

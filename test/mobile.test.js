@@ -45,7 +45,14 @@ function checkAssembly(p,d) {
 }
 
 function checkJoints(p,d) {
-  const {joints} = d
+  const joints=d.joints.filter(j=>j.family!=='plinth')
+  const base=d.joints.filter(j=>j.family==='plinth')
+  for(const j of base){
+    assert.equal(j.run,1)
+    assert.ok(j.marks.every(v=>v>=j.profile.width/2&&v<=p.base-j.profile.width/2))
+    assert.equal(j.length,p.base)
+    assert.ok(['Z1','Z2'].includes(j.face))
+  }
   const structural = d.parts.filter(a => ['top','bottom','divider'].includes(a.role)
     || (p.fixed && a.role==='shelf'))
   assert.equal(joints.length,2*structural.length)
@@ -97,7 +104,7 @@ function checkJoints(p,d) {
 }
 
 test('Cinque esempi completi, distinta e quote compatibili con i solidi', () => {
-  const cases = [[16,18],[16,14],[8,6],[14,12],[8,12]]
+  const cases = [[16,22],[16,18],[8,6],[14,16],[8,12]]
   assert.equal(templates.length,cases.length)
   for (const [k,[parts,joints]] of cases.entries()) {
     const p = newProject(k), original = structuredClone(p)
@@ -207,7 +214,7 @@ test('Livelli uniformi, quote dal fondo e ripiani rimovibili', () => {
   assert.deepEqual(fixed.openings[1].ys,[460])
   p.fixed=false
   const movable=design(p)
-  assert.equal(movable.joints.length,8)
+  assert.equal(movable.joints.length,12)
   assert.equal(movable.joints.some(j=>j.edge.startsWith('R')),false)
   near(byId(movable,'R1.1').a,byId(fixed,'R1.1').a-2)
   checkAssembly(p,movable)

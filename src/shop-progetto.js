@@ -1,3 +1,4 @@
+import {packSize,tableNeeds,tableKinds,tableKey,tableItems} from './famiglie.js'
 import {family} from './fissaggi.js'
 import {productRef,checkFit,isApplianceDoor} from './incasso.js'
 import {design,stockOf} from './mobile.js'
@@ -26,8 +27,11 @@ export const bayNumber=target=>/^vano[1-6]$/.test(target)?+target.slice(4)-1:0
 export const boardParts=(m,target)=>!target||target==='mobile'?m.parts:m.parts.filter(o=>o.id===target)
 export const targetName=(m,target)=>target==='mobile'?'Mobile intero':/^vano/.test(target)?'Vano '+target.slice(4):
   (m.parts.find(o=>o.id===target)?.name||'Pezzo assente')+' · '+target
+const solidBoard=a=>['noce','rovere'].includes(a.mat)&&!a.layers&&
+  (a.raw?.legno_massello===true||/\b(massello|massiccio|solid wood)\b/i.test(a.name))&&
+  !/impiallacc|multistrat|compensat|truciol|nobilitat|laminat|mdf/i.test(a.name)
 export function fitsBoard(a,o,s,grain=a.grain){
-  if(!fitsCleat(o,a.mat))return false
+  if(!fitsCleat(o,a.mat)||o.solid&&(!solidBoard(a)||!grain))return false
   const kerf=stockOf(s).kerf
   const fits=(size,total)=>{
     const left=round(total-2*s.stock.trim-size)
@@ -80,6 +84,12 @@ export function kitchenMatch(a,kitchen){
 export function assess(a,p,m,target=''){
   const d=a.raw.dimensioni||{},w=a.raw.lavorazioni_montaggio||{}
   const mobile=ok=>ok?['mobile']:[]
+  if(Object.hasOwn(tableKinds,a.kind)){
+    const valid=p.family==='table'&&(a.kind!=='plankJoin'||p.table.top==='solid')
+    const key=tableKey(a.id)
+    return matched(mobile(valid),key?tableItems[key][2]:'Verifica fissaggi, appoggi e prestazioni sulla scheda del produttore.',
+      a.kind==='plankJoin'?'Occorre un tavolo con piano in massello.':'Scegli Tavoli dal menu Progetto.')
+  }
   if(a.kind==='board'){
     const pieces=boardParts(m,target)
     const fits=pieces.filter(o=>fitsBoard(a,o,p)),exact=fits.filter(o=>o.t===a.t)
@@ -163,9 +173,10 @@ function tag(a){
 }
 export function boardFinish(a,options={}){
   return {mat:a.mat,grain:options.grain??a.grain,tint:options.tint??a.tint,layers:a.layers,
-    offer:{...snapshot(a),name:tag(a),w:a.w,h:a.h,t:a.t,price:a.total,rho:a.rho}}
+    offer:{...snapshot(a),name:tag(a),w:a.w,h:a.h,t:a.t,price:a.total,rho:a.rho,...(solidBoard(a)?{solid:true}:{})}}
 }
 function thickness(q,o,t){
+  if(o.role==='tabletop'){q.table.topT=t;return 'piano del tavolo'}
   if(o.role==='back'){q.back=t;return 'schiena'}
   if(['door','drawerFace'].includes(o.role)){q.frontT=t;return 'ante e frontali di tutti i vani'}
   if(o.drawer){
@@ -185,6 +196,7 @@ export function proposeBoard(p,m,a,id,scope='one',options={}){
   if(!o)throw Error('Seleziona un pannello esistente.')
   const targets=scope==='compatible'?m.parts.filter(r=>r.t===a.t&&fitsBoard(a,r,p,options.grain??a.grain)):targetsFor(m,o,scope)
   if(!targets.length)throw Error('Nessun pannello già compatibile con questo formato e spessore.')
+  if(targets.some(o=>o.solid)&&(!solidBoard(a)||!(options.grain??a.grain)))throw Error('Per le tavole del piano scegli un articolo in massello con vena.')
   const ids=targets.map(o=>o.id),value=boardFinish(a,options)
   if(!targets.every(o=>fitsCleat(o,a.mat)))throw Error('Per i listelli della sospensione seleziona legno o multistrato.')
   const q=setFinish(p,ids,value)
@@ -257,6 +269,7 @@ export function usage(p,m,library=[],kitchen=null){
   const refs=new Map()
   const add=(id,row)=>{if(!refs.has(id))refs.set(id,[]);refs.get(id).push(row)}
   for(const o of m.parts)add(o.offer?.id||'base:'+(o.mat||p.mat)+(o.tint||'')+(o.layers?'/'+o.layers:''),{target:o.id,label:o.id,qty:1,offer:o.offer,mat:o.mat||p.mat,tint:o.tint||'',layers:o.layers,grain:o.grain})
+  for(const a of tableNeeds(p))add(a.id,{target:'mobile',label:'Tavolo',qty:a.qty,offer:a,profile:true,requirement:true})
   for(const a of p.fittings||[])add(a.id,{target:a.target,label:targetName(m,a.target),qty:a.qty,offer:a})
   for(const u of kitchen?.units||[]){
     // Riferimenti della composizione, separati dalle destinazioni locali.
@@ -293,6 +306,11 @@ export function usage(p,m,library=[],kitchen=null){
 
 export function orderQty(a,p,m,target){
   const i=bayNumber(target),unit=fold(a.unit)
+  if(Object.hasOwn(tableKinds,a.kind)){
+    const need=m.tableHardware?.find(o=>o.id===a.id||!tableKey(a.id)&&o.kind===a.kind)
+    const size=packSize(unit)
+    return need?Math.max(1,Math.ceil(need.qty/Math.max(1,size))):1
+  }
   if(a.kind==='hanger')return /coppia|2 pezzi|25 pezzi/.test(unit)?1:2
   if(a.kind==='hinge')return Math.max(1,m.hinges.filter(o=>o.bay===i).length)
   if(a.kind==='guide')return Math.max(1,m.drawers.filter(o=>o.bay===i).length)
@@ -423,6 +441,7 @@ export function purchases(p,layout,composition=null){
   }
   for(const u of composition?.units||[{q:p,id:''}])for(const a of u.q.fittings||[])
     add(a,a.unit,'',(u.id?u.id+' · ':'')+(a.target==='mobile'?'Mobile':'Vano '+a.target.slice(4)),a.qty)
+  if(!composition)for(const a of tableNeeds(p))add(a,a.unit,'Fabbisogno da confermare','Tavolo',a.qty)
   const devices=composition?kitchenUsage(composition):deviceUsage({q:p})
   // Il modello singolo non deve duplicare gli incassi della cucina.
   for(const {ref,label} of devices)add(ref,'pezzo','Incasso',label,1)

@@ -4,6 +4,7 @@ import {loadAction,loadCaption} from './misure.js'
 import {fmt,round,design,bottomMount,floorSides} from './mobile.js'
 import {grooveSection} from './stampa.js'
 import {shelfCheck,variants,observations} from './verifiche.js'
+import {projectAnalysis,projectRouting,projectRoutingFields,projectCheckFields} from './verifiche-famiglie.js'
 import {loadPath,supportTable} from './appoggi.js'
 
 const fitOptions=[['between','Tra i fianchi'],['cover','A tutta larghezza']]
@@ -28,7 +29,11 @@ export function construction(p,{select,act}){
   if(p.builtin?.kind==='dishwasher')return '<p class="note">Vano libero, senza cassa. Si taglia il solo frontale.</p>'
   if(isCradle(p.builtin))return '<p class="note">Traverse superiori fra i fianchi.</p>'+(floorSides(p)?floorBottomLabel:select('bottomFit','Fondo',bottomMount(p),fitOptions))+act('toAssist','Assistente costruttivo','chart','link')
   const floor=floorSides(p),bottom=bottomMount(p)
-  return '<div class="fits">'+select('topFit','Cielo',p.topFit,fitOptions)+(floor?floorBottomLabel:select('bottomFit','Fondo',bottom,fitOptions))+
+  const fits=select('topFit','Cielo',p.topFit,fitOptions)+(floor?floorBottomLabel:select('bottomFit','Fondo',bottom,fitOptions))
+  if(p.mitres?.some(k=>/^[BC]1:F/.test(k)))return '<div class="fits">'+fits+
+    '<p class="note">Queste impostazioni valgono sui lati a squadra. Sugli spigoli scelti a 45° entrambe le coste raggiungono la punta esterna.</p></div>'+
+    act('toAssist','Assistente costruttivo','chart','link')
+  return '<div class="fits">'+fits+
     '<div class="corners">'+sectionFit(p.topFit,bottom,floor)+'<small>'+(p.topFit==='cover'?'Il cielo copre i fianchi.':'I fianchi arrivano in alto.')+' '+(floor?'I fianchi formano i lati dello zoccolo.':bottom==='cover'?'I fianchi poggiano sul fondo.':'Il fondo entra tra i fianchi.')+'</small></div></div>'+act('toAssist','Assistente costruttivo','chart','link')
 }
 export function backType(p,select){
@@ -36,7 +41,9 @@ export function backType(p,select){
   if(isHanging(p))return '<p class="note">Schiena in scanalatura per la sospensione.</p>'
   return '<div class="fits">'+select('backMode','Schiena',p.back?p.backMode:'none',[['applied','Applicata'],['groove','In scanalatura'],['none','Assente']])+'</div>'
 }
-export function grooveFields(p,{act,section,field,select}){
+export function grooveFields(p,ui){
+  if(p.family)return projectRoutingFields(p,ui)
+  const {act,section,field,select}=ui
   if(openCase(p.builtin))return section('Montaggio',construction(p,{act,select})+backType(p,select))
   return section('Schiena',backType(p,select)+(p.back?field('back','Spessore reale',p.back):'')+
     (p.backMode==='groove'?'<p class="note">Intervallo della cava misurato dal bordo posteriore del corpo.</p>':'<p class="note">Scegli In scanalatura per ricavare la sede sui quattro lati.</p>'))+
@@ -48,7 +55,9 @@ export function grooveFields(p,{act,section,field,select}){
      '<p class="note">Il gioco formato è totale per ogni dimensione. Il distacco si misura tra il bordo anteriore della cava e il retro di ripiani e divisori.</p>')+
      section('Montaggio',construction(p,{act,select}))
 }
-export function groovePage(p,m,{act,heading,dims,table,cell,multi,warn}){
+export function groovePage(p,m,ui){
+  if(p.family)return projectRouting(p,m,ui)
+  const {act,heading,dims,table,cell,multi,warn}=ui
   const g=m.groove
   let html=heading('Schiena del mobile','Festool OF 1400 EBQ-Plus · Quote in mm')
   if(openCase(p.builtin))return html+'<div class="card order"><h2>Vano aperto</h2><p>Questo modulo lascia libero il retro per i collegamenti. Non sono previste scanalature per la schiena.</p>'+act('toModel','Torna al modello','cube','link')+'</div>'
@@ -90,7 +99,9 @@ function previewSection(p){
     return '<div>'+grooveSection(sample,m)+'<p class="note">Anteprima della sezione con la cava attiva</p></div>'
   }catch{return ''}
 }
-export function checkFields(p,{act,section,field,select}){
+export function checkFields(p,ui){
+  if(p.family)return projectCheckFields(p,ui)
+  const {act,section,field,select}=ui
   const v=p.load
   return section('Carico per ripiano',field('load.kg','Carico utile',v.kg,'','kg')+
     '<div class="fits">'+select('load.mode','Carico',v.mode,[['uniform','Distribuito'],['center','Al centro']])+'</div>'+
@@ -100,7 +111,9 @@ export function checkFields(p,{act,section,field,select}){
     '<p class="note">Il modulo E è comune a tutti i ripiani. La densità qui impostata vale quando manca quella della scheda Shop. Verifica i valori per il materiale e il verso di carico.</p>')+
     section('Montaggio',construction(p,{act,select}))
 }
-export function analysisPage(p,m,layout,{act,iconAct,table,cell,multi,warn}){
+export function analysisPage(p,m,layout,ui){
+  if(p.family)return projectAnalysis(p,m,layout,ui)
+  const {act,iconAct,table,cell,multi,warn}=ui
   const rows=shelfCheck(p,m),tips=observations(p,m,layout,rows)
   const choices=variants(p)
   const worst=rows[0]

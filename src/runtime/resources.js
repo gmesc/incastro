@@ -15,7 +15,7 @@ export async function resource(id,signal){
   }
   if(!/^assets\/[a-z0-9-]+\.[a-f0-9]{16}\.[a-z0-9]+$/.test(node.dataset.src))throw Error('Percorso risorsa non valido.')
   if(!/^sha256-[A-Za-z0-9+/]{43}=$/.test(node.dataset.integrity??''))throw Error('Impronta mancante o non valida.')
-  const res=await fetch(node.dataset.src,{mode:'same-origin',credentials:'omit',redirect:'error',
+  const res=await fetch(node.dataset.src,{mode:'same-origin',credentials:typeof INCASTRO_SESSION!=='undefined'&&INCASTRO_SESSION?'same-origin':'omit',redirect:'error',
     integrity:node.dataset.integrity,signal})
   if(!res.ok)throw Error('Risorsa non disponibile · '+id)
   return binary?new Uint8Array(await res.arrayBuffer()):res.json()

@@ -1,6 +1,7 @@
 // Tagli a ghigliottina. Tutte le quote sono in mm, con origine in alto
 // a sinistra sul foglio intero, x lungo la vena e y verso il basso.
 // La tolleranza assorbe solo errori aritmetici, ad es. 3 × 0,1 ≠ 0,3.
+import {blankPart} from './bordi.js'
 import {grainBlanks,expandGrain} from './venatura.js'
 const EPS = 1e-7
 const positive = n => Number.isFinite(n) && n > EPS
@@ -66,12 +67,13 @@ function split(available, sheet, section, axis, size, stock) {
   // reale ci sta. La scelta avviene prima di creare il rettangolo residuo.
   const mixed=stock.saw==='mixed'
   const validRun=transverse(axis,section)?(vertical?h:w)<=(stock.cross||0)+EPS:size<=stock.fence+EPS
-  const bench=mixed&&sheet.cuts.length>0&&Math.max(w,h)<=stock.benchMax+EPS&&validRun&&fits(gap,stock.dewalt)
-  const kerf=bench?stock.dewalt:stock.kerf
+  const saw=stock.bench==='csc'?'csc':'dewalt'
+  const bench=mixed&&(saw!=='csc'||sheet.t<=48)&&sheet.cuts.length>0&&Math.max(w,h)<=stock.benchMax+EPS&&validRun&&fits(gap,stock[saw])
+  const kerf=bench?stock[saw]:stock.kerf
   const sx = vertical ? x + size : x
   const sy = vertical ? y : y + size
   const cut={axis, x:sx, y:sy, size, length:vertical ? h : w, section}
-  if(mixed){cut.saw=bench?'dewalt':'tsc';cut.kerf=kerf}
+  if(mixed){cut.saw=bench?saw:'tsc';cut.kerf=kerf}
   sheet.cuts.push(cut)
   if (gap > kerf + EPS) {
     const box = vertical
@@ -188,11 +190,11 @@ export function plan(parts, stock) {
   const {w,h,trim,kerf} = stock
   const usable = rect(trim, trim, w - 2*trim, h - 2*trim)
   if (!positive(w) || !positive(h) || !nonnegative(trim) || !nonnegative(kerf)
-    || (stock.saw==='mixed'&&(!positive(stock.dewalt)||!positive(stock.fence)||!positive(stock.benchMax)||!nonnegative(stock.cross??0)||stock.tsc!==kerf))
+    || (stock.saw==='mixed'&&(!positive(stock[stock.bench==='csc'?'csc':'dewalt'])||!positive(stock.fence)||!positive(stock.benchMax)||!nonnegative(stock.cross??0)||stock.tsc!==kerf))
     || !positive(usable.w) || !positive(usable.h))
     return {sheets:[], unplaced:parts.map(p => p.id), yield:0}
   const groups = new Map(), sheets = [], unplaced = []
-  const {singles,blanks,errors}=grainBlanks(parts,stock)
+  const {singles,blanks,errors}=grainBlanks(parts.map(blankPart),stock)
   for(const e of errors)unplaced.push(...e.parts)
   for (const part of singles) {
     const offer=part.offer

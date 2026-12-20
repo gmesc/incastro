@@ -1,0 +1,70 @@
+@font-face{font-family:Atkinson;src:url('/carattere.woff2') format('woff2');font-style:normal;font-weight:100 900;font-display:swap}
+:root{color-scheme:light;--ink:#10364f;--secondary:#536977;--focus:#007eb6;--action:#006e9f;--sand:#e8e2d0}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body,h1,p,figure{margin:0}
+body{font:1rem/1.45 Atkinson,"Helvetica Neue",Arial,sans-serif;color:var(--ink);background:white;-webkit-font-smoothing:antialiased}
+main{display:grid;grid-template-columns:minmax(25rem,44fr) 56fr;grid-template-rows:auto 1fr auto;min-height:100vh;min-height:100svh}
+.brand,section,footer{grid-column:1;justify-self:center;width:min(78%,23rem)}
+.brand{display:flex;align-items:center;gap:.55rem;font-weight:715;font-size:1.65rem;letter-spacing:-.04em;padding-top:clamp(2rem,6vh,4.8rem)}
+.brand img{margin-left:-.2rem}
+section{align-self:center;padding:3.8rem 0 6.5rem}
+h1{line-height:1.12;font-size:clamp(2.1rem,3.2vw,2.85rem);font-weight:680;letter-spacing:-.046em}
+.intro{color:var(--secondary);font-size:1.075rem;margin:.85rem 0 2.15rem}
+label{display:block;font-weight:605;margin-bottom:.5rem}
+button,input{font:inherit;color:inherit}
+button{display:grid;place-items:center;cursor:pointer;padding:0;background:none;border:0;border-radius:.5rem}
+button:focus-visible{outline:3px solid var(--focus);outline-offset:4px}
+.field{display:flex;align-items:center;border:1px solid #a4b8c4;border-radius:.6rem;background:white;min-height:3.35rem}
+.field:focus-within{border-color:var(--focus);box-shadow:0 0 0 3px #0ea5e926}
+.field:has(input[aria-invalid]){border-color:#ae351d}
+.field svg{width:1.4rem;height:1.4rem;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.lock{color:var(--secondary);flex:none;margin-left:.9rem}
+input[type=password],#password{min-width:0;width:100%;outline:none;flex:1;background:transparent;border:0;padding:0 .75rem;font-size:1.1rem;line-height:1.4;min-height:3.15rem}
+input[type=password]{letter-spacing:.12em}
+#reveal{flex:none;width:2.85rem;height:2.8rem;color:var(--secondary);margin-right:.15rem}
+#reveal:hover{background:#eff6fa;color:#103f5c}
+#reveal:focus-visible{outline-offset:-2px}
+#reveal:not(.visible) #slash{display:none}
+#caps,#message{margin-top:.7rem;font-size:.95rem;color:#814b09}
+#message{color:#a3321f}
+#message:empty{display:none}
+#login{background:var(--action);color:white;min-height:3.25rem;border-radius:.6rem;font-size:1.1rem;font-weight:640;width:100%;margin-top:1.45rem}
+#login:hover{background:#045e88}
+#login:active{background:#103f5c}
+#login:disabled{cursor:progress}
+footer{display:flex;align-items:center;gap:.65rem;padding-bottom:clamp(2rem,6vh,4.8rem);color:var(--secondary);font-size:.92rem}
+.version{border-left:1px solid #cad7df;padding-left:.65rem;font-variant-numeric:tabular-nums}
+figure{grid-column:2;grid-row:1/4;position:relative;display:grid;align-items:center;overflow:hidden;background:var(--sand);color:#504933}
+figure img{display:block;object-fit:contain;width:100%;height:auto;max-height:80svh;min-width:0;mask-image:linear-gradient(transparent,#000 6%,#000 93%,transparent)}
+figcaption{position:absolute;display:flex;justify-content:space-between;align-items:baseline;gap:.35rem 1rem;flex-wrap:wrap;left:8%;right:8%;bottom:clamp(2rem,6vh,4.8rem);padding-top:1rem;border-top:1px solid #51462f4d;font-size:.96rem}
+figcaption::before,figcaption::after{content:"";position:absolute;top:-.32rem;height:.6rem;width:1px;background:#675c40;transform:rotate(32deg)}
+figcaption::before{left:0}
+figcaption::after{right:0}
+.piece{font-weight:610}
+.dimension{font-variant-numeric:tabular-nums}
+@media(min-width:761px) and (max-height:650px){
+  section{padding:2.5rem 0}
+  figure img{max-height:70svh}
+  figcaption{bottom:1.5rem}
+}
+@media(max-width:760px){
+  main{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1.5rem clamp(1.3rem,7vw,3rem) max(1.5rem,env(safe-area-inset-bottom))}
+  .brand,section,footer,figure{width:min(100%,24rem)}
+  .brand{padding-top:0;font-size:1.4rem;gap:.4rem}
+  .brand img{width:2.25rem;height:2.25rem}
+  figure{order:1;max-height:15rem;margin:1.6rem 0 1.8rem;border-radius:.9rem}
+  figure img{height:clamp(9rem,26svh,15rem);max-width:100%;mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+  figcaption{display:none}
+  section{order:2;padding:0}
+  h1{font-size:2.05rem}
+  .intro{font-size:1rem;margin:.5rem 0 1.35rem}
+  #login{margin-top:1.15rem}
+  footer{order:3;padding:0;margin-top:2.5rem;font-size:.87rem}
+}
+@media(max-width:760px) and (max-height:649px){
+  figure{display:none}
+  .brand{margin-bottom:2.5rem}
+}
+@media(forced-colors:active){button{border:1px solid ButtonText}.field:focus-within{outline:2px solid Highlight}}
+

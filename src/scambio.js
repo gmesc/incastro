@@ -1,37 +1,67 @@
+import {Vector3} from 'three'
 import {boxGeometry,cleatGeometry,grooveGeometry} from './geometria.js'
 import {machinedGeometry,tenonGeometry} from './incastri.js'
 import {round} from './misure.js'
+import {explodedOffsets,betweenPanels} from './esploso.js'
+import {placedComponents} from './kit3d.js'
+import {connectorGeometry} from './connettori3d.js'
 import {allPockets} from './ferramenta.js'
 
 // Il profilo base è quello storico per la ricostruzione parametrica.
-// I due profili di officina mantengono separati pannelli e ferramenta.
-export function exportOBJ(m,mode='panels'){
-  if(!['panels','mortises','assembly'].includes(mode))throw Error('Formato OBJ non valido.')
-  if(mode!=='panels'&&!m.tenons?.length&&!m.holes?.length&&!m.notches?.length&&!m.parts.some(o=>o.bevel||o.cutouts?.length))throw Error('Mancano lavorazioni valide per il modello lavorato.')
+// I profili di officina mantengono separati pannelli e ferramenta.
+export function exportOBJ(m,mode='panels',project){
+  if(!['panels','mortises','assembly','exploded'].includes(mode))throw Error('Formato OBJ non valido.')
+  if(mode!=='panels'&&!m.tenons?.length&&!m.holes?.length&&!m.notches?.length&&!m.connectors?.cuts.length&&!m.parts.some(o=>o.bevel||o.mitres?.length||o.cutouts?.length))throw Error('Mancano lavorazioni valide per il modello lavorato.')
+  const offsets=mode==='exploded'?explodedOffsets(m,project):null
+  const hardware=mode==='assembly'||!!offsets
   const out=['# Incastro | mm | Y up | front +Z']
+  if(offsets)out.push('# Vista esplosa - posizioni illustrative, non usare per le quote di montaggio')
+  if(hardware&&m.connectors?.groups.length)out.push('# Connettori DOMINO schematici - corpi separati per kit e componente')
+  if(mode!=='panels')for(const h of m.connectors?.pockets||[]){
+    const depth=h.through?'passante':h.estimated?'fondo indicativo - verificare la battuta':h.depth+' mm'
+    out.push('# '+h.id+' '+h.part+' '+h.side+' | '+h.job+' | '+depth)
+  }
   let count=0
-  function add(id,center,geo){
+  const point=new Vector3()
+  function add(id,center,geo,pose){
     out.push('o '+id)
     const vertices=geo.attributes.position.array
     const ids=[],known=new Map()
     for(let i=0;i<vertices.length;i+=3){
-      const v=center.map((x,k)=>round(x+vertices[i+k])).join(' ')
+      if(pose)point.fromArray(vertices,i).applyMatrix4(pose)
+      else point.fromArray(vertices,i).add(center)
+      const v=round(point.x)+' '+round(point.y)+' '+round(point.z)
       if(!known.has(v)){known.set(v,++count);out.push('v '+v)}
       ids.push(known.get(v))
     }
     const index=geo.index.array
     for(let i=0;i<index.length;i+=3)
       out.push('f '+ids[index[i]]+' '+ids[index[i+1]]+' '+ids[index[i+2]])
-    geo.dispose()
+    if(!pose)geo.dispose()
   }
   for(const part of m.parts){
     const holes=mode!=='panels'&&!part.bevel?allPockets(m,part.id):[]
     const geo=part.bevel?cleatGeometry(part):
-      holes.length||part.cutouts?.length||mode!=='panels'&&part.notches?.length?machinedGeometry(part,part.channel||m.groove,holes):
+      holes.length||part.mitres?.length||part.cutouts?.length||mode!=='panels'&&part.notches?.length?machinedGeometry(part,part.channel||m.groove,holes):
       part.groove?grooveGeometry(part,part.channel||m.groove,false):boxGeometry(part.size)
-    add(part.id,part.xyz.map((x,k)=>x+part.size[k]/2),geo)
+    const shift=offsets?.panels.get(part.id).toArray()
+    add(part.id,new Vector3(...part.xyz.map((x,k)=>x+part.size[k]/2+(shift?.[k]||0))),geo)
   }
-  if(mode==='assembly')for(const o of m.tenons||[])add('DOMINO_'+o.id,o.center,tenonGeometry(o))
+  if(hardware){
+    for(const o of m.tenons||[]){
+      const joint=m.joints[o.joint]
+      const delta=offsets&&betweenPanels(offsets,joint.edge,joint.face).toArray()
+      add('DOMINO_'+o.id,new Vector3(...o.center.map((x,i)=>x+(delta?.[i]||0))),tenonGeometry(o))
+    }
+    const shapes=new Map()
+    for(const part of placedComponents(m.connectors,offsets)){
+      out.push('# Componente '+part.hole+' | '+part.part+' | '+part.label)
+      const key=JSON.stringify(part.shape)
+      if(!shapes.has(key))shapes.set(key,connectorGeometry(part.shape))
+      add(part.id,null,shapes.get(key),part.matrix)
+    }
+    for(const geo of shapes.values())geo.dispose()
+  }
   return out.join('\n')+'\n'
 }
 

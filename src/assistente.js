@@ -1,3 +1,5 @@
+import {connectorWarning} from './connettori.js'
+import {fleetDefaults} from './parco.js'
 import {isHanging,railCost} from './sospensioni.js'
 import {materialSummary} from './finiture.js'
 import {design,validate,stockOf,widthsOf,round,fmt,floorSides,bottomMount} from './mobile.js'
@@ -55,16 +57,16 @@ function splitBay(q){
 
 export function solutions(p){
   const e=p.estimate,options=[]
-  const mounted=isHanging(p)
+  const mounted=isHanging(p),cabinet=!p.family
   const noBox=p.builtin?.kind==='dishwasher'
-  const backs=openCase(p.builtin)?['none']:mounted?['groove']:p.back?both(e.backs,p.backMode,p.backMode==='groove'?'applied':'groove')
+  const backs=!cabinet||openCase(p.builtin)?['none']:mounted?['groove']:p.back?both(e.backs,p.backMode,p.backMode==='groove'?'applied':'groove')
     :e.backs?['none','applied','groove']:['none']
-  const saws=[p.stock.saw,...(e.saws?Object.keys(sawNames).filter(k=>k!==p.stock.saw):[])]
+  const saws=[p.stock.saw,...(e.saws?['tsc','mixed','dewalt'].filter(k=>k!==p.stock.saw):[])]
   for(const t of both(e.thickness&&p.t!==e.altT,p.t,e.altT))
-  for(const split of both(e.split&&!p.builtin,false,true))
+  for(const split of both(cabinet&&e.split&&!p.builtin,false,true))
   for(const backMode of backs)
-  for(const bottomFit of both(e.fits&&!noBox&&!floorSides(p),p.bottomFit,flip(p.bottomFit)))
-  for(const topFit of both(e.fits&&!openCase(p.builtin),p.topFit,flip(p.topFit)))
+  for(const bottomFit of both(cabinet&&e.fits&&!noBox&&!floorSides(p),p.bottomFit,flip(p.bottomFit)))
+  for(const topFit of both(cabinet&&e.fits&&!openCase(p.builtin),p.topFit,flip(p.topFit)))
   for(const saw of saws){
     const current=options.length===0,q=structuredClone(p)
     q.t=t;q.backMode=backMode==='none'?'applied':backMode;q.topFit=topFit;q.bottomFit=bottomFit;q.stock.saw=saw
@@ -87,7 +89,7 @@ export function solutions(p){
 
 function makePlan(m,s,cache){
   if(!cache)return plan(m.parts,s)
-  const key=JSON.stringify([s,m.parts.map(p=>[p.id,p.a,p.b,p.t,p.material,p.grain,p.offer,p.tint,p.layers,p.sequence,p.grainOrigin])])
+  const key=JSON.stringify([s,m.parts.map(p=>[p.id,p.blank?.a??p.a,p.blank?.b??p.b,p.t,p.material,p.grain,p.offer,p.tint,p.layers,p.sequence,p.grainOrigin])])
   if(!cache.has(key)){
     if(cache.size>=128)cache.delete(cache.keys().next().value)
     cache.set(key,plan(m.parts,s))
@@ -121,7 +123,9 @@ export function evaluate(o,cache){
     const saw=s.saw==='mixed'?'tsc':s.saw
     tools.push({name:sawNames[saw]+' · listelli a 45°',count:2,unit:'smussi',minutes:2*e[saw]})
   }
-  if(mortises)tools.push({name:'DF 500',count:mortises,unit:'mortase',minutes:mortises*e.mortise})
+  const bevels=sum(m.parts,o=>o.mitres?.length||0)
+  if(bevels)tools.push({name:'Coste a 45°',count:bevels,unit:'tagli inclinati',minutes:bevels*e.tsc})
+  if(mortises)tools.push({name:p.domino.machine==='xl'?'DF 700 XL':'DF 500',count:mortises,unit:'mortase',minutes:mortises*(p.domino.machine==='xl'?(p.fleet?.xlTime??fleetDefaults().xlTime):e.mortise)})
   if(channels)tools.push({name:'OF 1400',count:channels,unit:'cave',minutes:channels*e.channel})
   if(m.notches.length)tools.push({name:m.parts.some(o=>o.role==='back'&&o.notches)?'Scassi ferramenta':'Scassi guide',count:m.notches.length,unit:'scassi',minutes:m.notches.length*e.notch})
   if(bores)tools.push({name:'Foratura ferramenta',count:bores,unit:'fori',minutes:bores*e.drill})
@@ -140,20 +144,22 @@ export function evaluate(o,cache){
   if(layout.unplaced.length)blocks.push('Pezzi fuori formato · '+layout.unplaced.join(', ')+'.')
   if(m.fitIssues?.length)blocks.push(...m.fitIssues)
   if(m.issues.length)blocks.push(...m.issues)
+  for(const item of m.connectors?.missing||[])blocks.push(connectorWarning(item))
   if(m.hardwareIssues.length)blocks.push('Forature sospese. '+m.hardwareIssues[0])
   if(m.hardwareWarnings.length)cautions.push(m.hardwareWarnings[0])
   if(m.alerts.length)cautions.push('Controlla il profilo DOMINO manuale rispetto alla proposta.')
   if(worst?.high)cautions.push('Freccia oltre l’obiettivo di '+fmt(p.load.limit)+' mm.')
-  if(maxStop>e.fence)
-    cautions.push(bench.filter(c=>c.size>e.fence).length+' quote dal bordo oltre '+fmt(e.fence)+' mm. Controlla la sequenza al banco.')
-  if(maxCross>e.cross)
-    cautions.push('Trasversali DWE da verificare · corsa fino a '+fmt(maxCross)+' mm. Il limite della guida parallela non si applica.')
+  const fence=s.fence??e.fence,cross=s.cross??e.cross,benchName=s.bench==='csc'?'CSC SYS 50':'DWE 7492'
+  if(maxStop>fence)
+    cautions.push(bench.filter(c=>c.size>fence).length+' quote dal bordo oltre '+fmt(fence)+' mm. Controlla la sequenza al banco '+benchName+'.')
+  if(maxCross>cross)
+    cautions.push('Trasversali al banco '+benchName+' da verificare · corsa fino a '+fmt(maxCross)+' mm. Il limite della guida parallela non si applica.')
   if(e.rail&&longest>e.rail)
     cautions.push('Taglio più lungo di '+fmt(e.rail)+' mm utili sul binario, rifili inclusi.')
   for(const note of notes)if(note.alert&&note.tab==='groove')cautions.push(note.head+'.')
   const status=blocks.length?'excluded':cautions.length?'review':'ready'
   return {...o,status,materialLabel:materialSummary(m),reason:blocks.join(' '),cautions,notes,sheets,body,backSheets,otherSheets,hinges,slidePairs,bores,kerf:s.kerf,support:loadPath(p,m),
-    cuts,passes,trimCuts,maxStop,longest,maxCross,crossCount,transfers,runs,tools,time,minutes,dowels,mortises,hardware,cutterChanges,channels,channelLength,
+    cuts,passes,trimCuts,maxStop,longest,maxCross,crossCount,transfers,runs,tools,time,minutes,dowels,mortises,hardware,cutterChanges,channels,channelLength,bevels,
     parts:m.parts.length,supportCount:m.parts.filter(o=>o.support).length,innerD:m.innerD,lights:m.openings.map(r=>r.width),insideH:m.H,
     side:m.parts.find(o=>o.role==='side')?.a??null,sag,worst:worst?.ids||[],material,prices,cost:blocks.length?null:cost,
     yield:layout.yield,waste:material.waste,effort:minutes,

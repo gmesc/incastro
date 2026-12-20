@@ -1,3 +1,4 @@
+import {edgeFields,edgeDialog} from './progetti-ui.js'
 import {openProject,keepProject,historyDialog} from './runtime/projects.js'
 import {storage} from './runtime/storage.js'
 import {fitEditor,topEditor} from './editor-cucina.js'
@@ -15,6 +16,7 @@ import {hasFront,hardwareRows,hingeDefaults} from './ferramenta.js'
 import {scene3D} from './scena.js'
 import {drawing} from './tavola.js'
 import {standaloneDrawings} from './tavole.js'
+import {connectorNotice} from './connettori.js'
 import {exportOBJ,encodeCSV} from './scambio.js'
 import {kitchenBook,kitchenSheets} from './rapporti.js'
 import {passText} from './seghe.js'
@@ -138,7 +140,10 @@ export function kitchenController(ui,app){
       (dishwasher?'':section('Schiena e giunti',(isCradle(b)?'<p class="note">Retro libero per gli impianti.</p>':isHanging(q)?'<p class="note">Schiena in cava per la sospensione. Modulo nella fila dei pensili.</p>':selectK('backMode','Schiena',back,[['none','Assente'],['applied','Applicata'],['groove','In cava']]))+
         (q.back?fieldK('back','Spessore',q.back):'')+
         (q.backMode==='groove'?fieldK('offset',isHanging(q)?'Lembo minimo':'Lembo retro',q.groove.offset)+fieldK('depth','Profondità cava',q.groove.depth)+fieldK('bit','Fresa OF 1400',q.groove.bit)+fieldK('clearance','Gioco spessore',q.groove.clearance):'')+
-        selectK('method','Giunti',q.method,[['domino','DOMINO'],['none','Esclusi']])))+
+        selectK('method','Giunti',q.method,[['domino','DOMINO'],['none','Esclusi']])+
+        (q.base&&q.method==='domino'?ui.toggle('k.baseDomino','DOMINO nello zoccolo',q.baseDomino!==false)+
+          (!q.floorSides&&q.baseDomino!==false&&!q.builtin?ui.toggle('k.baseToBottom','Giunta Z1 e Z2 al fondo',!!q.baseToBottom):''):'')+
+        edgeFields(q,ui,'k.')))+
       section('Posizione',fieldK('space','Spazio a sinistra',space)+fieldK('level','Base dei pensili',file.level)+
         '<p class="note">Le due file iniziano a sinistra, con il retro alla parete. Lo spazio precede il modulo nella sua fila. Quota dei pensili dal pavimento.</p>')
   }
@@ -186,9 +191,11 @@ export function kitchenController(ui,app){
     const layoutTools='<div class="k-tools"><div><h2>Taglio congiunto</h2><p>'+status+' · standard '+fmt(stock.w)+' × '+fmt(stock.h)+' mm · rifilo '+fmt(stock.trim)+' mm</p></div><div>'+
       act('kStock','Formato e sega','settings','link')+act('kCSV','Distinta','download','link',stop)+
       ((model.holes.length||model.notches.length)&&!model.hardwareIssues.length?act('kBores',model.notches.length?'CSV ferramenta':'CSV fori','download','link',stop):'')+
-      act('kOBJ','OBJ','box','link',conflicts.length?'disabled':'')+act('kDraw','Tavole HTML','ruler','outline',conflicts.length?'disabled':'')+
+      (model.connectors?.cuts.length?act('kitView','Kit K in 3D','box','link')+
+        act('kCutOBJ','OBJ con sedi vuote','download','link',stop)+act('kExplodedOBJ','OBJ esploso','explode','link',stop):'')+
+      act('kOBJ',model.connectors?.cuts.length?'OBJ assemblato':'OBJ','box','link',conflicts.length?'disabled':'')+act('kDraw','Tavole HTML','ruler','outline',conflicts.length?'disabled':'')+
       act('kSheetBook','Tagli HTML','download','outline',stop)+act('print','Stampa tagli','print','primary',stop)+'</div></div>'
-    const bottom='<div class="card k-card">'+layoutTools+(!blocked?cutView(layout,stock):'')+'</div>'
+    const bottom='<div class="card k-card">'+layoutTools+(connectorNotice(model.connectors)?'<p class="note">'+connectorNotice(model.connectors)+'</p>':'')+(!blocked?cutView(layout,stock):'')+'</div>'
     return nav+collisions+excluded+warnings+preview()+'<div class="card k-card">'+tools+list+'</div>'+equipmentPanel()+
       '<p class="k-foot">Due file indipendenti per moduli a terra e pensili. X da sinistra, Y dal pavimento. '+advice+
       'Gli apparecchi sono ingombri indicativi. Verifica dime, ventilazione e ancoraggi. Configura le forature nel singolo vano.</p>'+bottom+
@@ -349,8 +356,8 @@ export function kitchenController(ui,app){
   function saveAs(suffix,data,type){
     app.saveFile(suffix,data,type,file.name)
   }
-  function menu(){
-    app.modal('Composizione cucina','<form id="kRename"><label>Nome della composizione<input aria-label="Nome composizione" name="name" maxlength="72" required value="'+safe(file.name)+'"></label><button class="primary">Rinomina</button></form>'+
+  function menu(categories=''){
+    app.modal('Composizione cucina',categories+'<form id="kRename"><label>Nome della composizione<input aria-label="Nome composizione" name="name" maxlength="72" required value="'+safe(file.name)+'"></label><button class="primary">Rinomina</button></form>'+
       '<div class="filebuttons">'+act('open','Apri file','folder','outline')+act('save','Salva cucina','save','outline')+'</div>'+
       act('kHistory','Cronologia della cucina','undo','link')+
       '<p>Il file cucina contiene tutti i moduli. La composizione e il singolo mobile hanno salvataggi e cronologie distinti.</p>'+
@@ -362,7 +369,7 @@ export function kitchenController(ui,app){
   function stockForm(){
     const q=file.modules[0].q,s=q.stock
     app.modal('Foglio comune e seghe','<form id="kStockForm">'+
-      select('saw','Sega',s.saw,[['tsc','TSC 55'],['dewalt','DWE7492'],['mixed','TSC + DWE']])+
+      select('saw','Sega',s.saw,[['tsc','TSC 55'],['dewalt','DWE7492'],['mixed','TSC + DWE'],['compact','TSC + CSC SYS 50']])+
       field('w','Lunghezza',s.w)+field('h','Larghezza',s.h)+field('trim','Rifilo per lato',s.trim)+
       field('tsc','Solco TSC 55',s.tsc)+field('dewalt','Solco DWE7492',s.dewalt)+
       field('fence','Guida utile DWE',q.estimate.fence)+field('benchMax','Sezione max DWE',q.estimate.benchMax)+field('cross','Corsa trasversale',q.estimate.cross)+
@@ -408,6 +415,12 @@ export function kitchenController(ui,app){
     kBuy:()=>saveAs(' - Apparecchi.csv',encodeCSV(kitchenPurchases(result)),'text/csv;charset=utf-8'),
     kEquipped:()=>{commit(workshopKitchen(app.articles()),0,'shell',-1);app.close()},
     kTrial:()=>{commit({...equippedKitchen(app.articles()),name:'Cucina da verificare'},0,'shell',-1);app.close()},
+    kEditEdges:()=>edgeDialog(file.modules[active].q,app.modal,q=>{
+      try{
+        const next=structuredClone(file)
+        next.modules[active].q=q;commit(next);return true
+      }catch(e){app.notify(e.message);return false}
+    }),
     kHardware:hardware,kAdd:offer,kNewUnit:b=>include(b.dataset.type),kInclude:()=>include(),
     kPick:b=>pick(+b.dataset.index),kWidth:b=>change('w',+b.dataset.width),
     kEdit:edit,kReplace:()=>apply(replace),kLeft:()=>move(-1),kRight:()=>move(1),
@@ -431,7 +444,9 @@ export function kitchenController(ui,app){
     kSheetBook:()=>saveAs(' - Tagli.html',kitchenSheets(result),'text/html;charset=utf-8'),
     kCSV:()=>saveAs(' - Taglio.csv',encodeCSV(kitchenRows(result)),'text/csv;charset=utf-8'),
     kBores:()=>saveAs(result.model.notches.length?' - Ferramenta.csv':' - Forature.csv',encodeCSV(hardwareRows(result.model)),'text/csv;charset=utf-8'),
-    kOBJ:()=>saveAs(' - Mobili.obj',exportOBJ(result.model,result.model.tenons.length?'assembly':result.model.holes.length||result.model.notches.length?'mortises':'panels'),'text/plain;charset=utf-8'),
+    kCutOBJ:()=>saveAs(' - Sedi.obj',exportOBJ(result.model,'mortises'),'text/plain;charset=utf-8'),
+    kExplodedOBJ:()=>saveAs(' - Esploso.obj',exportOBJ(result.model,'exploded',result.view),'text/plain;charset=utf-8'),
+    kOBJ:()=>saveAs(' - Mobili.obj',exportOBJ(result.model,result.model.tenons.length||result.model.connectors?.cuts.length?'assembly':result.model.holes.length||result.model.notches.length?'mortises':'panels'),'text/plain;charset=utf-8'),
     kDraw:()=>saveAs(' - Tavole.html',standaloneDrawings(file,batchDrawings(result)),'text/html;charset=utf-8')
   }
   return {fields,page,render,menu,load,status,actions,submit,change,undo,save,pick,use,

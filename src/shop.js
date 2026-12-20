@@ -3,6 +3,7 @@ import {family,families,thread,fastenerMates,engagement,unitCount} from './fissa
 import {pick,num,notice,toolDialog,bar,applyButton,numberOf,grid} from './strumenti-ui.js'
 import {fmt} from './misure.js'
 import {shopLibrary,shopJSON,groups,makersOf,filterShop,esc,chf,cash} from './shop-dati.js'
+import {tableKey,useTableItem} from './famiglie.js'
 import {encodeCSV} from './scambio.js'
 import {assess,kitchenMatch,usage,purchases,purchaseRows,associate,unlink,hardwareDraft,bayNumber} from './shop-progetto.js'
 import {options,button,articleRow,detail} from './shop-schede.js'
@@ -226,7 +227,7 @@ export function catalogue(api){
     const lines=list.map(r=>`<div class="sh-buy"><div><b>${esc(r.name)}</b>
       <p>${esc([r.seller,r.sku||r.code,r.variant].filter(Boolean).join(' · '))}</p><p>${esc(r.targets.join(' · '))}</p>
       <p>${r.qty} × ${chf(r.price)} · ${esc(r.unit)}</p></div><b>${chf(r.subtotal)}</b></div>`).join('')
-    modal('Lista acquisti',`<div class="sh-form">${kitchen?'<div class="sh-actions"><button id="shBuyScope" class="outline">'+(all?'Mostra il mobile':'Mostra la cucina')+'</button></div>':''}<h3>${esc(all?kitchen.view.name:p.name)} · ${chf(total)}</h3>
+    modal('Lista acquisti',`<div class="sh-form" id="shPurchases">${kitchen?'<div class="sh-actions"><button id="shBuyScope" class="outline">'+(all?'Mostra il mobile':'Mostra la cucina')+'</button></div>':''}<h3>${esc(all?kitchen.view.name:p.name)} · ${chf(total)}</h3>
       <p>Fogli interi, ferramenta e incassi del progetto aperto, con i prezzi al momento dell’assegnazione. Il subtotale è indipendente dalla stima dell’assistente.</p>
       ${generic?'<p>Fogli senza articolo Shop esclusi · '+generic+'.</p>':''}
       ${unknown?'<p>Articoli senza prezzo esclusi dal subtotale · '+unknown+'.</p>':''}
@@ -258,7 +259,8 @@ export function catalogue(api){
     const a=current(),{p,m,bay}=state(),target=byId('shTarget')?.value
     try{
       switch(cmd){
-        case 'kitchen':api.kitchen(a);break
+        case 'tableSpec':changeProject(useTableItem(p,tableKey(a.id)),'Configurazione e fabbisogno del tavolo aggiornati.');break
+        case 'kitchen':if(state().kitchenSelected)api.kitchen(a);break
         case 'units':moduleOrder(api,a);break
         case 'seats':seatDialog(api,a);break
         case 'compareFix':compareDialog({...api,close:()=>byId('dialog').close()},rows,id=>refresh(id));break
@@ -330,7 +332,12 @@ export function catalogue(api){
       }
     }catch(err){notify(err.message)}
   }
-  return {mount,release,mounts,showArticle,articles:()=>library.rows,...editor}
+  function tableTools(){
+    filter={...filters(),query:'tavoli'}
+    part='';sel='';focusDetail=false
+    mount(host)
+  }
+  return {mount,release,mounts,showArticle,tableTools,articles:()=>library.rows,...editor}
 }
 
 function mateEditor(api,a,library){

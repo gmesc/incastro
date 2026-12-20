@@ -25,26 +25,48 @@ export function patch(target,element){
   v[last]=read(element)
 }
 export const applyButton=(label='Applica')=>`<button type="submit" class="primary">${esc(label)}</button>`
-export function toolDialog(api,title,id,content,handle,opts={}){
-  api.modal(title,`<form id="${id}" class="ix ${opts.cls||''}">${content}<div class="ix-error" role="alert"></div></form>`)
-  const form=document.getElementById(id)
+export const toolForm=(id,content,cls='')=>`<form id="${id}" class="ix ${cls}">${content}<div class="ix-error" role="alert"></div></form>`
+export function bindToolForm(form,handle,{onError,settings}={}){
   const out=form.querySelector('.ix-error')
-  form.addEventListener('input',e=>e.target.setCustomValidity?.(''))
+  const sideError=settings?.querySelector('.ix-error')
+  if(settings){
+    // Le impostazioni partecipano alla convalida dello stesso modulo.
+    form.noValidate=true
+    for(const field of settings.querySelectorAll('input,select'))field.setAttribute('form',form.id)
+  }
   const dispatch=(cmd,el,e)=>{
     try{
       if(cmd==='change'&&el.hasAttribute('data-n')){
         try{numberOf(el)}catch(err){el.setCustomValidity(err.message);throw err}
       }
-      if(cmd==='save'&&!form.reportValidity())return
-      out.textContent='';handle(cmd,el,form,e)
+      if(cmd==='save'){
+        if(settings){
+          if(!form.checkValidity())throw Error('Controlla i valori nella barra Impostazioni.')
+        }else if(!form.reportValidity())return
+      }
+      out.textContent=''
+      if(sideError)sideError.textContent=''
+      handle(cmd,el,form,e)
     }
-    catch(err){out.textContent=err.message;out.scrollIntoView({block:'nearest'})}
+    catch(err){
+      onError?.(cmd,el,err)
+      const alert=sideError&&settings.contains(el)?sideError:out
+      alert.textContent=err.message
+      alert.scrollIntoView({block:'nearest'})
+    }
   }
-  form.addEventListener('click',e=>{
-    const btn=e.target.closest('[data-ix]')
-    if(btn){e.preventDefault();dispatch(btn.dataset.ix,btn,e)}
-  })
-  form.onchange=e=>{if(e.target.name)dispatch('change',e.target,e)}
+  for(const area of settings?[form,settings]:[form]){
+    area.addEventListener('input',e=>e.target.setCustomValidity?.(''))
+    area.addEventListener('click',e=>{
+      const btn=e.target.closest('[data-ix]')
+      if(btn){e.preventDefault();dispatch(btn.dataset.ix,btn,e)}
+    })
+    area.addEventListener('change',e=>{if(e.target.name)dispatch('change',e.target,e)})
+  }
   form.onsubmit=e=>{e.preventDefault();dispatch('save',e.submitter,e)}
   return form
+}
+export function toolDialog(api,title,id,content,handle,options={}){
+  api.modal(title,toolForm(id,content,options.cls))
+  return bindToolForm(document.getElementById(id),handle,options)
 }

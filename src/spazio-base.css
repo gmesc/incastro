@@ -6,3 +6,13 @@
   --lift:0 1px 2px #0f25300a,0 3px 8px #23415a08,0 10px 24px #23415a0b;
   --floatline:#1f43601c;
 }
+[data-glide]{isolation:isolate}
+:where([data-glide]:not(nav)){position:relative}
+.hover-slide{
+  position:absolute;pointer-events:none;z-index:-2;box-sizing:border-box;
+  background:var(--active);margin:0;padding:0;border:0
+}
+button[data-hovered]:hover:not(:disabled){background-color:transparent!important}
+@media(forced-colors:active){
+  button[data-hovered]{outline:1px solid Highlight;outline-offset:-2px}
+}

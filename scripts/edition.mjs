@@ -10,8 +10,9 @@ import {fileURLToPath} from 'node:url'
 const path=s=>fileURLToPath(new URL('../src/'+s,import.meta.url))
 const read=s=>readFile(path(s),'utf8')
 const version=JSON.parse(await read('../package.json')).version
-export async function buildEdition({format='portable',local=false,empty=false}={}){
+export async function buildEdition({format='portable',local=false,empty=false,session=false}={}){
   const external=format==='web',lite=format==='lite'
+  if(session&&(!external||local||empty))throw Error('Accesso riservato alla versione web con cataloghi di distribuzione.')
   if(local&&format!=='portable')throw Error('I dati personali sono riservati alla copia privata.')
   const {files,nodes,resource,image,script}=assetStore(external)
   resource('shop-seed',await catalogues({local,empty}))
@@ -25,12 +26,12 @@ export async function buildEdition({format='portable',local=false,empty=false}={
   labIcons.brand=brand
   const labBundle=await build({entryPoints:[path('banco.js')],define:{LAB_ICONS:JSON.stringify(labIcons)},bundle:true,write:false,minify:true,format:'iife',target:'es2022'})
   const lab={
-    css:[await read('comandi.css'),await read('spazio-base.css'),await read('fascicolo.css')].join('\n'),
+    css:[await read('comandi.css'),await read('spazio-base.css'),await read('vista-base.css'),await read('fascicolo.css')].join('\n'),
     script:labBundle.outputFiles[0].text.replaceAll(/<\/script/gi,'<\\/script'),
     license:await read('../Panelizer-LICENSE.txt')+'\n'+await read('fonti/OFL-Atkinson.txt')
   }
   lab.integrity=sri(lab.script)
-  const {outputFiles}=await build({entryPoints:[path('runtime/start.js')],define:{LAB_ASSETS:JSON.stringify(lab)},bundle:true,write:false,minify:true,format:'iife',target:'es2022'})
+  const {outputFiles}=await build({entryPoints:[path(session?'runtime/hosted.js':'runtime/start.js')],define:{INCASTRO_SESSION:JSON.stringify(session),LAB_ASSETS:JSON.stringify(lab)},bundle:true,write:false,minify:true,format:'iife',target:'es2022'})
   const coreFile=name=>readFile(new URL(name,import.meta.resolve('tesseract.js-core')))
   const pdfFile=file=>readFile(new URL(file,import.meta.resolve('pdfjs-dist')),'utf8')
   if(!lite){
@@ -56,7 +57,7 @@ export async function buildEdition({format='portable',local=false,empty=false}={
   }
   const licenses=await Promise.all([read('fonti/OFL-Atkinson.txt'),read('ocr-notices.txt'),coreFile('LICENSE'),pdfFile('../LICENSE'),readFile(new URL('../LICENSE',import.meta.resolve('three')),'utf8'),read('../Panelizer-LICENSE.txt')])
   const layers=['swiss','comandi','stile','officina','assistente','riferimento','giunti','stampa','tavole','cucina',
-    'comune','spazio-base','spazio','pannelli','frontali','moduli','integrazione','shop','strumenti','runtime/history','engine/bending','render/studio']
+    'comune','spazio-base','spazio','pannelli','frontali','moduli','integrazione','shop','strumenti','runtime/history','engine/bending','render/studio','vista-base','uniforme','progetti']
   let css=(await Promise.all(layers.map(name=>read(name+'.css')))).join('\n')
   const fontRule=/@font-face\s*\{[^}]*\}/g
   let fonts=css.match(fontRule).join('\n')

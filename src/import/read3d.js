@@ -17,11 +17,18 @@ function vector(x,y,z){
 // La copia per la GPU è centrata e normalizzata anche per modelli fuori origine.
 function triangles(){
   let data=new Float64Array(9*512), used=0, faces=0
-  const bounds=new T.Box3(),ab=new V(),ac=new V(),groups=[0]
+  const bounds=new T.Box3(),ab=new V(),ac=new V(),groups=[0],kitTags=[]
   return {
-    group(){
+    group(line=''){
       // Mantieni la separazione dei solidi senza fidarti dei nomi del file.
       if(used/9>groups.at(-1))groups.push(used/9)
+      const index=groups.length-1
+      if(kitTags.at(-1)?.index===index)kitTags.pop()
+      const kit=/^o DOMINO_(K[1-9]\d{0,5})_(KV|MSV|KV32|MSV32|EV|FV)_D(8|14)_([12])_([A-Z_]{2,12})$/.exec(line)
+      if(kit){
+        const [,id,family,d,side,code]=kit
+        kitTags.push({index,id,family,d:+d,side:+side,code})
+      }
     },
     add(a,b,c){
       check(++faces<=MAX_FACES,'Il modello supera 500.000 triangoli. Esporta una copia più leggera.')
@@ -42,7 +49,7 @@ function triangles(){
       check(Number.isFinite(scale),'Ingombro 3D non valido.')
       const positions=new Float32Array(used)
       for(let i=0;i<used;i++)positions[i]=(data[i]-center[i%3])*scale
-      return {positions,size:size.toArray(),groups}
+      return {positions,size:size.toArray(),groups,...(kitTags.length?{kitTags}:{})}
     }
   }
 }
@@ -100,7 +107,7 @@ function readOBJ(bytes,out){
   const vertices=[]
   for(const line of lines(bytes,true)){
     // Ignora anche mtllib e usemtl, senza aprire file collaterali.
-    if(/^[og](?:\s|$)/.test(line)){out.group();continue}
+    if(/^[og](?:\s|$)/.test(line)){out.group(line);continue}
     if(!/^[vf]\s/.test(line))continue
     const fields=line.split('#',1)[0].trim().split(/\s+/)
     if(fields[0]==='v'){

@@ -254,7 +254,6 @@ export function profileLibrary(form,preview,i,switchView,activate){
   for(const group of groups){
     const type=group.dataset.library,name=group.querySelector('input'),pick=group.querySelector('select')
     const note=group.querySelector('p'),remove=group.querySelector('[data-remove]')
-    name.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();group.querySelector('[data-save]').click()}})
     const update=group.querySelector('[data-update]'),updateLabel=update.textContent
     const reset=()=>{remove.textContent='Elimina';update.textContent=updateLabel}
     form.addEventListener('input',reset)

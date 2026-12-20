@@ -1,3 +1,5 @@
+import {clipBevels} from './coste.js'
+import {familyCaption} from './famiglie.js'
 import {materialSummary} from './finiture.js'
 import {fmt} from './mobile.js'
 
@@ -22,21 +24,35 @@ function panel(x,y,w,h){
   return `<rect x="${x}" y="${y}" width="${w}" height="${h}"/>`
 }
 
+function projection(o,axis,c,draw){
+  const [u,v]=[[2,1],[0,2],[0,1]][axis]
+  const loop=clipBevels(o,{axis,u,v},c,[o.xyz[u],o.xyz[v],o.xyz[u]+o.size[u],o.xyz[v]+o.size[v]])
+  return loop.length<3?'':'<polygon points="'+loop.map(draw).join(' ')+'"/>'
+}
 function front(p,m,s){
   const W=p.w*s,H=p.h*s
-  const panels=m.parts.filter(q=>!q.drawer&&!['door','back','cleat'].includes(q.role)&&(q.role!=='base'||q.id==='Z1'))
-    .map(({xyz:[x,y],size:[w,h]})=>panel(x*s,H-(y+h)*s,w*s,h*s)).join('')
+  const panels=m.parts.filter(q=>!q.drawer&&!['door','back','cleat'].includes(q.role)&&(q.role!=='base'||q.id==='Z1')&&
+      (p.family!=='volume'||intersects(q,2,-p.d/2)))
+    .sort((a,b)=>a.xyz[2]-b.xyz[2])
+    .map(o=>projection(o,2,o.xyz[2]+o.size[2]/2,([x,y])=>[x*s,H-y*s])).join('')
   const lights=m.openings.every(o=>fits(o.width,s))?m.openings.map(o=>
     dimension(o.x*s,0,o.width*s,o.width,false,-1)).join(''):''
   return `<g transform="translate(${(600-W)/2} ${(400-H)/2})">
     ${panels}${lights}
     ${dimension(0,H,W,p.w)}${dimension(0,H,H,p.h,true,-1)}
-    ${dimension(W,H-(p.base+p.t)*s,m.H*s,m.H,true)}
+    ${p.family?'':dimension(W,H-(p.base+p.t)*s,m.H*s,m.H,true)}
   </g>`
 }
 
 function side(p,m,s,bay){
   const W=p.d*s,H=p.h*s,o=m.openings[bay]
+  if(p.family){
+    const leg=m.parts.find(o=>o.role==='leg')
+    const section=leg?leg.xyz[0]+leg.size[0]/2:p.w/2
+    const structure=m.parts.filter(q=>intersects(q,0,section)).map(o=>projection(o,0,section,([z,y])=>[-z*s,H-y*s])).join('')
+    return '<g transform="translate('+(400-W)/2+' '+(400-H)/2+')">'+structure+
+      dimension(0,0,W,p.d,false,-1)+dimension(W,H,H,p.h,true)+'</g>'
+  }
   // La sezione passa a un quarto della luce, lontano dalla fuga fra le ante.
   const panels=m.parts.filter(q=>intersects(q,0,o.x+o.width/4))
     .map(({xyz:[,y,z],size:[,h,d]})=>panel((p.d-m.D-m.rear-z-d)*s,H-(y+h)*s,d*s,h*s)).join('')
@@ -54,8 +70,9 @@ function side(p,m,s,bay){
 function plan(p,m,scale){
   const s=Math.min(scale,154/p.d),W=p.w*s,D=p.d*s
   // Piano di sezione nell'ultima apertura, sopra tutti i ripiani.
-  const panels=m.parts.filter(q=>intersects(q,1,p.h-p.t-10))
-    .map(({xyz:[x,,z],size:[w,,d]})=>panel(x*s,(m.D+m.rear+z)*s,w*s,d*s)).join('')
+  const y=p.family==='volume'?p.h/2:p.h-(p.table?.topT||p.t)-10
+  const panels=m.parts.filter(q=>intersects(q,1,y))
+    .map(o=>projection(o,1,y,([x,z])=>[x*s,(m.D+m.rear+z)*s])).join('')
   return `<g transform="translate(${(600-W)/2} ${(200-D)/2})">
     ${panels}
     ${dimension(0,(m.D+m.rear)*s,m.D*s,m.D,true,-1)}
@@ -75,7 +92,14 @@ export function tavole(p,m,ui){
   const scale=Math.min(480/p.w,294/p.h,280/p.d)
   const frontBay=p.bays.findIndex(b=>b.doors||b.drawers)
   const bay=Math.max(0,frontBay)
-  const rows=[
+  const rows=p.family?[
+    ['Ingombro L × H × P',ui.dims(p.w,p.h,p.d)],
+    ['Costruzione',familyCaption(p)],
+    ['Spessore pannelli',fmt(p.t)],
+    ...(p.table?[['Piano',fmt(p.table.topT)+' mm · sbalzo '+fmt(p.table.inset)]]:[]),
+    ['Coste a 45°',m.parts.reduce((n,o)=>n+(o.mitres?.length||0),0)],
+    ['DOMINO',m.tenons.length]
+  ]:[
     ['Ingombro L × H × P',ui.dims(p.w,p.h,p.d)],
     ['Spessore pannelli',fmt(p.t)],
     ['Schiena',p.back?fmt(p.back)+(m.groove?' in cava':' applicata'):'Assente'],
@@ -86,12 +110,12 @@ export function tavole(p,m,ui){
   return `<section class="tq">
     <div class="head">
       <div><h1>Tavole quotate</h1><p>${escapeText(p.name)} · ${escapeText(materialSummary(m))} · Quote in mm · Fuori scala</p></div>
-      <div>${ui.act('toDraw','Tavole dei pannelli','ruler','outline')}${ui.act('toLab','Laboratorio','lab','outline')}${ui.printTools('','printBoard','Stampa tavola')}</div>
+      <div>${m.connectors?.cuts.length?ui.act('lockSheets','Connettori DOMINO','joint','outline'):''}${ui.act('toDraw','Tavole dei pannelli','ruler','outline')}${ui.act('toLab','Laboratorio','lab','outline')}${ui.printTools('','printBoard','Stampa tavola')}</div>
     </div>
     <div class="tq-sheet">
-      ${view(1,'Fronte',frontBay===-1?'Prospetto':'Solo struttura','600 400',front(p,m,scale))}
-      ${view(2,'Fianco','Sezione del vano '+(bay+1),'400 400',side(p,m,scale,bay))}
-      ${view(3,'Pianta','Sezione sotto il cielo','600 200',plan(p,m,scale))}
+      ${view(1,'Fronte',p.volume?'Sezione a metà profondità':frontBay===-1?'Prospetto':'Solo struttura','600 400',front(p,m,scale))}
+      ${view(2,'Fianco',p.table?'Sezione sulla gamba':p.volume?'Sezione in mezzeria':'Sezione del vano '+(bay+1),'400 400',side(p,m,scale,bay))}
+      ${view(3,'Pianta',p.table?'Sotto il piano':p.volume?'Sezione a metà altezza':'Sezione sotto il cielo','600 200',plan(p,m,scale))}
       <figure>${caption(4,'Dati costruttivi','mm')}
         <dl>${rows.map(([label,val])=>`<div><dt>${label}</dt><dd>${val}</dd></div>`).join('')}</dl>
       </figure>

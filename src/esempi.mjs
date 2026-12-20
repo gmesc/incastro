@@ -1,6 +1,8 @@
 // Modelli sintetici ricostruibili. Nessuna mesh o informazione dell'utente.
 import {mkdir,writeFile} from 'node:fs/promises'
-import {newProject,design,dominoExample,hardwareExample,concealedExample,insetExample} from './mobile.js'
+import {volumeProject,tableProject,newProject,design,dominoExample,hardwareExample,concealedExample,insetExample} from './mobile.js'
+import {toolExamples,toolFile} from './utensili.js'
+import {mitreOptions} from './coste.js'
 import {setHanging} from './sospensioni.js'
 import {setSupport} from './rinforzi.js'
 import {mortiseRows} from './scheda.js'
@@ -11,10 +13,12 @@ import {drawingBook,standaloneDrawings} from './tavole.js'
 import {genericCatalog,wallCatalog} from './catalogo.js'
 import {hardwareRows} from './ferramenta.js'
 import {bores} from '../test/campione.js'
+import {kitExamples} from './esempi-kit.mjs'
 
 const dir=new URL('../Esempi/',import.meta.url)
 await mkdir(dir,{recursive:true})
 const write=(name,data)=>writeFile(new URL(name,dir),data,'utf8')
+await kitExamples(write)
 await write('Profili generici.ferramenta.json',genericCatalog()+'\n')
 await write('Profili pensili.ferramenta.json',wallCatalog()+'\n')
 const libreria={...newProject(),backMode:'groove',bottomFit:'cover'}
@@ -81,3 +85,22 @@ if(drawerModel.hardwareIssues.length)throw Error(drawerModel.hardwareIssues.join
 await write('Cassettiera con guide a scomparsa.incastro.json',JSON.stringify(hidden,null,2)+'\n')
 await write('Tavole guide a scomparsa.html',standaloneDrawings(hidden,drawingBook(hidden,drawerModel,'hardware')))
 await write('Ferramenta guide a scomparsa.csv',encodeCSV(hardwareRows(drawerModel)))
+
+// Esempi di geometria e di importazione. I parametri macchina e di
+// movimento stagionale vanno misurati sul banco e sulla ferramenta reale.
+const contenitore=volumeProject(newProject(),6,'top',true)
+contenitore.name='Contenitore con coperchio'
+contenitore.mitres=['F1:V1','F1:V2','F2:V1','F2:V2','CO:fronte']
+const tavolo=tableProject(newProject(),'scatola')
+tavolo.name='Tavolo in massello'
+Object.assign(tavolo.table,{top:'solid',wood:'noce',joining:'lamella',fixing:'otto',feet:true})
+tavolo.mitres=mitreOptions(tavolo).map(o=>o.key)
+const zoccolo={...newProject(),name:'Zoccolo con DOMINO',baseToBottom:true,mitres:['C1:F1','C1:F2']}
+for(const project of [contenitore,tavolo,zoccolo]){
+  const m=design(project)
+  if(m.issues.length||m.hardwareIssues.length||m.alerts.length)throw Error([...m.issues,...m.hardwareIssues,...m.alerts].join(' '))
+  await write(project.name+'.incastro.json',JSON.stringify(project,null,2)+'\n')
+  await write('Tavole '+project.name+'.html',standaloneDrawings(project,drawingBook(project,m)))
+}
+await write('Esempio utensili.json',toolFile(toolExamples)+'\n')
+await write('Esempio utensili.csv','tipo;nome;corsa;diametro\nbinario;Guida esempio;1250;\nfresa;Fresa esempio;;6\n')

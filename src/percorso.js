@@ -1,3 +1,7 @@
+import {readyKits,kitLabel,kitInstructions} from './kit-domino.js'
+import {connectorNote} from './consumi.js'
+import {familySteps} from './montaggio-famiglie.js'
+import {mitreLabel} from './coste.js'
 import {fmt} from './misure.js'
 // Ordine di prova. Le direzioni servono a leggere gli accoppiamenti,
 // senza imporre un percorso di inserimento a ferramenta proprietaria.
@@ -11,9 +15,14 @@ export function assemblyGuide(ctx){
     const pegs=m.tenons.filter(t=>joints.includes(t.joint))
     const holes=ids.flatMap(id=>m.holesByPart[id]||[])
     const sizes=[...new Set(pegs.map(t=>t.d+' × '+t.length))]
-    const fits=[...new Set(joints.map(i=>m.joints[i].edge+' ↔ '+m.joints[i].face))]
+    const fits=joints.map(i=>'G'+(i+1)+' · '+m.joints[i].edge+' ↔ '+m.joints[i].face+' · '+m.joints[i].marks.length+' da '+m.joints[i].profile.label)
+    const kits=readyKits(m.connectors,ids,seen)
+    for(const k of kits)fits.push(kitLabel(k))
     const note=[pegs.length?pegs.length+' DOMINO · '+sizes.join(' / '):'',holes.length?holes.length+' fori da controllare':''].filter(Boolean).join(' · ')
-    steps.push({unit,title,text,ids,joints,dir,note,fits,...extra})
+    const cuts=items.filter(o=>o.mitres?.length).map(o=>o.id+' · '+mitreLabel(o))
+    if(cuts.length&&!text.includes('45°'))text+=' Verifica le coste a 45°. '+cuts.join('. ')+'.'
+    const instructions=kits.map(k=>k.id+' · '+kitInstructions(k).join(' '))
+    steps.push({unit,title,text,ids,joints,dir,note,fits,kits,instructions,...extra})
     ids.forEach(k=>seen.add(k))
   }
   const up=[0,1,0],right=[1,0,0],front=[0,0,1],back=[0,0,-1]
@@ -22,9 +31,19 @@ export function assemblyGuide(ctx){
     const take=(test,title,note,dir)=>add(id,parts.filter(test),title,note,dir)
     const role=key=>o=>o.role===key
     const name=o=>o.id.replace(/^M\d+-/,'')
-    take(role('base'),'Prepara lo zoccolo','Verifica appoggio, arretramento, traverse e assi dei rinforzi.',[0,-1,0])
-    take(role('bottom'),'Posiziona il fondo',q.floorSides?'Il fondo entra tra i fianchi a quota '+fmt(q.base)+' mm.':'Rispetta la faccia interna e il riferimento frontale.',[0,-1,0])
+    if(q.family){
+      for(const s of familySteps(q,local))add(id,parts.filter(o=>s.ids.includes(name(o))),s.title,s.text,s.dir)
+      continue
+    }
+    if(!q.floorSides){
+      take(o=>name(o)==='Z1','Prepara lo zoccolo','Identifica il fronte. Verifica il rientro e i riferimenti dal basso.',front)
+      take(o=>o.role==='base'&&o.kind==='T','Traversi dello zoccolo','Allinea i traversi e gli eventuali rinforzi alle sedi della fascia anteriore.',back)
+      take(o=>name(o)==='Z2','Chiudi lo zoccolo','Prova la fascia posteriore e verifica le diagonali del telaio.',back)
+    }
+    take(role('bottom'),'Posiziona il fondo',q.floorSides?'Il fondo entra tra i fianchi a quota '+fmt(q.base)+' mm.':
+      local.joints.some(j=>j.family==='plinth'&&j.face==='B1')?'Verifica le mortase sotto B1 in corrispondenza dei DOMINO di Z1 e Z2.':'Rispetta la faccia interna e il riferimento frontale.',[0,-1,0])
     take(o=>name(o)==='F1','Fianco di riferimento','Verifica il verso della cava e prova gli accoppiamenti del fondo.',[-1,0,0])
+    if(q.floorSides)take(role('base'),'Zoccolo tra i fianchi','Posa le fasce a partire dal fianco di riferimento e abbina i rinforzi prima di chiudere il secondo fianco.',right)
     for(let i=0;i<q.bays.length;i++){
       if(q.fixed)take(o=>o.role==='shelf'&&name(o).startsWith('R'+(i+1)+'.'),'Ripiani fissi · vano '+(i+1),'Controlla quote e riferimenti sul lato già posato. Lascia accesso al successivo divisorio.',right)
       take(o=>name(o)==='D'+(i+1),'Divisorio '+(i+1),'Allinea le due facce. Prova insieme ripiani e fondo prima di serrare.',up)
@@ -48,7 +67,11 @@ export function assemblyGuide(ctx){
     take(o=>!seen.has(o.id),'Altri componenti','Controlla i pezzi accessori nelle tavole.',front)
   }
   for(const o of m.parts)if(!seen.has(o.id))add('',[o],o.name,'Posa di prova. Controlla la battuta e lo spazio per gli scassi.',up,{purpose:'top'})
-  add('',[],'Prova finale','Controlla la squadra, verifica tutte le aperture e completa la lista prima di incollare.',[0,0,0],{purpose:'end'})
+  const final=m.connectors?.groups.length?'Controlla lo squadro, verifica le aperture e il serraggio di ogni kit. Lascia accessibili le viti delle unioni smontabili.':
+    'Controlla la squadra, verifica tutte le aperture e completa la lista prima di incollare.'
+  add('',[],'Prova finale',final,[0,0,0],{purpose:'end'})
+  const extra=connectorNote(ctx.file?.order,m.connectors)
+  if(steps.length&&extra)steps[0].text+=' '+extra
   return steps
 }
 export function stepState(steps,index){
