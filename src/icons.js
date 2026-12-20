@@ -1,6 +1,14 @@
 const icons={
+camera:'M3 7h4l2-3h6l2 3h4v13H3ZM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
+fittings:'M3 5h6v14H3zM15 5h6v14h-6zM9 8h6v8H9zM12 8v8M6 9v.2M6 15v.2M18 9v.2M18 15v.2',
 technical:'M4 7l8-4 8 4v10l-8 4-8-4zm0 0 8 4 8-4m-8 4v10M4 17l2-1m2-1 2-1m2-1v-2m0-2V7m0-2V3m2 11 2 1m2 1 2 1',
 section:'M3 5h18v14H3zM9 2v20M3 10l5-5m-5 10 6-6m-5 10 5-5m4-2h8',
+lab:'M9 4H4v17h16V4h-5M9 2h6v4H9zM8 11l1.5 1.5L12 10M14 11h2M8 16l1.5 1.5L12 15M14 16h2',
+cube:'M3 7 12 2l9 5v10l-9 5-9-5ZM3 7l9 5 9-5m-9 5v10',
+diagonal:'M5 19 19 5M5 5h14v14',
+kitchen:'M2 9h20v11H2zM2 13h9m0-4v11m5-11v11M3 20v2m18-2v2M5 9V5a2 2 0 0 1 4 0v1',
+collapse:'M3 8h5V3m8 0v5h5M3 16h5v5m8 0v-5h5',
+
 assist:'M12 2 3 6v6c0 5 5 9 9 10 4-1 9-5 9-10V6ZM8 12l3 3 5-6',
 groove:'M2 12h7v5h6v-5h7v9H2zM9 3h6v6H9zM12 3v-1',
 chart:'M3 3v18h18M7 15l5-6 4 3 5-7',

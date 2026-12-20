@@ -47,6 +47,10 @@ export function inventory(joints){
   for(const j of joints)count.set(j.profile.key,(count.get(j.profile.key)||0)+j.marks.length)
   return catalog.flatMap(o=>count.has(o.key)?[{...o,n:count.get(o.key)}]:[])
 }
+export function markLabels(j){
+  const edge=j.marks.map(fmt).join(' · ')
+  return j.setback?['C '+edge,'F '+j.marks.map(v=>fmt(v+j.setback)).join(' · ')]:[edge]
+}
 export const inventoryText=list=>list.map(q=>q.n+' da '+q.label).join(' · ')
 
 function proposal(p,parts,connections,groove,D,auto){
@@ -70,10 +74,11 @@ function proposal(p,parts,connections,groove,D,auto){
     // sottile. Sotto mezza fascia si scende di un formato ove possibile.
     const light=shelf&&total<cfg.step/2&&possible.length>=2&&possible.at(-2).d>=5
     const profile=auto?possible.at(light?-2:-1):selected
-    const usable=groove?Math.min(c.length,round(D-groove.offset-groove.width)):c.length
+    const setback=shelf?round(-a.xyz[2]-a.size[2]):0
+    const usable=groove?Math.min(c.length,round(D-groove.offset-groove.width-setback)):c.length
     const byLoad=shelf?1+Math.ceil(total/cfg.step):2
     const pitchMin=Math.max(40,profile.width+relief+2*profile.d)
-    return {...c,at:round(c.lo+profile.fromLow),profile,usable,force,kg,mass,total,light,byLoad,pitchMin,relief}
+    return {...c,setback,at:round(c.lo+profile.fromLow),profile,usable,force,kg,mass,total,light,byLoad,pitchMin,relief}
   })
   for(const [i,j] of rows.entries()){
     // Controllo di entrambe le facce. La luce minima fra ripiani
@@ -90,22 +95,27 @@ function proposal(p,parts,connections,groove,D,auto){
     const border=Math.max(p.margin,minimum)
     // Una cava quotata al centesimo può lasciare un limite tra due
     // decimi. Arrotondare sempre verso il fronte per rispettare il margine.
-    const span=Math.floor(round(j.usable-2*border-shift)*10+.000001)/10
+    // Le file sui lati del divisorio si sfalsano in coordinate comuni,
+    // anche quando un solo ripiano è arretrato dietro un'anta interna.
+    const shared=Math.max(j.setback,other?.setback||0)
+    const limit=other?Math.min(j.setback+j.usable,other.setback+other.usable):j.setback+j.usable
+    const common=round(limit-shared)
+    const span=Math.floor(round(common-2*border-shift)*10+.000001)/10
     const bySpan=Math.max(2,1+Math.ceil(span/cfg.pitch))
     const count=auto?Math.max(bySpan,j.byLoad,other?.byLoad||0):p.count
     const spacing=other?2*shift:j.pitchMin
     const required=round(2*border+shift+(count-1)*spacing)
-    if(required>j.usable){
-      const margin=Math.floor(round(j.usable-shift-(count-1)*spacing)*5+.000001)/10
+    if(required>common){
+      const margin=Math.floor(round(common-shift-(count-1)*spacing)*5+.000001)/10
       const action=margin>=minimum?'Un margine di '+fmt(margin)+' mm o meno può liberare spazio. ':
         (other?'Valuta di sfalsare i ripiani in altezza. ':'')
       return empty(j.edge+' su '+j.face+' richiede '+fmt(required)+' mm per '+count+
-        ' centri'+(other?' per fila, con file opposte':'')+'. Disponibili '+fmt(j.usable)+' mm. '+
+        ' centri'+(other?' per fila, con file opposte':'')+'. Disponibili '+fmt(common)+' mm. '+
         action+'Rivedi profondità, appoggi e carico. Nessuna fila parziale.',margin>=minimum?margin:null)
     }
-    const start=border+(offset?shift:0)
+    const start=shared-j.setback+border+(offset?shift:0)
     const marks=Array.from({length:count},(_,k)=>round(start+Math.round(k*span*10/(count-1))/10))
-    const centers=offset?[...marks,...other.marks].sort((a,b)=>a-b):marks
+    const centers=offset?[...marks,...other.marks.map(v=>round(v+other.setback-j.setback))].sort((a,b)=>a-b):marks
     if(centers.some((v,k)=>k&&round(v-centers[k-1])<Math.max(shift,j.pitchMin)))
       return empty('Centri troppo vicini su '+j.face+'. Controlla quota dei ripiani e profondità.')
     const peakPitch=Math.max(...marks.slice(1).map((z,k)=>round(z-marks[k])))
@@ -127,7 +137,7 @@ function solids(parts,joints){
     const edge=parts.get(j.edge),[axis,sign]=directions[j.end]
     const {length,d,width,edgeDepth,faceDepth,edgeStop,faceStop}=j.profile
     for(const [k,z] of j.marks.entries()){
-      const point=edge.xyz.map((lo,n)=>n===2?-z:round(lo+(n===axis?edge.size[n]*(1+sign)/2:j.profile.fromLow)))
+      const point=edge.xyz.map((lo,n)=>n===2?round(-z-j.setback):round(lo+(n===axis?edge.size[n]*(1+sign)/2:j.profile.fromLow)))
       const base={id:'J'+(index+1)+'_'+(k+1),joint:index,index:k,axis,point,d}
       const center=point.map((v,n)=>n===axis?round(v+sign*(faceDepth-edgeDepth)/2):v)
       tenons.push({...base,center,width,length,sign})
@@ -143,11 +153,35 @@ function solids(parts,joints){
   return {tenons,mortises,byPart}
 }
 
+// Su fondo e cielo lo scasso passante attraversa tutto lo spessore.
+// Una mortasa sulla faccia proietta una capsula in pianta. Una mortasa
+// in costa proietta il rettangolo percorso dalla fresa.
+export function intersectsOpening(piece,cut,h){
+  let x=h.point[0]-piece.xyz[0],front=piece.xyz[2]+piece.size[2]-h.point[2]
+  const curved=h.axis===1,r=curved?h.d/2:0
+  const w=curved?0:h.depth/2,d=h.width/2-r
+  if(!curved)x+=h.sign*w
+  const dx=Math.abs(x-cut.x)-w-(cut.w/2-cut.r)
+  const dz=Math.abs(front-cut.y)-d-(cut.d/2-cut.r)
+  return Math.hypot(Math.max(0,dx),Math.max(0,dz))<=r+cut.r+1e-6
+}
+function checkOpenings(parts,plan){
+  if(!plan.joints.length)return plan
+  const windows=[...parts.values()].filter(o=>o.cutouts?.length)
+  if(!windows.length)return plan
+  const {byPart}=solids(parts,plan.joints)
+  for(const piece of windows)for(const c of piece.cutouts)
+    for(const h of byPart[piece.id]||[])if(intersectsOpening(piece,c,h)){
+      const conflict=piece.id+' · Lo scasso '+c.id+' intercetta la mortasa DOMINO G'+(h.joint+1)+'. Rivedi posizione, larghezza dello scasso o giunzione.'
+      return {joints:[],issues:[conflict],openingConflict:conflict}
+    }
+  return plan
+}
 export function planDomino(p,panels,connections,groove,D){
   const parts=new Map(panels.map(a=>[a.id,a]))
   const off={joints:[],issues:[]}
-  const auto=p.method==='none'?off:proposal(p,parts,connections,groove,D,true)
-  const plan=p.method==='none'||p.domino.mode==='auto'?auto:proposal(p,parts,connections,groove,D,false)
+  const auto=p.method==='none'?off:checkOpenings(parts,proposal(p,parts,connections,groove,D,true))
+  const plan=p.method==='none'||p.domino.mode==='auto'?auto:checkOpenings(parts,proposal(p,parts,connections,groove,D,false))
   const {joints}=plan
   const alerts=[]
   if(joints.length&&plan!==auto){

@@ -1,13 +1,22 @@
+import {readOptions,newRoom} from './opzioni.js'
+import {annotateGrain,readMatching} from './venatura.js'
+import {addWorktops,readTops,cutFor} from './piani.js'
+import {builtins,builtinDefaults,chooseBuiltin,readBuiltin} from './incasso.js'
 import {newProject,fromTemplate,design,readProject,stockOf,validate,mats,fmt,round} from './mobile.js'
+import {isHanging} from './sospensioni.js'
 import {plan} from './tagli.js'
 import {inventory} from './domino.js'
 import {drawingBook} from './tavole.js'
+import {projection,frontDefaults} from './posa.js'
+import {drawerDefaults,hingeDefaults} from './ferramenta.js'
+import {specDefaults} from './compatibilita.js'
 
 // Dimensioni nominali della cassa (L × H × P). H non include lo zoccolo.
 // P comprende la schiena e non comprende il frontale. Sono punti di partenza
 // dimensionali, senza ipotesi di compatibilità con ferramenta industriale.
 export const recipes={
   base:{label:'Base',widths:[300,400,450,500,600,800,900,1200],w:600,h:720,d:560,z:120,n:1,doors:1},
+  drawers:{label:'Cassettiera',widths:[300,400,450,500,600,800,900],w:600,h:720,d:560,z:120,n:0,doors:0},
   wall:{label:'Pensile',widths:[300,400,450,500,600,800,900],w:600,h:720,d:320,z:0,n:2,doors:1},
   tall:{label:'Colonna',widths:[400,450,500,600,800],w:600,h:2040,d:560,z:120,n:4,doors:1},
   base80:{label:'Base H 800',widths:[200,300,400,600,800],w:600,h:800,d:600,z:80,n:1,doors:1},
@@ -16,17 +25,24 @@ export const recipes={
   tall220:{label:'Colonna H 2200',widths:[400,600],w:600,h:2200,d:600,z:80,n:5,doors:1},
   custom:{label:'Su misura',widths:[],w:900,h:900,d:400,z:0,n:2,doors:0}
 }
-export const isWall=type=>type==='wall'||type==='wall80'
-export const frontOf=p=>p.bays.some(b=>b.doors)?p.t:0
+export const moduleTypes={...recipes,...builtins}
+export const isWall=type=>type==='wall'||type==='wall80'||type==='hood'
+export const frontOf=projection
 export const shellOf=p=>({w:p.w,h:round(p.h-p.base),d:round(p.d-frontOf(p))})
 export function generateModule(type,current=newProject()){
-  if(!Object.hasOwn(recipes,type))throw Error('Scegli un modello di partenza.')
-  const r=recipes[type]
+  if(!Object.hasOwn(moduleTypes,type))throw Error('Scegli un modello di partenza.')
+  const r=moduleTypes[type]
   const q=fromTemplate(0,current,type==='custom'?current.t:18)
-  Object.assign(q,{name:r.label+' · '+fmt(r.w),w:r.w,h:r.h+r.z,d:r.d+(r.doors?q.t:0),base:r.z,
+  Object.assign(q,{name:r.label+' · '+fmt(r.w),w:r.w,h:r.h+r.z,d:r.d+(r.doors||type==='drawers'?q.t:0),base:r.z,
     mat:current.mat,grain:current.grain,backMode:'groove',back:6,bottomFit:'cover',gap:current.gap,
     method:current.method,margin:current.margin,count:current.count,load:{...current.load},
     bays:[{n:r.n,doors:r.doors,levels:[]}]})
+  if(Object.hasOwn(builtins,type)){
+    q.builtin=builtinDefaults(type)
+    q.back=0;q.backMode='applied'
+    if(type==='dishwasher')q.method='none'
+  }
+  if(type==='drawers')q.bays[0].drawers={...drawerDefaults(),depth:500,length:500}
   if(q.t<=q.groove.depth)q.groove.depth=round(q.t/2)
   return {type,space:0,q:validate(q)}
 }
@@ -49,18 +65,25 @@ export function readKitchen(data){
   if(!data||data.format!=='incastro-cucina'||data.version!==1||typeof data.name!=='string'||!data.name.trim()||data.name.length>72||
     !Array.isArray(data.modules)||!data.modules.length||data.modules.length>24)throw Error('Composizione non valida. Sono ammessi da 1 a 24 moduli.')
   const modules=data.modules.map(entry=>{
-    if(!entry||typeof entry.type!=='string'||!Object.hasOwn(recipes,entry.type))throw Error('Tipo di modulo non valido.')
+    if(!entry||typeof entry.type!=='string'||!Object.hasOwn(moduleTypes,entry.type))throw Error('Tipo di modulo non valido.')
     const q=readProject(entry.q)
+    if(Object.hasOwn(builtins,entry.type)&&q.builtin?.kind!==builtinDefaults(entry.type).kind)throw Error('Incasso mancante o diverso dal tipo di modulo.')
     if(isWall(entry.type)&&q.base)throw Error('Togli lo zoccolo prima di sospendere il modulo.')
     return {type:entry.type,space:validOffset(entry.space,6000),q}
   })
-  return {format:'incastro-cucina',version:1,name:data.name.trim(),level:validOffset(data.level,5000),modules}
+  return {format:'incastro-cucina',version:1,name:data.name.trim(),level:validOffset(data.level,5000),modules,...readOptions(data),...(data.matching!==undefined?{matching:readMatching(data.matching)}:{}),...(data.tops!==undefined?{tops:readTops(data.tops)}:{})}
 }
 
 // Le misure personalizzate possono riferirsi alla cassa o all'ingombro.
 // L'altra terna viene ricalcolata anche quando cambia il numero di ante.
 export function configure(entry,patch,mode='shell'){
   const {q,type}=entry,next=structuredClone(q),shell=shellOf(q)
+  if('builtin' in patch)next.builtin=structuredClone(patch.builtin)
+  if('article' in patch)next.builtin=chooseBuiltin(next.builtin,patch.article)
+  if(next.builtin?.kind==='fridge'){
+    if(next.builtin.link==='fixed')delete next.bays[0].hinge
+    else if(next.bays[0].hinge)next.bays[0].hinge.hand=next.builtin.hand
+  }
   const base=patch.base??q.base
   if(isWall(type)&&base)throw Error('Un pensile non ha zoccolo.')
   if('n' in patch||'doors' in patch||'bays' in patch){
@@ -75,7 +98,7 @@ export function configure(entry,patch,mode='shell'){
       return b
     })
   }
-  const keys=['mat','t','backMode','back','base','fixed','bottomFit','topFit','gap','method','w']
+  const keys=['mat','t','backMode','back','base','floorSides','supports','hanging','fixed','bottomFit','topFit','gap','method','w']
   for(const key of keys)if(key in patch)next[key]=patch[key]
   if('mat' in patch&&Object.hasOwn(mats,patch.mat))next.grain=mats[patch.mat][2]
   if(patch.backMode==='none'||patch.back===0){next.back=0;next.backMode='applied'}
@@ -87,7 +110,8 @@ export function configure(entry,patch,mode='shell'){
   }else{
     next.h=patch.h??q.h;next.d=patch.d??q.d
   }
-  if(q.name===recipes[type].label+' · '+fmt(q.w))next.name=recipes[type].label+' · '+fmt(next.w)
+  if(q.name===moduleTypes[type].label+' · '+fmt(q.w))next.name=moduleTypes[type].label+' · '+fmt(next.w)
+  if(next.builtin?.kind==='hood')next.builtin=readBuiltin(next)
   return {type,space:validOffset(patch.space??entry.space,6000),q:validate(next)}
 }
 
@@ -95,7 +119,7 @@ export function arrange(kitchen){
   const cursor=[0,0],units=[],conflicts=[]
   let w=0,h=0,d=0
   for(const [i,entry] of kitchen.modules.entries()){
-    const {q,type,space}=entry,wall=+isWall(type)
+    const {q,type,space}=entry,wall=+(isWall(type)||isHanging(q))
     const x=round(cursor[wall]+space),y=wall?kitchen.level:0,id=moduleCode(i)
     const end=round(x+q.w),top=round(y+q.h)
     const model=design(q)
@@ -114,17 +138,46 @@ export function arrange(kitchen){
 // vista 3D ed OBJ si introducono prefissi stabili entro la composizione corrente.
 // I dorsi sono complanari. Le profondità diverse fanno avanzare i fronti.
 export function assemble(kitchen){
-  const {units,w,h,d,conflicts}=arrange(kitchen)
-  const parts=[],byPart={},joints=[],tenons=[],issues=[]
+  let {units,w,h,d,conflicts}=arrange(kitchen)
+  const tops=readTops(kitchen.tops||[]),devices=[],fitIssues=[],fitNotes=[]
+  for(const a of tops){
+    w=Math.max(w,round(a.x+a.w));d=Math.max(d,round(a.wall+a.d));h=Math.max(h,round(a.y+a.t))
+  }
+  const parts=[],mountBoxes=[],byPart={},joints=[],tenons=[],issues=[]
+  const notches=[],holes=[],holesByPart={},hardwareIssues=[],hardwareWarnings=[],hinges=[],slides=[],drawers=[]
   for(const unit of units){
     const {model:m,q,id,x,y,index}=unit
     const shift=[x,y,round(q.d-frontOf(q)-d)]
     const translate=v=>v.map((n,i)=>round(n+shift[i]))
     const label=s=>id+'-'+s,offset=joints.length
+    for(const a of m.devices||[])devices.push({...a,id:label('EL1'),depthOffset:shift[2],moduleX:x,module:index,xyz:translate(a.xyz),...(a.frontIds?{frontIds:a.frontIds.map(label)}:{})})
+    for(const msg of m.fitIssues||[])fitIssues.push(id+' · '+msg)
+    for(const msg of m.fitNotes||[])fitNotes.push(id+' · '+msg)
+    for(const box of m.mountBoxes)mountBoxes.push({...box,id:label(box.id),xyz:translate(box.xyz)})
     for(const o of m.parts){
-      parts.push({...o,xyz:translate(o.xyz),id:label(o.id),module:index,mat:q.mat,channel:m.groove})
+      const slots=o.notches?.map(n=>({...n,part:label(n.part),id:label(n.id),other:label(n.other),group:label(n.group)}))
+      if(slots)notches.push(...slots)
+      parts.push({...o,...(o.sequence?{sequence:label(o.sequence)}:{}),...(o.cutouts?{cutouts:o.cutouts.map(c=>({...c,id:label(c.id)}))}:{}),...(o.support?{centerX:round(x+o.centerX)}:{}),...(slots?{notches:slots}:{}),xyz:translate(o.xyz),id:label(o.id),module:index,mat:o.mat||q.mat,channel:m.groove,
+        ...(o.drawer?{drawer:label(o.drawer)}:{}),...(o.pivot!=null?{pivot:round(o.pivot+x)}:{})})
       if(m.byPart[o.id])byPart[label(o.id)]=m.byPart[o.id].map(c=>({...c,id:label(c.id),part:label(c.part),joint:c.joint+offset,point:translate(c.point)}))
     }
+    for(const bore of m.holes){
+      const item={...bore,part:label(bore.part),id:label(bore.id),other:bore.kind==='threaded'?bore.other:label(bore.other),group:label(bore.group),point:translate(bore.point)}
+      holes.push(item)
+      ;(holesByPart[item.part]??=[]).push(item)
+    }
+    for(const b of m.drawers){
+      const item={...b,y:round(b.y+y),axis:round(b.axis+y),from:round(b.from+y)}
+      for(const key of ['code','face','left','right','back','inner','floor'])item[key]=label(b[key])
+      drawers.push(item)
+    }
+    for(const a of m.hinges)hinges.push({...a,group:label(a.group),door:label(a.door),wall:label(a.wall),cup:translate(a.cup),mount:translate(a.mount)})
+    for(const a of m.slides){
+      const [sx,sy,sz]=translate([a.x,a.y,a.z])
+      slides.push({...a,...(a.hidden?{hidden:{...a.hidden,hook:translate(a.hidden.hook),clips:a.hidden.clips.map(translate)}}:{}),group:label(a.group),drawer:label(a.drawer),board:label(a.board),wall:label(a.wall),x:sx,y:sy,z:sz})
+    }
+    for(const msg of m.hardwareIssues)hardwareIssues.push(id+' · '+msg)
+    for(const msg of m.hardwareWarnings)hardwareWarnings.push(id+' · '+msg)
     for(const j of m.joints)joints.push({...j,edge:label(j.edge),face:label(j.face),peer:j.peer<0?-1:j.peer+offset})
     for(const t of m.tenons)tenons.push({...t,id:label(t.id),joint:t.joint+offset,point:translate(t.point),center:translate(t.center)})
     for(const msg of m.issues)issues.push(id+' · '+msg)
@@ -132,12 +185,18 @@ export function assemble(kitchen){
   const stock=stockOf(units[0].q)
   // La quota di posa è separata dall'altezza del mobile. Una fila di soli
   // pensili viene inquadrata a partire dal suo bordo inferiore.
-  const originY=Math.min(...units.map(u=>u.y))
+  const originY=Math.min(...units.map(u=>u.y),...tops.map(a=>a.y))
   const view={...units[0].q,w,h:round(h-originY),d,base:0,name:kitchen.name}
-  const model={parts,byPart,tenons,joints,inventory:inventory(joints),issues,D:d,rear:0,combined:true,originY}
-  return {units,conflicts,issues,stock,view,model,layout:plan(parts,stock)}
+  const model={devices,fitIssues,fitNotes,parts,mountBoxes,byPart,tenons,joints,notches,holes,holesByPart,hardwareIssues,hardwareWarnings,hinges,slides,drawers,inventory:inventory(joints),issues,D:d,rear:0,combined:true,originY}
+  annotateGrain(kitchen.matching,parts,stock)
+  const worktops=addWorktops(tops,units,model,d,conflicts)
+  return {units,worktops,conflicts,issues,stock,view,model,layout:plan(parts,stock)}
 }
 
+function frontData(m,id){
+  const o=m.parts.find(q=>q.id===id&&q.sequence)
+  return o?{kind:o.kind,a:o.a,b:o.b,sequence:o.sequence}:{}
+}
 export function batchDrawings(result){
   const pages=[]
   let n=0
@@ -146,21 +205,72 @@ export function batchDrawings(result){
       const label=s=>id+'-'+s
       const refer=r=>({...r,other:label(r.other)})
       pages.push({...page,index:page.index+n,panels:result.model.parts.length,
-        project:id+' · '+q.name+'    /    '+result.view.name,piece:{...page.piece,id:label(page.piece.id)},
+        project:id+' · '+q.name+'    /    '+result.view.name,piece:{...page.piece,id:label(page.piece.id),
+          ...frontData(result.model,label(page.piece.id)),
+          ...(page.piece.cutouts?{cutouts:page.piece.cutouts.map(c=>({...c,id:label(c.id)}))}:{}),
+          ...(page.piece.notches?{notches:page.piece.notches.map(h=>({...refer(h),id:label(h.id),part:label(h.part),group:label(h.group)}))}:{})},
+        ...(page.holes?{holes:page.holes.map(h=>({...h.kind==='threaded'?h:refer(h),id:label(h.id),part:label(h.part),group:label(h.group)}))}:{}),
         groups:page.groups.map(refer),lines:page.lines.map(refer)})
     }
     n+=model.parts.length
   }
+  for(const o of result.worktops||[])pages.push(...drawingBook(result.view,result.model,o.id))
   return pages
 }
 export function kitchenRows(result){
   const {model,layout}=result
-  const sheets=new Map()
+  const sheets=new Map(),hasCuts=model.parts.some(o=>o.cutouts?.length),grain=model.parts.some(o=>o.sequence)
   for(const [i,s] of layout.sheets.entries())for(const c of s.items)sheets.set(c.id,[i+1,c])
-  return [['Codice','Pezzo','A mm','B mm','Spessore mm','Materiale','Vena su A','Mortase','Faccia cava','Foglio','X mm','Y mm','Rotazione 90°'],
+  return [['Codice','Pezzo','A mm','B mm','Spessore mm','Materiale','Vena su A','Mortase','Faccia cava','Foglio','X mm','Y mm','Rotazione 90°','Fori ferramenta',...(model.notches.length?['Scassi passanti']:[]),...(hasCuts?['Scassi in pianta','Conferma dime']:[]),...(grain?['Gruppo vena']:[])],
     ...model.parts.map(o=>{
       const [i,c]=sheets.get(o.id)||[]
       return [o.id,o.name,fmt(o.a),fmt(o.b),fmt(o.t),o.material,o.grain?'Sì':'Libera',model.byPart[o.id]?.length||0,o.groove?.face||'',
-        i||'Fuori formato',c?fmt(c.x):'',c?fmt(c.y):'',c?(c.rotated?'Sì':'No'):'']
+        i||'Fuori formato',c?fmt(c.x):'',c?fmt(c.y):'',c?(c.rotated?'Sì':'No'):'',model.holesByPart[o.id]?.length||0,...(model.notches.length?[o.notches?.length||0]:[]),...(hasCuts?[o.cutouts?.length||0,o.cutouts?.length?(o.cutouts.every(c=>c.checked)?'Sì':o.cutouts.some(c=>c.issue)?'Sospesa':'Da verificare'):'']:[]),...(grain?[o.sequence||'']:[])]
     })]
+}
+
+// Composizione dimostrativa modificabile. Resta disponibile anche in una
+// build senza Shop. Le dime vanno sempre confermate dall'utilizzatore.
+export function equippedKitchen(articles=[]){
+  const choose=(type,code)=>{
+    const unit=generateModule(type)
+    const article=articles.find(o=>o.code===code&&unit.q.builtin.kind===o.raw.categoria_incastro)
+    return article?configure(unit,{article}):unit
+  }
+  const modules=[choose('sink','902.021.26'),choose('dishwasher','806.273.66'),choose('hob','105.594.60'),
+    choose('tower','HBA574BS3'),choose('fridge','KIR81NSE0'),choose('hood','DHL555BL')]
+  modules[5].space=1500
+  const top={x:0,y:840,w:2200,d:620,t:38,wall:0,mat:'rovere',cuts:[]}
+  top.cuts=[['sink',400,'902.021.26'],['tap',400,'105.073.05'],['hob',1800,'105.594.60']].map(
+    ([kind,x,code])=>cutFor(kind,top,x,articles.find(o=>o.code===code&&kind===o.raw.categoria_incastro)))
+  return {...newKitchen(),name:'Cucina con incassi',modules,level:1580,tops:[top]}
+}
+
+// Variante da confrontare con il montaggio iniziale: la cassa del frigo ha
+// più luce, le basi aprono a filo e il foro cappa lascia più legno sul fronte.
+// Le cerniere rimangono profili generici regolabili.
+export function workshopKitchen(articles=[]){
+  const file=equippedKitchen(articles),units=file.modules
+  for(const {q} of units)q.gap=4
+  const fridge=units[4].q,hood=units[5].q
+  fridge.h+=4
+  fridge.builtin.hand='dx';fridge.builtin.angle=90
+  hood.d+=20;hood.builtin.front+=10
+  for(const i of [0,2,4,5]){
+    const q=units[i].q,b=q.bays[0],inset=i===0||i===2
+    if(inset)b.fronts={...frontDefaults(),door:'inset'}
+    if(i===4&&fridge.builtin.link!=='sliding')continue
+    b.hinge={...hingeDefaults(),angle:90,...(i===4?{hand:'dx',count:4}:{}),
+      spec:{...specDefaults('hinge'),mount:inset?'inset':'overlay',name:'Esempio generico · '+(inset?'a filo':'sovrapposta')}}
+  }
+  // Il foglio standard da 2500 × 1250 accoglie anche i due eventuali
+  // frontali sovrapposti del frigo se la fibra segue l’altezza.
+  file.matching={axis:'y',scope:'bay',ids:[]}
+  file.room={...newRoom({w:3400,d:620,h:2300}),w:3900,
+    items:[{name:'Isola di esempio',type:'island',x:730,y:0,z:1740,w:1380,h:890,d:700}]}
+  return file
+}
+export function kitchenPurchases(result){
+  const rows=result.model.devices.map(a=>[a.id,a.name,a.ref?.code||'—',a.ref?.price==null?'Da quotare':fmt(a.ref.price),a.ref?.id||''])
+  return [['Posizione','Apparecchio','Articolo','CHF indicativi','ID Shop'],...rows]
 }

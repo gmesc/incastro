@@ -1,0 +1,8 @@
+/* Spazio · Colori e misure condivisi fra app e fascicolo */
+:root{
+  --sky:#0ea5e9;--ink:#16354a;--sub:#526979;--panel-bg:white;--line:#dce4e9;--field:#cbd8e0;--rule:#c2d0d9;
+  --active:#def3ff;--on-active:#026d9f;--hover:#eef8fc;--soft:#eef8fe;--bg:#f5f8fa;
+  --accento:#036ea2;--foot:40px;--r:8px;--group:13px;--edge:clamp(16px,2vw,36px);
+  --lift:0 1px 2px #0f25300a,0 3px 8px #23415a08,0 10px 24px #23415a0b;
+  --floatline:#1f43601c;
+}

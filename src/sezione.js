@@ -1,4 +1,7 @@
 import {round} from './misure.js'
+import {allPockets} from './ferramenta.js'
+import {cleatSection} from './geometria.js'
+import {visibleMounts} from './sospensione3d.js'
 
 // Taglio virtuale nel piano XY alla quota z = -d, misurata dal fronte
 // del corpo. Le maschere corrispondono al profilo usato in incastri.js.
@@ -11,6 +14,29 @@ export function removeRect(box,hole){
   if(c<=a||d<=b)return [box]
   return [[x,y,a,v],[c,y,u,v],[a,y,c,b],[a,d,c,v]].filter(([x,y,u,v])=>x<u&&y<v)
 }
+// Intersezione esatta con una sezione verticale. Per le facce orizzontali
+// approssima solo i raggi raccordati, come per i fori della ferramenta.
+export function apertureSections(part,axis,c){
+  const [x,y,z]=part.xyz,[,t,d]=part.size,rows=[]
+  for(const cut of part.cutouts||[]){
+    const X=x+cut.x,Z=z+d-cut.y,a=cut.w/2,b=cut.d/2,r=cut.r
+    const inset=u=>r-Math.sqrt(Math.max(0,r*r-Math.max(0,u+r)**2))
+    if(axis===2&&Math.abs(c-Z)<b){
+      const half=a-inset(Math.abs(c-Z)-b)
+      rows.push([X-half,y,X+half,y+t])
+    }else if(axis===0&&Math.abs(c-X)<a){
+      const half=b-inset(Math.abs(c-X)-a)
+      rows.push([y,Z-half,y+t,Z+half])
+    }else if(axis===1&&inside(c,y,y+t)){
+      if(b>r)rows.push([X-a,Z-b+r,X+a,Z+b-r])
+      if(r)for(let i=0;i<24;i++){
+        const lo=b-r+i*r/24,hi=b-r+(i+1)*r/24,half=a-inset((lo+hi)/2-b)
+        rows.push([X-half,Z+lo,X+half,Z+hi],[X-half,Z-hi,X+half,Z-lo])
+      }
+    }
+  }
+  return rows
+}
 export function profileCut(o,depth,tenon=false){
   const c=tenon?o.center:o.point
   const end=Math.max(0,Math.abs(-depth-c[2])-(o.width-o.d)/2)
@@ -20,18 +46,54 @@ export function profileCut(o,depth,tenon=false){
   const length=tenon?o.length:o.depth
   return o.axis?rect(c[0]-r,lo,2*r,length):rect(lo,c[1]-r,length,2*r)
 }
+// A 90° il raggio diminuisce di un millimetro per mm di profondità.
+// Per la vista lungo l'asse della punta basta un disco alla quota esatta.
+// Per un taglio laterale approssimiamo solo la parte inclinata a fasce.
+export function bevelSections(h,axis,c){
+  if(!h.flare)return [h]
+  const k=h.axis
+  const drill=(d,offset,depth)=>{
+    const point=[...h.point]
+    point[k]+=h.sign*offset
+    return {...h,point,depth,d,width:d,flare:0}
+  }
+  if(k===axis)return [drill(Math.max(h.d,h.flare-2*Math.abs(c-h.point[k])),0,h.depth)]
+  if(Math.abs(c-h.point[axis])>=h.flare/2)return []
+  const len=(h.flare-h.d)/2,n=16
+  const parts=Array.from({length:n},(_,i)=>drill(h.flare-(2*i+1)*len/n,i*len/n,len/n))
+  parts.push(drill(h.d,len,h.depth-len))
+  return parts
+}
 export function sectionAt(m,depth){
-  const pieces=[],pegs=[]
+  const pieces=[],pegs=[],mounts=[]
   for(const part of m.parts){
     const [x,y,z]=part.xyz,[w,h,l]=part.size
     if(!inside(-depth,z,z+l))continue
     const outline=rect(x,y,w,h)
-    if(part.groove&&inside(-depth,z+m.groove.offset,z+m.groove.offset+m.groove.width)){
+    if(part.bevel){
+      const [lo,hi]=cleatSection(part,-depth-z)
+      outline[1]=y+lo
+      outline[3]=y+hi
+    }
+    const groove=part.channel||m.groove
+    if(part.groove&&inside(-depth,z+groove.offset,z+groove.offset+groove.width)){
       const [axis,sign]=sideInfo[part.groove.face]
-      outline[axis+(sign>0?2:0)]-=sign*m.groove.depth
+      outline[axis+(sign>0?2:0)]-=sign*groove.depth
     }
     let patches=[outline]
-    for(const pocket of m.byPart[part.id]||[]){
+    for(const hole of apertureSections(part,2,-depth))patches=patches.flatMap(box=>removeRect(box,hole))
+    for(const n of part.notches||[])patches=patches.flatMap(box=>removeRect(box,rect(x+n.u,y+n.v,n.w,n.h)))
+    for(const feature of allPockets(m,part.id))for(const pocket of bevelSections(feature,2,-depth)){
+      if(pocket.axis===2){
+        // Disco visto in sezione trasversale, approssimato con fasce.
+        const [cx,cy,cz]=pocket.point,r=pocket.d/2
+        if(inside(-depth,cz+Math.min(0,pocket.sign*pocket.depth),cz+Math.max(0,pocket.sign*pocket.depth)))for(let i=0;i<24;i++){
+          const dy=(i-12)*r/12,dx=Math.sqrt(r*r-(dy+r/24)**2)
+          const cut=rect(cx-dx,cy+dy,2*dx,r/12)
+          patches=patches.flatMap(box=>removeRect(box,cut))
+        }
+        continue
+      }
       const cut=profileCut(pocket,depth)
       if(cut)patches=patches.flatMap(box=>removeRect(box,cut))
     }
@@ -41,7 +103,11 @@ export function sectionAt(m,depth){
     const cut=profileCut(peg,depth,true)
     if(cut)pegs.push({peg,cut})
   }
-  return {pieces,pegs}
+  for(const mount of visibleMounts(m)){
+    const [x,y,z]=mount.xyz,[w,h,d]=mount.size
+    if(inside(-depth,z,z+d))mounts.push({mount,cut:rect(x,y,w,h)})
+  }
+  return {pieces,pegs,mounts}
 }
 export function sectionStops(m){
   const all=new Map()
@@ -50,7 +116,31 @@ export function sectionStops(m){
     if(!all.has(z))all.set(z,new Set())
     all.get(z).add(key)
   }
-  if(m.groove)all.set(round(m.D-m.groove.offset-m.groove.width/2),new Set(['Schiena in cava']))
+  for(const o of m.parts)for(const cut of o.cutouts||[]){
+    const z=round(cut.y-o.xyz[2]-o.size[2])
+    if(!all.has(z))all.set(z,new Set())
+    all.get(z).add(cut.id+' · '+cut.label)
+  }
+  for(const n of m.notches||[]){
+    const o=m.parts.find(o=>o.id===n.part),z=round(-o.xyz[2]-o.t/2)
+    if(!all.has(z))all.set(z,new Set())
+    all.get(z).add('Scassi '+n.part)
+  }
+  for(const h of m.holes||[])if(h.side!=='inside'||h.point[2]<0){
+    const z=round(-h.point[2]-(h.axis===2?h.sign*h.depth/2:0))
+    if(!all.has(z))all.set(z,new Set())
+    all.get(z).add(h.label)
+  }
+  if(m.groove){
+    const z=round(m.D-m.groove.offset-m.groove.width/2)
+    if(!all.has(z))all.set(z,new Set())
+    all.get(z).add('Schiena in cava')
+  }
+  for(const o of [...m.parts.filter(o=>o.bevel),...visibleMounts(m)]){
+    const z=round(-o.xyz[2]-o.size[2]/2)
+    if(!all.has(z))all.set(z,new Set())
+    all.get(z).add(o.bevel?'Listelli a 45°':o.kind==='rail'?'Binario a parete':'Ganci')
+  }
   return [...all].sort(([a],[b])=>a-b).map(([at,names])=>{
     const list=[...names]
     return {at,name:list.slice(0,3).join(', ')+(list.length>3?' +'+(list.length-3):'')}
@@ -59,7 +149,7 @@ export function sectionStops(m){
 export function faceCamera(piece,view,requestedSide){
   const vertical=piece.kind==='V',horizontal=piece.kind==='H'
   const side=requestedSide||piece.groove?.face||(vertical?(piece.id==='F2'?'sx':'dx'):horizontal?(piece.role==='top'?'sotto':'sopra'):piece.kind==='T'?'dx':'front')
-  const normal={dx:[1,0,0],sx:[-1,0,0],sopra:[0,1,0],sotto:[0,-1,0],front:[0,0,1]}[side]
+  const normal={dx:[1,0,0],sx:[-1,0,0],sopra:[0,1,0],sotto:[0,-1,0],front:[0,0,1],inside:[0,0,-1],rear:[0,0,-1],under:[0,-1,0]}[side]
   const axis=vertical?1:horizontal?0:piece.kind==='F'?1:piece.kind==='T'?2:0
   if(view==='endFirst'||view==='endLast'){
     const dir=[0,0,0]
@@ -68,5 +158,7 @@ export function faceCamera(piece,view,requestedSide){
   }
   if(view==='verso')return normal.map(n=>-n)
   if(view==='face')return normal
+  // Inquadra il piano inclinato dal lato che lo lascia visibile.
+  if(piece.bevel)return piece.bevel==='bottom'?[.75,-.55,1]:[.75,.55,-1]
   return normal.map((n,k)=>n+[.44,.33,.62][k]*(n<0?-1:1))
 }

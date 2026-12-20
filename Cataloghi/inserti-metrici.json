@@ -1,0 +1,2764 @@
+{
+  "metadata": {
+    "valuta": "CHF",
+    "tipologia": "Inserti per legno e dadi a griffa",
+    "incastro": "cucina-officina-1",
+    "unita_misura": "mm",
+    "data_consultazione": "2026-12-20",
+    "avvertenze": "Riferimenti di catalogo. Prezzi indicativi se pubblicati, da riconfermare. Una quota assente va verificata sulla scheda della variante acquistata. Controllare la dima prima di tagliare."
+  },
+  "prodotti": [
+    {
+      "id": "MFG-RAMPA-439408001",
+      "tipo_shop": "connector",
+      "nome_modello": "SKD30 · inserto M4 · Ø 8 × 8",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "RAMPA",
+      "numero_catalogo": "439408001",
+      "codice_produttore_mpn": "439408001",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.rampa.com/na/en/rampadownloads/092e80313dbe48e18b4c28e5343939fe",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 8,
+        "lunghezza_mm": 8
+      },
+      "specifiche_tecniche": {
+        "materiale": "Acciaio zincato",
+        "filetto_interno": "M4",
+        "serie": "SKD30",
+        "esagono_mm": 4,
+        "collare": true
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 7,
+        "preforo_max_mm": 7,
+        "profondita_min_mm": 10,
+        "nota": "Profondità minima secondo le istruzioni di posa RAMPA. Scegliere il diametro nell’intervallo in base al materiale e verificare su campione."
+      },
+      "istruzioni_posa": "https://www.rampa.com/media/70/d8/be/1693466806/RAMPA_Verarbeitungshinweise-Typ%20SKD30%20SKD330%20SK330.pdf",
+      "prove_su_pannello": [
+        {
+          "supporto": "Multistrato di betulla",
+          "spessore_mm": 12,
+          "preforo_mm": 7,
+          "fonte": "https://www.rampa.com/media/5c/2b/12/1671200726/RAMPA_Produktdatenblatt_Multiplex_Birke_2021.pdf#page=2"
+        },
+        {
+          "supporto": "OSB",
+          "spessore_mm": 12,
+          "preforo_mm": 7,
+          "fonte": "https://www.rampa.com/media/f6/2a/29/1699524315/RAMPA_Produktdatenblatt_OSB.pdf#page=3"
+        },
+        {
+          "supporto": "MDF",
+          "spessore_mm": 12,
+          "preforo_mm": 7,
+          "fonte": "https://www.rampa.com/media/f0/bc/b0/1699524052/RAMPA_Produktdatenblatt_MDF.pdf#page=3"
+        },
+        {
+          "supporto": "Truciolare",
+          "spessore_mm": 12,
+          "preforo_mm": 7,
+          "fonte": "https://www.rampa.com/media/be/d5/3b/1699524352/RAMPA_Produktdatenblatt_Spanplatte.pdf#page=3"
+        }
+      ]
+    },
+    {
+      "id": "MFG-RAMPA-439410001",
+      "tipo_shop": "connector",
+      "nome_modello": "SKD30 · inserto M4 · Ø 8 × 10",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "Werchzueglade",
+      "numero_catalogo": "RAM-000112",
+      "codice_produttore_mpn": "439410001",
+      "prezzo": {
+        "unita_vendita": "10 inserti",
+        "con_iva_chf": 7
+      },
+      "url_prodotto": "https://www.werchzueglade.ch/gewindemuffen/63547-rampa-rampa-muffe-typ-skd30-m4-10mm-10st-ra-skd30-410x10-4251441315277.html",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 8,
+        "lunghezza_mm": 10
+      },
+      "specifiche_tecniche": {
+        "materiale": "Acciaio zincato",
+        "filetto_interno": "M4",
+        "serie": "SKD30",
+        "esagono_mm": 4,
+        "collare": true,
+        "pezzi_confezione": 10,
+        "rif_confezione": "RA-SKD30-410X10"
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 7,
+        "preforo_max_mm": 7,
+        "profondita_min_mm": 12,
+        "nota": "Profondità minima secondo le istruzioni di posa RAMPA. Scegliere il diametro nell’intervallo in base al materiale e verificare su campione."
+      },
+      "istruzioni_posa": "https://www.rampa.com/media/70/d8/be/1693466806/RAMPA_Verarbeitungshinweise-Typ%20SKD30%20SKD330%20SK330.pdf",
+      "scheda_produttore": "https://www.rampa.com/na/en/rampadownloads/092e80313dbe48e18b4c28e5343939fe",
+      "prove_su_pannello": [
+        {
+          "supporto": "Multistrato di betulla",
+          "spessore_mm": 16,
+          "preforo_mm": 7,
+          "fonte": "https://www.rampa.com/media/5c/2b/12/1671200726/RAMPA_Produktdatenblatt_Multiplex_Birke_2021.pdf#page=2"
+        },
+        {
+          "supporto": "OSB",
+          "spessore_mm": 16,
+          "preforo_mm": 7,
+          "fonte": "https://www.rampa.com/media/f6/2a/29/1699524315/RAMPA_Produktdatenblatt_OSB.pdf#page=3"
+        },
+        {
+          "supporto": "MDF",
+          "spessore_mm": 16,
+          "preforo_mm": 7,
+          "fonte": "https://www.rampa.com/media/f0/bc/b0/1699524052/RAMPA_Produktdatenblatt_MDF.pdf#page=3"
+        },
+        {
+          "supporto": "Truciolare",
+          "spessore_mm": 16,
+          "preforo_mm": 7,
+          "fonte": "https://www.rampa.com/media/be/d5/3b/1699524352/RAMPA_Produktdatenblatt_Spanplatte.pdf#page=3"
+        }
+      ]
+    },
+    {
+      "id": "MFG-RAMPA-439412001",
+      "tipo_shop": "connector",
+      "nome_modello": "SKD30 · inserto M4 · Ø 8 × 12",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "RAMPA",
+      "numero_catalogo": "439412001",
+      "codice_produttore_mpn": "439412001",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.rampa.com/na/en/rampadownloads/092e80313dbe48e18b4c28e5343939fe",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 8,
+        "lunghezza_mm": 12
+      },
+      "specifiche_tecniche": {
+        "materiale": "Acciaio zincato",
+        "filetto_interno": "M4",
+        "serie": "SKD30",
+        "esagono_mm": 4,
+        "collare": true
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 7,
+        "preforo_max_mm": 7,
+        "profondita_min_mm": 14,
+        "nota": "Profondità minima secondo le istruzioni di posa RAMPA. Scegliere il diametro nell’intervallo in base al materiale e verificare su campione."
+      },
+      "istruzioni_posa": "https://www.rampa.com/media/70/d8/be/1693466806/RAMPA_Verarbeitungshinweise-Typ%20SKD30%20SKD330%20SK330.pdf",
+      "prove_su_pannello": [
+        {
+          "supporto": "Multistrato di betulla",
+          "spessore_mm": 15,
+          "preforo_mm": 7,
+          "fonte": "https://www.rampa.com/media/5c/2b/12/1671200726/RAMPA_Produktdatenblatt_Multiplex_Birke_2021.pdf#page=2"
+        },
+        {
+          "supporto": "OSB",
+          "spessore_mm": 15,
+          "preforo_mm": 7,
+          "fonte": "https://www.rampa.com/media/f6/2a/29/1699524315/RAMPA_Produktdatenblatt_OSB.pdf#page=3"
+        },
+        {
+          "supporto": "MDF",
+          "spessore_mm": 16,
+          "preforo_mm": 7,
+          "fonte": "https://www.rampa.com/media/f0/bc/b0/1699524052/RAMPA_Produktdatenblatt_MDF.pdf#page=3"
+        }
+      ]
+    },
+    {
+      "id": "MFG-RAMPA-439512001",
+      "tipo_shop": "connector",
+      "nome_modello": "SKD30 · inserto M5 · Ø 10 × 12",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "RAMPA",
+      "numero_catalogo": "439512001",
+      "codice_produttore_mpn": "439512001",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.rampa.com/na/en/rampadownloads/092e80313dbe48e18b4c28e5343939fe",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 10,
+        "lunghezza_mm": 12
+      },
+      "specifiche_tecniche": {
+        "materiale": "Acciaio zincato",
+        "filetto_interno": "M5",
+        "serie": "SKD30",
+        "esagono_mm": 5,
+        "collare": true
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 9,
+        "preforo_max_mm": 9,
+        "profondita_min_mm": 14,
+        "nota": "Profondità minima secondo le istruzioni di posa RAMPA. Scegliere il diametro nell’intervallo in base al materiale e verificare su campione."
+      },
+      "istruzioni_posa": "https://www.rampa.com/media/70/d8/be/1693466806/RAMPA_Verarbeitungshinweise-Typ%20SKD30%20SKD330%20SK330.pdf",
+      "prove_su_pannello": [
+        {
+          "supporto": "Multistrato di betulla",
+          "spessore_mm": 15,
+          "preforo_mm": 8,
+          "fonte": "https://www.rampa.com/media/5c/2b/12/1671200726/RAMPA_Produktdatenblatt_Multiplex_Birke_2021.pdf#page=2"
+        },
+        {
+          "supporto": "OSB",
+          "spessore_mm": 15,
+          "preforo_mm": 8,
+          "fonte": "https://www.rampa.com/media/f6/2a/29/1699524315/RAMPA_Produktdatenblatt_OSB.pdf#page=3"
+        },
+        {
+          "supporto": "MDF",
+          "spessore_mm": 16,
+          "preforo_mm": 9,
+          "fonte": "https://www.rampa.com/media/f0/bc/b0/1699524052/RAMPA_Produktdatenblatt_MDF.pdf#page=3"
+        }
+      ]
+    },
+    {
+      "id": "MFG-RAMPA-439612001",
+      "tipo_shop": "connector",
+      "nome_modello": "SKD30 · inserto M6 · Ø 12 × 12",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "Werchzueglade",
+      "numero_catalogo": "RAM-000139",
+      "codice_produttore_mpn": "439612001",
+      "prezzo": {
+        "unita_vendita": "10 inserti",
+        "con_iva_chf": 8
+      },
+      "url_prodotto": "https://www.werchzueglade.ch/gewindemuffen/63574-rampa-rampa-muffe-typ-skd30-m6-12mm-10-stk-ra-skd30-612x10-4251441307272.html",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 12,
+        "lunghezza_mm": 12
+      },
+      "specifiche_tecniche": {
+        "materiale": "Acciaio zincato",
+        "filetto_interno": "M6",
+        "serie": "SKD30",
+        "esagono_mm": 6,
+        "collare": true,
+        "pezzi_confezione": 10,
+        "rif_confezione": "RA-SKD30-612X10"
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 10,
+        "preforo_max_mm": 10.5,
+        "profondita_min_mm": 14,
+        "nota": "Profondità minima secondo le istruzioni di posa RAMPA. Scegliere il diametro nell’intervallo in base al materiale e verificare su campione."
+      },
+      "istruzioni_posa": "https://www.rampa.com/media/70/d8/be/1693466806/RAMPA_Verarbeitungshinweise-Typ%20SKD30%20SKD330%20SK330.pdf",
+      "scheda_produttore": "https://www.rampa.com/na/en/rampadownloads/092e80313dbe48e18b4c28e5343939fe",
+      "prove_su_pannello": [
+        {
+          "supporto": "Multistrato di betulla",
+          "spessore_mm": 15,
+          "preforo_mm": 10,
+          "fonte": "https://www.rampa.com/media/5c/2b/12/1671200726/RAMPA_Produktdatenblatt_Multiplex_Birke_2021.pdf#page=2"
+        },
+        {
+          "supporto": "OSB",
+          "spessore_mm": 15,
+          "preforo_mm": 10,
+          "fonte": "https://www.rampa.com/media/f6/2a/29/1699524315/RAMPA_Produktdatenblatt_OSB.pdf#page=3"
+        },
+        {
+          "supporto": "MDF",
+          "spessore_mm": 16,
+          "preforo_mm": 10,
+          "fonte": "https://www.rampa.com/media/f0/bc/b0/1699524052/RAMPA_Produktdatenblatt_MDF.pdf#page=3"
+        }
+      ]
+    },
+    {
+      "id": "MFG-RAMPA-439615001",
+      "tipo_shop": "connector",
+      "nome_modello": "SKD30 · inserto M6 · Ø 12 × 15",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "RAMPA",
+      "numero_catalogo": "439615001",
+      "codice_produttore_mpn": "439615001",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.rampa.com/na/en/rampadownloads/092e80313dbe48e18b4c28e5343939fe",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 12,
+        "lunghezza_mm": 15
+      },
+      "specifiche_tecniche": {
+        "materiale": "Acciaio zincato",
+        "filetto_interno": "M6",
+        "serie": "SKD30",
+        "esagono_mm": 6,
+        "collare": true
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 10,
+        "preforo_max_mm": 10.5,
+        "profondita_min_mm": 17,
+        "nota": "Profondità minima secondo le istruzioni di posa RAMPA. Scegliere il diametro nell’intervallo in base al materiale e verificare su campione."
+      },
+      "istruzioni_posa": "https://www.rampa.com/media/70/d8/be/1693466806/RAMPA_Verarbeitungshinweise-Typ%20SKD30%20SKD330%20SK330.pdf",
+      "prove_su_pannello": [
+        {
+          "supporto": "Multistrato di betulla",
+          "spessore_mm": 18,
+          "preforo_mm": 10,
+          "fonte": "https://www.rampa.com/media/5c/2b/12/1671200726/RAMPA_Produktdatenblatt_Multiplex_Birke_2021.pdf#page=2"
+        },
+        {
+          "supporto": "MDF",
+          "spessore_mm": 19,
+          "preforo_mm": 10,
+          "fonte": "https://www.rampa.com/media/f0/bc/b0/1699524052/RAMPA_Produktdatenblatt_MDF.pdf#page=3"
+        },
+        {
+          "supporto": "Truciolare",
+          "spessore_mm": 18,
+          "preforo_mm": 10,
+          "fonte": "https://www.rampa.com/media/be/d5/3b/1699524352/RAMPA_Produktdatenblatt_Spanplatte.pdf#page=3"
+        }
+      ]
+    },
+    {
+      "id": "MFG-RAMPA-439618001",
+      "tipo_shop": "connector",
+      "nome_modello": "SKD30 · inserto M6 · Ø 12 × 18",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "RAMPA",
+      "numero_catalogo": "439618001",
+      "codice_produttore_mpn": "439618001",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.rampa.com/na/en/rampadownloads/092e80313dbe48e18b4c28e5343939fe",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 12,
+        "lunghezza_mm": 18
+      },
+      "specifiche_tecniche": {
+        "materiale": "Acciaio zincato",
+        "filetto_interno": "M6",
+        "serie": "SKD30",
+        "esagono_mm": 6,
+        "collare": true
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 10,
+        "preforo_max_mm": 10.5,
+        "profondita_min_mm": 20,
+        "nota": "Profondità minima secondo le istruzioni di posa RAMPA. Scegliere il diametro nell’intervallo in base al materiale e verificare su campione."
+      },
+      "istruzioni_posa": "https://www.rampa.com/media/70/d8/be/1693466806/RAMPA_Verarbeitungshinweise-Typ%20SKD30%20SKD330%20SK330.pdf",
+      "prove_su_pannello": [
+        {
+          "supporto": "Multistrato di betulla",
+          "spessore_mm": 21,
+          "preforo_mm": 9,
+          "fonte": "https://www.rampa.com/media/5c/2b/12/1671200726/RAMPA_Produktdatenblatt_Multiplex_Birke_2021.pdf#page=2"
+        },
+        {
+          "supporto": "MDF",
+          "spessore_mm": 22,
+          "preforo_mm": 9,
+          "fonte": "https://www.rampa.com/media/f0/bc/b0/1699524052/RAMPA_Produktdatenblatt_MDF.pdf#page=3"
+        },
+        {
+          "supporto": "Truciolare",
+          "spessore_mm": 22,
+          "preforo_mm": 10,
+          "fonte": "https://www.rampa.com/media/be/d5/3b/1699524352/RAMPA_Produktdatenblatt_Spanplatte.pdf#page=3"
+        }
+      ]
+    },
+    {
+      "id": "MFG-RAMPA-439855001",
+      "tipo_shop": "connector",
+      "nome_modello": "SKD30 · inserto M8 · Ø 14 × 15",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "RAMPA",
+      "numero_catalogo": "439855001",
+      "codice_produttore_mpn": "439855001",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.rampa.com/na/en/rampadownloads/092e80313dbe48e18b4c28e5343939fe",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 14,
+        "lunghezza_mm": 15
+      },
+      "specifiche_tecniche": {
+        "materiale": "Acciaio zincato",
+        "filetto_interno": "M8",
+        "serie": "SKD30",
+        "esagono_mm": 8,
+        "collare": true
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 12,
+        "preforo_max_mm": 12.5,
+        "profondita_min_mm": 17,
+        "nota": "Profondità minima secondo le istruzioni di posa RAMPA. Scegliere il diametro nell’intervallo in base al materiale e verificare su campione."
+      },
+      "istruzioni_posa": "https://www.rampa.com/media/70/d8/be/1693466806/RAMPA_Verarbeitungshinweise-Typ%20SKD30%20SKD330%20SK330.pdf",
+      "prove_su_pannello": [
+        {
+          "supporto": "Multistrato di betulla",
+          "spessore_mm": 18,
+          "preforo_mm": 12,
+          "fonte": "https://www.rampa.com/media/5c/2b/12/1671200726/RAMPA_Produktdatenblatt_Multiplex_Birke_2021.pdf#page=2"
+        },
+        {
+          "supporto": "MDF",
+          "spessore_mm": 19,
+          "preforo_mm": 12,
+          "fonte": "https://www.rampa.com/media/f0/bc/b0/1699524052/RAMPA_Produktdatenblatt_MDF.pdf#page=3"
+        },
+        {
+          "supporto": "Truciolare",
+          "spessore_mm": 18,
+          "preforo_mm": 12,
+          "fonte": "https://www.rampa.com/media/be/d5/3b/1699524352/RAMPA_Produktdatenblatt_Spanplatte.pdf#page=3"
+        }
+      ]
+    },
+    {
+      "id": "MFG-RAMPA-439858001",
+      "tipo_shop": "connector",
+      "nome_modello": "SKD30 · inserto M8 · Ø 14 × 18",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "RAMPA",
+      "numero_catalogo": "439858001",
+      "codice_produttore_mpn": "439858001",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.rampa.com/na/en/rampadownloads/092e80313dbe48e18b4c28e5343939fe",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 14,
+        "lunghezza_mm": 18
+      },
+      "specifiche_tecniche": {
+        "materiale": "Acciaio zincato",
+        "filetto_interno": "M8",
+        "serie": "SKD30",
+        "esagono_mm": 8,
+        "collare": true
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 12,
+        "preforo_max_mm": 12.5,
+        "profondita_min_mm": 20,
+        "nota": "Profondità minima secondo le istruzioni di posa RAMPA. Scegliere il diametro nell’intervallo in base al materiale e verificare su campione."
+      },
+      "istruzioni_posa": "https://www.rampa.com/media/70/d8/be/1693466806/RAMPA_Verarbeitungshinweise-Typ%20SKD30%20SKD330%20SK330.pdf",
+      "prove_su_pannello": [
+        {
+          "supporto": "Multistrato di betulla",
+          "spessore_mm": 21,
+          "preforo_mm": 12,
+          "fonte": "https://www.rampa.com/media/5c/2b/12/1671200726/RAMPA_Produktdatenblatt_Multiplex_Birke_2021.pdf#page=2"
+        },
+        {
+          "supporto": "Truciolare",
+          "spessore_mm": 22,
+          "preforo_mm": 12,
+          "fonte": "https://www.rampa.com/media/be/d5/3b/1699524352/RAMPA_Produktdatenblatt_Spanplatte.pdf#page=3"
+        }
+      ]
+    },
+    {
+      "id": "MFG-RAMPA-420615001",
+      "tipo_shop": "connector",
+      "nome_modello": "SKD330 · inserto M6 · Ø 12 × 15",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "Werchzueglade",
+      "numero_catalogo": "RAM-000101",
+      "codice_produttore_mpn": "420615001",
+      "prezzo": {
+        "unita_vendita": "10 inserti",
+        "con_iva_chf": 10.4
+      },
+      "url_prodotto": "https://www.werchzueglade.ch/gewindemuffen/57445-rampa-rampa-muffe-typ-skd330-m6-15mm-10-stk-ra-skd330-615x10-4251441311637.html",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 12,
+        "lunghezza_mm": 15
+      },
+      "specifiche_tecniche": {
+        "materiale": "Acciaio zincato",
+        "filetto_interno": "M6",
+        "serie": "SKD330",
+        "esagono_mm": 6,
+        "collare": true,
+        "pezzi_confezione": 10,
+        "rif_confezione": "RA-SKD330-615X10"
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 10,
+        "preforo_max_mm": 10.5,
+        "profondita_min_mm": 17,
+        "nota": "Profondità minima secondo le istruzioni di posa RAMPA. Scegliere il diametro nell’intervallo in base al materiale e verificare su campione."
+      },
+      "istruzioni_posa": "https://www.rampa.com/media/70/d8/be/1693466806/RAMPA_Verarbeitungshinweise-Typ%20SKD30%20SKD330%20SK330.pdf",
+      "scheda_produttore": "https://www.rampa.com/eu/de/rampadownloads/590efcb720b449d1bfc293fc5f8e4524",
+      "prove_su_pannello": [
+        {
+          "supporto": "Multistrato di betulla",
+          "spessore_mm": 15,
+          "preforo_mm": 10,
+          "fonte": "https://www.rampa.com/media/5c/2b/12/1671200726/RAMPA_Produktdatenblatt_Multiplex_Birke_2021.pdf#page=2"
+        },
+        {
+          "supporto": "OSB",
+          "spessore_mm": 18,
+          "preforo_mm": 10,
+          "fonte": "https://www.rampa.com/media/f6/2a/29/1699524315/RAMPA_Produktdatenblatt_OSB.pdf#page=2"
+        },
+        {
+          "supporto": "MDF",
+          "spessore_mm": 19,
+          "preforo_mm": 10,
+          "fonte": "https://www.rampa.com/media/f0/bc/b0/1699524052/RAMPA_Produktdatenblatt_MDF.pdf#page=2"
+        },
+        {
+          "supporto": "Truciolare",
+          "spessore_mm": 18,
+          "preforo_mm": 10,
+          "fonte": "https://www.rampa.com/media/be/d5/3b/1699524352/RAMPA_Produktdatenblatt_Spanplatte.pdf#page=2"
+        }
+      ]
+    },
+    {
+      "id": "MFG-RAMPA-420618001",
+      "tipo_shop": "connector",
+      "nome_modello": "SKD330 · inserto M6 · Ø 12 × 18",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "Werchzueglade",
+      "numero_catalogo": "RAM-000102",
+      "codice_produttore_mpn": "420618001",
+      "prezzo": {
+        "unita_vendita": "10 inserti",
+        "con_iva_chf": 10.6
+      },
+      "url_prodotto": "https://www.werchzueglade.ch/gewindemuffen/59144-rampa-rampa-muffe-typ-skd330-m6-18mm-10-stk-ra-skd330-618x10-4251441311644.html",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 12,
+        "lunghezza_mm": 18
+      },
+      "specifiche_tecniche": {
+        "materiale": "Acciaio zincato",
+        "filetto_interno": "M6",
+        "serie": "SKD330",
+        "esagono_mm": 6,
+        "collare": true,
+        "pezzi_confezione": 10,
+        "rif_confezione": "RA-SKD330-618X10"
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 10,
+        "preforo_max_mm": 10.5,
+        "profondita_min_mm": 20,
+        "nota": "Profondità minima secondo le istruzioni di posa RAMPA. Scegliere il diametro nell’intervallo in base al materiale e verificare su campione."
+      },
+      "istruzioni_posa": "https://www.rampa.com/media/70/d8/be/1693466806/RAMPA_Verarbeitungshinweise-Typ%20SKD30%20SKD330%20SK330.pdf",
+      "scheda_produttore": "https://www.rampa.com/eu/de/rampadownloads/590efcb720b449d1bfc293fc5f8e4524",
+      "prove_su_pannello": [
+        {
+          "supporto": "Multistrato di betulla",
+          "spessore_mm": 21,
+          "preforo_mm": 10,
+          "fonte": "https://www.rampa.com/media/5c/2b/12/1671200726/RAMPA_Produktdatenblatt_Multiplex_Birke_2021.pdf#page=2"
+        },
+        {
+          "supporto": "OSB",
+          "spessore_mm": 22,
+          "preforo_mm": 10,
+          "fonte": "https://www.rampa.com/media/f6/2a/29/1699524315/RAMPA_Produktdatenblatt_OSB.pdf#page=2"
+        },
+        {
+          "supporto": "MDF",
+          "spessore_mm": 22,
+          "preforo_mm": 10,
+          "fonte": "https://www.rampa.com/media/f0/bc/b0/1699524052/RAMPA_Produktdatenblatt_MDF.pdf#page=2"
+        },
+        {
+          "supporto": "Truciolare",
+          "spessore_mm": 22,
+          "preforo_mm": 10,
+          "fonte": "https://www.rampa.com/media/be/d5/3b/1699524352/RAMPA_Produktdatenblatt_Spanplatte.pdf#page=2"
+        }
+      ]
+    },
+    {
+      "id": "MFG-RAMPA-420855001",
+      "tipo_shop": "connector",
+      "nome_modello": "SKD330 · inserto M8 · Ø 14 × 15",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "Werchzueglade",
+      "numero_catalogo": "RAM-000108",
+      "codice_produttore_mpn": "420855001",
+      "prezzo": {
+        "unita_vendita": "10 inserti",
+        "con_iva_chf": 10.3
+      },
+      "url_prodotto": "https://www.werchzueglade.ch/gewindemuffen/63543-rampa-rampa-muffe-typ-skd330-m8-15mm-10-stk-ra-skd330-855x10-4251441311699.html ; rewritten summary of https://www.werchzueglade.ch/gewindemuffen/63543-rampa-rampa-muffe-typ-skd330-m8-15mm-10-stk-ra-skd330-855x10-4251441311651.html",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 14,
+        "lunghezza_mm": 15
+      },
+      "specifiche_tecniche": {
+        "materiale": "Acciaio zincato",
+        "filetto_interno": "M8",
+        "serie": "SKD330",
+        "esagono_mm": 8,
+        "collare": true,
+        "pezzi_confezione": 10,
+        "rif_confezione": "RA-SKD330-855X10"
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 12,
+        "preforo_max_mm": 12.5,
+        "profondita_min_mm": 17,
+        "nota": "Profondità minima secondo le istruzioni di posa RAMPA. Scegliere il diametro nell’intervallo in base al materiale e verificare su campione."
+      },
+      "istruzioni_posa": "https://www.rampa.com/media/70/d8/be/1693466806/RAMPA_Verarbeitungshinweise-Typ%20SKD30%20SKD330%20SK330.pdf",
+      "scheda_produttore": "https://www.rampa.com/eu/de/rampadownloads/590efcb720b449d1bfc293fc5f8e4524",
+      "prove_su_pannello": [
+        {
+          "supporto": "Multistrato di betulla",
+          "spessore_mm": 15,
+          "preforo_mm": 12,
+          "fonte": "https://www.rampa.com/media/5c/2b/12/1671200726/RAMPA_Produktdatenblatt_Multiplex_Birke_2021.pdf#page=2"
+        },
+        {
+          "supporto": "OSB",
+          "spessore_mm": 18,
+          "preforo_mm": 12,
+          "fonte": "https://www.rampa.com/media/f6/2a/29/1699524315/RAMPA_Produktdatenblatt_OSB.pdf#page=2"
+        },
+        {
+          "supporto": "MDF",
+          "spessore_mm": 19,
+          "preforo_mm": 12,
+          "fonte": "https://www.rampa.com/media/f0/bc/b0/1699524052/RAMPA_Produktdatenblatt_MDF.pdf#page=2"
+        },
+        {
+          "supporto": "Truciolare",
+          "spessore_mm": 18,
+          "preforo_mm": 12,
+          "fonte": "https://www.rampa.com/media/be/d5/3b/1699524352/RAMPA_Produktdatenblatt_Spanplatte.pdf#page=2"
+        }
+      ]
+    },
+    {
+      "id": "MFG-RAMPA-420858001",
+      "tipo_shop": "connector",
+      "nome_modello": "SKD330 · inserto M8 · Ø 14 × 18",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "Werchzueglade",
+      "numero_catalogo": "RAM-000109",
+      "codice_produttore_mpn": "420858001",
+      "prezzo": {
+        "unita_vendita": "10 inserti",
+        "con_iva_chf": 10.8
+      },
+      "url_prodotto": "https://www.werchzueglade.ch/gewindemuffen/63544-rampa-rampa-muffe-typ-skd330-m8-18mm-10-stk-ra-skd330-858x10-4251441311705.html",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 14,
+        "lunghezza_mm": 18
+      },
+      "specifiche_tecniche": {
+        "materiale": "Acciaio zincato",
+        "filetto_interno": "M8",
+        "serie": "SKD330",
+        "esagono_mm": 8,
+        "collare": true,
+        "pezzi_confezione": 10,
+        "rif_confezione": "RA-SKD330-858X10"
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 12,
+        "preforo_max_mm": 12.5,
+        "profondita_min_mm": 20,
+        "nota": "Profondità minima secondo le istruzioni di posa RAMPA. Scegliere il diametro nell’intervallo in base al materiale e verificare su campione."
+      },
+      "istruzioni_posa": "https://www.rampa.com/media/70/d8/be/1693466806/RAMPA_Verarbeitungshinweise-Typ%20SKD30%20SKD330%20SK330.pdf",
+      "scheda_produttore": "https://www.rampa.com/eu/de/rampadownloads/590efcb720b449d1bfc293fc5f8e4524",
+      "prove_su_pannello": [
+        {
+          "supporto": "Multistrato di betulla",
+          "spessore_mm": 21,
+          "preforo_mm": 12,
+          "fonte": "https://www.rampa.com/media/5c/2b/12/1671200726/RAMPA_Produktdatenblatt_Multiplex_Birke_2021.pdf#page=2"
+        },
+        {
+          "supporto": "OSB",
+          "spessore_mm": 22,
+          "preforo_mm": 12,
+          "fonte": "https://www.rampa.com/media/f6/2a/29/1699524315/RAMPA_Produktdatenblatt_OSB.pdf#page=2"
+        },
+        {
+          "supporto": "MDF",
+          "spessore_mm": 22,
+          "preforo_mm": 12,
+          "fonte": "https://www.rampa.com/media/f0/bc/b0/1699524052/RAMPA_Produktdatenblatt_MDF.pdf#page=2"
+        },
+        {
+          "supporto": "Truciolare",
+          "spessore_mm": 22,
+          "preforo_mm": 12,
+          "fonte": "https://www.rampa.com/media/be/d5/3b/1699524352/RAMPA_Produktdatenblatt_Spanplatte.pdf#page=2"
+        }
+      ]
+    },
+    {
+      "id": "MFG-RAMPA-420814001",
+      "tipo_shop": "connector",
+      "nome_modello": "SKD330 · inserto M8 · Ø 16 × 14",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "RAMPA",
+      "numero_catalogo": "420814001",
+      "codice_produttore_mpn": "420814001",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.rampa.com/eu/de/rampadownloads/590efcb720b449d1bfc293fc5f8e4524",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 16,
+        "lunghezza_mm": 14
+      },
+      "specifiche_tecniche": {
+        "materiale": "Acciaio zincato",
+        "filetto_interno": "M8",
+        "serie": "SKD330",
+        "esagono_mm": 8,
+        "collare": true
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 14,
+        "preforo_max_mm": 14.5,
+        "profondita_min_mm": 16,
+        "nota": "Profondità minima secondo le istruzioni di posa RAMPA. Scegliere il diametro nell’intervallo in base al materiale e verificare su campione."
+      },
+      "istruzioni_posa": "https://www.rampa.com/media/70/d8/be/1693466806/RAMPA_Verarbeitungshinweise-Typ%20SKD30%20SKD330%20SK330.pdf"
+    },
+    {
+      "id": "MFG-RAMPA-420818001",
+      "tipo_shop": "connector",
+      "nome_modello": "SKD330 · inserto M8 · Ø 16 × 18",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "RAMPA",
+      "numero_catalogo": "420818001",
+      "codice_produttore_mpn": "420818001",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.rampa.com/eu/de/rampadownloads/590efcb720b449d1bfc293fc5f8e4524",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 16,
+        "lunghezza_mm": 18
+      },
+      "specifiche_tecniche": {
+        "materiale": "Acciaio zincato",
+        "filetto_interno": "M8",
+        "serie": "SKD330",
+        "esagono_mm": 8,
+        "collare": true
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 14,
+        "preforo_max_mm": 14.5,
+        "profondita_min_mm": 20,
+        "nota": "Profondità minima secondo le istruzioni di posa RAMPA. Scegliere il diametro nell’intervallo in base al materiale e verificare su campione."
+      },
+      "istruzioni_posa": "https://www.rampa.com/media/70/d8/be/1693466806/RAMPA_Verarbeitungshinweise-Typ%20SKD30%20SKD330%20SK330.pdf"
+    },
+    {
+      "id": "MFG-RAMPA-420823001",
+      "tipo_shop": "connector",
+      "nome_modello": "SKD330 · inserto M8 · Ø 16 × 23",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "Werchzueglade",
+      "numero_catalogo": "RAM-000107",
+      "codice_produttore_mpn": "420823001",
+      "prezzo": {
+        "unita_vendita": "10 inserti",
+        "con_iva_chf": 17.1
+      },
+      "url_prodotto": "https://www.werchzueglade.ch/gewindemuffen/63542-rampa-rampa-muffe-typ-skd330-m8-23mm-10-stk-ra-skd330-823x10-4251441315260.html",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 16,
+        "lunghezza_mm": 23
+      },
+      "specifiche_tecniche": {
+        "materiale": "Acciaio zincato",
+        "filetto_interno": "M8",
+        "serie": "SKD330",
+        "esagono_mm": 8,
+        "collare": true,
+        "pezzi_confezione": 10,
+        "rif_confezione": "RA-SKD330-823X10"
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 14,
+        "preforo_max_mm": 14.5,
+        "profondita_min_mm": 25,
+        "nota": "Profondità minima secondo le istruzioni di posa RAMPA. Scegliere il diametro nell’intervallo in base al materiale e verificare su campione."
+      },
+      "istruzioni_posa": "https://www.rampa.com/media/70/d8/be/1693466806/RAMPA_Verarbeitungshinweise-Typ%20SKD30%20SKD330%20SK330.pdf",
+      "scheda_produttore": "https://www.rampa.com/eu/de/rampadownloads/590efcb720b449d1bfc293fc5f8e4524"
+    },
+    {
+      "id": "MFG-RAMPA-420120001",
+      "tipo_shop": "connector",
+      "nome_modello": "SKD330 · inserto M10 · Ø 18,5 × 20",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "Werchzueglade",
+      "numero_catalogo": "RAM-000110",
+      "codice_produttore_mpn": "420120001",
+      "prezzo": {
+        "unita_vendita": "4 inserti",
+        "con_iva_chf": 7
+      },
+      "url_prodotto": "https://www.werchzueglade.ch/gewindemuffen/63545-rampa-rampa-muffe-typ-skd330-m10-20mm-4st-ra-skd330-1020x4-4251441314355.html",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 18.5,
+        "lunghezza_mm": 20
+      },
+      "specifiche_tecniche": {
+        "materiale": "Acciaio zincato",
+        "filetto_interno": "M10",
+        "serie": "SKD330",
+        "esagono_mm": 10,
+        "collare": true,
+        "pezzi_confezione": 4,
+        "rif_confezione": "RA-SKD330-1020X4"
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 16,
+        "preforo_max_mm": 16.5,
+        "profondita_min_mm": 22,
+        "nota": "Profondità minima secondo le istruzioni di posa RAMPA. Scegliere il diametro nell’intervallo in base al materiale e verificare su campione."
+      },
+      "istruzioni_posa": "https://www.rampa.com/media/70/d8/be/1693466806/RAMPA_Verarbeitungshinweise-Typ%20SKD30%20SKD330%20SK330.pdf",
+      "scheda_produttore": "https://www.rampa.com/eu/de/rampadownloads/590efcb720b449d1bfc293fc5f8e4524",
+      "prove_su_pannello": [
+        {
+          "supporto": "Multistrato di betulla",
+          "spessore_mm": 25,
+          "preforo_mm": 16.5,
+          "fonte": "https://www.rampa.com/media/5c/2b/12/1671200726/RAMPA_Produktdatenblatt_Multiplex_Birke_2021.pdf#page=2"
+        },
+        {
+          "supporto": "OSB",
+          "spessore_mm": 25,
+          "preforo_mm": 16.5,
+          "fonte": "https://www.rampa.com/media/f6/2a/29/1699524315/RAMPA_Produktdatenblatt_OSB.pdf#page=2"
+        },
+        {
+          "supporto": "Truciolare",
+          "spessore_mm": 25,
+          "preforo_mm": 16.5,
+          "fonte": "https://www.rampa.com/media/be/d5/3b/1699524352/RAMPA_Produktdatenblatt_Spanplatte.pdf#page=2"
+        }
+      ]
+    },
+    {
+      "id": "MFG-RAMPA-420125001",
+      "tipo_shop": "connector",
+      "nome_modello": "SKD330 · inserto M10 · Ø 18,5 × 25",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "Werchzueglade",
+      "numero_catalogo": "RAM-000111",
+      "codice_produttore_mpn": "420125001",
+      "prezzo": {
+        "unita_vendita": "4 inserti",
+        "con_iva_chf": 8
+      },
+      "url_prodotto": "https://www.werchzueglade.ch/gewindemuffen/63546-rampa-rampa-muffe-typ-skd330-m10-25mm-4st-ra-skd330-1025x4-4251441314386.html",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 18.5,
+        "lunghezza_mm": 25
+      },
+      "specifiche_tecniche": {
+        "materiale": "Acciaio zincato",
+        "filetto_interno": "M10",
+        "serie": "SKD330",
+        "esagono_mm": 10,
+        "collare": true,
+        "pezzi_confezione": 4,
+        "rif_confezione": "RA-SKD330-1025X4"
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 16,
+        "preforo_max_mm": 16.5,
+        "profondita_min_mm": 27,
+        "nota": "Profondità minima secondo le istruzioni di posa RAMPA. Scegliere il diametro nell’intervallo in base al materiale e verificare su campione."
+      },
+      "istruzioni_posa": "https://www.rampa.com/media/70/d8/be/1693466806/RAMPA_Verarbeitungshinweise-Typ%20SKD30%20SKD330%20SK330.pdf",
+      "scheda_produttore": "https://www.rampa.com/eu/de/rampadownloads/590efcb720b449d1bfc293fc5f8e4524",
+      "prove_su_pannello": [
+        {
+          "supporto": "Multistrato di betulla",
+          "spessore_mm": 30,
+          "preforo_mm": 16.5,
+          "fonte": "https://www.rampa.com/media/5c/2b/12/1671200726/RAMPA_Produktdatenblatt_Multiplex_Birke_2021.pdf#page=2"
+        },
+        {
+          "supporto": "OSB",
+          "spessore_mm": 30,
+          "preforo_mm": 16.5,
+          "fonte": "https://www.rampa.com/media/f6/2a/29/1699524315/RAMPA_Produktdatenblatt_OSB.pdf#page=2"
+        },
+        {
+          "supporto": "Truciolare",
+          "spessore_mm": 30,
+          "preforo_mm": 16.5,
+          "fonte": "https://www.rampa.com/media/be/d5/3b/1699524352/RAMPA_Produktdatenblatt_Spanplatte.pdf#page=2"
+        }
+      ]
+    },
+    {
+      "id": "CH-CONNECTOR-BAUHAUS-10779551",
+      "tipo_shop": "connector",
+      "nome_modello": "Bussola da avvitare M6",
+      "produttore": "suki",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "10779551",
+      "prezzo": {
+        "unita_vendita": "10 pezzi",
+        "con_iva_chf": 4.7
+      },
+      "url_prodotto": "https://www.bauhaus.ch/de/sonstiges/suki-eindrehmuffe/p/10779551",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {},
+      "specifiche_tecniche": {
+        "filetto_interno": "M6",
+        "materiale": "Acciaio"
+      },
+      "lavorazioni_montaggio": {}
+    },
+    {
+      "id": "CH-CONNECTOR-BAUHAUS-23512797",
+      "tipo_shop": "connector",
+      "nome_modello": "Bussola da avvitare M8 · Ø 14 × 15",
+      "produttore": "Häfele",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "23512797",
+      "prezzo": {
+        "unita_vendita": "100 pezzi",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.bauhaus.ch/de/schraubfittings/haefele-muffe/p/23512797",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 14,
+        "lunghezza_mm": 15
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M8",
+        "materiale": "Acciaio"
+      },
+      "lavorazioni_montaggio": {}
+    },
+    {
+      "id": "CH-CONNECTOR-HORNBACH-8673666",
+      "tipo_shop": "connector",
+      "nome_modello": "Inserto per legno M8 × 12",
+      "produttore": "Generico",
+      "nome_rivenditore": "Hornbach Svizzera",
+      "numero_catalogo": "8673666",
+      "codice_produttore_mpn": "8673666",
+      "prezzo": {
+        "unita_vendita": "50 pezzi",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.hornbach.ch/de/p/stahl-eindrehmuffen-mit-gewinde-m8-12-mm-50-stueck/8673666/",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "lunghezza_mm": 12
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M8",
+        "materiale": "Acciaio"
+      },
+      "lavorazioni_montaggio": {}
+    },
+    {
+      "id": "CH-CONNECTOR-GALAXUS-15879417",
+      "tipo_shop": "connector",
+      "nome_modello": "Bussola filettata M8 · Ø 16 × 18",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "Galaxus Svizzera",
+      "numero_catalogo": "15879417",
+      "codice_produttore_mpn": "010818001",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.galaxus.ch/de/s4/product/rampa-einschraubmuffen-zubehoer-befestigungstechnik-15879417",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 16,
+        "lunghezza_mm": 18
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M8",
+        "materiale": "Acciaio"
+      },
+      "lavorazioni_montaggio": {}
+    },
+    {
+      "id": "CH-CONNECTOR-GALAXUS-58332424",
+      "tipo_shop": "connector",
+      "nome_modello": "Inserto per legno M6 × 12",
+      "produttore": "Hettich",
+      "nome_rivenditore": "Galaxus Svizzera",
+      "numero_catalogo": "58332424",
+      "prezzo": {
+        "unita_vendita": "Da verificare",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.galaxus.ch/de/s4/product/hettich-eindreh-muffe-m6-x-12-mm-muttern-unterlegscheiben-58332424",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "lunghezza_mm": 12
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M6"
+      },
+      "lavorazioni_montaggio": {}
+    },
+    {
+      "id": "CH-CONNECTOR-BAUHAUS-10778136",
+      "tipo_shop": "connector",
+      "nome_modello": "Dado a griffa M8 · flangia Ø 22",
+      "produttore": "suki",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "10778136",
+      "prezzo": {
+        "unita_vendita": "4 pezzi",
+        "con_iva_chf": 3.05
+      },
+      "url_prodotto": "https://www.bauhaus.ch/de/stabilit-einschlagmutter/p/10778136",
+      "categoria_incastro": "tNut",
+      "famiglia": "tNut",
+      "dimensioni": {
+        "diametro_mm": 10,
+        "lunghezza_mm": 11,
+        "flangia_mm": 22
+      },
+      "specifiche_tecniche": {
+        "materiale": "Acciaio zincato",
+        "filetto_interno": "M8"
+      },
+      "lavorazioni_montaggio": {}
+    },
+    {
+      "id": "CH-CONNECTOR-BAUHAUS-32221202",
+      "tipo_shop": "connector",
+      "nome_modello": "Dado a ragno M8 · flangia Ø 22",
+      "produttore": "Hettich",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "32221202",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 0.7
+      },
+      "url_prodotto": "https://www.bauhaus.ch/de/einschlagmuttern/hettich-einschlagmutter/p/32221202",
+      "categoria_incastro": "tNut",
+      "famiglia": "tNut",
+      "dimensioni": {
+        "diametro_mm": 10,
+        "flangia_mm": 22
+      },
+      "specifiche_tecniche": {
+        "materiale": "Acciaio zincato",
+        "filetto_interno": "M8"
+      },
+      "lavorazioni_montaggio": {}
+    },
+    {
+      "id": "CH-CONNECTOR-HORNBACH-8673670",
+      "tipo_shop": "connector",
+      "nome_modello": "Dado a griffa M8 × 10",
+      "produttore": "Generico",
+      "nome_rivenditore": "Hornbach Svizzera",
+      "numero_catalogo": "8673670",
+      "codice_produttore_mpn": "8673670",
+      "prezzo": {
+        "unita_vendita": "50 pezzi",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.hornbach.ch/de/p/stahl-einschlagmutter-mit-gewinde-m8-10-mm-50-stueck/8673670/",
+      "categoria_incastro": "tNut",
+      "famiglia": "tNut",
+      "dimensioni": {
+        "lunghezza_mm": 10
+      },
+      "specifiche_tecniche": {
+        "materiale": "Acciaio zincato",
+        "filetto_interno": "M8"
+      },
+      "lavorazioni_montaggio": {}
+    },
+    {
+      "id": "CH-GX-8469008",
+      "tipo_shop": "connector",
+      "nome_modello": "Bussola da avvitare DIN 7965 M4 × 12",
+      "produttore": "Toolcraft",
+      "nome_rivenditore": "Galaxus",
+      "numero_catalogo": "8469008",
+      "codice_produttore_mpn": "144022",
+      "prezzo": {
+        "unita_vendita": "100 pezzi",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.galaxus.ch/de/s4/product/toolcraft-einschraubmutter-m4-12-mm-stah-100-schrauben-pro-stueck-schrauben-8469008",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "lunghezza_mm": 12
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M4",
+        "materiale": "Acciaio",
+        "norma": "DIN 7965",
+        "pezzi_confezione": 100
+      },
+      "lavorazioni_montaggio": {
+        "nota": "Preforo e disponibilità da verificare."
+      }
+    },
+    {
+      "id": "CH-GX-58575218",
+      "tipo_shop": "connector",
+      "nome_modello": "Bussola zincata M4 · Ø 8 × 12",
+      "produttore": "BestaPac",
+      "nome_rivenditore": "Galaxus",
+      "numero_catalogo": "58575218",
+      "prezzo": {
+        "unita_vendita": "10 pezzi",
+        "con_iva_chf": 6.8
+      },
+      "url_prodotto": "https://www.galaxus.ch/de/s4/product/bestapac-einschraubmutter-m4-muttern-unterlegscheiben-58575218",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "lunghezza_mm": 12,
+        "diametro_mm": 8
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M4",
+        "materiale": "Acciaio zincato",
+        "pezzi_confezione": 10
+      },
+      "lavorazioni_montaggio": {
+        "nota": "Verificare preforo e profondità con il fornitore."
+      }
+    },
+    {
+      "id": "MFG-RAMPA-A-001308",
+      "tipo_shop": "connector",
+      "nome_modello": "Tipo A · inserto a taglio M3 · Ø 6 × 8",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "RAMPA",
+      "numero_catalogo": "001308",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.rampa.com/eu/de/rampadownloads/ec37bcaef3104d779176a63c86b06785",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 6,
+        "lunghezza_mm": 8
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M3",
+        "serie": "A",
+        "impronta": "Taglio",
+        "collare": false,
+        "materiale": "Acciaio zincato",
+        "riferimento": "Codice base del tipo A. Completare la variante di materiale e confezione dal produttore."
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 5,
+        "preforo_max_mm": 5,
+        "nota": "Determinare la profondità sulla scheda di posa del tipo A e provare il preforo sul materiale effettivo."
+      },
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-RAMPA-A-001310",
+      "tipo_shop": "connector",
+      "nome_modello": "Tipo A · inserto a taglio M3 · Ø 6 × 10",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "RAMPA",
+      "numero_catalogo": "001310",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.rampa.com/eu/de/rampadownloads/ec37bcaef3104d779176a63c86b06785",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 6,
+        "lunghezza_mm": 10
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M3",
+        "serie": "A",
+        "impronta": "Taglio",
+        "collare": false,
+        "materiale": "Acciaio zincato",
+        "riferimento": "Codice base del tipo A. Completare la variante di materiale e confezione dal produttore."
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 5,
+        "preforo_max_mm": 5,
+        "nota": "Determinare la profondità sulla scheda di posa del tipo A e provare il preforo sul materiale effettivo."
+      },
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-RAMPA-A-001312",
+      "tipo_shop": "connector",
+      "nome_modello": "Tipo A · inserto a taglio M3 · Ø 6 × 12",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "RAMPA",
+      "numero_catalogo": "001312",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.rampa.com/eu/de/rampadownloads/ec37bcaef3104d779176a63c86b06785",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 6,
+        "lunghezza_mm": 12
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M3",
+        "serie": "A",
+        "impronta": "Taglio",
+        "collare": false,
+        "materiale": "Acciaio zincato",
+        "riferimento": "Codice base del tipo A. Completare la variante di materiale e confezione dal produttore."
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 5,
+        "preforo_max_mm": 5,
+        "nota": "Determinare la profondità sulla scheda di posa del tipo A e provare il preforo sul materiale effettivo."
+      },
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-RAMPA-A-001408",
+      "tipo_shop": "connector",
+      "nome_modello": "Tipo A · inserto a taglio M4 · Ø 8 × 8",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "Werchzueglade",
+      "numero_catalogo": "RAM-000120",
+      "prezzo": {
+        "unita_vendita": "10 inserti",
+        "con_iva_chf": 2.9
+      },
+      "url_prodotto": "https://www.werchzueglade.ch/gewindemuffen/63555-rampa-rampa-muffe-typ-a-m4-8mm-10-stk-ra-a-408x10-4251441302017.html",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 8,
+        "lunghezza_mm": 8
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M4",
+        "serie": "A",
+        "impronta": "Taglio",
+        "collare": false,
+        "materiale": "Acciaio zincato",
+        "riferimento": "Codice base del tipo A. Completare la variante di materiale e confezione dal produttore.",
+        "pezzi_confezione": 10,
+        "rif_confezione": "RA-A-408X10"
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 6,
+        "preforo_max_mm": 6,
+        "nota": "Determinare la profondità sulla scheda di posa del tipo A e provare il preforo sul materiale effettivo."
+      },
+      "aggiornamento": "fissaggi-2",
+      "codice_produttore_mpn": "001408",
+      "scheda_produttore": "https://www.rampa.com/eu/de/rampadownloads/ec37bcaef3104d779176a63c86b06785"
+    },
+    {
+      "id": "MFG-RAMPA-A-001410",
+      "tipo_shop": "connector",
+      "nome_modello": "Tipo A · inserto a taglio M4 · Ø 8 × 10",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "RAMPA",
+      "numero_catalogo": "001410",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.rampa.com/eu/de/rampadownloads/ec37bcaef3104d779176a63c86b06785",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 8,
+        "lunghezza_mm": 10
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M4",
+        "serie": "A",
+        "impronta": "Taglio",
+        "collare": false,
+        "materiale": "Acciaio zincato",
+        "riferimento": "Codice base del tipo A. Completare la variante di materiale e confezione dal produttore."
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 6,
+        "preforo_max_mm": 6,
+        "nota": "Determinare la profondità sulla scheda di posa del tipo A e provare il preforo sul materiale effettivo."
+      },
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-RAMPA-A-001412",
+      "tipo_shop": "connector",
+      "nome_modello": "Tipo A · inserto a taglio M4 · Ø 8 × 12",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "RAMPA",
+      "numero_catalogo": "001412",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.rampa.com/eu/de/rampadownloads/ec37bcaef3104d779176a63c86b06785",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 8,
+        "lunghezza_mm": 12
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M4",
+        "serie": "A",
+        "impronta": "Taglio",
+        "collare": false,
+        "materiale": "Acciaio zincato",
+        "riferimento": "Codice base del tipo A. Completare la variante di materiale e confezione dal produttore."
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 6,
+        "preforo_max_mm": 6,
+        "nota": "Determinare la profondità sulla scheda di posa del tipo A e provare il preforo sul materiale effettivo."
+      },
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-RAMPA-A-001415",
+      "tipo_shop": "connector",
+      "nome_modello": "Tipo A · inserto a taglio M4 · Ø 8 × 15",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "RAMPA",
+      "numero_catalogo": "001415",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.rampa.com/eu/de/rampadownloads/ec37bcaef3104d779176a63c86b06785",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 8,
+        "lunghezza_mm": 15
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M4",
+        "serie": "A",
+        "impronta": "Taglio",
+        "collare": false,
+        "materiale": "Acciaio zincato",
+        "riferimento": "Codice base del tipo A. Completare la variante di materiale e confezione dal produttore."
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 6,
+        "preforo_max_mm": 6,
+        "nota": "Determinare la profondità sulla scheda di posa del tipo A e provare il preforo sul materiale effettivo."
+      },
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-RAMPA-A-001510",
+      "tipo_shop": "connector",
+      "nome_modello": "Tipo A · inserto a taglio M5 · Ø 10 × 10",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "RAMPA",
+      "numero_catalogo": "001510",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.rampa.com/eu/de/rampadownloads/ec37bcaef3104d779176a63c86b06785",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 10,
+        "lunghezza_mm": 10
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M5",
+        "serie": "A",
+        "impronta": "Taglio",
+        "collare": false,
+        "materiale": "Acciaio zincato",
+        "riferimento": "Codice base del tipo A. Completare la variante di materiale e confezione dal produttore."
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 8,
+        "preforo_max_mm": 8.5,
+        "nota": "Determinare la profondità sulla scheda di posa del tipo A e provare il preforo sul materiale effettivo."
+      },
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-RAMPA-A-001512",
+      "tipo_shop": "connector",
+      "nome_modello": "Tipo A · inserto a taglio M5 · Ø 10 × 12",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "RAMPA",
+      "numero_catalogo": "001512",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.rampa.com/eu/de/rampadownloads/ec37bcaef3104d779176a63c86b06785",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 10,
+        "lunghezza_mm": 12
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M5",
+        "serie": "A",
+        "impronta": "Taglio",
+        "collare": false,
+        "materiale": "Acciaio zincato",
+        "riferimento": "Codice base del tipo A. Completare la variante di materiale e confezione dal produttore."
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 8,
+        "preforo_max_mm": 8.5,
+        "nota": "Determinare la profondità sulla scheda di posa del tipo A e provare il preforo sul materiale effettivo."
+      },
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-RAMPA-A-001515",
+      "tipo_shop": "connector",
+      "nome_modello": "Tipo A · inserto a taglio M5 · Ø 10 × 15",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "RAMPA",
+      "numero_catalogo": "001515",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.rampa.com/eu/de/rampadownloads/ec37bcaef3104d779176a63c86b06785",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 10,
+        "lunghezza_mm": 15
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M5",
+        "serie": "A",
+        "impronta": "Taglio",
+        "collare": false,
+        "materiale": "Acciaio zincato",
+        "riferimento": "Codice base del tipo A. Completare la variante di materiale e confezione dal produttore."
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 8,
+        "preforo_max_mm": 8.5,
+        "nota": "Determinare la profondità sulla scheda di posa del tipo A e provare il preforo sul materiale effettivo."
+      },
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-RAMPA-A-001518",
+      "tipo_shop": "connector",
+      "nome_modello": "Tipo A · inserto a taglio M5 · Ø 10 × 18",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "RAMPA",
+      "numero_catalogo": "001518",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.rampa.com/eu/de/rampadownloads/ec37bcaef3104d779176a63c86b06785",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 10,
+        "lunghezza_mm": 18
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M5",
+        "serie": "A",
+        "impronta": "Taglio",
+        "collare": false,
+        "materiale": "Acciaio zincato",
+        "riferimento": "Codice base del tipo A. Completare la variante di materiale e confezione dal produttore."
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 8,
+        "preforo_max_mm": 8.5,
+        "nota": "Determinare la profondità sulla scheda di posa del tipo A e provare il preforo sul materiale effettivo."
+      },
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-RAMPA-A-001520",
+      "tipo_shop": "connector",
+      "nome_modello": "Tipo A · inserto a taglio M5 · Ø 10 × 20",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "RAMPA",
+      "numero_catalogo": "001520",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.rampa.com/eu/de/rampadownloads/ec37bcaef3104d779176a63c86b06785",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 10,
+        "lunghezza_mm": 20
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M5",
+        "serie": "A",
+        "impronta": "Taglio",
+        "collare": false,
+        "materiale": "Acciaio zincato",
+        "riferimento": "Codice base del tipo A. Completare la variante di materiale e confezione dal produttore."
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 8,
+        "preforo_max_mm": 8.5,
+        "nota": "Determinare la profondità sulla scheda di posa del tipo A e provare il preforo sul materiale effettivo."
+      },
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-RAMPA-A-001540",
+      "tipo_shop": "connector",
+      "nome_modello": "Tipo A · inserto a taglio M5 · Ø 10 × 40",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "RAMPA",
+      "numero_catalogo": "001540",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.rampa.com/eu/de/rampadownloads/ec37bcaef3104d779176a63c86b06785",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 10,
+        "lunghezza_mm": 40
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M5",
+        "serie": "A",
+        "impronta": "Taglio",
+        "collare": false,
+        "materiale": "Acciaio zincato",
+        "riferimento": "Codice base del tipo A. Completare la variante di materiale e confezione dal produttore."
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 8,
+        "preforo_max_mm": 8.5,
+        "nota": "Determinare la profondità sulla scheda di posa del tipo A e provare il preforo sul materiale effettivo."
+      },
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-RAMPA-A-001612",
+      "tipo_shop": "connector",
+      "nome_modello": "Tipo A · inserto a taglio M6 · Ø 12 × 12",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "RAMPA",
+      "numero_catalogo": "001612",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.rampa.com/eu/de/rampadownloads/ec37bcaef3104d779176a63c86b06785",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 12,
+        "lunghezza_mm": 12
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M6",
+        "serie": "A",
+        "impronta": "Taglio",
+        "collare": false,
+        "materiale": "Acciaio zincato",
+        "riferimento": "Codice base del tipo A. Completare la variante di materiale e confezione dal produttore."
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 9,
+        "preforo_max_mm": 10.3,
+        "nota": "Determinare la profondità sulla scheda di posa del tipo A e provare il preforo sul materiale effettivo."
+      },
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-RAMPA-A-001615",
+      "tipo_shop": "connector",
+      "nome_modello": "Tipo A · inserto a taglio M6 · Ø 12 × 15",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "Werchzueglade",
+      "numero_catalogo": "RAM-000149",
+      "prezzo": {
+        "unita_vendita": "10 inserti",
+        "con_iva_chf": 3.7,
+        "nota": "Prezzo di listino, esclusa la promozione."
+      },
+      "url_prodotto": "https://www.werchzueglade.ch/gewindemuffen/63584-rampa-rampa-muffe-typ-a-m6-15mm-10st-ra-a-615x10-4251441302055.html",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 12,
+        "lunghezza_mm": 15
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M6",
+        "serie": "A",
+        "impronta": "Taglio",
+        "collare": false,
+        "materiale": "Acciaio zincato",
+        "riferimento": "Codice base del tipo A. Completare la variante di materiale e confezione dal produttore.",
+        "pezzi_confezione": 10,
+        "rif_confezione": "RA-A-615X10"
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 9,
+        "preforo_max_mm": 10.3,
+        "nota": "Determinare la profondità sulla scheda di posa del tipo A e provare il preforo sul materiale effettivo."
+      },
+      "aggiornamento": "fissaggi-2",
+      "codice_produttore_mpn": "001615",
+      "scheda_produttore": "https://www.rampa.com/eu/de/rampadownloads/ec37bcaef3104d779176a63c86b06785"
+    },
+    {
+      "id": "MFG-RAMPA-A-001618",
+      "tipo_shop": "connector",
+      "nome_modello": "Tipo A · inserto a taglio M6 · Ø 12 × 18",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "RAMPA",
+      "numero_catalogo": "001618",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.rampa.com/eu/de/rampadownloads/ec37bcaef3104d779176a63c86b06785",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 12,
+        "lunghezza_mm": 18
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M6",
+        "serie": "A",
+        "impronta": "Taglio",
+        "collare": false,
+        "materiale": "Acciaio zincato",
+        "riferimento": "Codice base del tipo A. Completare la variante di materiale e confezione dal produttore."
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 9,
+        "preforo_max_mm": 10.3,
+        "nota": "Determinare la profondità sulla scheda di posa del tipo A e provare il preforo sul materiale effettivo."
+      },
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-RAMPA-A-001620",
+      "tipo_shop": "connector",
+      "nome_modello": "Tipo A · inserto a taglio M6 · Ø 12 × 20",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "RAMPA",
+      "numero_catalogo": "001620",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.rampa.com/eu/de/rampadownloads/ec37bcaef3104d779176a63c86b06785",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 12,
+        "lunghezza_mm": 20
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M6",
+        "serie": "A",
+        "impronta": "Taglio",
+        "collare": false,
+        "materiale": "Acciaio zincato",
+        "riferimento": "Codice base del tipo A. Completare la variante di materiale e confezione dal produttore."
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 9,
+        "preforo_max_mm": 10.3,
+        "nota": "Determinare la profondità sulla scheda di posa del tipo A e provare il preforo sul materiale effettivo."
+      },
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-RAMPA-A-001625",
+      "tipo_shop": "connector",
+      "nome_modello": "Tipo A · inserto a taglio M6 · Ø 12 × 25",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "RAMPA",
+      "numero_catalogo": "001625",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.rampa.com/eu/de/rampadownloads/ec37bcaef3104d779176a63c86b06785",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 12,
+        "lunghezza_mm": 25
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M6",
+        "serie": "A",
+        "impronta": "Taglio",
+        "collare": false,
+        "materiale": "Acciaio zincato",
+        "riferimento": "Codice base del tipo A. Completare la variante di materiale e confezione dal produttore."
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 9,
+        "preforo_max_mm": 10.3,
+        "nota": "Determinare la profondità sulla scheda di posa del tipo A e provare il preforo sul materiale effettivo."
+      },
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-RAMPA-A-001630",
+      "tipo_shop": "connector",
+      "nome_modello": "Tipo A · inserto a taglio M6 · Ø 12 × 30",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "RAMPA",
+      "numero_catalogo": "001630",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.rampa.com/eu/de/rampadownloads/ec37bcaef3104d779176a63c86b06785",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 12,
+        "lunghezza_mm": 30
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M6",
+        "serie": "A",
+        "impronta": "Taglio",
+        "collare": false,
+        "materiale": "Acciaio zincato",
+        "riferimento": "Codice base del tipo A. Completare la variante di materiale e confezione dal produttore."
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 9,
+        "preforo_max_mm": 10.3,
+        "nota": "Determinare la profondità sulla scheda di posa del tipo A e provare il preforo sul materiale effettivo."
+      },
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-RAMPA-A-001855",
+      "tipo_shop": "connector",
+      "nome_modello": "Tipo A · inserto a taglio M8 · Ø 14 × 15",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "RAMPA",
+      "numero_catalogo": "001855",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.rampa.com/eu/de/rampadownloads/ec37bcaef3104d779176a63c86b06785",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 14,
+        "lunghezza_mm": 15
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M8",
+        "serie": "A",
+        "impronta": "Taglio",
+        "collare": false,
+        "materiale": "Acciaio zincato",
+        "riferimento": "Codice base del tipo A. Completare la variante di materiale e confezione dal produttore."
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 12,
+        "preforo_max_mm": 12,
+        "nota": "Determinare la profondità sulla scheda di posa del tipo A e provare il preforo sul materiale effettivo."
+      },
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-RAMPA-A-001858",
+      "tipo_shop": "connector",
+      "nome_modello": "Tipo A · inserto a taglio M8 · Ø 14 × 18",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "Werchzueglade",
+      "numero_catalogo": "RAM-000159",
+      "prezzo": {
+        "unita_vendita": "10 inserti",
+        "con_iva_chf": 6.4
+      },
+      "url_prodotto": "https://www.werchzueglade.ch/gewindemuffen/63594-rampa-rampa-muffe-typ-a-m8-18mm-10st-ra-a-858x10-4251441302079.html",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 14,
+        "lunghezza_mm": 18
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M8",
+        "serie": "A",
+        "impronta": "Taglio",
+        "collare": false,
+        "materiale": "Acciaio zincato",
+        "riferimento": "Codice base del tipo A. Completare la variante di materiale e confezione dal produttore.",
+        "pezzi_confezione": 10,
+        "rif_confezione": "RA-A-858X10"
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 12,
+        "preforo_max_mm": 12,
+        "nota": "Determinare la profondità sulla scheda di posa del tipo A e provare il preforo sul materiale effettivo."
+      },
+      "aggiornamento": "fissaggi-2",
+      "codice_produttore_mpn": "001858",
+      "scheda_produttore": "https://www.rampa.com/eu/de/rampadownloads/ec37bcaef3104d779176a63c86b06785"
+    },
+    {
+      "id": "MFG-RAMPA-A-001818",
+      "tipo_shop": "connector",
+      "nome_modello": "Tipo A · inserto a taglio M8 · Ø 16 × 18",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "RAMPA",
+      "numero_catalogo": "001818",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.rampa.com/eu/de/rampadownloads/ec37bcaef3104d779176a63c86b06785",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 16,
+        "lunghezza_mm": 18
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M8",
+        "serie": "A",
+        "impronta": "Taglio",
+        "collare": false,
+        "materiale": "Acciaio zincato",
+        "riferimento": "Codice base del tipo A. Completare la variante di materiale e confezione dal produttore."
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 13,
+        "preforo_max_mm": 13.5,
+        "nota": "Determinare la profondità sulla scheda di posa del tipo A e provare il preforo sul materiale effettivo."
+      },
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-RAMPA-A-001823",
+      "tipo_shop": "connector",
+      "nome_modello": "Tipo A · inserto a taglio M8 · Ø 16 × 23",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "RAMPA",
+      "numero_catalogo": "001823",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.rampa.com/eu/de/rampadownloads/ec37bcaef3104d779176a63c86b06785",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 16,
+        "lunghezza_mm": 23
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M8",
+        "serie": "A",
+        "impronta": "Taglio",
+        "collare": false,
+        "materiale": "Acciaio zincato",
+        "riferimento": "Codice base del tipo A. Completare la variante di materiale e confezione dal produttore."
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 13,
+        "preforo_max_mm": 13.5,
+        "nota": "Determinare la profondità sulla scheda di posa del tipo A e provare il preforo sul materiale effettivo."
+      },
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-RAMPA-A-001830",
+      "tipo_shop": "connector",
+      "nome_modello": "Tipo A · inserto a taglio M8 · Ø 16 × 30",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "RAMPA",
+      "numero_catalogo": "001830",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.rampa.com/eu/de/rampadownloads/ec37bcaef3104d779176a63c86b06785",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 16,
+        "lunghezza_mm": 30
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M8",
+        "serie": "A",
+        "impronta": "Taglio",
+        "collare": false,
+        "materiale": "Acciaio zincato",
+        "riferimento": "Codice base del tipo A. Completare la variante di materiale e confezione dal produttore."
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 13,
+        "preforo_max_mm": 13.5,
+        "nota": "Determinare la profondità sulla scheda di posa del tipo A e provare il preforo sul materiale effettivo."
+      },
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-RAMPA-A-001120",
+      "tipo_shop": "connector",
+      "nome_modello": "Tipo A · inserto a taglio M10 · Ø 18,5 × 20",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "RAMPA",
+      "numero_catalogo": "001120",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.rampa.com/eu/de/rampadownloads/ec37bcaef3104d779176a63c86b06785",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 18.5,
+        "lunghezza_mm": 20
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M10",
+        "serie": "A",
+        "impronta": "Taglio",
+        "collare": false,
+        "materiale": "Acciaio zincato",
+        "riferimento": "Codice base del tipo A. Completare la variante di materiale e confezione dal produttore."
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 15.5,
+        "preforo_max_mm": 15.7,
+        "nota": "Determinare la profondità sulla scheda di posa del tipo A e provare il preforo sul materiale effettivo."
+      },
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-RAMPA-A-001125",
+      "tipo_shop": "connector",
+      "nome_modello": "Tipo A · inserto a taglio M10 · Ø 18,5 × 25",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "RAMPA",
+      "numero_catalogo": "001125",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.rampa.com/eu/de/rampadownloads/ec37bcaef3104d779176a63c86b06785",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 18.5,
+        "lunghezza_mm": 25
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M10",
+        "serie": "A",
+        "impronta": "Taglio",
+        "collare": false,
+        "materiale": "Acciaio zincato",
+        "riferimento": "Codice base del tipo A. Completare la variante di materiale e confezione dal produttore."
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 15.5,
+        "preforo_max_mm": 15.7,
+        "nota": "Determinare la profondità sulla scheda di posa del tipo A e provare il preforo sul materiale effettivo."
+      },
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-RAMPA-A-001130",
+      "tipo_shop": "connector",
+      "nome_modello": "Tipo A · inserto a taglio M10 · Ø 18,5 × 30",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "RAMPA",
+      "numero_catalogo": "001130",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.rampa.com/eu/de/rampadownloads/ec37bcaef3104d779176a63c86b06785",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 18.5,
+        "lunghezza_mm": 30
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M10",
+        "serie": "A",
+        "impronta": "Taglio",
+        "collare": false,
+        "materiale": "Acciaio zincato",
+        "riferimento": "Codice base del tipo A. Completare la variante di materiale e confezione dal produttore."
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 15.5,
+        "preforo_max_mm": 15.7,
+        "nota": "Determinare la profondità sulla scheda di posa del tipo A e provare il preforo sul materiale effettivo."
+      },
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-RAMPA-A-001140",
+      "tipo_shop": "connector",
+      "nome_modello": "Tipo A · inserto a taglio M10 · Ø 18,5 × 40",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "RAMPA",
+      "numero_catalogo": "001140",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.rampa.com/eu/de/rampadownloads/ec37bcaef3104d779176a63c86b06785",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 18.5,
+        "lunghezza_mm": 40
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M10",
+        "serie": "A",
+        "impronta": "Taglio",
+        "collare": false,
+        "materiale": "Acciaio zincato",
+        "riferimento": "Codice base del tipo A. Completare la variante di materiale e confezione dal produttore."
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 15.5,
+        "preforo_max_mm": 15.7,
+        "nota": "Determinare la profondità sulla scheda di posa del tipo A e provare il preforo sul materiale effettivo."
+      },
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-RAMPA-A-001225",
+      "tipo_shop": "connector",
+      "nome_modello": "Tipo A · inserto a taglio M12 · Ø 22 × 25",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "RAMPA",
+      "numero_catalogo": "001225",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.rampa.com/eu/de/rampadownloads/ec37bcaef3104d779176a63c86b06785",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 22,
+        "lunghezza_mm": 25
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M12",
+        "serie": "A",
+        "impronta": "Taglio",
+        "collare": false,
+        "materiale": "Acciaio zincato",
+        "riferimento": "Codice base del tipo A. Completare la variante di materiale e confezione dal produttore."
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 19,
+        "preforo_max_mm": 19,
+        "nota": "Determinare la profondità sulla scheda di posa del tipo A e provare il preforo sul materiale effettivo."
+      },
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-RAMPA-A-001230",
+      "tipo_shop": "connector",
+      "nome_modello": "Tipo A · inserto a taglio M12 · Ø 22 × 30",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "RAMPA",
+      "numero_catalogo": "001230",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.rampa.com/eu/de/rampadownloads/ec37bcaef3104d779176a63c86b06785",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 22,
+        "lunghezza_mm": 30
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M12",
+        "serie": "A",
+        "impronta": "Taglio",
+        "collare": false,
+        "materiale": "Acciaio zincato",
+        "riferimento": "Codice base del tipo A. Completare la variante di materiale e confezione dal produttore."
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 19,
+        "preforo_max_mm": 19,
+        "nota": "Determinare la profondità sulla scheda di posa del tipo A e provare il preforo sul materiale effettivo."
+      },
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-RAMPA-A-001235",
+      "tipo_shop": "connector",
+      "nome_modello": "Tipo A · inserto a taglio M12 · Ø 22 × 35",
+      "produttore": "RAMPA",
+      "nome_rivenditore": "RAMPA",
+      "numero_catalogo": "001235",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.rampa.com/eu/de/rampadownloads/ec37bcaef3104d779176a63c86b06785",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 22,
+        "lunghezza_mm": 35
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M12",
+        "serie": "A",
+        "impronta": "Taglio",
+        "collare": false,
+        "materiale": "Acciaio zincato",
+        "riferimento": "Codice base del tipo A. Completare la variante di materiale e confezione dal produttore."
+      },
+      "lavorazioni_montaggio": {
+        "preforo_min_mm": 19,
+        "preforo_max_mm": 19,
+        "nota": "Determinare la profondità sulla scheda di posa del tipo A e provare il preforo sul materiale effettivo."
+      },
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-KKV-309000030.800",
+      "tipo_shop": "connector",
+      "nome_modello": "Ensat-SH · bussola autofilettante M3 · Ø 5,5 × 6",
+      "produttore": "Kerb-Konus",
+      "nome_rivenditore": "Kerb-Konus",
+      "numero_catalogo": "309000030.800",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.kerbkonus.de/proddb/pdf/de.ds.30.pdf#page=20",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 5.5,
+        "lunghezza_mm": 6
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M3",
+        "serie": "Ensat-SH",
+        "materiale": "Ottone",
+        "collare": false,
+        "passo_esterno_speciale_mm": 1.6,
+        "norma_produttore": "309 0"
+      },
+      "lavorazioni_montaggio": {
+        "preforo_tenero_min_mm": 4.1,
+        "preforo_duro_min_mm": 4.2,
+        "preforo_duro_max_mm": 4.3,
+        "profondita_min_mm": 8,
+        "svasatura_gradi": 90,
+        "svasatura_min_mm": 6.5,
+        "svasatura_max_mm": 7.5,
+        "nota": "Prefori e svasatura indicativi. Scegliere il supporto e verificare il diametro su campione. Il passo esterno speciale non è il passo della vite interna."
+      },
+      "codice_produttore_mpn": "309000030.800",
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-KKV-309000040.800",
+      "tipo_shop": "connector",
+      "nome_modello": "Ensat-SH · bussola autofilettante M4 · Ø 7 × 10",
+      "produttore": "Kerb-Konus",
+      "nome_rivenditore": "Kerb-Konus",
+      "numero_catalogo": "309000040.800",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.kerbkonus.de/proddb/pdf/de.ds.30.pdf#page=20",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 7,
+        "lunghezza_mm": 10
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M4",
+        "serie": "Ensat-SH",
+        "materiale": "Ottone",
+        "collare": false,
+        "passo_esterno_speciale_mm": 2.5,
+        "norma_produttore": "309 0"
+      },
+      "lavorazioni_montaggio": {
+        "preforo_tenero_min_mm": 5.1,
+        "preforo_duro_min_mm": 5.2,
+        "preforo_duro_max_mm": 5.3,
+        "profondita_min_mm": 13,
+        "svasatura_gradi": 90,
+        "svasatura_min_mm": 8,
+        "svasatura_max_mm": 9,
+        "nota": "Prefori e svasatura indicativi. Scegliere il supporto e verificare il diametro su campione. Il passo esterno speciale non è il passo della vite interna."
+      },
+      "codice_produttore_mpn": "309000040.800",
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-KKV-309200040.800",
+      "tipo_shop": "connector",
+      "nome_modello": "Ensat-SHI · bussola autofilettante M4 · Ø 7 × 10",
+      "produttore": "Kerb-Konus",
+      "nome_rivenditore": "Kerb-Konus",
+      "numero_catalogo": "309200040.800",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.kerbkonus.de/proddb/pdf/de.ds.30.pdf#page=21",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 7,
+        "lunghezza_mm": 10
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M4",
+        "serie": "Ensat-SHI",
+        "materiale": "Ottone",
+        "collare": false,
+        "passo_esterno_speciale_mm": 2.5,
+        "esagono_mm": 3.2,
+        "norma_produttore": "309 2"
+      },
+      "lavorazioni_montaggio": {
+        "preforo_tenero_min_mm": 5.1,
+        "preforo_duro_min_mm": 5.2,
+        "preforo_duro_max_mm": 5.3,
+        "profondita_min_mm": 13,
+        "svasatura_gradi": 90,
+        "svasatura_min_mm": 8,
+        "svasatura_max_mm": 9,
+        "nota": "Prefori e svasatura indicativi. Scegliere il supporto e verificare il diametro su campione. Il passo esterno speciale non è il passo della vite interna."
+      },
+      "codice_produttore_mpn": "309200040.800",
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-KKV-309000050.800",
+      "tipo_shop": "connector",
+      "nome_modello": "Ensat-SH · bussola autofilettante M5 · Ø 9 × 12",
+      "produttore": "Kerb-Konus",
+      "nome_rivenditore": "Kerb-Konus",
+      "numero_catalogo": "309000050.800",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.kerbkonus.de/proddb/pdf/de.ds.30.pdf#page=20",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 9,
+        "lunghezza_mm": 12
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M5",
+        "serie": "Ensat-SH",
+        "materiale": "Ottone",
+        "collare": false,
+        "passo_esterno_speciale_mm": 3,
+        "norma_produttore": "309 0"
+      },
+      "lavorazioni_montaggio": {
+        "preforo_tenero_min_mm": 6.6,
+        "preforo_duro_min_mm": 6.7,
+        "preforo_duro_max_mm": 6.9,
+        "profondita_min_mm": 15,
+        "svasatura_gradi": 90,
+        "svasatura_min_mm": 10,
+        "svasatura_max_mm": 11,
+        "nota": "Prefori e svasatura indicativi. Scegliere il supporto e verificare il diametro su campione. Il passo esterno speciale non è il passo della vite interna."
+      },
+      "codice_produttore_mpn": "309000050.800",
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-KKV-309200050.800",
+      "tipo_shop": "connector",
+      "nome_modello": "Ensat-SHI · bussola autofilettante M5 · Ø 9 × 12",
+      "produttore": "Kerb-Konus",
+      "nome_rivenditore": "Kerb-Konus",
+      "numero_catalogo": "309200050.800",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.kerbkonus.de/proddb/pdf/de.ds.30.pdf#page=21",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 9,
+        "lunghezza_mm": 12
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M5",
+        "serie": "Ensat-SHI",
+        "materiale": "Ottone",
+        "collare": false,
+        "passo_esterno_speciale_mm": 3,
+        "esagono_mm": 4.1,
+        "norma_produttore": "309 2"
+      },
+      "lavorazioni_montaggio": {
+        "preforo_tenero_min_mm": 6.6,
+        "preforo_duro_min_mm": 6.7,
+        "preforo_duro_max_mm": 6.9,
+        "profondita_min_mm": 15,
+        "svasatura_gradi": 90,
+        "svasatura_min_mm": 10,
+        "svasatura_max_mm": 11,
+        "nota": "Prefori e svasatura indicativi. Scegliere il supporto e verificare il diametro su campione. Il passo esterno speciale non è il passo della vite interna."
+      },
+      "codice_produttore_mpn": "309200050.800",
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-KKV-309000060.800",
+      "tipo_shop": "connector",
+      "nome_modello": "Ensat-SH · bussola autofilettante M6 · Ø 10 × 14",
+      "produttore": "Kerb-Konus",
+      "nome_rivenditore": "Kerb-Konus",
+      "numero_catalogo": "309000060.800",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.kerbkonus.de/proddb/pdf/de.ds.30.pdf#page=20",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 10,
+        "lunghezza_mm": 14
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M6",
+        "serie": "Ensat-SH",
+        "materiale": "Ottone",
+        "collare": false,
+        "passo_esterno_speciale_mm": 4,
+        "norma_produttore": "309 0"
+      },
+      "lavorazioni_montaggio": {
+        "preforo_tenero_min_mm": 7.6,
+        "preforo_duro_min_mm": 7.7,
+        "preforo_duro_max_mm": 7.9,
+        "profondita_min_mm": 17,
+        "svasatura_gradi": 90,
+        "svasatura_min_mm": 11,
+        "svasatura_max_mm": 12,
+        "nota": "Prefori e svasatura indicativi. Scegliere il supporto e verificare il diametro su campione. Il passo esterno speciale non è il passo della vite interna."
+      },
+      "codice_produttore_mpn": "309000060.800",
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-KKV-309200060.800",
+      "tipo_shop": "connector",
+      "nome_modello": "Ensat-SHI · bussola autofilettante M6 · Ø 10 × 14",
+      "produttore": "Kerb-Konus",
+      "nome_rivenditore": "Kerb-Konus",
+      "numero_catalogo": "309200060.800",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.kerbkonus.de/proddb/pdf/de.ds.30.pdf#page=21",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 10,
+        "lunghezza_mm": 14
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M6",
+        "serie": "Ensat-SHI",
+        "materiale": "Ottone",
+        "collare": false,
+        "passo_esterno_speciale_mm": 4,
+        "esagono_mm": 4.9,
+        "norma_produttore": "309 2"
+      },
+      "lavorazioni_montaggio": {
+        "preforo_tenero_min_mm": 7.6,
+        "preforo_duro_min_mm": 7.7,
+        "preforo_duro_max_mm": 7.9,
+        "profondita_min_mm": 17,
+        "svasatura_gradi": 90,
+        "svasatura_min_mm": 11,
+        "svasatura_max_mm": 12,
+        "nota": "Prefori e svasatura indicativi. Scegliere il supporto e verificare il diametro su campione. Il passo esterno speciale non è il passo della vite interna."
+      },
+      "codice_produttore_mpn": "309200060.800",
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-KKV-309000080.800",
+      "tipo_shop": "connector",
+      "nome_modello": "Ensat-SH · bussola autofilettante M8 · Ø 13 × 20",
+      "produttore": "Kerb-Konus",
+      "nome_rivenditore": "Kerb-Konus",
+      "numero_catalogo": "309000080.800",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.kerbkonus.de/proddb/pdf/de.ds.30.pdf#page=20",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 13,
+        "lunghezza_mm": 20
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M8",
+        "serie": "Ensat-SH",
+        "materiale": "Ottone",
+        "collare": false,
+        "passo_esterno_speciale_mm": 4,
+        "norma_produttore": "309 0"
+      },
+      "lavorazioni_montaggio": {
+        "preforo_tenero_min_mm": 9.9,
+        "preforo_duro_min_mm": 10.1,
+        "preforo_duro_max_mm": 10.3,
+        "profondita_min_mm": 23,
+        "svasatura_gradi": 90,
+        "svasatura_min_mm": 14,
+        "svasatura_max_mm": 15,
+        "nota": "Prefori e svasatura indicativi. Scegliere il supporto e verificare il diametro su campione. Il passo esterno speciale non è il passo della vite interna."
+      },
+      "codice_produttore_mpn": "309000080.800",
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-KKV-309200080.800",
+      "tipo_shop": "connector",
+      "nome_modello": "Ensat-SHI · bussola autofilettante M8 · Ø 13 × 20",
+      "produttore": "Kerb-Konus",
+      "nome_rivenditore": "Kerb-Konus",
+      "numero_catalogo": "309200080.800",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.kerbkonus.de/proddb/pdf/de.ds.30.pdf#page=21",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 13,
+        "lunghezza_mm": 20
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M8",
+        "serie": "Ensat-SHI",
+        "materiale": "Ottone",
+        "collare": false,
+        "passo_esterno_speciale_mm": 4,
+        "esagono_mm": 6.6,
+        "norma_produttore": "309 2"
+      },
+      "lavorazioni_montaggio": {
+        "preforo_tenero_min_mm": 9.9,
+        "preforo_duro_min_mm": 10.1,
+        "preforo_duro_max_mm": 10.3,
+        "profondita_min_mm": 23,
+        "svasatura_gradi": 90,
+        "svasatura_min_mm": 14,
+        "svasatura_max_mm": 15,
+        "nota": "Prefori e svasatura indicativi. Scegliere il supporto e verificare il diametro su campione. Il passo esterno speciale non è il passo della vite interna."
+      },
+      "codice_produttore_mpn": "309200080.800",
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-KKV-309000100.800",
+      "tipo_shop": "connector",
+      "nome_modello": "Ensat-SH · bussola autofilettante M10 · Ø 16 × 23",
+      "produttore": "Kerb-Konus",
+      "nome_rivenditore": "Kerb-Konus",
+      "numero_catalogo": "309000100.800",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.kerbkonus.de/proddb/pdf/de.ds.30.pdf#page=20",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 16,
+        "lunghezza_mm": 23
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M10",
+        "serie": "Ensat-SH",
+        "materiale": "Ottone",
+        "collare": false,
+        "passo_esterno_speciale_mm": 5,
+        "norma_produttore": "309 0"
+      },
+      "lavorazioni_montaggio": {
+        "preforo_tenero_min_mm": 12.4,
+        "preforo_duro_min_mm": 12.6,
+        "preforo_duro_max_mm": 12.8,
+        "profondita_min_mm": 26,
+        "svasatura_gradi": 90,
+        "svasatura_min_mm": 17,
+        "svasatura_max_mm": 18,
+        "nota": "Prefori e svasatura indicativi. Scegliere il supporto e verificare il diametro su campione. Il passo esterno speciale non è il passo della vite interna."
+      },
+      "codice_produttore_mpn": "309000100.800",
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-KKV-309200100.800",
+      "tipo_shop": "connector",
+      "nome_modello": "Ensat-SHI · bussola autofilettante M10 · Ø 16 × 23",
+      "produttore": "Kerb-Konus",
+      "nome_rivenditore": "Kerb-Konus",
+      "numero_catalogo": "309200100.800",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.kerbkonus.de/proddb/pdf/de.ds.30.pdf#page=21",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 16,
+        "lunghezza_mm": 23
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M10",
+        "serie": "Ensat-SHI",
+        "materiale": "Ottone",
+        "collare": false,
+        "passo_esterno_speciale_mm": 5,
+        "esagono_mm": 8.3,
+        "norma_produttore": "309 2"
+      },
+      "lavorazioni_montaggio": {
+        "preforo_tenero_min_mm": 12.4,
+        "preforo_duro_min_mm": 12.6,
+        "preforo_duro_max_mm": 12.8,
+        "profondita_min_mm": 26,
+        "svasatura_gradi": 90,
+        "svasatura_min_mm": 17,
+        "svasatura_max_mm": 18,
+        "nota": "Prefori e svasatura indicativi. Scegliere il supporto e verificare il diametro su campione. Il passo esterno speciale non è il passo della vite interna."
+      },
+      "codice_produttore_mpn": "309200100.800",
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-KKV-309000120.800",
+      "tipo_shop": "connector",
+      "nome_modello": "Ensat-SH · bussola autofilettante M12 · Ø 19 × 26",
+      "produttore": "Kerb-Konus",
+      "nome_rivenditore": "Kerb-Konus",
+      "numero_catalogo": "309000120.800",
+      "prezzo": {
+        "unita_vendita": "1 inserto",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.kerbkonus.de/proddb/pdf/de.ds.30.pdf#page=20",
+      "categoria_incastro": "insert",
+      "famiglia": "insert",
+      "dimensioni": {
+        "diametro_mm": 19,
+        "lunghezza_mm": 26
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M12",
+        "serie": "Ensat-SH",
+        "materiale": "Ottone",
+        "collare": false,
+        "passo_esterno_speciale_mm": 5,
+        "norma_produttore": "309 0"
+      },
+      "lavorazioni_montaggio": {
+        "preforo_tenero_min_mm": 15.4,
+        "preforo_duro_min_mm": 15.6,
+        "preforo_duro_max_mm": 15.8,
+        "profondita_min_mm": 30,
+        "svasatura_gradi": 90,
+        "svasatura_min_mm": 20,
+        "svasatura_max_mm": 21,
+        "nota": "Prefori e svasatura indicativi. Scegliere il supporto e verificare il diametro su campione. Il passo esterno speciale non è il passo della vite interna."
+      },
+      "codice_produttore_mpn": "309000120.800",
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "CH-CONNECTOR-GEISER-6711811",
+      "tipo_shop": "connector",
+      "nome_modello": "Bussola a espansione M4 · Ø 5 × 8",
+      "produttore": "Generico",
+      "nome_rivenditore": "Rudolf Geiser",
+      "numero_catalogo": "67.118.11",
+      "prezzo": {
+        "unita_vendita": "100 pezzi",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.gela.ch/de/article/67.118.11",
+      "categoria_incastro": "expansion",
+      "famiglia": "expansion",
+      "dimensioni": {
+        "diametro_mm": 5,
+        "lunghezza_mm": 8
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M4",
+        "materiale": "Ottone",
+        "pezzi_confezione": 100
+      },
+      "lavorazioni_montaggio": {
+        "foro_diametro_mm": 5,
+        "profondita_min_mm": 9,
+        "nota": "Per tirante a vite compatibile. Verificare l’espansione nel supporto."
+      },
+      "aggiornamento": "fissaggi-2"
+    }
+  ]
+}

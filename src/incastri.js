@@ -1,3 +1,5 @@
+import {engine} from './engine/kernel.js'
+import {backContours} from './ferramenta.js'
 import {BufferGeometry,Float32BufferAttribute,ShapeUtils,Vector2,Vector3} from 'three'
 
 // Tutti i solidi hanno origine al centro del loro ingombro. Non viene
@@ -8,6 +10,13 @@ const along=(axis,s)=>new Vector3().setComponent(axis,s)
 const shifted=(points,axis,s)=>points.map(p=>p.clone().add(along(axis,s)))
 const direction={sx:-1,dx:1,sotto:-1,sopra:1}
 
+function cylinder(o,c){
+  const u=(o.axis+1)%3,v=(o.axis+2)%3
+  return Array.from({length:32},(_,i)=>{
+    const a=i*Math.PI/16
+    return c.clone().add(along(u,o.d/2*Math.cos(a))).add(along(v,o.d/2*Math.sin(a)))
+  })
+}
 function oblong(o,c){
   const r=o.d/2,b=(o.width-o.d)/2,points=[]
   for(const end of [1,-1])for(let i=0;i<=segments;i++){
@@ -40,6 +49,16 @@ function solid(){
     }
   }
   function walls(outer,back,center,inner){
+    if(engine()){
+      const mesh=engine().walls(outer,back,center,inner)
+      const start=vertices.length/3
+      for(let i=0;i<mesh.position.length;i++){
+        vertices.push(mesh.position[i]);normals.push(mesh.normal[i])
+      }
+      for(let i=0;i<4*outer.length;i++)shade.push(inner?.46:1)
+      for(const index of mesh.indices)indices.push(start+index)
+      return
+    }
     for(const [i,p] of outer.entries()){
       const k=(i+1)%outer.length,q=outer[k]
       const n=q.clone().sub(p).cross(back[i].clone().sub(p)).normalize()
@@ -69,13 +88,39 @@ export function tenonGeometry(o){
   return geometry()
 }
 
+// Sagoma XZ dei fori passanti. Gli stessi vertici formano le due facce e
+// la parete di taglio, anche per un'asola che degenera in un cerchio.
+export function routerLoop(piece,c,y){
+  const [w,,d]=piece.size,r=c.r,x0=c.x-w/2,z0=d/2-c.y
+  const points=[]
+  for(let i=0;i<4;i++){
+    const cx=x0+(i===0||i===3?1:-1)*(c.w/2-r)
+    const cz=z0+(i<2?1:-1)*(c.d/2-r)
+    for(let j=0;j<=(r?segments:0);j++){
+      const a=(i+j/segments)*Math.PI/2
+      const v=new Vector3(cx+r*Math.cos(a),y,cz+r*Math.sin(a))
+      if(!points.length||points.at(-1).distanceToSquared(v)>1e-12)points.push(v)
+    }
+  }
+  if(points.at(-1).distanceToSquared(points[0])<1e-12)points.pop()
+  return points
+}
+
 export function machinedGeometry(piece,groove,pockets){
   const {polygon,walls,geometry}=solid()
   const midpoint=new Vector3(...piece.xyz.map((v,k)=>v+piece.size[k]/2))
   const cuts=pockets.map(o=>{
     const center=new Vector3(...o.point).sub(midpoint)
-    const rim=oblong(o,center),floor=shifted(rim,o.axis,o.sign*o.depth)
-    walls(rim,floor,center,true)
+    const bore=o.round?cylinder(o,center):oblong(o,center),floor=shifted(bore,o.axis,o.sign*o.depth)
+    let rim=bore
+    if(o.flare){
+      // Svasatura con angolo incluso di 90°. La profondità è sempre
+      // riferita alla faccia del pannello, anche per un foro conico.
+      rim=cylinder({axis:o.axis,d:o.flare},center)
+      const transition=shifted(bore,o.axis,o.sign*(o.flare-o.d)/2)
+      walls(rim,transition,center,true)
+      walls(transition,floor,center,true)
+    }else walls(rim,floor,center,true)
     polygon(floor,along(o.axis,-o.sign),.23)
     return {o,rim,center}
   })
@@ -92,15 +137,55 @@ export function machinedGeometry(piece,groove,pockets){
   section.push([outer,half],[-outer,half])
   const ends=[-1,1].map(s=>section.map(([a,z])=>
     along(run,s*piece.size[run]/2).setComponent(across,a).setZ(z)))
+  const through=(piece.cutouts||[]).map(c=>{
+    const down=routerLoop(piece,c,-piece.t/2),up=shifted(down,1,piece.t)
+    walls(down,up,new Vector3(c.x-piece.size[0]/2,0,half-c.y),true)
+    return {down,up}
+  })
   let used=0
-  function surface(loop,axis,sign,light=1){
+  function surface(loop,axis,sign,light=1,windows=[]){
     const holes=cuts.filter(({o,center})=>o.axis===axis&&o.sign===-sign&&
       [0,1,2].every(k=>{
         const coords=loop.map(v=>v.getComponent(k)),q=center.getComponent(k)
         return q>=Math.min(...coords)-.001&&q<=Math.max(...coords)+.001
       }))
+    if(axis===1&&through.length&&Math.abs(loop[0].y-sign*piece.t/2)<.001){
+      const z=loop.map(v=>v.z)
+      for(const row of through){
+        const rim=sign===1?row.up:row.down
+        if(rim.every(v=>v.z>Math.min(...z)&&v.z<Math.max(...z)))windows.push(rim)
+      }
+    }
     used+=holes.length
-    polygon(loop,along(axis,sign),light,holes.map(v=>v.rim))
+    polygon(loop,along(axis,sign),light,[...windows,...holes.map(v=>v.rim)])
+  }
+  if(piece.notches?.length){
+    // Estrusione del contorno XY. Le normali degli spigoli rientranti
+    // seguono il verso del perimetro, indipendentemente dal baricentro.
+    const {outer,inner}=backContours(piece)
+    // Due finestre allineate nella stessa triangolazione possono generare
+    // spigoli sovrapposti. Le separiamo a metà pannello su entrambe le facce
+    // e manteniamo gli stessi vertici anche sulle coste superiore e inferiore.
+    const [width,height]=piece.size
+    if(inner.length){
+      outer.splice(3,0,[width/2,height])
+      outer.splice(1,0,[width/2,0])
+    }
+    const loops=[outer,...inner].map(loop=>loop.map(([u,v])=>new Vector3(u-width/2,v-height/2,-half)))
+    const fronts=loops.map(loop=>shifted(loop,2,piece.t))
+    for(const [face,sign] of [[loops,-1],[fronts,1]]){
+      if(!inner.length)surface(face[0],2,sign)
+      else{
+        surface([0,1,4,5].map(i=>face[0][i]),2,sign,1,[face[1]])
+        surface([1,2,3,4].map(i=>face[0][i]),2,sign,1,[face[2]])
+      }
+    }
+    for(const [k,rear] of loops.entries())for(const [i,p] of rear.entries()){
+      const j=(i+1)%rear.length,q=rear[j],front=fronts[k]
+      polygon([p,q,front[j],front[i]],new Vector3(q.y-p.y,p.x-q.x,0).normalize())
+    }
+    if(used!==cuts.length)throw Error('Lavorazioni fuori sagoma su '+piece.id+'.')
+    return geometry()
   }
   surface(ends[0],run,-1)
   surface(ends[1],run,1)
@@ -110,6 +195,6 @@ export function machinedGeometry(piece,groove,pockets){
     surface([ends[0][i],ends[0][k],ends[1][k],ends[1][i]],axis,sign,
       piece.groove&&i>=2&&i<=4?(axis===2?.7:.52):1)
   }
-  if(used!==cuts.length)throw Error('Mortase fuori sagoma su '+piece.id+'.')
+  if(used!==cuts.length)throw Error('Lavorazioni fuori sagoma su '+piece.id+'.')
   return geometry()
 }

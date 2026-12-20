@@ -3,83 +3,184 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Incastro · Studio di falegnameria</title>
+<meta http-equiv="Content-Security-Policy" content="/*CSP*/">
+<link rel="icon" type="image/svg+xml" href="marchio.svg">
+<title>Incastro · Spazio</title>
+<style id="fonts">/*FONTS*/</style>
 <style>/*STYLE*/</style>
 </head>
 <body>
-<div id="app">
+<div id="app" data-tab="model">
   <header>
     <div class="titlebar">
-      <div class="brand"><svg width="31" height="34" viewBox="0 0 34 36" aria-hidden="true">
-        <path fill="#195e49" d="M1 9 17 0l16 9-6.2 3.5L17 7 7.2 12.5Z"/>
-        <path fill="#195e49" d="M1 12.5 7 16v7.1l6.8 3.9v-7L20 16.5V34l-3 1.7-16-9Z"/>
-        <path fill="#4a8a71" d="M23 18.2 33 12.5v14.2l-10 5.6Z"/>
-        <path fill="#aa7846" d="m10.2 14.2 6.8-4 6.7 4-6.7 3.9Z"/>
-      </svg>Incastro</div>
-      <i class="sep"></i><button id="file" data-act="file"><b></b><span data-i="down"></span></button>
+      <button class="brand" id="file" data-act="file" aria-label="Progetto" aria-haspopup="dialog" aria-controls="dialog" title="Progetto · Modelli, nome ed esportazione"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill-rule="evenodd"><path fill="#103F5C" d="M8 10.5L92 10.5L92 89.5L8 89.5ZM17 19.5L57 19.5L57 56.5L17 56.5ZM17 65.5L57 65.5L57 80.5L17 80.5ZM66 19.5L83 19.5L83 36.5L66 36.5ZM66 45.5L83 45.5L83 80.5L66 80.5Z"/><path fill="#0EA5E9" d="M66 19.5L83 19.5L83 36.5L66 36.5ZM66 45.5L83 45.5L83 80.5L66 80.5Z"/></svg></button>
+      <b id="projectName"></b>
+      <i class="sep" aria-hidden="true"></i>
     </div>
     <nav aria-label="Area di lavoro">
-      <button data-tab="model"><span data-i="box"></span>Modello</button>
-      <button data-tab="kitchen"><span data-i="doors"></span>Cucina</button>
-      <button data-tab="parts"><span data-i="list"></span>Distinta</button>
-      <button data-tab="cut"><span data-i="cut"></span>Taglio</button>
-      <button data-tab="groove"><span data-i="groove"></span>Fresatura</button>
-      <button data-tab="joint"><span data-i="joint"></span>Giunti</button>
-      <button data-tab="draw"><span data-i="ruler"></span>Tavole</button>
-      <button data-tab="analysis"><span data-i="chart"></span>Analisi</button>
-      <button data-tab="assist"><span data-i="assist"></span>Assistente</button>
+      <button data-tab="model">Modello</button>
+      <button data-tab="parts">Distinta</button>
+      <button data-tab="board" title="Tavole quotate di officina">Tavole</button>
+      <div class="dropdown">
+        <button aria-expanded="false" aria-controls="shopMenu" class="drop">Officina</button>
+        <div id="shopMenu" class="menu" hidden>
+          <button data-tab="cut"><span data-i="cut"></span>Piano di taglio</button>
+          <button data-tab="groove"><span data-i="groove"></span>Fresatura</button>
+          <button data-tab="joint"><span data-i="joint"></span>Giunti DOMINO</button>
+          <button data-tab="lab"><span data-i="lab"></span>Laboratorio</button>
+          <button data-tab="draw"><span data-i="ruler"></span>Tavole dei pannelli</button>
+          <button data-tab="kitchen"><span data-i="kitchen"></span>Composizione cucina</button>
+          <button data-act="matching"><span data-i="layers"></span>Venatura continua</button>
+          <button data-act="production"><span data-i="list"></span>Piano di lavorazione</button>
+          <button data-act="optimize"><span data-i="settings"></span>Ottimizza per macchina</button>
+          <button data-act="studio"><span data-i="camera"></span>Studio di rendering</button>
+          <button data-act="guided"><span data-i="cube"></span>Montaggio guidato 3D</button>
+          <button data-act="tools"><span data-i="settings"></span>Utensili</button>
+        </div>
+      </div>
+      <button data-tab="shop">Shop</button>
+      <div class="dropdown">
+        <button aria-expanded="false" aria-controls="testMenu" class="drop">Verifiche</button>
+        <div id="testMenu" class="menu" hidden>
+          <button data-tab="analysis"><span data-i="chart"></span>Analisi dei ripiani</button>
+          <button data-tab="assist"><span data-i="assist"></span>Assistente</button>
+          <button data-act="survey"><span data-i="ruler"></span>Rilievo del locale</button>
+          <button data-act="collisions"><span data-i="doors"></span>Collisioni dinamiche</button>
+          <button data-act="tolerances"><span data-i="width"></span>Tolleranze</button>
+          <button data-act="substitute"><span data-i="edit"></span>Sostituisci ferramenta</button>
+          <button data-act="preGlue"><span data-i="check"></span>Prima dell’incollaggio</button>
+        </div>
+      </div>
     </nav>
-    <div class="actions">
-      <button data-act="undo" title="Annulla (⌘ Z)" id="undo" data-i="undo"></button>
-      <button data-act="redo" title="Ripeti (⇧ ⌘ Z)" id="redo" data-i="redo"></button>
+    <div class="actions tbar">
+      <button class="iconButton" data-act="undo" title="Annulla (⌘ Z)" id="undo" data-i="undo"></button>
+      <button class="iconButton" data-act="redo" title="Ripeti (⇧ ⌘ Z)" id="redo" data-i="redo"></button>
       <i class="sep"></i>
-      <button data-act="open" data-i="folder" title="Apri progetto o importa un modello 3D"></button>
-      <button class="primary" title="Salva una copia del progetto" data-act="save"><span data-i="save"></span><span class="saveTitle">Salva</span></button>
+      <button class="iconButton" data-act="open" data-i="folder" title="Apri progetto o importa un modello 3D"></button>
+      <button class="iconButton" data-act="save" data-i="save" title="Salva una copia del progetto"></button>
     </div>
   </header>
   <main id="workspace">
-    <aside id="settings"></aside>
-    <section id="stage">
+    <div id="toolbox">
+      <div id="toolSurface" aria-hidden="true"></div>
+      <div id="tools" role="group" aria-label="Strumenti di progetto">
+        <button id="collapseTools" type="button" data-act="closeSide" aria-controls="side" aria-label="Chiudi pannello" aria-keyshortcuts="Escape" title="Chiudi pannello (Esc)"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+        <button data-tool="sizes" aria-controls="side" title="Dimensioni esterne"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V3m18 6V3M3 6h18M6 3.5 3.5 6 6 8.5m12-5L20.5 6 18 8.5M4 12h16v8H4zM8 12v3m4-3v2m4-2v3"/></svg><span>Misure</span></button>
+        <button data-tool="bays" aria-controls="side" title="Numero e larghezza dei vani"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2.5 3.5h19v17h-19zM9 3.5v17m6-17v17M2.5 10H9m6 3h6.5"/></svg><span>Vani</span></button>
+        <button data-tool="shelves" aria-controls="side" title="Ripiani e ante per vano"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3v18M20 3v18M4 6h16M4 13h16M4 20h16M8 6V2m3 4V2m3 1 2 3M7 17h6v3"/></svg><span>Ripiani</span></button>
+        <button data-tool="build" aria-controls="side" title="Costruzione, schiena e montaggio"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 13h6v3h6v-3h6v8H3zM3 3h18v6h-6v3H9V9H3z"/></svg><span>Struttura</span></button>
+        <button data-tool="parts" aria-controls="side" title="Pannelli e piano di taglio"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 7 13-4 5 3-13 4zM3 7v2.5L8 13l13-4V6M3 13l5 3.5 13-4M3 17l5 3.5 13-4"/></svg><span>Pannelli</span></button>
+        <button data-tool="material" aria-controls="side" title="Materiali, spessore e vena"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v14.5a3.5 3.5 0 0 1-7 0ZM10 9.5l6-6 5 5L10 19M6.5 21H21v-7h-5.5"/><circle cx="6.5" cy="17.5" r=".7"/></svg><span>Materiali</span></button>
+        <span id="toolHighlight" aria-hidden="true"></span>
+      </div>
+    <aside id="side" aria-label="Impostazioni e pannelli">
+
+      <div id="toolHead">
+        <h2 id="toolTitle"></h2>
+        <button type="button" id="moveTools" class="iconButton" aria-label="Sposta pannello con i tasti freccia" title="Trascina per spostare o usa i tasti freccia">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="6" cy="9" r="1.7"/><circle cx="12" cy="9" r="1.7"/><circle cx="18" cy="9" r="1.7"/>
+            <circle cx="6" cy="15" r="1.7"/><circle cx="12" cy="15" r="1.7"/><circle cx="18" cy="15" r="1.7"/>
+          </svg>
+        </button>
+      </div>
+      <div id="bayDock" role="group" aria-label="Vano attivo">
+        <button id="bayPick" aria-controls="bayList" aria-expanded="false" title="Scegli vano">
+          <svg id="miniPlan" width="43" height="40" viewBox="0 0 48 44" aria-hidden="true"></svg>
+          <span><b></b><small></small></span><span data-i="down"></span>
+        </button>
+        <div id="bayList" role="group" aria-label="Scegli vano" hidden></div>
+        <div id="shelving">
+          <span>Ripiani</span>
+          <div><button data-key="n" data-act="dec" data-i="minus" title="Rimuovi un ripiano"></button><b id="shelfCount" aria-live="polite"></b><button data-key="n" data-act="inc" data-i="plus" title="Aggiungi un ripiano"></button></div>
+        </div>
+        <div id="fronts" role="group" aria-label="Ante del vano">
+          <span>Ante</span>
+          <div>
+            <button data-doors="0" title="Nessuna anta" aria-label="Nessuna anta"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h18v18H3z" stroke-dasharray="3 3"/></svg></button>
+            <button data-doors="1" title="Anta singola" aria-label="Anta singola"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h18v18H3zM17 11v2"/></svg></button>
+            <button data-doors="2" title="Anta doppia" aria-label="Anta doppia"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h18v18H3zM12 3v18m-3-10v2m6-2v2"/></svg></button>
+          </div>
+        </div>
+        <div id="shelfActions">
+          <button id="setLevels" data-act="levels" title="Modifica le quote dei ripiani"><span data-i="edit"></span>Quote<span class="longLabel"> ripiani</span></button>
+          <button type="button" id="hardwareTools" class="iconButton" data-act="hardware" aria-label="Editor ferramenta" title="Editor ferramenta · Ante e cassetti" data-i="settings"></button>
+        </div>
+      </div>
+      <div id="finishes" role="group" aria-label="Scegli il materiale"><!--finishes--></div>
+<div id="sideTabs">
+        <button data-act="settings" aria-controls="settings" aria-pressed="true">Proprietà</button>
+        <button data-act="components" aria-controls="pieces" aria-pressed="false">Pannelli <span id="partCount"></span></button>
+
+      </div>
+      <div id="settings"></div>
+      <div id="pieces" hidden></div>
+    </aside></div>
+    <section id="stage" aria-label="Modello interattivo">
       <div id="host">
         <svg id="dimensions" aria-hidden="true"></svg>
         <svg id="axes" viewBox="0 0 72 72" aria-hidden="true"></svg>
       </div>
-      <div id="cam" class="float">
-        <button data-view="iso" aria-pressed="true">3D</button><button data-view="front">Fronte</button><button data-view="side">Lato</button><button data-view="top">Alto</button>
+      <div id="cam" class="float" role="group" aria-label="Viste">
+        <button data-view="iso" aria-pressed="true" title="Vista 3D"><span data-i="cube"></span>3D</button>
+        <button data-view="front">Fronte</button><button data-view="side">Lato sx</button><button data-view="top">Alto</button>
       </div>
       <div id="pieceCam" class="float" hidden>
         <button data-view="piece">3D</button><button data-view="face">Faccia</button><button data-view="verso">Verso</button>
         <button data-view="endFirst">Costa 1</button><button data-view="endLast">Costa 2</button>
       </div>
-      <div id="options" class="float">
-        <button data-act="dims" title="Mostra le quote esterne" data-i="ruler"></button>
+      <div id="options" class="float" role="group" aria-label="Visualizzazione">
+        <button data-act="dims" title="Quote esterne" data-i="ruler"></button>
         <button data-act="explode" title="Vista esplosa" data-i="explode"></button>
-        <button data-act="xray" title="Mostra i tasselli DOMINO in trasparenza" data-i="joint"></button>
-        <button data-act="openDoors" title="Nascondi le ante" data-i="doors"></button>
+        <button data-act="xray" title="Mostra i giunti in trasparenza" data-i="joint"></button>
+        <button id="moreViews" title="Altre opzioni di visualizzazione" aria-expanded="false" aria-controls="extraViews">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><circle cx="4" cy="10" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="16" cy="10" r="1.5"/></svg>
+        </button>
+        <div id="extraViews">
+          <button data-act="fittings" data-i="fittings" title="Ferramenta dello Shop sul mobile" aria-label="Ferramenta dello Shop sul mobile" hidden></button>
+          <button data-act="technical" data-i="technical" title="Disegno tecnico 3D"></button>
+          <button data-act="section" data-i="section" title="Sezione e profondità"></button>
+          <button data-act="openDoors" title="Nascondi ante e cassetti" data-i="doors"></button>
+          <button data-act="aperture" title="Apri o chiudi ante e cassetti">Apri</button>
+        </div>
       </div>
-      <div id="zoom" class="float">
-        <button data-act="technical" data-i="technical" title="Disegno tecnico 3D"></button>
-        <button data-act="section" data-i="section" title="Sezione in profondità"></button><i class="sep"></i>
+      <div id="zoom" class="float" role="group" aria-label="Inquadratura">
         <button data-act="less" data-i="minus" title="Riduci"></button>
-        <button data-act="more" data-i="plus" title="Ingrandisci"></button><i class="sep"></i>
-        <button data-act="fit" data-i="fit" title="Inquadra tutto"></button>
+        <button data-act="fit" title="Inquadra tutto" id="scale">100%</button>
+        <button data-act="more" data-i="plus" title="Ingrandisci"></button>
         <button data-act="resetView" data-i="reset" title="Ripristina la vista 3D"></button>
+        <button data-act="expand" data-i="fit" aria-pressed="false" title="Nascondi strumenti"></button>
       </div>
-      <div id="selected"></div>
+
+      <div id="pins" aria-label="Seleziona un vano" role="group">
+        <svg id="targetBay" aria-hidden="true"><path/><path/><path/></svg>
+        <div id="bayKeys"></div>
+      </div>
+      <div id="measurements" role="group" aria-label="Modifica misure esterne"></div>
+      <form id="editMeasure" class="island" hidden>
+        <label for="valueMM"></label>
+        <div><input type="text" autocomplete="off" inputmode="decimal" id="valueMM"><small>mm</small><button title="Conferma misura" data-i="check"></button></div>
+      </form>
+
       <div id="modelExtra" class="float" hidden></div>
-      <button id="mobileSettings" data-act="settings" class="float"><span data-i="settings"></span>Proprietà</button>
-      <button id="mobileComponents" data-act="components" class="float" title="Pannelli" data-i="layers"></button>
+      <div id="selected" aria-live="polite"></div>
+      <button id="mobileSettings" data-act="settings" class="float iconButton" data-i="settings" title="Proprietà e pannelli"></button>
     </section>
-    <aside id="pieces"></aside>
     <section id="work"></section>
-    <button id="veil" data-act="closeSide" aria-label="Chiudi pannello"></button>
+    <button id="veil" data-act="closeSide" aria-label="Chiudi pannello" tabindex="-1"></button>
   </main>
-  <footer><div id="status"></div><div id="hint"></div><button data-act="help"><span data-i="help"></span>Guida</button></footer>
+  <footer>
+    <div id="status" role="status"></div>
+    <div id="totals"></div>
+    <div id="hint"></div><button id="toBench" data-act="toLab"><span data-i="lab"></span>Laboratorio<span data-i="diagonal"></span></button>
+    <button class="iconButton" data-act="help" data-i="help" title="Guida rapida"></button>
+  </footer>
 </div>
 <input type="file" accept=".json,application/json,.glb,.obj,.stl" id="input" hidden>
-<dialog id="dialog"></dialog>
+<dialog id="dialog" aria-label="Incastro"></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <section id="print"></section>
+<!--shop-data-->
 <script>/*BUNDLE*/</script>
 </body>
 </html>

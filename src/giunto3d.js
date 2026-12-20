@@ -95,9 +95,9 @@ export function createInspector(){
       pivot.add(mesh);group.add(pivot)
     }
     const tenon=tenonGeometry(peg)
-    const dowel=new T.Mesh(tenon,new T.MeshStandardMaterial({color:'#18856b',roughness:.67}))
+    const dowel=new T.Mesh(tenon,new T.MeshStandardMaterial({color:'#0ea5e9',roughness:.67}))
     dowel.add(new T.LineSegments(new T.EdgesGeometry(tenon,22),new T.LineBasicMaterial({
-      color:'#074835',transparent:true,opacity:.79})))
+      color:'#075985',transparent:true,opacity:.79})))
     dowel.position.set(clear?peg.center[0]:0,0,0)
     if(open)dowel.rotation.set(-.15,-.25,.10)
     group.add(dowel)

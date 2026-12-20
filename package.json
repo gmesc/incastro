@@ -1,21 +1,51 @@
 {
   "name": "incastro",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "build": "node src/build.mjs",
     "test": "node --test test/*.test.js",
-    "examples": "node src/esempi.mjs"
+    "test:ui": "node test/spazio.mjs && node test/fascicolo.mjs && node test/shop.mjs && node test/postazione.mjs",
+    "examples": "node src/esempi.mjs",
+    "build:cpp": "node scripts/cpp.mjs",
+    "build:web": "node src/build.mjs --web",
+    "build:lite": "node src/build.mjs --lite",
+    "build:all": "node src/build.mjs --all",
+    "build:personal": "node src/build.mjs --personale",
+    "build:desktop": "npm run build:web && node scripts/desktop.mjs",
+    "build:electron": "npm run build:web && node desktop/package.mjs",
+    "build:native": "node scripts/native.mjs",
+    "typecheck": "tsc --noEmit",
+    "test:cpp": "node --import ./test/con-motore.mjs --test test/*.test.js",
+    "test:native": "npm run build:native && node test/native.mjs",
+    "test:sanitize": "node scripts/native.mjs --sanitize && node test/native.mjs .build/incastro-render-san",
+    "test:browser": "npm run test:ui && node test/edizioni.mjs && node test/flussi.mjs && node test/studio.mjs && node test/prestazioni.mjs",
+    "test:mac": "node desktop/macos.mjs --test && node test/macos-store.mjs && node test/macos.mjs",
+    "test:electron": "npm run build:native && node test/desktop.mjs && node test/app.mjs",
+    "benchmark": "node scripts/benchmark.mjs",
+    "check:build": "node scripts/check-build.mjs",
+    "privacy": "node scripts/privacy.mjs",
+    "verify": "node scripts/verify.mjs",
+    "verify:mac": "node scripts/verify.mjs --mac",
+    "verify:release": "node scripts/verify.mjs --release",
+    "verify:release:mac": "node scripts/verify.mjs --release --mac"
   },
   "dependencies": {
+    "@tesseract.js-data/deu": "1.0.0",
+    "@tesseract.js-data/eng": "1.0.0",
+    "@tesseract.js-data/ita": "1.0.0",
+    "pdfjs-dist": "6.2.108",
+    "tesseract.js-core": "7.0.0",
     "three": "0.187.0"
   },
   "devDependencies": {
-    "esbuild": "0.28.1"
+    "esbuild": "0.28.1",
+    "playwright": "1.66.1",
+    "typescript": "5.9.3"
   },
   "license": "AGPL-3.0-only",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.13.0"
   }
 }

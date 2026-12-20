@@ -14,3 +14,13 @@ node_modules/
 !Esempi/*.incastro.json
 !Esempi/*.obj
 !Esempi/*.csv
+
+# Cataloghi importati sul dispositivo
+/Dati locali/
+
+# Cache degli strumenti e risultati locali delle compilazioni
+/.tools/
+/.build/
+/dist/
+/desktop/output/
+/desktop/.stage/

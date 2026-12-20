@@ -1,0 +1,1113 @@
+{
+  "metadata": {
+    "valuta": "CHF",
+    "tipologia": "Connettori e fissaggi modulari",
+    "incastro": "cucina-officina-1",
+    "unita_misura": "mm",
+    "data_consultazione": "2026-12-20",
+    "avvertenze": "Riferimenti di catalogo. Prezzi indicativi se pubblicati, da riconfermare. Una quota assente va verificata sulla scheda della variante acquistata. Controllare la dima prima di tagliare."
+  },
+  "prodotti": [
+    {
+      "id": "CH-CONNECTOR-BAUHAUS-23512876",
+      "tipo_shop": "connector",
+      "nome_modello": "Minifix · eccentrico Ø 12",
+      "produttore": "Häfele",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "23512876",
+      "prezzo": {
+        "unita_vendita": "100 pezzi",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.bauhaus.ch/de/haefele-exzenter-verbindungsbeschlag/p/23512876",
+      "categoria_incastro": "cam",
+      "dimensioni": {
+        "diametro_mm": 12
+      },
+      "specifiche_tecniche": {
+        "spessore_min_mm": 19,
+        "materiale": "Zama"
+      },
+      "lavorazioni_montaggio": {},
+      "famiglia": "cam"
+    },
+    {
+      "id": "CH-CONNECTOR-BAUHAUS-23515246",
+      "tipo_shop": "connector",
+      "nome_modello": "Minifix · doppio tirante 68",
+      "produttore": "Häfele",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "23515246",
+      "prezzo": {
+        "unita_vendita": "Da verificare",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.bauhaus.ch/de/bodentraeger/haefele-doppelbolzen/p/23515246",
+      "categoria_incastro": "bolt",
+      "dimensioni": {
+        "diametro_mm": 7,
+        "lunghezza_mm": 68
+      },
+      "specifiche_tecniche": {
+        "corpi_necessari": 2
+      },
+      "lavorazioni_montaggio": {
+        "distanza_foratura_mm": 34
+      },
+      "famiglia": "doublePin"
+    },
+    {
+      "id": "CH-CONNECTOR-BAUHAUS-23515130",
+      "tipo_shop": "connector",
+      "nome_modello": "Minifix S 100 · tirante 35",
+      "produttore": "Häfele",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "23515130",
+      "prezzo": {
+        "unita_vendita": "Da verificare",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.bauhaus.ch/de/haefele-boulon-de-connexion-minifix-s-100/p/23515130",
+      "categoria_incastro": "bolt",
+      "dimensioni": {
+        "diametro_mm": 7,
+        "lunghezza_mm": 35
+      },
+      "specifiche_tecniche": {
+        "lunghezza_filetto_mm": 11
+      },
+      "lavorazioni_montaggio": {
+        "foro_diametro_mm": 5,
+        "distanza_foratura_mm": 24
+      },
+      "famiglia": "pin"
+    },
+    {
+      "id": "CH-CONNECTOR-BAUHAUS-23515291",
+      "tipo_shop": "connector",
+      "nome_modello": "Rafix S 20 · tirante M6",
+      "produttore": "Häfele",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "23515291",
+      "prezzo": {
+        "unita_vendita": "Da verificare",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.bauhaus.ch/de/bodentraeger/haefele-verbindungsbolzen-rafix-s-20/p/23515291",
+      "categoria_incastro": "bolt",
+      "dimensioni": {
+        "testa_mm": 6.5,
+        "lunghezza_mm": 21
+      },
+      "specifiche_tecniche": {
+        "filetto": "M6",
+        "lunghezza_filetto_mm": 12,
+        "filetto_esterno": "M6"
+      },
+      "lavorazioni_montaggio": {},
+      "famiglia": "pin"
+    },
+    {
+      "id": "CH-CONNECTOR-BAUHAUS-32221239",
+      "tipo_shop": "connector",
+      "nome_modello": "Bussola di giunzione M4 × 36",
+      "produttore": "Hettich",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "32221239",
+      "prezzo": {
+        "unita_vendita": "Da verificare",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.bauhaus.ch/de/gewindeschrauben/hettich-verbindungshuelse/p/32221239",
+      "categoria_incastro": "sleeve",
+      "dimensioni": {
+        "diametro_mm": 5,
+        "lunghezza_mm": 36
+      },
+      "specifiche_tecniche": {
+        "filetto": "M4",
+        "finitura": "Nichel",
+        "filetto_interno": "M4"
+      },
+      "lavorazioni_montaggio": {},
+      "famiglia": "sleeve"
+    },
+    {
+      "id": "CH-CONNECTOR-BAUHAUS-23515194",
+      "tipo_shop": "connector",
+      "nome_modello": "Bussola interparete M4 × 22",
+      "produttore": "Häfele",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "23515194",
+      "prezzo": {
+        "unita_vendita": "Da verificare",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.bauhaus.ch/de/gewindehuelsen/haefele-gewindehuelse/p/23515194",
+      "categoria_incastro": "sleeve",
+      "dimensioni": {
+        "diametro_mm": 5,
+        "lunghezza_mm": 22
+      },
+      "specifiche_tecniche": {
+        "filetto": "M4",
+        "pacco_min_mm": 28,
+        "pacco_max_mm": 33,
+        "filetto_interno": "M4"
+      },
+      "lavorazioni_montaggio": {
+        "foro_diametro_mm": 5
+      },
+      "famiglia": "sleeve"
+    },
+    {
+      "id": "CH-CONNECTOR-BAUHAUS-31307260",
+      "tipo_shop": "connector",
+      "nome_modello": "Vite di collegamento mobili 4,9 × 40",
+      "produttore": "Hettich",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "31307260",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 0.2
+      },
+      "url_prodotto": "https://www.bauhaus.ch/de/holzbau-moebel-konstruktionsschrauben/hettich-verbindungsschraube/p/31307260",
+      "categoria_incastro": "bolt",
+      "dimensioni": {
+        "diametro_mm": 4.9,
+        "lunghezza_mm": 40
+      },
+      "specifiche_tecniche": {
+        "lunghezza_filetto_mm": 31
+      },
+      "lavorazioni_montaggio": {
+        "foro_diametro_mm": 4
+      },
+      "famiglia": "confirmat"
+    },
+    {
+      "id": "CH-CONNECTOR-MANOMANO-B08BL5C6PC",
+      "tipo_shop": "connector",
+      "nome_modello": "Kit eccentrico Ø 15 e tirante M6 × 40",
+      "produttore": "Generico",
+      "nome_rivenditore": "ManoMano Francia",
+      "numero_catalogo": "B08BL5C6PC",
+      "codice_produttore_mpn": "B08BL5C6PC",
+      "prezzo": {
+        "unita_vendita": "40 kit",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.manomano.fr/p/40-set-cam-connector-o15mm-panel-connection-m6x40mm-242220859",
+      "categoria_incastro": "camKit",
+      "dimensioni": {
+        "diametro_mm": 15,
+        "tirante_mm": 40
+      },
+      "specifiche_tecniche": {
+        "filetto": "M6",
+        "riferimento": "B08BL5C6PC",
+        "nota": "Riferimento europeo. Verificare le quote della variante acquistata."
+      },
+      "lavorazioni_montaggio": {},
+      "famiglia": "camKit"
+    },
+    {
+      "id": "CH-CONNECTOR-IKEA-604.923.49",
+      "tipo_shop": "connector",
+      "nome_modello": "BEHJÄLPLIG · cerniere scorrevoli lavastoviglie",
+      "produttore": "IKEA",
+      "nome_rivenditore": "IKEA Svizzera",
+      "numero_catalogo": "604.923.49",
+      "codice_produttore_mpn": "604.923.49",
+      "prezzo": {
+        "unita_vendita": "1 kit",
+        "con_iva_chf": 39
+      },
+      "url_prodotto": "https://www.ikea.com/ch/it/p/behjaelplig-cerniere-scorrev-lavastovigl-integr-60492349/",
+      "categoria_incastro": "slider",
+      "dimensioni": {},
+      "specifiche_tecniche": {
+        "compatibilita": "Controllare la combinazione fra frontale e apparecchio."
+      },
+      "lavorazioni_montaggio": {},
+      "famiglia": "slider"
+    },
+    {
+      "id": "CH-CONNECTOR-BAUHAUS-23515352",
+      "tipo_shop": "connector",
+      "nome_modello": "Barilotto trasversale centrato M6 · Ø 10 × 14",
+      "produttore": "Häfele",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "23515352",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 0.4
+      },
+      "url_prodotto": "https://www.bauhaus.ch/de/stockschrauben/haefele-quermutterbolzen-zentriert/p/23515352",
+      "categoria_incastro": "cross",
+      "famiglia": "cross",
+      "dimensioni": {
+        "diametro_mm": 10,
+        "lunghezza_mm": 14
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M6",
+        "materiale": "Acciaio",
+        "asse": "centrato"
+      },
+      "lavorazioni_montaggio": {}
+    },
+    {
+      "id": "CH-CONNECTOR-BAUHAUS-23515370",
+      "tipo_shop": "connector",
+      "nome_modello": "Barilotto trasversale decentrato M6 · Ø 12 × 20",
+      "produttore": "Häfele",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "23515370",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 0.6
+      },
+      "url_prodotto": "https://www.bauhaus.ch/de/stockschrauben/haefele-quermutterbolzen-exzentrisch/p/23515370",
+      "categoria_incastro": "cross",
+      "famiglia": "cross",
+      "dimensioni": {
+        "diametro_mm": 12,
+        "lunghezza_mm": 20
+      },
+      "specifiche_tecniche": {
+        "filetto_interno": "M6",
+        "materiale": "Acciaio",
+        "asse": "decentrato"
+      },
+      "lavorazioni_montaggio": {}
+    },
+    {
+      "id": "CH-CONNECTOR-GALAXUS-10859833",
+      "tipo_shop": "connector",
+      "nome_modello": "Bussola di giunzione M4 × 25",
+      "produttore": "Werkstarck",
+      "nome_rivenditore": "Galaxus Svizzera",
+      "numero_catalogo": "10859833",
+      "prezzo": {
+        "unita_vendita": "200 pezzi",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.galaxus.ch/en/s4/product/werkstarck-connecting-sleeves-furniture-handles-10859833",
+      "categoria_incastro": "sleeve",
+      "famiglia": "sleeve",
+      "dimensioni": {
+        "lunghezza_mm": 25
+      },
+      "specifiche_tecniche": {
+        "materiale": "Acciaio nichelato",
+        "filetto_interno": "M4"
+      },
+      "lavorazioni_montaggio": {}
+    },
+    {
+      "id": "CH-CONNECTOR-HORNBACH-8673763",
+      "tipo_shop": "connector",
+      "nome_modello": "Vite metallica di giunzione M6",
+      "produttore": "Generico",
+      "nome_rivenditore": "Hornbach Svizzera",
+      "numero_catalogo": "8673763",
+      "codice_produttore_mpn": "8673763",
+      "prezzo": {
+        "unita_vendita": "50 pezzi",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.hornbach.ch/de/p/m6-verbindungsschraube-o-6mm-ganzmetall-50-stueck/8673763/",
+      "categoria_incastro": "joinBolt",
+      "famiglia": "joinBolt",
+      "dimensioni": {
+        "diametro_mm": 6
+      },
+      "specifiche_tecniche": {
+        "materiale": "Acciaio",
+        "filetto_esterno": "M6"
+      },
+      "lavorazioni_montaggio": {}
+    },
+    {
+      "id": "CH-CONNECTOR-BAUHAUS-31307279",
+      "tipo_shop": "connector",
+      "nome_modello": "Vite di collegamento 4,9 × 50",
+      "produttore": "Hettich",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "31307279",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 0.25
+      },
+      "url_prodotto": "https://www.bauhaus.ch/de/holzbau-moebel-konstruktionsschrauben/hettich-verbindungsschraube/p/31307279",
+      "categoria_incastro": "confirmat",
+      "famiglia": "confirmat",
+      "dimensioni": {
+        "diametro_mm": 4.9,
+        "lunghezza_mm": 50
+      },
+      "specifiche_tecniche": {
+        "materiale": "Acciaio",
+        "lunghezza_filetto_mm": 41
+      },
+      "lavorazioni_montaggio": {
+        "foro_diametro_mm": 4
+      }
+    },
+    {
+      "id": "CH-CONNECTOR-GALAXUS-33611232",
+      "tipo_shop": "connector",
+      "nome_modello": "Vite di collegamento 6,3 × 50 PZ3",
+      "produttore": "Hettich",
+      "nome_rivenditore": "Galaxus Svizzera",
+      "numero_catalogo": "33611232",
+      "prezzo": {
+        "unita_vendita": "16 pezzi",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.galaxus.ch/de/s4/product/hettich-verbindungsschraube-63x50-mm-16-stck-schrauben-33611232",
+      "categoria_incastro": "confirmat",
+      "famiglia": "confirmat",
+      "dimensioni": {
+        "diametro_mm": 6.3,
+        "lunghezza_mm": 50
+      },
+      "specifiche_tecniche": {
+        "materiale": "Acciaio zincato"
+      },
+      "lavorazioni_montaggio": {}
+    },
+    {
+      "id": "CH-CONNECTOR-BAUHAUS-23595211",
+      "tipo_shop": "connector",
+      "nome_modello": "Prigioniero legno e metallo M8 × 60",
+      "produttore": "suki",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "23595211",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 0.55
+      },
+      "url_prodotto": "https://www.bauhaus.ch/stockschrauben/suki-stockschraube/p/23595211",
+      "categoria_incastro": "stud",
+      "famiglia": "stud",
+      "dimensioni": {
+        "lunghezza_mm": 60
+      },
+      "specifiche_tecniche": {
+        "materiale": "Acciaio zincato",
+        "filetto_esterno": "M8"
+      },
+      "lavorazioni_montaggio": {}
+    },
+    {
+      "id": "CH-CONNECTOR-BAUHAUS-10777632",
+      "tipo_shop": "connector",
+      "nome_modello": "Prigioniero legno e metallo M6 × 60",
+      "produttore": "suki",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "10777632",
+      "prezzo": {
+        "unita_vendita": "7 pezzi",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.bauhaus.ch/fr/vis-a-double-filetage/suki-vis-a-tige-filetee/p/10777632",
+      "categoria_incastro": "stud",
+      "famiglia": "stud",
+      "dimensioni": {
+        "lunghezza_mm": 60
+      },
+      "specifiche_tecniche": {
+        "materiale": "Acciaio zincato",
+        "filetto_esterno": "M6"
+      },
+      "lavorazioni_montaggio": {}
+    },
+    {
+      "id": "CH-CONNECTOR-BAUHAUS-10674357",
+      "tipo_shop": "connector",
+      "nome_modello": "Squadretta piana 50 × 50",
+      "produttore": "Stabilit",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "10674357",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 2.7
+      },
+      "url_prodotto": "https://www.bauhaus.ch/de/flachwinkel/stabilit-flachwinkel/p/10674357",
+      "categoria_incastro": "flatAngle",
+      "famiglia": "flatAngle",
+      "dimensioni": {
+        "lunghezza_mm": 50,
+        "larghezza_mm": 50,
+        "altezza_mm": 10
+      },
+      "specifiche_tecniche": {
+        "materiale": "Acciaio zincato"
+      },
+      "lavorazioni_montaggio": {}
+    },
+    {
+      "id": "CH-CONNECTOR-BAUHAUS-31307297",
+      "tipo_shop": "connector",
+      "nome_modello": "Piastra angolare destra 45 × 60",
+      "produttore": "Hettich",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "31307297",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 0.7
+      },
+      "url_prodotto": "https://www.bauhaus.ch/de/stuhlwinkel-treppenwinkel/hettich-winkelblech/p/31307297",
+      "categoria_incastro": "flatAngle",
+      "famiglia": "flatAngle",
+      "dimensioni": {
+        "lunghezza_mm": 45,
+        "larghezza_mm": 60,
+        "altezza_mm": 15,
+        "spessore_mm": 1.5
+      },
+      "specifiche_tecniche": {
+        "materiale": "Acciaio zincato"
+      },
+      "lavorazioni_montaggio": {}
+    },
+    {
+      "id": "CH-CONNECTOR-BAUHAUS-20138529",
+      "tipo_shop": "connector",
+      "nome_modello": "Squadra 60 × 50 × 60",
+      "produttore": "Stabilit",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "20138529",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 4.1
+      },
+      "url_prodotto": "https://www.bauhaus.ch/de/eckwinkel/stabilit-winkelverbinder/p/20138529",
+      "categoria_incastro": "bracket",
+      "famiglia": "bracket",
+      "dimensioni": {
+        "lunghezza_mm": 60,
+        "larghezza_mm": 50,
+        "altezza_mm": 60
+      },
+      "specifiche_tecniche": {
+        "materiale": "Acciaio"
+      },
+      "lavorazioni_montaggio": {}
+    },
+    {
+      "id": "CH-CONNECTOR-BAUHAUS-32223633",
+      "tipo_shop": "connector",
+      "nome_modello": "Angolare nero 37 × 20 × 20",
+      "produttore": "Hettich",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "32223633",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 1.5
+      },
+      "url_prodotto": "https://www.bauhaus.ch/de/winkelverbinder/hettich-winkelverbinder/p/32223633",
+      "categoria_incastro": "bracket",
+      "famiglia": "bracket",
+      "dimensioni": {
+        "lunghezza_mm": 37,
+        "larghezza_mm": 20,
+        "altezza_mm": 20
+      },
+      "specifiche_tecniche": {
+        "materiale": "Acciaio"
+      },
+      "lavorazioni_montaggio": {}
+    },
+    {
+      "id": "CH-CONNECTOR-BAUHAUS-10676173",
+      "tipo_shop": "connector",
+      "nome_modello": "Piastra di giunzione 96 × 35",
+      "produttore": "Stabilit",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "10676173",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 1.25
+      },
+      "url_prodotto": "https://www.bauhaus.ch/de/flachverbinder/stabilit-flachverbinder/p/10676173",
+      "categoria_incastro": "plate",
+      "famiglia": "plate",
+      "dimensioni": {
+        "lunghezza_mm": 96,
+        "larghezza_mm": 35,
+        "spessore_mm": 2.5
+      },
+      "specifiche_tecniche": {
+        "materiale": "Acciaio"
+      },
+      "lavorazioni_montaggio": {}
+    },
+    {
+      "id": "CH-CONNECTOR-BAUHAUS-32222630",
+      "tipo_shop": "connector",
+      "nome_modello": "Piastra piana bianca 80 × 15",
+      "produttore": "Hettich",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "32222630",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 0.5
+      },
+      "url_prodotto": "https://www.bauhaus.ch/de/flachverbinder/hettich-verbindungsblech/p/32222630",
+      "categoria_incastro": "plate",
+      "famiglia": "plate",
+      "dimensioni": {
+        "lunghezza_mm": 80,
+        "larghezza_mm": 15,
+        "spessore_mm": 2
+      },
+      "specifiche_tecniche": {
+        "materiale": "Acciaio"
+      },
+      "lavorazioni_montaggio": {}
+    },
+    {
+      "id": "CH-CONNECTOR-BAUHAUS-10677196",
+      "tipo_shop": "connector",
+      "nome_modello": "Piastra a T 160 × 98",
+      "produttore": "Stabilit",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "10677196",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 3.7
+      },
+      "url_prodotto": "https://www.bauhaus.ch/de/flachwinkel/stabilit-t-flachwinkel/p/10677196",
+      "categoria_incastro": "tee",
+      "famiglia": "tee",
+      "dimensioni": {
+        "lunghezza_mm": 160,
+        "larghezza_mm": 98,
+        "altezza_mm": 45
+      },
+      "specifiche_tecniche": {
+        "materiale": "Acciaio"
+      },
+      "lavorazioni_montaggio": {}
+    },
+    {
+      "id": "CH-CONNECTOR-BAUHAUS-28366014",
+      "tipo_shop": "connector",
+      "nome_modello": "Piastra per gambe con vite M10",
+      "produttore": "Walteco",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "28366014",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 2.95
+      },
+      "url_prodotto": "https://www.bauhaus.ch/de/moebelfuesse/walteco-montageplatte/p/28366014",
+      "categoria_incastro": "legPlate",
+      "famiglia": "legPlate",
+      "dimensioni": {},
+      "specifiche_tecniche": {
+        "filetto_esterno": "M10",
+        "materiale": "Acciaio"
+      },
+      "lavorazioni_montaggio": {}
+    },
+    {
+      "id": "CH-CONNECTOR-GALAXUS-22185791",
+      "tipo_shop": "connector",
+      "nome_modello": "Giunto smontabile per letto a tre ganci 130",
+      "produttore": "Hettich",
+      "nome_rivenditore": "Galaxus Svizzera",
+      "numero_catalogo": "22185791",
+      "prezzo": {
+        "unita_vendita": "1 set",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.galaxus.ch/de/s4/product/hettich-bettverbindungsbeschlag-stahlverzinkt-3-haken-130-mm-verbindungsbeschlag-4-stk-holzverbinder-22185791",
+      "categoria_incastro": "hook",
+      "famiglia": "hook",
+      "dimensioni": {
+        "lunghezza_mm": 130
+      },
+      "specifiche_tecniche": {
+        "materiale": "Acciaio zincato"
+      },
+      "lavorazioni_montaggio": {}
+    },
+    {
+      "id": "MFG-HETTICH-9079575",
+      "tipo_shop": "connector",
+      "nome_modello": "AVB 4 · tirante per piani 81",
+      "produttore": "Hettich",
+      "nome_rivenditore": "Hettich",
+      "numero_catalogo": "9079575",
+      "codice_produttore_mpn": "9079575",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://catalog.hettich.com/General/TA_2025/de_DE/catalogs/TA_2025_de_DE/pdf/save/bk_778.pdf",
+      "categoria_incastro": "topTie",
+      "famiglia": "topTie",
+      "dimensioni": {
+        "lunghezza_mm": 81
+      },
+      "specifiche_tecniche": {
+        "impiego": "Piani di lavoro"
+      },
+      "lavorazioni_montaggio": {
+        "foro_diametro_mm": 35,
+        "profondita_min_mm": 20,
+        "quota_X_min_mm": 33,
+        "quota_X_max_mm": 44
+      }
+    },
+    {
+      "id": "MFG-HETTICH-9079579",
+      "tipo_shop": "connector",
+      "nome_modello": "AVB 4 · tirante per piani 116",
+      "produttore": "Hettich",
+      "nome_rivenditore": "Hettich",
+      "numero_catalogo": "9079579",
+      "codice_produttore_mpn": "9079579",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://catalog.hettich.com/General/TA_2025/de_DE/catalogs/TA_2025_de_DE/pdf/save/bk_778.pdf",
+      "categoria_incastro": "topTie",
+      "famiglia": "topTie",
+      "dimensioni": {
+        "lunghezza_mm": 116
+      },
+      "specifiche_tecniche": {
+        "impiego": "Piani di lavoro"
+      },
+      "lavorazioni_montaggio": {
+        "foro_diametro_mm": 35,
+        "profondita_min_mm": 20,
+        "quota_X_min_mm": 48,
+        "quota_X_max_mm": 60
+      }
+    },
+    {
+      "id": "MFG-HETTICH-9079583",
+      "tipo_shop": "connector",
+      "nome_modello": "AVB 4 · tirante per piani 165",
+      "produttore": "Hettich",
+      "nome_rivenditore": "Hettich",
+      "numero_catalogo": "9079583",
+      "codice_produttore_mpn": "9079583",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://shop.hettich.com/de_DE/Weitere-Produkte/Verbindungstechnik/Arbeitsplattenverbinder/AVB-4%2C-165-mm/p/9079583",
+      "categoria_incastro": "topTie",
+      "famiglia": "topTie",
+      "dimensioni": {
+        "lunghezza_mm": 165
+      },
+      "specifiche_tecniche": {
+        "impiego": "Piani di lavoro"
+      },
+      "lavorazioni_montaggio": {
+        "foro_diametro_mm": 35,
+        "profondita_min_mm": 20,
+        "quota_X_min_mm": 73,
+        "quota_X_max_mm": 86
+      }
+    },
+    {
+      "id": "MFG-FESTOOL-203166",
+      "tipo_shop": "connector",
+      "nome_modello": "DOMINO KV D8/50 · Angolo",
+      "produttore": "Festool",
+      "nome_rivenditore": "Festool Svizzera",
+      "numero_catalogo": "203166",
+      "codice_produttore_mpn": "203166",
+      "prezzo": {
+        "unita_vendita": "50 giunti",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.festool.ch/zubehoer/verbinden/zubehoer-fuer-verbinden/domino-verbinder/203166---kv-d850",
+      "categoria_incastro": "detachable",
+      "famiglia": "detachable",
+      "dimensioni": {
+        "spessore_pannello_compatibile_mm": "18–28 mm"
+      },
+      "specifiche_tecniche": {
+        "macchina": "Festool DOMINO DF 500",
+        "tipo": "Angolo",
+        "spessore_min_mm": 18,
+        "spessore_max_mm": 28
+      },
+      "lavorazioni_montaggio": {
+        "diametro_fresa_mm": 8,
+        "profondita_fondo_mm": 28,
+        "foro_fondo_mm": 15,
+        "profondita_fianco_mm": 15,
+        "nota": "Usare lo schema dedicato del connettore. Le normali mortase dei tasselli incollati non sono intercambiabili."
+      }
+    },
+    {
+      "id": "MFG-FESTOOL-203168",
+      "tipo_shop": "connector",
+      "nome_modello": "DOMINO KV-LR32 D8/50 · Angolo su fila di fori",
+      "produttore": "Festool",
+      "nome_rivenditore": "Festool Svizzera",
+      "numero_catalogo": "203168",
+      "codice_produttore_mpn": "203168",
+      "prezzo": {
+        "unita_vendita": "50 giunti",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.festool.ch/zubehoer/verbinden/zubehoer-fuer-verbinden/domino-verbinder/203168---kv-lr32-d850",
+      "categoria_incastro": "detachable",
+      "famiglia": "detachable",
+      "dimensioni": {
+        "spessore_pannello_compatibile_mm": "18–28 mm"
+      },
+      "specifiche_tecniche": {
+        "macchina": "Festool DOMINO DF 500",
+        "tipo": "Angolo su fila di fori",
+        "spessore_min_mm": 18,
+        "spessore_max_mm": 28
+      },
+      "lavorazioni_montaggio": {
+        "diametro_fresa_mm": 8,
+        "profondita_fondo_mm": 28,
+        "foro_fondo_mm": 15,
+        "foro_perno_euro_mm": 5,
+        "nota": "Usare lo schema dedicato del connettore. Le normali mortase dei tasselli incollati non sono intercambiabili."
+      }
+    },
+    {
+      "id": "MFG-FESTOOL-203167",
+      "tipo_shop": "connector",
+      "nome_modello": "DOMINO MSV D8/25 · Divisorio centrale",
+      "produttore": "Festool",
+      "nome_rivenditore": "Festool Svizzera",
+      "numero_catalogo": "203167",
+      "codice_produttore_mpn": "203167",
+      "prezzo": {
+        "unita_vendita": "25 giunti",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.festool.ch/zubehoer/verbinden/zubehoer-fuer-verbinden/domino-verbinder/203167---msv-d825",
+      "categoria_incastro": "detachable",
+      "famiglia": "detachable",
+      "dimensioni": {
+        "spessore_pannello_compatibile_mm": "18–28 mm"
+      },
+      "specifiche_tecniche": {
+        "macchina": "Festool DOMINO DF 500",
+        "tipo": "Divisorio centrale",
+        "spessore_min_mm": 18,
+        "spessore_max_mm": 28
+      },
+      "lavorazioni_montaggio": {
+        "diametro_fresa_mm": 8,
+        "profondita_fondo_mm": 28,
+        "foro_fondo_mm": 15,
+        "profondita_fianco_mm": 15,
+        "nota": "Usare lo schema dedicato del connettore. Le normali mortase dei tasselli incollati non sono intercambiabili."
+      }
+    },
+    {
+      "id": "MFG-HETTICH-20843",
+      "tipo_shop": "connector",
+      "nome_modello": "TZ 4 · giunto trapezoidale nichelato",
+      "produttore": "Hettich",
+      "nome_rivenditore": "Hettich",
+      "numero_catalogo": "20843",
+      "codice_produttore_mpn": "20843",
+      "prezzo": {
+        "unita_vendita": "100 pezzi",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://shop.hettich.com/lu_DE/Weitere-Produkte/Verbindungstechnik/Verbindungsbeschl%C3%A4ge-f%C3%BCr-Korpusse/Trapez-Verbinder/TZ-4%2C-vernickelt/p/20843",
+      "categoria_incastro": "trapezoid",
+      "famiglia": "trapezoid",
+      "dimensioni": {},
+      "specifiche_tecniche": {
+        "materiale": "Corpo in lega di zinco, base dentata in acciaio zincato",
+        "ean": "4023149208430",
+        "pezzi_confezione": 100
+      },
+      "lavorazioni_montaggio": {
+        "posa": "Vite obliqua premontata. Verificare orientamento e dima."
+      }
+    },
+    {
+      "id": "MFG-HETTICH-20891",
+      "tipo_shop": "connector",
+      "nome_modello": "TZ 4 STD · giunto per massello con asola",
+      "produttore": "Hettich",
+      "nome_rivenditore": "Hettich",
+      "numero_catalogo": "20891",
+      "codice_produttore_mpn": "20891",
+      "prezzo": {
+        "unita_vendita": "100 pezzi",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://shop.hettich.com/nl_DE/Weitere-Produkte/Verbindungstechnik/Verbindungsbeschl%C3%A4ge-f%C3%BCr-Korpusse/Trapez-Verbinder/TZ-4-STD/p/20891",
+      "categoria_incastro": "trapezoid",
+      "famiglia": "trapezoid",
+      "dimensioni": {},
+      "specifiche_tecniche": {
+        "materiale": "Corpo in lega di zinco, base in acciaio zincato",
+        "ean": "4023149208911",
+        "campo_compensazione_asola_mm": 4,
+        "pezzi_confezione": 100
+      },
+      "lavorazioni_montaggio": {
+        "posa": "Orientare l’asola secondo il movimento del legno previsto. Vite premontata."
+      }
+    },
+    {
+      "id": "MFG-HETTICH-79119",
+      "tipo_shop": "connector",
+      "nome_modello": "EverFix con Duplo · giunto a pressione",
+      "produttore": "Hettich",
+      "nome_rivenditore": "Hettich",
+      "numero_catalogo": "79119",
+      "codice_produttore_mpn": "79119",
+      "prezzo": {
+        "unita_vendita": "200 pezzi",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://shop.hettich.com/lu_DE/Weitere-Produkte/Verbindungstechnik/EverFix%2C-MultiClip%2C-Gehrungsverbinder/EverFix-mit-Duplo/p/79119",
+      "categoria_incastro": "press",
+      "famiglia": "press",
+      "dimensioni": {},
+      "specifiche_tecniche": {
+        "tipo": "Permanente",
+        "componenti": "Due bussole con rondella in acciaio elastico e un perno Duplo",
+        "materiale": "Acciaio zincato e plastica bianca",
+        "ean": "4023149791192",
+        "pezzi_confezione": 200
+      },
+      "lavorazioni_montaggio": {
+        "foro_diametro_mm": 12,
+        "nota": "Profondità della sede da controllare sulla scheda."
+      }
+    },
+    {
+      "id": "MFG-LAMELLO-6012300",
+      "tipo_shop": "connector",
+      "nome_modello": "Invis Mx2 · connettore magnetico con bussola 14 mm",
+      "produttore": "Lamello",
+      "nome_rivenditore": "Lamello",
+      "numero_catalogo": "6012300",
+      "codice_produttore_mpn": "6012300",
+      "prezzo": {
+        "unita_vendita": "20 coppie",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://lamello.com/fileadmin/Downloads/Katalog/2025/Katalog_DE_2025_2026.pdf#page=72",
+      "categoria_incastro": "magnetic",
+      "famiglia": "magnetic",
+      "dimensioni": {
+        "lunghezza_mm": 35,
+        "diametro_mm": 12,
+        "lunghezza_bussola_mm": 14
+      },
+      "specifiche_tecniche": {
+        "materiale": "Zinco",
+        "macchina": "MiniMag Mx2 necessario per azionare il giunto",
+        "tipo": "Smontabile a scomparsa",
+        "pezzi_confezione": 20
+      },
+      "lavorazioni_montaggio": {
+        "foro_diametro_mm": 12,
+        "nota": "Riferimento Lamello, catalogo 2025/26 p. 72. Usare lo schema della specifica giunzione."
+      }
+    },
+    {
+      "id": "MFG-LAMELLO-6012301",
+      "tipo_shop": "connector",
+      "nome_modello": "Invis Mx2 · connettore magnetico con bussola 30 mm",
+      "produttore": "Lamello",
+      "nome_rivenditore": "Lamello",
+      "numero_catalogo": "6012301",
+      "codice_produttore_mpn": "6012301",
+      "prezzo": {
+        "unita_vendita": "20 coppie",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://lamello.com/fileadmin/Downloads/Katalog/2025/Katalog_DE_2025_2026.pdf#page=72",
+      "categoria_incastro": "magnetic",
+      "famiglia": "magnetic",
+      "dimensioni": {
+        "lunghezza_mm": 35,
+        "diametro_mm": 12,
+        "lunghezza_bussola_mm": 30
+      },
+      "specifiche_tecniche": {
+        "materiale": "Zinco",
+        "macchina": "MiniMag Mx2 necessario per azionare il giunto",
+        "tipo": "Smontabile a scomparsa",
+        "pezzi_confezione": 20
+      },
+      "lavorazioni_montaggio": {
+        "foro_diametro_mm": 12,
+        "nota": "Riferimento Lamello, catalogo 2025/26 p. 72. Usare lo schema della specifica giunzione."
+      }
+    },
+    {
+      "id": "CH-GX-42737026",
+      "tipo_shop": "connector",
+      "nome_modello": "TAVO · gancio di unione per piani",
+      "produttore": "Siso",
+      "nome_rivenditore": "Galaxus",
+      "numero_catalogo": "42737026",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.galaxus.ch/de/s4/product/siso-tischplattenverbinder-tavo-stahl-verbindungsbeschlag-1-stk-holzverbinder-42737026",
+      "categoria_incastro": "tableLock",
+      "famiglia": "tableLock",
+      "dimensioni": {},
+      "specifiche_tecniche": {
+        "materiale": "Acciaio zincato",
+        "pezzi_confezione": 1
+      },
+      "lavorazioni_montaggio": {
+        "nota": "Verificare l’ingombro e le posizioni dei fissaggi sotto il piano."
+      }
+    },
+    {
+      "id": "CH-GX-58332469",
+      "tipo_shop": "connector",
+      "nome_modello": "Set vite e bussola di unione M6 · 36–50 mm",
+      "produttore": "Hettich",
+      "nome_rivenditore": "Galaxus",
+      "numero_catalogo": "58332469",
+      "prezzo": {
+        "unita_vendita": "4 viti con bussola",
+        "con_iva_chf": 6.85
+      },
+      "url_prodotto": "https://www.galaxus.ch/de/s4/product/hettich-verbindungsschraube-set-4-schrauben-pro-stueck-schrauben-58332469",
+      "categoria_incastro": "sleeveKit",
+      "famiglia": "sleeveKit",
+      "dimensioni": {},
+      "specifiche_tecniche": {
+        "filetto": "M6",
+        "materiale": "Acciaio",
+        "tipo": "Smontabile",
+        "testa": "Svasata bombata",
+        "pezzi_confezione": 4
+      },
+      "lavorazioni_montaggio": {
+        "nota": "Verificare il campo di serraggio reale, le sedi e la misura del foro passante."
+      }
+    },
+    {
+      "id": "CH-HB-8673766",
+      "tipo_shop": "connector",
+      "nome_modello": "Bussola bianca per vite di collegamento M6",
+      "produttore": "Generico",
+      "nome_rivenditore": "Hornbach",
+      "numero_catalogo": "8673766",
+      "prezzo": {
+        "unita_vendita": "50 pezzi",
+        "con_iva_chf": 10.45
+      },
+      "url_prodotto": "https://www.hornbach.ch/de/p/huelse-fuer-m6-verbindungsschraube-weiss-50-stueck/8673766/",
+      "categoria_incastro": "sleeve",
+      "famiglia": "sleeve",
+      "dimensioni": {},
+      "specifiche_tecniche": {
+        "filetto_interno": "M6",
+        "materiale": "Acciaio e plastica",
+        "pezzi_confezione": 50
+      },
+      "lavorazioni_montaggio": {
+        "nota": "Usare il disegno della bussola per il diametro del foro passante."
+      }
+    },
+    {
+      "id": "CH-CONNECTOR-FORM32-D03990",
+      "tipo_shop": "connector",
+      "nome_modello": "VC · tirante snodato per unione a mitra Ø 7 × 68",
+      "produttore": "Scheulenburg",
+      "nome_rivenditore": "form32 Svizzera",
+      "numero_catalogo": "D03990",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://form32.ch/vc-gehrungsverbinder-oe7x68mm/d03990",
+      "categoria_incastro": "mitre",
+      "famiglia": "mitre",
+      "dimensioni": {
+        "diametro_mm": 7,
+        "lunghezza_mm": 68
+      },
+      "specifiche_tecniche": {
+        "materiale": "Acciaio zincato",
+        "sistema": "VC",
+        "abbinamento": "Richiede gli elementi complementari del sistema VC."
+      },
+      "lavorazioni_montaggio": {},
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "MFG-HETTICH-25185",
+      "tipo_shop": "connector",
+      "nome_modello": "Giunto smontabile per letto a due ganci 100",
+      "produttore": "Hettich",
+      "nome_rivenditore": "Hettich",
+      "numero_catalogo": "25185",
+      "prezzo": {
+        "unita_vendita": "1 set",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://shop.hettich.com/be_DE/Weitere-Produkte/Beschlagsysteme-f%C3%BCr-Sitz--und-Liegem%C3%B6bel/Verbindungssysteme-f%C3%BCr-Sitz--und-Liegem%C3%B6bel/Bettverbindungsbeschl%C3%A4ge/Bettverbindungsbeschlag-100-mm/p/25185",
+      "categoria_incastro": "hook",
+      "famiglia": "hook",
+      "dimensioni": {
+        "lunghezza_mm": 100
+      },
+      "specifiche_tecniche": {
+        "materiale": "Acciaio zincato",
+        "ganci": 2,
+        "contenuto": "2 elementi destri, 2 sinistri, 4 contropiastre."
+      },
+      "lavorazioni_montaggio": {},
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "CH-CONNECTOR-ALLCHEMET-2108296",
+      "tipo_shop": "connector",
+      "nome_modello": "Rastex 15 · kit a eccentrico 30 mm",
+      "produttore": "Hettich",
+      "nome_rivenditore": "Allchemet",
+      "numero_catalogo": "2108296",
+      "prezzo": {
+        "unita_vendita": "1 confezione",
+        "con_iva_chf": 6
+      },
+      "url_prodotto": "https://www.allchemet.ch/de/SB-Eisenwaren/Beschl%C3%A4ge/Verbindungs--und-Konstruktionselemente/Hettich-Verbindungsbeschl%C3%A4geset-Rastex-15%2C-30-mm/p/2108296",
+      "categoria_incastro": "camKit",
+      "famiglia": "camKit",
+      "dimensioni": {
+        "diametro_mm": 15
+      },
+      "specifiche_tecniche": {
+        "materiale": "Zama e acciaio",
+        "spessore_pannello_mm": 15,
+        "contenuto": "Confezione da 8 elementi. Verificare la composizione del kit."
+      },
+      "lavorazioni_montaggio": {
+        "foro_tirante_mm": 5
+      },
+      "codice_produttore_mpn": "89329",
+      "aggiornamento": "fissaggi-2"
+    }
+  ]
+}

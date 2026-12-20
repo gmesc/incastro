@@ -1,59 +1,88 @@
-/* Anteprima e comandi delle tavole. La carta usa le stesse coordinate dell'SVG. */
-#app[data-tab=draw] #workspace{display:block}
-#app[data-tab=draw] #settings{display:none}
-#app[data-tab=draw] #work{height:100%}
-#app[data-tab=draw] .head{flex-wrap:wrap;margin-bottom:14px}
-#app[data-tab=draw] .head>div+div,.tp-controls,.tp-tools,.tp-links,.tp-switch{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
-.tp-controls{margin:10px 0}
-.tp-tools{margin-left:auto;gap:19px}
-.tp-links{gap:15px;margin:10px 0;font-size:13px}
-.tp-links .link{font-size:12px}
-.tp-switch{margin:12px 0}
-.tp-switch [aria-pressed=true]{color:var(--green);background:var(--soft);font-weight:600}
-.tp-controls select{font-weight:600;max-width:calc(100% - 94px)}
-.tp-controls [data-act=prevDrawing] svg{transform:rotate(180deg)}
-.tp-roll{overflow:auto;border:1px solid var(--line);background:white;padding:12px;margin-bottom:12px}
-.tp-roll>div{min-width:680px}
-.tp-roll :is(.tp-paper,.tp-strip){width:100%;height:auto;display:block}
-.tp-pair{display:flex;gap:10px;align-items:center;justify-content:flex-end}
-@media(max-width:1550px){nav{position:static;transform:none}nav button{padding-inline:7px;gap:5px}}
-@media(min-width:861px) and (max-width:1220px){nav [data-i]{display:none}}
-@media(max-width:860px){nav{overflow:auto;scrollbar-width:none}}
-@media(max-width:715px){nav [data-i]{display:none}.tp-tools{margin:0;gap:11px}.tp-roll{padding:5px}}
-@media(max-width:570px){nav button{padding-inline:5px;font-size:11.5px}.tp-tools .link{font-size:12px}}
-@container (min-width:780px) and (max-width:1080px){#selected:not(:empty){top:auto;bottom:77px;left:50%}}
-
-#pieceCam{left:18px;top:18px}
-#modelExtra{left:50%;transform:translateX(-50%);bottom:78px;width:max-content;max-width:97%;gap:12px;padding:7px 12px;justify-content:center;font-size:12px;flex-wrap:wrap}
-#modelExtra select{max-width:195px;font-size:12px}
-#modelExtra .link{font-size:12px}
-#sliceOutput{width:65px;text-align:center;font-size:12px;padding-inline:3px;min-height:30px}
-#sliceControl{width:clamp(75px,17cqw,230px)}
-#stage.detailing #options button[hidden],#stage.detailing #zoom button[hidden]{display:none!important}
-@container(max-width:920px){
-  #selected span{display:none}
+.tq {
+  color: var(--nero);
+  font-variant-numeric: tabular-nums;
 }
-@container(max-width:670px){
-  #modelExtra{gap:5px 9px;bottom:75px;padding:4px 7px}
-  #modelExtra span{display:none}
-  #pieceCam{left:7px;top:12px}
-  #pieceCam button{padding-inline:6px}
-  #zoom button{padding-inline:7px}
-  #zoom{gap:0}
+.tq .head > div:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
-@container(max-width:455px){
-  #pieceCam button{font-size:11px;padding-inline:4px}
-  #selected:not(:empty){top:68px;bottom:auto}
-  #selected .link{font-size:11.5px}
-  #options{right:8px}
-  #zoom button{padding-inline:4px}
-  #zoom i{margin:0 1px}
+.tq-sheet {
+  display: grid;
+  grid-template-columns: minmax(0,3fr) minmax(0,2fr);
+  border: 1px solid var(--nero);
+  background: var(--bianco);
 }
-@media(max-width:530px){
-  #mobileSettings{font-size:0;gap:0}
-  #modelExtra{bottom:68px}
+.tq figure { margin: 0; min-width: 0 }
+.tq figure:nth-child(even) { border-left: 1px solid var(--nero) }
+.tq figure:nth-child(n+3) { border-top: 1px solid var(--nero) }
+.tq figcaption {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 12px 16px 0;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .13em;
 }
-@media(max-width:370px){
-  #zoom button{padding-inline:2px}
-  #pieceCam button{padding-inline:2px}
+.tq figcaption b { color: var(--accento); font-weight: 750 }
+.tq figcaption span {
+  margin-left: auto;
+  color: var(--grigio);
+  text-align: right;
+  font-size: 11px;
+  font-weight: 550;
+}
+.tq figure svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+.tq rect { stroke: var(--nero); stroke-width: 1.25; fill: #eee }
+.tq-measure path { fill: none; stroke: var(--nero); stroke-width: 1 }
+.tq-measure path:first-child { stroke: var(--grigio); stroke-width: .8 }
+.tq-measure text { fill: var(--nero); text-anchor: middle; font-size: 16px; font-weight: 550 }
+.tq dl { padding: 8px 16px 12px; margin: 0; font-size: 14px }
+.tq dl div { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0 }
+.tq dl div + div { border-top: 1px solid var(--grigio-chiaro) }
+.tq dt { color: var(--grigio); flex-shrink: 0 }
+.tq dd { margin: 0; font-weight: 600; text-align: right }
+/* Le quattro viste condividono la stessa scala quando c’è spazio. */
+@media screen and (min-width:841px){
+  #app[data-tab=board] .page { padding-block: 24px }
+  .tq .head { margin-bottom: 18px }
+  .tq figure:nth-child(-n+2) svg { max-height:clamp(297px,100dvh - 500px,45vh) }
+  .tq figure:nth-child(3) svg { max-height:clamp(148.5px,50dvh - 250px,22.5vh) }
+  .tq dl div { padding-block:4px }
+}
+@media screen and (max-width: 840px) {
+  .tq-sheet { grid-template-columns: minmax(0,1fr) }
+  .tq figure:nth-child(even) { border-left: none }
+  .tq figure + figure { border-top: 1px solid var(--nero) }
+  .tq figure:nth-child(2) svg { max-width: 400px }
+  .tq .head { flex-wrap: wrap }
+}
+@media screen and (max-width: 500px) {
+  .tq figure:nth-child(odd) text { font-size: 21px }
+  .tq figcaption { gap: 8px; padding-inline: 12px }
+  .tq figcaption span { letter-spacing: .08em }
+  .tq dl { padding-inline: 12px; font-size: 13px }
+}
+@media print {
+  @page incastro-tavola { size: A4 landscape; margin: 10mm }
+  #print:has(.tq) { page: incastro-tavola }
+  #print .tq {
+    font-family: var(--font-text), var(--emoji-font), sans-serif;
+    max-width: 249mm;
+    margin: auto;
+    break-inside: avoid;
+  }
+  #print .tq .head { margin: 0 0 2mm }
+  #print .tq .head > div + div { display: none }
+  #print .tq h1 { font-size: 14pt; margin: 0 }
+  #print .tq figcaption { padding: 2mm 3mm 0; font-size: 8.5pt }
+  #print .tq figcaption span { font-size: 8pt }
+  #print .tq dl { padding: 1.8mm 3mm; font-size: 9pt }
+  #print .tq dl div { padding: 1mm 0 }
 }

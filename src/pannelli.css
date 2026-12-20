@@ -1,0 +1,48 @@
+/* Anteprima e comandi delle tavole. La carta usa le stesse coordinate dell'SVG. */
+#app[data-tab=draw] #workspace{display:block}
+#app[data-tab=draw] #settings{display:none}
+#app[data-tab=draw] #work{height:100%}
+#app[data-tab=draw] .head{flex-wrap:wrap;margin-bottom:14px}
+#app[data-tab=draw] .head>div+div,.tp-controls,.tp-tools,.tp-links,.tp-switch{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.tp-controls{margin:10px 0}
+.tp-tools{margin-left:auto;gap:19px}
+.tp-links{gap:15px;margin:10px 0;font-size:13px}
+.tp-links .link{font-size:12px}
+.tp-switch{margin:12px 0}
+.tp-switch [aria-pressed=true]{color:var(--green);background:var(--soft);font-weight:600}
+.tp-controls select{font-weight:600;max-width:calc(100% - 94px)}
+.tp-controls [data-act=prevDrawing] svg{transform:rotate(180deg)}
+.tp-roll{overflow:auto;border:1px solid var(--line);background:white;padding:12px;margin-bottom:12px}
+.tp-roll>div{min-width:680px}
+.tp-roll :is(.tp-paper,.tp-strip){width:100%;height:auto;display:block}
+.tp-pair{display:flex;gap:10px;align-items:center;justify-content:flex-end}
+@media(max-width:715px){.tp-tools{margin:0;gap:11px}.tp-roll{padding:5px}}
+@media(max-width:570px){.tp-tools .link{font-size:12px}}
+@container (min-width:780px) and (max-width:1080px){#selected:not(:empty){top:auto;bottom:77px;left:50%}}
+#pieceCam{left:18px;top:18px}
+#modelExtra{left:50%;transform:translateX(-50%);bottom:78px;width:max-content;max-width:97%;gap:12px;padding:7px 12px;justify-content:center;font-size:12px;flex-wrap:wrap}
+#modelExtra select{max-width:195px;font-size:12px}
+#modelExtra .link{font-size:12px}
+#sliceOutput{width:65px;text-align:center;font-size:12px;padding-inline:3px;min-height:30px}
+#sliceControl{width:clamp(75px,17cqw,230px)}
+@container(max-width:920px){
+  #selected span{display:none}
+}
+@container(max-width:670px){
+  #modelExtra{gap:5px 9px;bottom:75px;padding:4px 7px}
+  #modelExtra span{display:none}
+  #pieceCam{left:7px;top:12px}
+  #pieceCam button{padding-inline:6px}
+}
+@container(max-width:455px){
+  #pieceCam button{font-size:11px;padding-inline:4px}
+  #selected:not(:empty){top:68px;bottom:auto}
+  #selected .link{font-size:11.5px}
+}
+@media(max-width:530px){
+  #mobileSettings{font-size:0;gap:0}
+  #modelExtra{bottom:68px}
+}
+@media(max-width:370px){
+  #pieceCam button{padding-inline:2px}
+}

@@ -1,0 +1,54 @@
+{
+  "format": "incastro-ferramenta",
+  "version": 1,
+  "currency": "CHF",
+  "profiles": [
+    {
+      "name": "Attaccaglia · generico",
+      "type": "hanger",
+      "hidden": false,
+      "values": {
+        "a.plateURear": "24",
+        "a.plateV": "45",
+        "a.platePitch": "32",
+        "a.plateD": "4",
+        "a.plateDepth": "10",
+        "a.plateHoles": "",
+        "a.cutW": "0",
+        "a.cutH": "0",
+        "a.cutSide": "0",
+        "a.cutTop": "0"
+      },
+      "spec": {
+        "maker": "",
+        "code": "",
+        "name": "Attaccaglia · generico",
+        "price": 0,
+        "maxKg": 0,
+        "minT": 0,
+        "maxT": 0
+      }
+    },
+    {
+      "name": "Binario pensile · generico",
+      "type": "rail",
+      "hidden": false,
+      "values": {
+        "a.railHeight": "36",
+        "a.railDepth": "10",
+        "a.railTop": "65",
+        "a.railD": "0",
+        "a.railHoles": ""
+      },
+      "spec": {
+        "maker": "",
+        "code": "",
+        "name": "Binario pensile · generico",
+        "price": 0,
+        "maxKg": 0,
+        "minWidth": 0,
+        "maxWidth": 0
+      }
+    }
+  ]
+}

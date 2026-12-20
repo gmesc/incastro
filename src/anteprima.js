@@ -4,13 +4,13 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 const V=T.Vector3
 const baseColors={back:0xe3bd87,door:0xe9cfaa,base:0xd6a467}
 const timber=[0xd5a46b,0xe1b77f,0xe4caa1]
-const colors=[0x36a480,0xf0a543]
+const colors=[0x0ea5e9,0x454545]
 const find=(stage,name)=>stage.querySelector('.ref-'+name)
 function tint(o,i,marked){
   if(!o)return 0xadb5ba
   const j=marked.indexOf(i)
   if(j!==-1)return colors[j]
-  return marked.length?0xcad0c9:baseColors[o.role]||timber[o.axis]
+  return marked.length?0xcccccc:baseColors[o.role]||timber[o.axis]
 }
 
 function flatView(stage,pick){
@@ -130,7 +130,7 @@ export function viewer(stage,model,pick){
       geometry.setAttribute('position',exploded)
     }else geometry.setAttribute('position',basePosition)
     const palette=panels.map((o,i)=>new T.Color(tint(o,i,marked)))
-    const insertColor=new T.Color('#198568')
+    const insertColor=new T.Color('#0ea5e9')
     const rest=new T.Color(panels.length?0xabb4b2:0xddc3a3)
     for(let i=0;i<byFace.length;i++){
       const color=byFace[i]<-1?insertColor:palette[byFace[i]]||rest

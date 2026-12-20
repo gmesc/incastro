@@ -13,6 +13,10 @@ const axisText=(v,p)=>axisName[([0,1,2].find(k=>k!==p.axis&&Math.abs(p.size[k]-v
 const edgeLabel=o=>o.axis==null?'':face(o.axis,o.sign)
 const receiverLabel=o=>o.axis==null?'':face(o.axis,-o.sign)
 export function featureText(p,f){
+  if(f.type==='notch'){
+    const position=f.lo.map((v,k)=>k===f.axis?'':axisName[k]+' '+fmt(v-p.lo[k])).filter(Boolean).join(' / ')
+    return 'Scasso passante '+dims(f.w,f.h)+' mm · origine '+position+' · sp. '+mm(f.depth)
+  }
   const side=face(f.axis,f.sign)
   if(f.type==='groove')return 'Cava '+dims(f.width,f.depth)+' mm su faccia '+side+' · '+axisName[f.cross]+' da '+mm(f.offset)
   const coords=f.center.map((v,k)=>k===f.axis?'':axisName[k]+' '+fmt(v-p.lo[k])).filter(Boolean).join(' / ')

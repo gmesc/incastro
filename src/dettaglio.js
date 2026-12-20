@@ -15,7 +15,7 @@ function groove(o){
   const y=42+depth/g.depth*50
   const section=svg('Sezione della cava e del pannello inserito',
     path('M9 42H148V92H217V42H383V113H9Z','#efd3ac')+
-    path('M'+x+' 5H'+z+'V'+y+'H'+x+'Z','#89c5a8','#267758')+
+    path('M'+x+' 5H'+z+'V'+y+'H'+x+'Z','#ccc','#222')+
     point(182,26,a.id)+point(42,86,b.id)+
     path('M112 42V92M108 42H116M108 92H116','none','#624620')+point(101,71,ms(g.depth),'end')+
     path('M217 42H259M'+z+' '+y+'H259','none','#73572d','3 3')+
@@ -29,7 +29,7 @@ function pocket(o){
   const {a,b}=o,{f,g}=o.pairs[0]
   const span=Math.max(f.depth,g.depth),x=196-121*f.depth/span,z=196+121*g.depth/span
   const section=svg('Sezione degli scavi allineati',
-    path('M8 9H196V42H'+x+'V76H196V108H8Z','#a0d3bc','#356a50')+
+    path('M8 9H196V42H'+x+'V76H196V108H8Z','#ccc','#222')+
     path('M384 9H196V42H'+z+'V76H196V108H384Z','#efce99')+
     path('M196 4V116','none','#58665a','4 3')+
     point(35,29,a.id)+point(357,29,b.id)+

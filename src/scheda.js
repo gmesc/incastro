@@ -1,6 +1,6 @@
 import {shelfCheck} from './verifiche.js'
 import {design} from './mobile.js'
-import {catalog,inventoryText,availableProfiles,diameters,edgeReference,playOf} from './domino.js'
+import {catalog,markLabels,inventoryText,availableProfiles,diameters,edgeReference,playOf} from './domino.js'
 import {fmt,loadAction} from './misure.js'
 
 const dec=v=>fmt(Math.round(v*10)/10)
@@ -59,7 +59,7 @@ export function mortiseRows(p,m){
   for(const h of m.mortises){
     const j=m.joints[h.joint],o=j.profile
     rows.push(['G'+(h.joint+1),h.id,o.label,h.face?'Faccia':'Costa',h.part,h.side,h.face?j.edge:j.face,
-      fmt(-h.point[2]),fmt(h.face?j.at:p.domino.reference==='center'?p.t/2:10),h.face?ref(j):fromEdge(p,j),fmt(p.t),o.d,h.width,h.depth,h.stop,
+      fmt(j.marks[h.index]+(h.face?j.setback:0)),fmt(h.face?j.at:p.domino.reference==='center'?p.t/2:10),h.face?ref(j):fromEdge(p,j),fmt(p.t),o.d,h.width,h.depth,h.stop,
       h.face?fmt(o.skin):'',h.face?'':fmt(o.cheek),method(p),
       ...(j.force===null?['','','','']:[fmt(j.kg),fmt(j.mass),dec(j.force),dec(j.perTenon)]),
       (h.d===4?'Fresa corta speciale. ':'')+'Prova su scarto. Nessuna verifica di portata.'])
@@ -77,7 +77,7 @@ export function jointSection(p,j,m){
   return '<svg class="dfSection" viewBox="0 0 555 310" role="img" aria-label="Sezione del giunto, affondi '+o.edgeDepth+' e '+o.faceDepth+' mm"><g font-size="14" text-anchor="middle" fill="#33463c">'+
     '<path d="M35 '+top+'H'+x+'V'+bottom+'H35Z" stroke="#946e3e" fill="#e8c797"/>'+
     '<path d="M'+x+' '+faceTop+'H'+B+'V'+faceBottom+'H'+x+'Z" stroke="#946e3e" fill="#d6ab73"/>'+
-    '<rect x="'+L+'" y="'+(y-r)+'" width="'+(R-L)+'" height="'+(r*2)+'" fill="#18775d" stroke="#043e32"/>'+
+    '<rect x="'+L+'" y="'+(y-r)+'" width="'+(R-L)+'" height="'+(r*2)+'" fill="#0ea5e9" stroke="#075985"/>'+
     '<path d="M'+x+' '+(faceTop-4)+'V'+(faceBottom+4)+'M22 '+y+'H'+(B+13)+'" stroke="#5f5847" stroke-dasharray="6 4"/>'+
     line(L,x,37,o.edgeDepth,y-r)+line(x,R,37,o.faceDepth,y-r)+
     '<path d="M'+R+' '+(y+r)+'V270h60" fill="none" stroke="#485e52"/><text x="'+(R+54)+'" y="291">Residuo '+fmt(o.skin)+'</text>'+
@@ -89,30 +89,31 @@ function diagram(p,m,j,mark,{multi,act}){
   const scale=670/j.length
   const x=v=>35+scale*v,h=Math.min(64,Math.max(25,p.t*scale)),y=49+h*(.5-j.profile.fromLow/p.t)
   const cuts=(q,ghost=false)=>multi(q.marks,(v,k)=>{
+    v+=q.setback-j.setback
     const w=(q.profile.width+(k?q.relief:0))*scale
     const r=Math.min(w/2,Math.max(1.3,q.profile.d*scale/2))
-    const color=ghost?'#a46638':k===mark?'#057357':'#57412e'
+    const color=ghost?'#a46638':k===mark?'#0ea5e9':'#57412e'
     return '<g '+(ghost?'opacity=".6"':'')+'><path d="M'+x(v)+' '+(49-h/2-7)+'v'+(h+14)+'" stroke="'+color+'" stroke-dasharray="3 3"/><rect x="'+(x(v)-w/2)+'" y="'+(y-r)+'" width="'+w+'" height="'+2*r+'" rx="'+r+'" fill="'+(ghost?'none':color)+'" stroke="'+color+'" stroke-width="1.4"/>'+
       (!ghost&&k===mark?'<circle cx="'+x(v)+'" cy="'+(49-h/2-11)+'" r="4" fill="'+color+'"/>':'')+'</g>'
   })
-  return '<div class="dfStrip"><div class="dfLine"><b>Centri dal fronte</b><span>'+mm(j.length)+' in comune'+(j.usable!==j.length?' · '+mm(j.usable)+' utili':'')+'</span></div>'+
+  return '<div class="dfStrip"><div class="dfLine"><b>Centri dal fronte della costa</b><span>'+mm(j.length)+' in comune'+(j.usable!==j.length?' · '+mm(j.usable)+' utili':'')+'</span></div>'+
     '<svg aria-label="Impronta delle asole sulla faccia" viewBox="0 0 740 109">'+
     '<rect x="35" y="'+(49-h/2)+'" width="670" height="'+h+'" fill="#f2d8ad" stroke="#b38754"/>'+
     '<path d="M35 '+y+'h670" stroke="#976938" stroke-dasharray="6 4"/>'+
     (j.usable<j.length?'<rect x="'+x(j.usable)+'" y="'+(49-h/2)+'" width="'+((j.length-j.usable)*scale)+'" height="'+h+'" fill="#ac8250"/>':'')+
     (j.paired?cuts(m.joints[j.peer],true):'')+cuts(j)+
     '<g fill="#60675d" font-size="13" font-weight="550"><text x="35" y="101">Fronte</text><text x="705" y="101" text-anchor="end">Retro</text></g></svg>'+
-    '<div class="dfMarks">'+multi(j.marks,(v,k)=>act('mark',mm(v),'','','aria-pressed="'+(mark===k)+'" data-index="'+k+'"'))+'</div>'+
+    '<div class="dfMarks segments" role="group" aria-label="Centri dal fronte">'+multi(j.marks,(v,k)=>act('mark',mm(v),'','','aria-pressed="'+(mark===k)+'" data-index="'+k+'"'))+'</div>'+
     '<p><b>'+j.edge+' · costa '+j.end+'</b> a '+mm(p.domino.reference==='center'?p.t/2:10)+' '+fromEdge(p,j)+'<br><b>'+j.face+' · faccia '+j.side+'</b> a '+mm(j.at)+' '+ref(j)+'</p>'+
     '<p>'+(j.border>p.margin?'Margine portato a '+mm(j.border)+' per la dimensione dell’asola. ':'')+(j.paired?'I contorni chiari indicano la fila opposta, proiettata sullo stesso asse. Sfalsamento '+mm(j.shift)+'. ':'')+
     'Lembo libero davanti '+mm(j.frontGap)+' e dietro '+mm(j.rearGap)+(m.groove?' fino al limite utile':'')+'.</p></div>'
 }
 
-function reasoning(p,m,j,index,act){
+function reasoning(p,m,j,index,{act,iconAct}){
   const q=m.auto.joints[index],manual=p.domino.mode==='manual'
   const load=j.force===null?'Collegamento della scocca. Il conteggio dipende dallo spazio disponibile. Il carico di questo nodo richiede una verifica a parte.':
     'Per '+j.edge+', '+fmt(j.kg)+' kg di carico + '+fmt(j.mass)+' kg di peso proprio. La reazione stimata è <b>'+dec(j.force)+' N per estremità</b>. Con ripartizione uniforme la media è '+dec(j.perTenon)+' N per tassello.'
-  return '<div class="dfReason"><div class="dfLine"><h2>Scelta dei tasselli</h2>'+act('dominoRules','Criteri','help','link')+'</div>'+
+  return '<div class="dfReason"><div class="dfLine"><h2>Scelta dei tasselli</h2>'+iconAct('dominoRules','Criteri di scelta dei tasselli','help','compact')+'</div>'+
     '<p>'+load+'</p><p>'+(q?'<b>Proposta · '+size(q)+' mm.</b> '+(q.light?'Il carico del ripiano rientra nella mezza fascia. ':'')+
     (q.force!==null?'La fascia di carico indica '+q.byLoad+' per estremità. ':'')+'L’interasse richiede almeno '+q.bySpan+'. '+
     (q.paired?'Le due file opposte condividono il conteggio maggiore. ':''):'Proposta automatica sospesa. ')+
@@ -146,8 +147,7 @@ export function correctionOptions(p,m){
 
 export function dominoPage(p,m,index,mark,mode,webgl,ui){
   const {act,multi,table,cell,warn,heading}=ui,j=m.joints[index]
-  const tools=act('settings','Impostazioni','settings','outline mobileOnly')+
-    (j?act('mortiseCSV','Mortase CSV','download','outline'):'')
+  const tools=j?act('mortiseCSV','Mortase CSV','download','outline','title="Scarica mortase CSV"'):''
   let html=heading('Giunti DOMINO',m.joints.length+' giunti · '+m.tenons.length+' tasselli · '+m.mortises.length+' mortase',tools)
   if(p.method==='none')return html+'<div class="card order"><h2>Giunzioni escluse</h2><p>Attiva DOMINO per ottenere i riferimenti di tracciatura.</p>'+act('enable','Attiva DOMINO','joint','outline')+'</div>'
   if(!j)return html+multi(m.issues,warn)+'<div class="card order"><h2>Tracciatura sospesa</h2><p>Non vengono prodotte mortase, tasselli o esportazioni parziali. La distinta dei pannelli resta disponibile.</p>'+
@@ -162,28 +162,28 @@ export function dominoPage(p,m,index,mark,mode,webgl,ui){
   if(sag)html+=warn('<b>'+sag.ids[0]+' supera la freccia obiettivo.</b> '+mm(sag.sag)+' stimati su '+mm(p.load.limit)+'. Aggiungere tasselli non riduce la freccia calcolata. '+act('toAnalysis','Controlla la luce e gli appoggi','chart','link'))
   html+=multi(m.alerts,warn)+'<div class="card df"><div class="dfTop"><div class="dfLine">'+
     '<h2>'+other(j.edge)+' → '+other(j.face)+'</h2>'+select+'</div></div>'+
-    '<div class="dfBody"><div class="dfStudio"><div class="dfTabs">'+
+    '<div class="dfBody"><div class="dfStudio"><div class="float dfTabs" role="group" aria-label="Viste del giunto">'+
     (webgl?multi(lensModes,([key,label])=>act('lens',label,'','','data-mode="'+key+'" aria-pressed="'+(mode===key)+'"')):'<b>Sezione · WebGL 2 non disponibile</b>')+
     '</div><div id="dfViewport">'+(section?jointSection(p,j,m):'')+'</div>'+
     '<div class="dfLegend"><span><i></i>'+j.edge+' · costa</span><span><i></i>Tassello '+(mark+1)+'</span><span><i></i>'+j.face+' · faccia</span>'+
-    (section?'':act('resetJoint','','reset','','aria-label="Ripristina il dettaglio" title="Ripristina il dettaglio"'))+'</div></div>'+
+    (section?'':ui.iconAct('resetJoint','Ripristina il dettaglio','reset','compact'))+'</div></div>'+
     '<div class="dfFacts"><div class="dfLine"><h3>Scelta '+method(p).toLowerCase()+'</h3><span>Ø '+o.d+'</span></div>'+
     '<strong>'+o.label+' mm</strong><p>'+j.marks.length+' tasselli · '+2*j.marks.length+' mortase</p>'+
-    '<div class="dfNumbers">'+row('Centro dal fronte',mm(j.marks[mark]))+
+    '<div class="dfNumbers">'+row('Centro dal fronte · costa',mm(j.marks[mark]))+
+    (j.setback?row('Centro dal fronte · faccia',mm(j.marks[mark]+j.setback)):'')+
     row('Profondità in costa',mm(o.edgeDepth))+row('Profondità in faccia',mm(o.faceDepth))+
     row('Residuo sotto il fondo',mm(o.skin))+row('Spalla minima in costa',mm(o.cheek))+
     row('Aperture costa / faccia',o.width+' / '+mm(aperture))+'</div>'+
-    (webgl?act('seeTenons','Nel mobile 3D','eye','link'):'')+
-    '<div class="tp-links">'+multi([j.edge,j.face],id=>act('drawing','Tavola '+id,'ruler','link','data-id="'+id+'" data-joint="'+index+'"'))+'</div></div></div>'+
-    '<div class="dfSub">'+diagram(p,m,j,mark,ui)+reasoning(p,m,j,index,act)+'</div></div>'
+    (webgl?act('seeTenons','Nel mobile 3D','eye','link'):'')+'</div></div>'+
+    '<div class="dfSub">'+diagram(p,m,j,mark,ui)+reasoning(p,m,j,index,ui)+'</div></div>'
   if(o.d===4)html+=warn('<b>Fresa corta speciale D 4-NL 11.</b> Tacca 20 mm per 10 mm effettivi su ciascun pezzo. Controlla di avere l’utensile dedicato.')
   html+='<div class="card order dfTrace"><div class="dfLine"><h2>Tracciatura · mm</h2><b>'+inventoryText(m.inventory)+'</b></div>'+
-    '<p>Guarda il mobile di fronte. Misura gli assi sulla faccia dal basso di ogni montante o da sinistra sul singolo piano. Asse in costa '+edgeReference(p)+'. C / F indica gli affondi effettivi in costa e in faccia.</p>'+
+    '<p>Guarda il mobile di fronte. Misura gli assi sulla faccia dal basso di ogni montante o da sinistra sul singolo piano. Asse in costa '+edgeReference(p)+'. C / F indica gli affondi in costa e in faccia. Per i ripiani arretrati misura i centri C e F dal fronte del rispettivo pezzo.</p>'+
     table(['Giunto','Costa','Faccia','Impronta','Asse','Tasselli','C / F','Centri dal fronte'],multi(m.joints,(q,i)=>'<tr data-jointrow="'+i+'" class="'+(index===i?'current':'')+'">'+
       cell(act('jointrow','G'+(i+1),'','link','data-index="'+i+'"'))+cell(q.edge+' · '+q.end)+cell(q.face+' · '+q.side)+
-      cell(fmt(q.lo)+' – '+fmt(q.hi))+cell(fmt(q.at)+' '+ref(q))+cell(size(q))+cell(q.profile.edgeDepth+' / '+q.profile.faceDepth)+cell(q.marks.map(fmt).join(' · ')+(q.paired?' *':''))+'</tr>'))+'</div>'+
+      cell(fmt(q.lo)+' – '+fmt(q.hi))+cell(fmt(q.at)+' '+ref(q))+cell(size(q))+cell(q.profile.edgeDepth+' / '+q.profile.faceDepth)+cell(markLabels(q).join(' / ')+(q.paired?' *':''))+'</tr>'))+'</div>'+
     '<div class="card order dfFiles"><h2>Modello lavorato</h2><p>OBJ in mm, con oggetti separati. Scegli i soli pannelli fresati per riconoscere le asole. Per conservare tutte le regolazioni, salva anche il progetto.</p>'+
-    act('cutOBJ','Pannelli con mortase','download','outline')+act('fullOBJ','Con tasselli','box','outline')+act('tryMilled','Verifica le asole','eye','link')+'</div>'+
+    '<div class="buttonRow">'+act('cutOBJ','Pannelli con mortase','download','outline')+act('fullOBJ','Con tasselli','box','outline')+act('tryMilled','Verifica le asole','eye','link')+'</div></div>'+
     warn('Quote nominali da provare su scarto. La suola fissa della DF 500 Q ha l’asse a 10 mm'+(p.t===20?'.':', diverso dalla metà dello spessore.')+' Verifica sempre riferimento, fresa e spessore reale. * File sfalsate. Esclusi ante, schiena, zoccolo e ripiani mobili.')
   return html
 }

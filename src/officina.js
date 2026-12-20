@@ -1,31 +1,47 @@
+import {isCradle,openCase} from './incasso.js'
+import {isHanging} from './sospensioni.js'
 import {loadAction,loadCaption} from './misure.js'
-import {fmt,round,design} from './mobile.js'
+import {fmt,round,design,bottomMount,floorSides} from './mobile.js'
 import {grooveSection} from './stampa.js'
 import {shelfCheck,variants,observations} from './verifiche.js'
 import {loadPath,supportTable} from './appoggi.js'
 
 const fitOptions=[['between','Tra i fianchi'],['cover','A tutta larghezza']]
-const pageSettings=(act)=>act('settings','Impostazioni','settings','outline mobileOnly')
 const nice=v=>v>0&&v<.001?'&lt; 0,001':fmt(v)
-export const sectionFit=(top,bottom)=>{
+export function plinthControl(p,toggle,prefix=''){
+  const on=floorSides(p)
+  const note=!p.base?'Imposta l’altezza dello zoccolo per prolungare i fianchi.':
+    on?'Fondo tra i fianchi a '+fmt(p.base)+' mm dal pavimento. Z1 e Z2 lunghi '+fmt(p.w-2*p.t)+' mm.':
+    'Zoccolo con quattro pezzi perimetrali. Inserisci 0 per escluderlo.'
+  return toggle(prefix+'floorSides','Fianchi fino a terra',on,!p.base)+'<p class="note">'+note+'</p>'
+}
+export const floorBottomLabel='<div class="line"><span>Fondo</span><span>Tra i fianchi</span></div>'
+export const sectionFit=(top,bottom,floor=false)=>{
   const bar=(x,y,w,h,c)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'" stroke="#715c42" stroke-width=".9"/>'
-  const T=top==='cover',B=bottom==='cover'
+  const T=top==='cover',B=!floor&&bottom==='cover'
   return '<svg aria-hidden="true" width="55" height="46" viewBox="0 0 62 54">'+
-    bar(T?3:10,3,T?56:42,7,'#edc592')+bar(B?3:10,44,B?56:42,7,'#edc592')+
+    bar(T?3:10,3,T?56:42,7,'#edc592')+bar(B?3:10,floor?34:44,B?56:42,7,'#edc592')+
+    (floor?bar(10,41,42,10,'#b99973'):'')+
     [3,52].map(x=>bar(x,T?10:3,7,48-(T?7:0)-(B?7:0),'#cbe1d6')).join('')+'</svg>'
 }
 export function construction(p,{select,act}){
-  return '<div class="fits">'+select('topFit','Cielo',p.topFit,fitOptions)+select('bottomFit','Fondo',p.bottomFit,fitOptions)+
-    '<div class="corners">'+sectionFit(p.topFit,p.bottomFit)+'<small>'+(p.topFit==='cover'?'Il cielo copre i fianchi.':'I fianchi arrivano in alto.')+' '+(p.bottomFit==='cover'?'I fianchi poggiano sul fondo.':'Il fondo entra tra i fianchi.')+'</small></div></div>'+act('toAssist','Confronta le soluzioni','chart','link')
+  if(p.builtin?.kind==='dishwasher')return '<p class="note">Vano libero, senza cassa. Si taglia il solo frontale.</p>'
+  if(isCradle(p.builtin))return '<p class="note">Traverse superiori fra i fianchi.</p>'+(floorSides(p)?floorBottomLabel:select('bottomFit','Fondo',bottomMount(p),fitOptions))+act('toAssist','Assistente costruttivo','chart','link')
+  const floor=floorSides(p),bottom=bottomMount(p)
+  return '<div class="fits">'+select('topFit','Cielo',p.topFit,fitOptions)+(floor?floorBottomLabel:select('bottomFit','Fondo',bottom,fitOptions))+
+    '<div class="corners">'+sectionFit(p.topFit,bottom,floor)+'<small>'+(p.topFit==='cover'?'Il cielo copre i fianchi.':'I fianchi arrivano in alto.')+' '+(floor?'I fianchi formano i lati dello zoccolo.':bottom==='cover'?'I fianchi poggiano sul fondo.':'Il fondo entra tra i fianchi.')+'</small></div></div>'+act('toAssist','Assistente costruttivo','chart','link')
 }
 export function backType(p,select){
+  if(openCase(p.builtin))return '<p class="note">Retro aperto per gli impianti.</p>'
+  if(isHanging(p))return '<p class="note">Schiena in scanalatura per la sospensione.</p>'
   return '<div class="fits">'+select('backMode','Schiena',p.back?p.backMode:'none',[['applied','Applicata'],['groove','In scanalatura'],['none','Assente']])+'</div>'
 }
 export function grooveFields(p,{act,section,field,select}){
+  if(openCase(p.builtin))return section('Montaggio',construction(p,{act,select})+backType(p,select))
   return section('Schiena',backType(p,select)+(p.back?field('back','Spessore reale',p.back):'')+
     (p.backMode==='groove'?'<p class="note">Intervallo della cava misurato dal bordo posteriore del corpo.</p>':'<p class="note">Scegli In scanalatura per ricavare la sede sui quattro lati.</p>'))+
     section(p.backMode==='groove'?'Festool OF 1400':'Parametri proposti',field('groove.bit','Ø taglio fresa',p.groove.bit)+
-     field('groove.offset','Lembo sul retro',p.groove.offset)+field('groove.depth','Profondità cava',p.groove.depth)+
+     field('groove.offset',isHanging(p)?'Lembo minimo':'Lembo sul retro',p.groove.offset)+field('groove.depth','Profondità cava',p.groove.depth)+
      field('groove.clearance','Gioco spessore',p.groove.clearance)+
      '<p class="note">Il gioco sullo spessore si somma allo spessore reale della schiena.</p>')+
      section('Inserimento',field('groove.play','Gioco formato',p.groove.play)+field('groove.relief','Distacco ripiani',p.groove.relief)+
@@ -34,7 +50,8 @@ export function grooveFields(p,{act,section,field,select}){
 }
 export function groovePage(p,m,{act,heading,dims,table,cell,multi,warn}){
   const g=m.groove
-  let html=heading('Schiena del mobile','Festool OF 1400 EBQ-Plus · Quote in mm',pageSettings(act))
+  let html=heading('Schiena del mobile','Festool OF 1400 EBQ-Plus · Quote in mm')
+  if(openCase(p.builtin))return html+'<div class="card order"><h2>Vano aperto</h2><p>Questo modulo lascia libero il retro per i collegamenti. Non sono previste scanalature per la schiena.</p>'+act('toModel','Torna al modello','cube','link')+'</div>'
   if(!g){
     const back=m.parts.find(o=>o.id==='S1')
     return html+'<div class="card order introGroove"><div><h2>'+(back?'Schiena applicata':'Schiena assente')+'</h2>'+
@@ -51,7 +68,7 @@ export function groovePage(p,m,{act,heading,dims,table,cell,multi,warn}){
   const exposed=[]
   if(p.topFit==='between')exposed.push('in alto sui fianchi')
   else exposed.push('sui lati del cielo')
-  if(p.bottomFit==='between')exposed.push('in basso sui fianchi')
+  if(bottomMount(p)==='between')exposed.push(floorSides(p)?'al piede dei fianchi, fino a terra':'in basso sui fianchi')
   else exposed.push('sui lati del fondo')
   const width=fmt(g.width),a=fmt(g.offset),b=fmt(g.offset+g.width)
   html+='<div class="card order"><div class="line"><h2>Sezione del fondo B1</h2>'+act('seeGroove','Esploso 3D','explode','link')+'</div>'+
@@ -60,7 +77,7 @@ export function groovePage(p,m,{act,heading,dims,table,cell,multi,warn}){
   if(g.depth>p.t/2||g.offset<g.depth)html+=warn('Controlla la quantità di materiale sotto e dietro la cava. Valuta una profondità minore o un lembo posteriore maggiore.')
   html+='<div class="card order"><div class="line"><h2>Schiena S1 · '+dims(g.backW,g.backH,p.back)+' mm</h2>'+act('sheetPart','Vedi taglio','cut','link','data-id="S1"')+'</div>'+
    '<p>Al vano interno di '+dims(p.w-2*p.t,m.H)+' mm si sommano due prese da '+fmt(g.depth)+' mm e si sottrae un gioco totale di '+fmt(g.play)+' mm su ciascuna dimensione. Presa centrata di '+fmt(g.depth-g.play/2)+' mm per lato.</p>'+
-   '<p>Profondità del corpo <b>'+fmt(m.D)+' mm</b>. Ripiani e divisori <b>'+fmt(m.innerD)+' mm</b>.'+(applied?' Con la schiena applicata misurerebbero '+fmt(applied.D)+' mm.':'')+'</p></div>'+
+   '<p>Profondità del corpo <b>'+fmt(m.D)+' mm</b>. Profondità utile <b>'+fmt(m.innerD)+' mm</b>.'+(applied?' Con la schiena applicata sarebbe '+fmt(applied.D)+' mm.':'')+(m.parts.some(o=>o.role==='shelf'&&o.size[2]<m.innerD)?' Per i ripiani arretrati segui le profondità in distinta.':'')+'</p></div>'+
    '<div class="card order"><h2>Quattro scanalature passanti</h2><p>Canale da '+width+' mm per fresa Ø '+fmt(g.bit)+' mm. '+(g.bit<g.width?'La differenza tra cava e tagliente è '+fmt(g.width-g.bit)+' mm. Occorre allargare la sede.':'Il diametro nominale coincide con la cava.')+' Le quote descrivono il pezzo finito. Controlla la fresa montata, la guida e il gioco su uno scarto.</p>'+
    table(['Pezzo','Faccia interna','Lunghezza','Dal retro','Profondità'],multi(needs,o=>'<tr>'+cell(act('showPart',o.id+' · '+o.name,null,'link','data-id="'+o.id+'"'))+cell(face[o.groove.face])+cell(fmt(o.groove.length))+cell(a+' – '+b)+cell(fmt(g.depth))+'</tr>'))+'</div>'+
    '<div class="card order"><h2>Prima di chiudere il corpo</h2><p>Prevedi l’inserimento della schiena prima dell’ultimo pannello. Verifica a secco il gioco e le diagonali. Le cave passanti restano visibili '+exposed.join(' e ')+'.</p>'+act('toJoint','Controlla i giunti DOMINO','joint','link')+'</div>'
@@ -80,28 +97,30 @@ export function checkFields(p,{act,section,field,select}){
     field('load.limit','Freccia obiettivo',v.limit)+
     '<p class="note">Il peso del ripiano viene aggiunto al carico utile. Il limite è un obiettivo personale.</p>'+loadAction(p,act))+
     section('Dati del pannello',field('load.E','Modulo E',v.E,'','MPa')+field('load.rho','Densità',v.rho,'','kg/m³')+
-    '<p class="note">I valori iniziali sono ipotetici. Usa il modulo a flessione nella direzione della luce e la densità della scheda del materiale. Cambiare finitura non modifica questi valori.</p>')+
+    '<p class="note">Il modulo E è comune a tutti i ripiani. La densità qui impostata vale quando manca quella della scheda Shop. Verifica i valori per il materiale e il verso di carico.</p>')+
     section('Montaggio',construction(p,{act,select}))
 }
-export function analysisPage(p,m,layout,{act,table,cell,multi,warn}){
+export function analysisPage(p,m,layout,{act,iconAct,table,cell,multi,warn}){
   const rows=shelfCheck(p,m),tips=observations(p,m,layout,rows)
   const choices=variants(p)
   const worst=rows[0]
   const caption={between:'Tra i fianchi',cover:'A tutta larghezza'}
   const links={cut:'toCut',model:'toModel',groove:'toGroove',joint:'toJoint'}
-  let html='<div class="head"><div><h1>Analisi del mobile</h1><p>Confronto geometrico e stima della flessione iniziale</p></div><div>'+pageSettings(act)+act('toModel','Torna al modello','box','outline')+'</div></div>'
+  let html='<div class="head"><div><h1>Analisi del mobile</h1><p>Confronto geometrico e stima della flessione iniziale</p></div><div>'+iconAct('settings','Impostazioni','settings','outline mobileOnly')+iconAct('toModel','Torna al modello','cube','outline')+'</div></div>'
   html+='<div class="card order"><h2>Flessione dei ripiani</h2>'
-  if(!worst)html+='<p>Il progetto non contiene ripiani. Aggiungine uno per stimarne la flessione.</p>'
+  if(!worst&&p.builtin)html+='<p>Il vano dell’apparecchio resta libero. Il calcolo di flessione dei ripiani non si applica agli appoggi degli incassi.</p>'
+  else if(!worst)html+='<p>Il progetto non contiene ripiani. Aggiungine uno per stimarne la flessione.</p>'
   else{
     html+='<p>'+loadCaption(p)+' '+(p.load.mode==='center'?'al centro':'distribuiti')+', più il peso proprio. Modello semplificato di trave su due appoggi, anche per i ripiani fissi.</p>'+
       '<div class="result '+(worst.high?'above':'')+'"><strong>'+nice(worst.sag)+' mm</strong><span>Freccia massima stimata · obiettivo '+fmt(p.load.limit)+' mm</span></div>'+
+      '<div data-deflection></div>'+
       '<p>Il confronto con 3 mm in più riguarda il solo ripiano, a parità di luce, profondità e carico utile.</p>'+
-      table(['Ripiani','Luce di calcolo','Carico utile','Peso proprio','Freccia','Con +3 mm'],multi(rows,r=>'<tr>'+cell('<span class="ids">'+r.ids.join(' · ')+'</span>')+cell(fmt(r.part.a)+' mm')+cell(fmt(r.kg)+' kg')+cell(fmt(r.mass)+' kg')+cell('<b class="'+(r.high?'above':'')+'">'+nice(r.sag)+' mm</b>')+cell(nice(r.thicker)+' mm')+'</tr>'))
+      table(['Ripiani','Luce di calcolo','Carico utile','Peso proprio','Freccia','Con +3 mm'],multi(rows,r=>'<tr>'+cell('<span class="ids">'+r.ids.join(' · ')+'</span>')+cell(fmt(r.part.a)+' mm')+cell(fmt(r.kg)+' kg')+cell(fmt(r.mass)+' kg'+(r.part.rho?'<br><small>'+fmt(r.part.rho)+' kg/m³ · Shop</small>':''))+cell('<b class="'+(r.high?'above':'')+'">'+nice(r.sag)+' mm</b>')+cell(nice(r.thicker)+' mm')+'</tr>'))
   }
   html+='</div><p class="note caveat">Simulazione indicativa con dati di esempio. Non determina la portata. Sono esclusi deformazione nel tempo, giunti, tenuta delle viti, stabilità e ancoraggi.</p>'
   html+='<div class="card order">'+supportTable(p,loadPath(p,m),{multi,cell,table})+'</div>'
-  html+='<div class="card order"><h2>Confronto dei montaggi</h2><p>Ingombro, vani e materiale restano uguali. Ogni riga ricalcola il piano con i fogli e la lama attuali. La scelta cambia anche i riferimenti DOMINO.</p>'+
-    table(['Schema','Fondo','Cielo','Altezza fianchi','Fogli · tagli',''],multi(choices,q=>'<tr class="'+(q.current?'current':'')+'">'+cell(sectionFit(q.topFit,q.bottomFit))+cell(caption[q.bottomFit])+cell(caption[q.topFit])+cell(fmt(q.side)+' mm')+cell(q.unplaced.length?'Fuori formato':q.sheets+' · '+q.cuts)+cell(q.current?'<b>Attuale</b>':act('variant','Applica',null,'link','data-top="'+q.topFit+'" data-bottom="'+q.bottomFit+'"'))+'</tr>'))+'</div>'
+  if(choices.length)html+='<div class="card order mountTable"><h2>Confronto dei montaggi</h2><p>Ingombro, vani e materiale restano uguali. Ogni riga ricalcola il piano con i fogli e la lama attuali. La scelta cambia anche i riferimenti DOMINO.</p>'+
+    table(['Schema','Fondo','Cielo','Altezza fianchi','Fogli · tagli',''],multi(choices,q=>'<tr class="'+(q.current?'current':'')+'">'+cell(sectionFit(q.topFit,q.bottomFit,q.floorSides))+cell(caption[q.floorSides?'between':q.bottomFit])+cell(isCradle(p.builtin)?'Traverse':caption[q.topFit])+cell(fmt(q.side)+' mm')+cell(q.unplaced.length?'Fuori formato':q.sheets+' · '+q.cuts)+cell(q.current?'<b>Attuale</b>':act('variant','Applica',null,'link','data-top="'+q.topFit+'" data-bottom="'+q.bottomFit+'"'))+'</tr>'))+'</div>'
   html+='<div class="card order checks"><h2>Controlli di costruzione</h2>'+multi(tips,tip=>'<div class="review '+(tip.alert?'priority':'')+'"><div><b>'+tip.head+'</b><p>'+tip.body+'</p></div>'+(tip.tab?act(links[tip.tab],'Apri','right','link'):'')+'</div>')+'</div>'
   return html
 }

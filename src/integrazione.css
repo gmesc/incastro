@@ -1,0 +1,60 @@
+/* Le funzioni di officina condividono colori e comandi con Spazio. */
+:root{--green:var(--on-active);--stroke:var(--line)}
+#app[data-tab=draw] #side{display:none}
+#stage.detailing #dimensions text{opacity:1}
+#stage #modelExtra{height:auto;padding:7px 10px;gap:7px}
+#stage #modelExtra button{min-height:34px}
+#stage #pieceCam{left:var(--edge);top:var(--edge)}
+#stage .float [hidden],#stage .float[hidden],#fronts[hidden]{display:none!important}
+#stage #selected:not(:empty){gap:5px}
+#stage #moreViews{display:none}
+#extraViews{display:contents}
+@media(max-width:699px){
+  #stage #moreViews{display:flex}
+  #extraViews{display:none}
+  #stage #options:has(#moreViews[aria-expanded=true]){z-index:6}
+  #moreViews[aria-expanded=true]+#extraViews{position:absolute;display:flex;right:-1px;top:calc(100% + 6px);padding:3px;height:42px;background:white;border:1px solid var(--floatline);border-radius:12px;box-shadow:var(--lift)}
+}
+#hwSlide{min-width:40px;flex:1}
+#app[data-tab=model] #settings button.hw-launch{width:100%}
+#app[data-tab=model] #settings .line input{min-width:0}
+#app[data-tab=model] #settings .note{overflow-wrap:anywhere}
+#app[data-tab=model] #settings .block .link{white-space:normal;text-align:left}
+#app[data-tab=model] #settings .block .line>span{min-width:0}
+#app[data-tab=model] #settings .block>.hw-row a{font-size:13px}
+#app[data-tab=model] #settings .line>select{min-width:0}
+#app[data-tab=model] #side .block .line>select{max-width:62%}
+#app[data-tab=model] #settings .line>input[type=text]{width:100%}
+#app[data-tab=model] #settings :is(.adjust,.hw-row){flex-wrap:wrap}
+#app[data-tab=model] #settings .adjust{display:flex;gap:4px 9px}
+#hardware .hw-nav button[aria-pressed=true],#app .tp-switch [aria-pressed=true],#app[data-tab=kitchen] button[aria-pressed=true]:not(.drop){background:var(--active);color:var(--on-active)}
+#hardware :is(input,select){max-width:100%}
+#app[data-tab=kitchen] #settings,#hardware,#app[data-tab=draw] #work{accent-color:var(--sky)}
+#app[data-tab=draw] .head .link,#app[data-tab=kitchen] .head .link{font-size:14px}
+#app .partsTable .tp-pair{gap:0}
+#app .partsTable .tp-pair button{height:36px;width:34px}
+.projectAccess{display:flex;flex-wrap:wrap}
+#app[data-tab=kitchen] :is(.k-tools,.k-cut) button{white-space:normal}
+@media (max-width:1000px){
+  #stage #selected:not(:empty){bottom:74px}
+  #stage #selected span{display:none}
+}
+@media (max-width:600px){
+  #stage #pieceCam{left:7px;top:8px;max-width:calc(100% - 14px)}
+  #stage #pieceCam button{min-width:0;padding-inline:6px;font-size:12px}
+  #stage #selected:not(:empty){bottom:128px;width:max-content;flex-wrap:wrap}
+  #stage #modelExtra{bottom:77px}
+  #stage.detailing #zoom{display:none}
+  .projectAccess>button{flex:1}
+}
+@media (max-width:400px){
+  #stage #pieceCam button{padding-inline:4px}
+}
+#shelfActions{display:flex;gap:5px;min-width:0;grid-column:1;grid-row:2}
+#shelfActions #setLevels{flex:1;gap:4px;min-width:0}
+#shelfActions .longLabel{margin-left:-1px}
+@media(max-width:420px){#shelfActions .longLabel{display:none}}
+#workspace[data-tool=shelves] #hardwareTools{display:flex;margin-left:auto;color:var(--on-active);width:32px;height:32px;min-width:32px;min-height:0;padding:0}
+#app[data-tab=model] #side .hw-row{display:flex;justify-content:space-between;gap:5px}
+.hw-slide{display:flex;gap:6px;font-size:13px;width:100%;align-items:center}
+#app[data-tab=model] #side .hw-row .link{font-size:12px}

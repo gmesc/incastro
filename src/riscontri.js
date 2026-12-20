@@ -1,5 +1,6 @@
 import {round,fmt} from './misure.js'
 import {panelPages} from './tavole.js'
+import {faceLabel,drillFace} from './ferramenta.js'
 
 // Millimetri reali nel disegno e in stampa. Una banda segue soltanto B.
 // Le quote trasversali A (faccia) e C (costa) si riportano sul pezzo.
@@ -70,6 +71,7 @@ function stripLane(page,row,index){
   return svg
 }
 export function stripSVG(page){
+  if(page.drill)return drillSVG(page)
   const {piece:o,index,count,name}=page
   const label=o.id+'   '+o.name+'    /    Tracciatura lungo B'
   return '<svg class="tp-strip" xmlns="http://www.w3.org/2000/svg" width="276mm" height="189mm" viewBox="0 0 276 189" font-family="Arial,Helvetica,sans-serif" role="img" aria-label="'+esc(label)+'">'+
@@ -90,4 +92,76 @@ export const stripCSS='@page{size:A4 landscape;margin:10mm} @media print{.ts-she
 export const printStrips=pages=>all(pages,p=>'<div class="ts-sheet">'+stripSVG(p)+'</div>')
 export function standaloneStrips(p,pages){
   return '<!doctype html><html lang="it"><meta charset="UTF-8"><title>'+esc(p.name)+' · Strisce di riscontro</title><style>body{margin:0} @media screen{body{background:#e2e6e4}.ts-sheet{margin:16px auto;max-width:1150px;padding:8px}.tp-strip{width:100%;height:auto;display:block}}'+stripCSS+'</style><body>'+printStrips(pages)+'</body></html>'
+}
+
+// Riscontri per il singolo abbinamento. Ciascun foglio si posiziona da
+// due quote assolute del pannello, senza sommare tratti o deformare i fori.
+// Mostra ogni foro intero una volta sola, anche per guide molto lunghe.
+export function drillStrips(p,m,piece){
+  if(m.hardwareIssues?.length||m.issues.length)return []
+  const groups=new Map(),sheets=[]
+  for(const h of m.holesByPart?.[piece.id]||[]){
+    if(!groups.has(h.group))groups.set(h.group,[])
+    groups.get(h.group).push(h)
+  }
+  const width=232,height=104
+  const start=(value,diameter,span)=>value+diameter/2<=span?0:Math.max(0,Math.floor((value-diameter/2-6)/5)*5)
+  for(const [group,items] of groups){
+    const side=items[0].side,{w:pw,h:ph,reverse}=drillFace(piece,side)
+    const D=o=>o.flare||o.d
+    let rest=[...items].sort((a,b)=>a.u-D(a)/2-(b.u-D(b)/2)||a.v-b.v)
+    while(rest.length){
+      const first=rest[0],u0=round(Math.min(Math.max(0,pw-width),start(first.u,D(first),width)))
+      const row=rest.filter(o=>o.u+D(o)/2<=u0+width+.00001)
+      const low=Math.min(...row.map(o=>o.v-D(o)/2)),high=Math.max(...row.map(o=>o.v+D(o)/2))
+      const v0=high<=height?0:high-low<=height?round(Math.max(0,(low+high-height)/2)):
+        start(first.v,D(first),height)
+      const holes=row.filter(h=>h.v-D(h)/2>=v0-.00001&&h.v+D(h)/2<=v0+height+.00001)
+      if(!holes.length)throw Error('La zona di foratura supera il riscontro A4.')
+      rest=rest.filter(h=>!holes.includes(h))
+      const w=round(Math.min(width,pw-u0)),h=round(Math.min(height,ph-v0))
+      sheets.push({piece,name:p.name,group,face:{side,label:'Faccia '+faceLabel[side]},holes,
+        reverse,u0,v0,w,h,drill:true})
+    }
+  }
+  return sheets.map((o,i)=>({...o,index:i+1,count:sheets.length}))
+}
+function drillSVG(page){
+  const {piece,group,face,holes,u0,v0,w,h,reverse,name,index,count}=page
+  const label=piece.id+'   '+piece.name+'    /    '+face.label+'    /    '+group
+  const front=holes[0].from,sign=reverse?-1:1,under=face.side==='under'||face.side==='upper'
+  const x=130-w/2,y=95-h/2,X=x+w,Y=y+h,origin=reverse?X:x
+  const U=v=>round(origin+sign*(v-u0)),V=v=>round(Y-v+v0)
+  const title=name.length>39?name.slice(0,37)+'…':name
+  const notches=all(piece.notches||[],n=>{
+    // La zona tratteggiata è visibile solo per intero. Nessuno scasso
+    // può essere confuso con un taglio troncato dal margine A4.
+    if(n.group!==group||n.u<u0||n.u+n.w>u0+w+1e-6||v0||n.h>h)return ''
+    const a=U(n.u+n.w),b=V(n.h)
+    return '<g data-notch="'+esc(n.id)+'">'+box(a,b,n.w,n.h)+line(a,b,a+n.w,Y,.16)+line(a,Y,a+n.w,b,.16)+'</g>'
+  })
+  const marks=all(holes,o=>{
+    const u=U(o.u),v=V(o.v),r=o.d/2,len=Math.max(1.6,(o.flare||o.d)/2+.8)
+    return '<g data-hole="'+esc(o.id)+'"><circle cx="'+u+'" cy="'+v+'" r="'+r+'" stroke="#111" stroke-width=".19" fill="none"/>'+
+      (o.flare?'<circle cx="'+u+'" cy="'+v+'" r="'+o.flare/2+'" stroke="#111" stroke-width=".19" stroke-dasharray=".8 .4" fill="none"/>':'')+
+      line(u-len,v,u+len,v,.14)+line(u,v-len,u,v+len,.14)+'</g>'
+  })
+  return '<svg class="tp-strip" xmlns="http://www.w3.org/2000/svg" width="276mm" height="189mm" viewBox="0 0 276 189" font-family="Arial,Helvetica,sans-serif" role="img" aria-label="'+esc(label)+'">'+
+    box(.35,.35,275.3,188.3,0,'white')+text(4,8,label,5,700)+text(272,8,'1:1    /    '+index+' di '+count,4.55,700,'end')+
+    text(4,14.4,title+'    ·    '+holes.length+(holes.length===1?' foro':' fori')+'    ·    con '+holes[0].other+'    ·    Quote in mm',3.36,500)+
+    line(1,17,275,17)+text(4,23,'Riscontro di foratura   /   '+piece.id,4.2,700)+
+    text(4,29,'Stampa A4 orizzontale al 100%, senza adattamento.',3.43,600)+
+    text(4,34,'Verifica entrambe le barre da 100 mm prima del tracciamento.',3.35)+
+    '<g data-calibration="100">'+line(154,27,254,27,.22)+line(154,23,154,31,.22)+line(254,23,254,31,.22)+
+    text(204,25,'100 mm',3.55,700,'middle')+line(264,45,264,145,.22)+line(260,45,268,45,.22)+line(260,145,268,145,.22)+
+    '<g transform="translate(270 95) rotate(-90)">'+text(0,0,'100 mm',3.55,700,'middle')+'</g></g>'+
+    text(130,40,(under?'RETRO':piece.notches?'ALTO   ·   prima degli scassi':'ALTO')+'    /    '+face.label,3.35,600,'middle')+
+    box(x,y,w,h)+line(origin,y,origin,Y,.5)+line(x,Y,X,Y,.5)+notches+marks+
+    '<circle cx="'+origin+'" cy="'+Y+'" r=".8" fill="#111"/>'+
+    text(origin,Y+5.4,'U '+fmt(u0)+'   ·   V '+fmt(v0),3.35,700,reverse?'end':'start')+
+    line(1,156,275,156)+text(4,162,'Punto pieno    /    U '+fmt(u0)+' da '+front.toLowerCase()+'    ·    V '+fmt(v0)+(under?' dal fronte del fondo':' dal basso')+'    /    U verso '+(reverse?'sinistra':'destra')+', V verso l’alto.',3.3,700)+
+    text(4,168,'Riporta queste due quote sul pezzo. Allinea il punto pieno al loro incrocio e i tratti forti alle linee di riferimento.',3.37,500)+
+    text(4,174,holes[0].flare?'Linea continua · preforo Ø '+fmt(holes[0].d)+' mm. Tratteggio · svasatura a 90° Ø '+fmt(holes[0].flare)+' mm. Verifica la tavola e rimuovi la carta.':'Controlla centri, diametri e profondità sulla tavola quotata e sulla ferramenta. Rimuovi la carta prima della lavorazione.',3.37,500)+
+    line(1,180,275,180)+text(4,185.6,'INCASTRO    /    '+piece.id+'    /    '+group,3.4,700)+
+    text(272,185.6,'Se una barra non misura 100 mm, usa solo le quote scritte.',3.28,600,'end')+'</svg>'
 }

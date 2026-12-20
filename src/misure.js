@@ -1,7 +1,7 @@
 // Misure in mm, masse in kg, forze in N. Nessun arrotondamento nei bilanci.
 export const round=v=>Math.round(v*1000)/1000
 export const fmt=v=>String(round(v)).replace('.',',')
-export const massOf=(piece,load)=>piece.a*piece.b*piece.t*load.rho/1e9
+export const massOf=(piece,load)=>piece.a*piece.b*piece.t*(piece.rho||load.rho)/1e9
 export const gravity=9.80665
 export const reaction=(piece,load)=>(load.kg+massOf(piece,load))*gravity/2
 
@@ -24,3 +24,6 @@ export function loadAction(p,act){
   const n=loadNotes(p).length
   return p.bays.some(b=>b.n)?act('loads','Carichi singoli'+(n?' · '+n:''),'edit','link'):''
 }
+
+const chf=new Intl.NumberFormat('it-IT',{style:'currency',currency:'CHF',currencyDisplay:'code'})
+export const franchi=x=>x==null?'—':chf.format(x)

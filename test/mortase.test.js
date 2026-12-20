@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Mesh,Raycaster,Vector3} from 'three'
-import {newProject,design,round} from '../src/mobile.js'
+import {allPockets} from '../src/ferramenta.js'
+import {newProject,design,round,hardwareExample,concealedExample} from '../src/mobile.js'
 import {machinedGeometry,tenonGeometry} from '../src/incastri.js'
 import {exportOBJ} from '../src/scambio.js'
 import {readReference} from '../src/riferimento.js'
@@ -31,7 +32,7 @@ function meshVolume(g){
   assert(volume>0)
   return volume
 }
-const volume=o=>((o.width-o.d)*o.d+12*Math.sin(Math.PI/12)*(o.d/2)**2)*(o.depth??o.length)
+const volume=o=>((o.width-o.d)*o.d+(o.round?16*Math.sin(Math.PI/16):12*Math.sin(Math.PI/12))*(o.d/2)**2)*(o.depth??o.length)
 test('Solidi chiusi e orientati. Volume esatto dei prismi con archi poligonali, cave e mortase sottratte',()=>{
   for(const t of [13,18.4,20,24,30]){
     const p={...newProject(1),t,d:528.6,topFit:t<20?'between':'cover',bottomFit:t<20?'cover':'between',backMode:'groove'}
@@ -99,5 +100,65 @@ test('L’esportazione lavorata è disattivata quando il piano è sospeso',()=>{
     assert.throws(()=>exportOBJ(m,'assembly'))
     assert.throws(()=>exportOBJ(m,'mortises'))
     assert.match(exportOBJ(m),/^# Incastro/)
+  }
+})
+
+test('Tazze e fori sono scavi ciechi con bordo chiuso. Il volume coincide con i cilindri sottratti insieme a mortase e cave',()=>{
+  const p=hardwareExample(),m=design(p)
+  assert.equal(m.holes.length,56)
+  let verified=0
+  for(const part of m.parts.filter(o=>m.holesByPart[o.id])){
+    const cuts=allPockets(m,part.id)
+    const g=machinedGeometry(part,m.groove,cuts)
+    const net=part.a*part.b*part.t-(part.groove?part.a*m.groove.width*m.groove.depth:0)
+    near(meshVolume(g),net-cuts.reduce((v,h)=>v+volume(h),0),net*3e-7)
+    const mesh=new Mesh(g)
+    mesh.position.fromArray(part.xyz.map((n,k)=>n+part.size[k]/2))
+    mesh.updateMatrixWorld()
+    for(const o of cuts.filter(h=>h.round)){
+      const axis=new Vector3().setComponent(o.axis,o.sign)
+      for(const sign of [1,-1]){
+        const point=new Vector3(...o.point).sub(axis)
+        const r=o.d/2
+        for(const delta of [0,r-.05,r+.05]){
+          const ray=new Raycaster(point.clone().add(new Vector3(0,delta*sign,0)),axis)
+          const hit=ray.intersectObject(mesh)[0]
+          assert.ok(hit,'Nessun impatto '+o.id)
+          near(hit.distance,1+(delta<r?o.depth:0))
+        }
+      }
+      verified++
+    }
+    g.dispose()
+  }
+  assert.equal(verified,m.holes.length)
+})
+
+test('Guide nascoste · volumi chiusi con scassi a filo e rientrati, fori su fondo inferiore e retro',()=>{
+  for(const offset of [0,1.5,2]){
+    const p=concealedExample()
+    p.bays[0].drawers.concealed.notchOffset=offset
+    const m=design(p)
+    assert.deepEqual(m.hardwareIssues,[])
+    for(const part of m.parts.filter(o=>o.notches||o.role==='drawerBottom')){
+      const cuts=allPockets(m,part.id),g=machinedGeometry(part,m.groove,cuts)
+      const blank=part.a*part.b*part.t
+      const removed=(part.notches||[]).reduce((s,n)=>s+n.w*n.h*n.depth,0)
+      near(meshVolume(g),blank-removed-cuts.reduce((s,h)=>s+volume(h),0),blank*3e-7)
+      const mesh=new Mesh(g)
+      mesh.position.fromArray(part.xyz.map((v,k)=>v+part.size[k]/2))
+      mesh.updateMatrixWorld()
+      for(const n of part.notches||[]){
+        const [x,y,z]=part.xyz
+        const ray=new Raycaster(new Vector3(x+n.u+n.w/2,y+n.h/2,z-1),new Vector3(0,0,1))
+        assert.equal(ray.intersectObject(mesh).length,0)
+      }
+      for(const h of cuts){
+        const dir=new Vector3().setComponent(h.axis,h.sign)
+        const hit=new Raycaster(new Vector3(...h.point).sub(dir),dir).intersectObject(mesh)[0]
+        near(hit.distance,1+h.depth)
+      }
+      g.dispose()
+    }
   }
 })

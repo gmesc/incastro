@@ -1,0 +1,117 @@
+/* Pannelli operativi condivisi da cucina e laboratorio. */
+#dialog:has(form.ix){width:min(800px,96vw);max-width:96vw;max-height:94dvh}
+#dialog:has(.ix.ix-wide){width:min(1100px,96vw)}
+#dialog:has(.ix) .modalbody{max-width:100%;min-width:0;overflow-x:hidden;padding:16px 20px 18px}
+#dialog .ix,.ix-grid,.ix-row,.ix-bar,.ix-note,.ix-table,.ix label{box-sizing:border-box;max-width:100%;min-width:0}
+#dialog form.ix{display:flex;flex-direction:column;gap:12px;align-items:stretch;color:var(--ink);margin:0;font-size:14px;line-height:1.4}
+#dialog .ix :is(h3,p){margin:0;overflow-wrap:anywhere}
+#dialog .ix h3{margin-top:4px;font-size:16px}
+#dialog .ix :is(p,small){font-size:13px;line-height:1.45;color:var(--muted,#555)}
+#dialog .ix button{min-height:34px;white-space:normal;font-size:13px;overflow-wrap:anywhere;max-width:100%;height:auto}
+#dialog .ix button[aria-pressed=true]{color:white;background:var(--ink);border-color:var(--ink)}
+#dialog .ix label{display:flex;gap:5px;flex-direction:column;margin:0;font-size:13px;font-weight:540;line-height:1.28;align-items:stretch}
+#dialog .ix label.ix-check{align-items:center;gap:9px;flex-direction:row;cursor:pointer;min-height:27px}
+#dialog .ix-check input{width:17px;height:17px;accent-color:var(--ink);flex:none;margin:0}
+#dialog .ix input[type=text],#dialog .ix select{min-width:0;max-width:100%;width:100%;height:36px;box-sizing:border-box;font-size:14px;color:var(--ink);background-color:var(--paper,#fff);border:1px solid var(--line,#b9bfbc);padding:3px 8px;border-radius:5px;text-align:left;text-overflow:ellipsis;margin:0}
+#dialog .ix select{padding-right:24px}
+#dialog .ix .ix-val{position:relative;display:block;min-width:0}
+#dialog .ix-val input[type=text]:has(+small){padding-right:45px;font-variant-numeric:tabular-nums}
+#dialog .ix-val small{position:absolute;right:8px;top:8px;pointer-events:none;font-size:12px}
+.ix-grid{display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));align-items:end;gap:10px 14px}
+.ix-row,.ix-bar{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.ix-bar{padding-top:11px;border-top:1px solid var(--line,#ccc);margin-top:4px;justify-content:flex-end}
+.ix-row>label{flex:1 1 140px}
+.ix-note{padding:9px 12px;background:var(--soft,#f3f4f4);border-left:3px solid var(--line,#ccc)}
+#dialog .ix .ix-warn,.ix-error:not(:empty){background:#fff4e7;color:#80370b;border-left:3px solid #c07926;padding:9px 12px}
+.ix-error:empty{display:none}
+.ix-table{overflow-x:auto;max-height:40vh}
+.ix-table table{min-width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+#dialog .ix-table :is(td,th){padding:7px 8px;text-align:left;vertical-align:top;line-height:1.32;border-bottom:1px solid var(--line,#ccc);white-space:normal}
+#dialog .ix-table th{position:sticky;top:0;background:var(--paper,#fff);font-size:12px}
+.ix-summary{border-block:1px solid var(--line);padding:9px 0}
+.ix summary{font-size:14px;cursor:pointer;font-weight:600;overflow-wrap:anywhere}
+.ix .ix-map{display:block;width:100%;max-height:270px;min-height:120px;background:#f5f6f5;border:1px solid var(--line);user-select:none}
+.ix-map [data-move]{cursor:grab;touch-action:none}
+#dialog .ix input[type=range]{width:100%;min-width:70px;flex:1;accent-color:var(--ink)}
+#dialog .ix :is(input,select,button):focus-visible{outline:2px solid #147591;outline-offset:1px}
+@media (max-width:620px){
+ #dialog:has(.ix) .modalbody{padding:12px}
+ .ix-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #dialog .ix :is(input[type=text],select){font-size:16px}
+ .ix-bar{flex-wrap:wrap}
+}
+@media(max-width:370px){.ix-grid{grid-template-columns:minmax(0,1fr)}}
+#shFasteners:not([hidden]){display:flex;gap:10px;max-width:680px;flex:none}
+.sh-fitting{padding:10px 12px;background:var(--soft,#f2f4f3);margin-bottom:12px;font-size:13px}
+.sh-fitting :is(p,button){margin-top:5px}
+#shPage.sh-inside #shFasteners{display:none}
+@media(min-width:761px){#shPage.sh-inside #shFasteners:not([hidden]){display:flex}}
+@media(max-width:760px){#shPage:has(#shFasteners:not([hidden])){gap:6px}}
+.k-infos,.k-tools.k-motion{padding:8px 16px}
+.k-infos p{padding:4px 0;font-size:13px;overflow-wrap:anywhere}
+.k-motion input[type=range]{flex:1;max-width:90%;min-width:60px;accent-color:var(--ink)}
+.k-motion output{font-variant-numeric:tabular-nums;min-width:46px;text-align:right}
+#dialog .k-choose{gap:7px}
+#dialog .k-choose button{padding:10px;height:auto}
+.ix-view{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(250px,1fr);gap:20px;align-items:start}
+.ix-view-side,.ix-view [data-step]{display:grid;gap:10px;min-width:0;overflow-wrap:anywhere}
+.ix-view .ix-row{margin-top:7px}
+.ix-stage{height:clamp(295px,49vh,530px);position:relative;background:var(--bg);overflow:hidden;border:1px solid var(--line);border-radius:6px}
+.ix-stage>div,.ix-stage canvas,.ix-stage [data-dims]{position:absolute;width:100%;height:100%;inset:0}
+.ix-stage canvas{cursor:grab;touch-action:none}
+.ix-stage svg{pointer-events:none}
+.ix-stage [data-axes]{position:absolute;width:64px;height:64px;left:10px;bottom:8px}
+.ix-hits{max-height:27vh;overflow:auto}
+.ix-hits>div{font-size:13px;border-bottom:1px solid var(--line);padding:6px 1px}
+.ix-hits .ix-row{margin-top:0}
+#dialog .ix-hits button{min-height:26px}
+@media(max-width:730px){
+ .ix-view{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+ .ix-stage{height:clamp(180px,34vh,340px)}
+ .ix-view .ix-row{margin-top:2px}
+}
+#shopMenu,#testMenu{max-height:min(72dvh,630px);overflow-y:auto}
+
+.ix-sheet{padding:10px;max-width:600px;margin:auto}
+.ix-sheet svg{display:block;width:100%;max-height:230px}
+#ixRoom hr{height:0;border:0;border-top:1px solid var(--line);margin:0}
+#dialog .ix [hidden]{display:none}
+#dialog .ix [data-live],#dialog .ix [data-report]{display:grid;gap:8px;min-width:0}
+#dialog .ix [data-list]{max-height:170px;overflow:auto}
+
+.ix-jobs{display:block;max-height:39dvh;overflow:auto;border-block:1px solid var(--line)}
+#dialog .ix label.ix-job{padding:9px 5px;border-bottom:1px solid var(--line);align-items:flex-start}
+#dialog .ix .ix-job input{margin-top:1px}
+.ix-job span{overflow-wrap:anywhere}
+.ix-job strong{color:#8a4606}
+.ix-job:has(input:checked){background:var(--soft,#eef6f4)}
+.ix-stack{display:grid;gap:10px;padding:8px 0}
+#dialog .ix [data-comparison],#dialog .ix [data-choices],#dialog .ix [data-diff]{display:grid;gap:8px;min-width:0}
+#dialog .ix details>summary{padding:3px 0}
+#dialog .ix details[open]>summary{margin-bottom:8px}
+#dialog .ix [data-checks]{display:grid;gap:7px}
+
+#shFasteners select{min-width:0;flex:1}
+#shFasteners #shThread{flex:0 1 160px}
+#ixCompare .ix-table{max-height:clamp(220px,94dvh - 444px,53dvh)}
+#dialog #ixCompare .ix-table .ix-warn{display:block;margin-top:5px;padding:3px 6px;font-size:12px}
+#dialog #ixCompare .ix-table th{z-index:1}
+#ixCompare .ix-table table{min-width:830px}
+#ixCompare .ix-table td:first-child{width:27%;overflow-wrap:anywhere}
+#ixCompare .ix-table button{padding:0;height:auto;min-height:25px;overflow-wrap:anywhere;white-space:normal}
+@media(max-width:560px){
+  #shFasteners:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px}
+  #shFasteners #shFamily:has(+ #shThread){grid-column:1/-1}
+  #shFasteners select{font-size:13px}
+}
+
+@media(max-width:760px){
+  #ixCompare .ix-table{max-height:52dvh}
+  #ixCompare .ix-table table{min-width:0;width:100%;display:block}
+  #ixCompare .ix-table thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+  #ixCompare .ix-table tbody{display:block}
+  #ixCompare .ix-table tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--line);padding:5px 0}
+  #dialog #ixCompare .ix-table td{display:block;min-width:0;padding:4px 6px;border:0;overflow-wrap:anywhere}
+  #ixCompare .ix-table td:first-child{grid-column:1/-1;width:auto}
+  #ixCompare .ix-table td[data-key]::before{content:attr(data-key);display:block;font-size:11px;color:var(--sub);font-weight:600}
+}

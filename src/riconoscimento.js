@@ -8,14 +8,14 @@ export const face=(axis,sign)=>surface[axis][sign>0?1:0]
 const eps=.003
 const close=(a,b)=>Math.abs(a-b)<=eps
 const axes=[0,1,2]
-export const featureName={groove:'Scanalatura',bore:'Foro',rect:'Tasca rettangolare',slot:'Asola',pocket:'Tasca'}
+export const featureName={notch:'Scasso passante',groove:'Scanalatura',bore:'Foro',rect:'Tasca rettangolare',slot:'Asola',pocket:'Tasca'}
 export const relationName={
   groove:'Inserimento in cava',bore:'Fori allineati',slot:'Asole allineate',pocket:'Scavi allineati',
   corner:'Angolo costa–faccia',tee:'Innesto a T',face:'Faccia–faccia',edge:'Costa–costa',
   overlap:'Interferenza',gap:'Gioco',door:'Battuta anta',rear:'Battuta schiena',base:'Appoggio zoccolo'
 }
 function openings(p,axis,sign){
-  return p.features.filter(f=>f.type!=='groove'&&f.axis===axis&&(f.through||f.sign===sign))
+  return p.features.filter(f=>f.type!=='groove'&&f.type!=='notch'&&f.axis===axis&&(f.through||f.sign===sign))
 }
 function matches(a,b,axis,sign){
   const targets=openings(b,axis,-sign)
@@ -82,7 +82,9 @@ export function jointOf(a,b,tol=.2){
   }
   if(a.role==='door'||b.role==='door')join.type='door'
   else if(a.role==='back'||b.role==='back')join.type='rear'
-  else if(a.role==='base'&&b.role!=='base'||b.role==='base'&&a.role!=='base')join.type='base'
+  // Il traverso sostiene il fondo lungo Y. L'incontro laterale con un
+  // fianco a terra resta un accostamento costa–faccia.
+  else if(k===1&&(a.role==='base')!==(b.role==='base'))join.type='base'
   const pairs=matches(a,b,k,sign)
   if(pairs.length){
     join.contact=join.type

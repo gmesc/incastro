@@ -21,11 +21,11 @@ export function sawWork(layout,s){
     for(const c of sheet.cuts)move(c.saw||raw)
   }
   const runs={tsc:tsc.length+(raw==='tsc'?trimCuts:0),dewalt:bench.length+(raw==='dewalt'?trimCuts:0)}
-  const longest=Math.max(trimCuts&&raw==='tsc'?Math.max(s.w,s.h):0,...tsc.map(c=>c.length))
+  const longest=Math.max(trimCuts&&raw==='tsc'?Math.max(...layout.sheets.map(q=>Math.max(q.w,q.h))):0,...tsc.map(c=>c.length))
   const longitudinal=bench.filter(c=>!transverse(c.axis,c.section))
   const crosses=bench.filter(c=>transverse(c.axis,c.section))
   const maxStop=Math.max(0,...longitudinal.map(c=>c.size))
   const crossTrims=raw==='dewalt'?trimCuts/2:0
-  const maxCross=Math.max(crossTrims?s.h:0,...crosses.map(c=>c.length))
+  const maxCross=Math.max(crossTrims?Math.max(...layout.sheets.map(q=>q.h)):0,...crosses.map(c=>c.length))
   return {cuts:cuts.length,passes:cuts.length+trimCuts,trimCuts,changes,runs,longest,maxStop,bench:longitudinal,maxCross,crossCount:crosses.length+crossTrims}
 }

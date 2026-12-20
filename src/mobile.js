@@ -1,16 +1,19 @@
 // Tutte le coordinate sono in mm. Origine sul pavimento, a sinistra,
 // sul fronte del corpo. X verso destra, Y verso l'alto, Z verso chi guarda.
+import {readOptions} from './opzioni.js'
+import {annotateGrain,readMatching} from './venatura.js'
+import {readBuiltin,makeBuiltin} from './incasso.js'
 import {round,fmt} from './misure.js'
+import {checkSupports,addSupports,supportDefaults} from './rinforzi.js'
+import {checkHanging,copyHanging,cleatWood,backOffset,suspension} from './sospensioni.js'
+import {specDefaults} from './compatibilita.js'
+import {frontPlan,frontSpan,frontDefaults,projection} from './posa.js'
+import {frontThickness,checkHardware,copyHardware,bayLayout,addDrawers,planHardware,hingeDefaults,drawerDefaults,concealedDefaults} from './ferramenta.js'
 export {round,fmt} from './misure.js'
 import {defaultDomino,checkDomino,planDomino,toolDefaults} from './domino.js'
 import {exampleRates,checkRates} from './profilo.js'
-export const mats={
-  rovere:['Rovere naturale','#dcb47e',true],
-  betulla:['Multistrato di betulla','#f0d8ac',true],
-  noce:['Noce americano','#98623f',true],
-  bianco:['Nobilitato bianco','#f5f3ee',false],
-  mdf:['MDF grezzo','#bf9567',false]
-}
+import {mats,readFinishes,finishPart} from './finiture.js'
+export {mats} from './finiture.js'
 export const templates=[
   ['Libreria modulare',1160,1040,306,60,[2,1,2],[0,0,0]],
   ['Madia',1600,760,440,80,[1,1,1],[1,0,1]],
@@ -20,7 +23,7 @@ export const templates=[
 ]
 const workshop=()=>({
   estimate:exampleRates(),domino:defaultDomino(),
-  topFit:'between',bottomFit:'between',backMode:'applied',
+  topFit:'between',bottomFit:'between',floorSides:false,backMode:'applied',
   groove:{offset:12,depth:8,clearance:.3,play:1,bit:6,relief:1},
   load:{kg:20,E:6000,rho:650,limit:2,mode:'uniform'}
 })
@@ -54,11 +57,41 @@ export function dominoExample(current){
   p.domino.fit='play'
   return p
 }
+export function hardwareExample(current){
+  const p=current?fromTemplate(1,current,19):newProject(1)
+  Object.assign(p,{name:'Madia con cassetti e ante',w:1500,h:840,d:510,t:19,base:80,backMode:'groove',bottomFit:'cover',
+    widths:[530],bays:[{n:0,doors:0,levels:[],drawers:{...drawerDefaults(),depth:450,length:450,heights:[290,240],
+      caseN:3,boxN:3,caseHoles:[[37,0],[197,0],[389,0]],boxHoles:[[32,0],[192,0],[384,0]]}},
+      {n:1,doors:2,levels:[],hinge:hingeDefaults()}]})
+  return p
+}
+export function concealedExample(current){
+  const p=hardwareExample(current)
+  Object.assign(p,{name:'Cassettiera con guide a scomparsa',w:600,widths:[],bays:[p.bays[0]]})
+  const r=p.bays[0].drawers
+  r.concealed=concealedDefaults()
+  return p
+}
+export function insetExample(current){
+  const p=hardwareExample(current),[left,right]=p.bays
+  p.name='Madia a filo'
+  p.d=530
+  left.fronts={...frontDefaults(),drawer:'inset',sideGap:2.5,between:3}
+  Object.assign(left.drawers,{concealed:concealedDefaults(),caseHoles:[],
+    spec:{...specDefaults('guide'),name:'Guida a scomparsa · a filo',mount:'inset'}})
+  right.fronts={...frontDefaults(),door:'inset',hingeGap:3,between:2.5}
+  right.hinge.spec={...specDefaults('hinge'),name:'Cerniera per anta interna · a filo',mount:'inset'}
+  return p
+}
 export const stockOf=p=>p.stock.saw==='mixed'?
   {...p.stock,kerf:p.stock.tsc,benchMax:p.estimate.benchMax,fence:p.estimate.fence,cross:p.estimate.cross}:
   {...p.stock,kerf:p.stock[p.stock.saw]}
 export const rearOf=p=>p.backMode==='groove'?0:p.back
-export const depth=p=>round(p.d-rearOf(p)-(p.bays.some(b=>b.doors)?p.t:0))
+export const depth=p=>round(p.d-rearOf(p)-projection(p))
+// Il fondo intero non può attraversare i fianchi prolungati. Conserva
+// la scelta di montaggio per il ritorno allo zoccolo indipendente.
+export const floorSides=p=>p.base>0&&p.floorSides===true
+export const bottomMount=p=>floorSides(p)?'between':p.bottomFit
 export const inside=p=>round(p.h-p.base-2*p.t)
 // I progetti scritti dalla prima versione hanno sempre la schiena applicata
 // (oppure assente) e i piani compresi tra i fianchi. Non cambiare le quote.
@@ -74,16 +107,22 @@ export function readProject(value){
   const src=validate(proposal)
   const copy=(source,shape)=>Object.fromEntries(Object.keys(shape).map(k=>[k,source[k]]))
   const shape=newProject(),p=copy(src,shape)
-  p.bays=src.bays.map(b=>({...copy(b,shape.bays[0]),...(b.loads?{loads:[...b.loads]}:{})}))
+  p.bays=src.bays.map(b=>({...copy(b,shape.bays[0]),...copyHardware(b),...(b.loads?{loads:[...b.loads]}:{})}))
+  if(src.supports)p.supports={...copy(src.supports,supportDefaults()),centers:[...src.supports.centers]}
+  if(src.hanging)p.hanging=copyHanging(src.hanging)
+  Object.assign(p,readFinishes(src),readOptions(src))
+  if(src.builtin)p.builtin=readBuiltin(src)
+  if(src.matching)p.matching=readMatching(src.matching)
+  if(src.frontT!==undefined)p.frontT=src.frontT
   for(const field of ['stock','groove','load','estimate','domino'])p[field]=copy(src[field],shape[field])
   return p
 }
 export function channel(p){
   if(p.backMode!=='groove'||!p.back)return null
-  const g=p.groove, width=round(p.back+g.clearance)
+  const g=p.groove,offset=backOffset(p), width=round(p.back+g.clearance)
   const extra=round(2*g.depth-g.play)
-  return {...g,width,backW:round(p.w-2*p.t+extra),backH:round(inside(p)+extra),
-    innerD:round(depth(p)-g.offset-width-g.relief)}
+  return {...g,offset,width,backW:round(p.w-2*p.t+extra),backH:round(inside(p)+extra),
+    innerD:round(depth(p)-offset-width-g.relief)}
 }
 // Luci nette in decimi interi durante il calcolo. In modalità uniforme
 // si arrotondano le posizioni cumulative per evitare di perdere materiale.
@@ -102,12 +141,16 @@ export function validate(p){
   const range=(v,min,max,label,step=.1,unit='mm')=>check(Number.isFinite(v)&&v>=min&&v<=max&&Math.abs(v/step-Math.round(v/step))<1e-6,label+' da '+fmt(min)+' a '+fmt(max)+(step===1?'':' '+unit+', passo '+fmt(step))+'.')
   check(p?.v===1&&typeof p.name==='string'&&p.name.trim()&&p.name.length<=72&&typeof p.mat==='string'&&Object.hasOwn(mats,p.mat)&&
     ['domino','none'].includes(p.method)&&typeof p.grain==='boolean'&&typeof p.fixed==='boolean'&&p.stock&&['tsc','dewalt','mixed'].includes(p.stock.saw),'Formato di progetto non riconosciuto.')
+  readFinishes(p);readOptions(p)
   range(p.w,200,6000,'Larghezza')
   range(p.h,200,4000,'Altezza')
   range(p.d,100,1800,'Profondità')
   range(p.t,8,50,'Spessore')
+  if(p.frontT!==undefined)range(p.frontT,0,50,'Spessore frontali')
+  if(p.frontT)check(p.frontT>=4,'Spessore frontali da 4 a 50 mm, oppure 0 come il corpo.')
   range(p.back,0,40,'Schiena')
   range(p.base,0,400,'Zoccolo')
+  check(p.floorSides===undefined||typeof p.floorSides==='boolean','Impostazione dei fianchi a pavimento non valida.')
   range(p.gap,1,10,'Fuga')
   checkDomino(p.domino,range)
   range(p.count,2,12,'Tasselli per giunto',1)
@@ -139,12 +182,16 @@ export function validate(p){
     check(b&&typeof b==='object'&&!Array.isArray(b),'Formato del vano non riconosciuto.')
     range(b.n,0,12,'Ripiani',1)
     range(b.doors,0,2,'Ante',1)
+    checkHardware(b,range)
     if(b.loads!==undefined){
       check(Array.isArray(b.loads)&&b.loads.length<=b.n,'Controlla i carichi dei singoli ripiani.')
       for(const kg of b.loads)if(kg!==null)range(kg,0,1000,'Carico del ripiano',.1,'kg')
     }
     check(Array.isArray(b.levels)&&b.levels.length<=b.n,'Controlla le altezze dei ripiani.')
   }
+  if(p.builtin!==undefined)readBuiltin(p)
+  if(p.matching!==undefined)readMatching(p.matching)
+  checkHanging(p,range)
   check(depth(p)>=80,'Lascia almeno 80 mm di profondità al corpo.')
   if(p.backMode==='groove'){
     check(p.back>0,'Indica lo spessore della schiena da inserire.')
@@ -160,7 +207,10 @@ export function validate(p){
     for(const [i,width] of p.widths.entries())range(width,100,p.w,'Larghezza del vano '+(i+1))
     check(widthsOf(p).at(-1)>=100,'Lascia almeno 100 mm per l’ultimo vano. Riduci le altre larghezze o allarga il mobile.')
   }
-  check(!p.base||round(depth(p)-60-2*p.t)>=40,'Il mobile è troppo poco profondo per lo zoccolo arretrato.')
+  checkSupports(p,range)
+  // Z1 e Z2 devono restare separati. I 40 mm minimi di lunghezza
+  // dei traversi sono necessari solo se si tagliano anche Z3 e Z4.
+  check(!p.base||round(depth(p)-60-2*p.t)>=(floorSides(p)?0:40),'Il mobile è troppo poco profondo per lo zoccolo arretrato.')
   check(!p.base||p.base>=25,'Altezza zoccolo minima di progetto 25 mm. Inserisci 0 per toglierlo.')
   p.bays.forEach((b,i)=>{
     let prev=-p.t
@@ -169,27 +219,39 @@ export function validate(p){
       check(round(y-prev-p.t)>=40,'Vano '+(i+1)+' troppo basso. Lascia almeno 40 mm di luce, riduci i ripiani o ripristina le quote uniformi.')
       prev=y
     }
+    const width=widthsOf(p)[i],innerD=channel(p)?.innerD??depth(p),f=frontPlan(p,b)
+    if(b.drawers||b.doors)bayLayout(p,i,width,levelsOf(p,b),innerD)
+    if(f.door&&b.n>(b.drawers?1:0))check(round(innerD-f.shelfInset)>=40,'Vano '+(i+1)+' · Il ripiano arretrato richiede almeno 40 mm utili.')
+    for(const key of ['door','drawer'])if(f[key]){
+      const {start,stop,gap}=frontSpan(p,i,0,width,key)
+      check(round(stop-start-(key==='door'&&b.doors===2?gap:0))>0,'Vano '+(i+1)+' · Fughe troppo ampie per la larghezza del frontale.')
+    }
   })
   return p
 }
 
 export function design(p){
   validate(p)
-  const {w,h,t,base,back,gap,bays}=p, D=depth(p),H=inside(p),n=bays.length,parts=[],connections=[],openings=[]
+  const {w,h,t,base,back,bays}=p, D=depth(p),H=inside(p),n=bays.length,parts=[],connections=[],openings=[],drawers=[]
   const groove=channel(p),innerD=groove?.innerD??D,rear=rearOf(p)
-  const over=p.topFit==='cover',under=p.bottomFit==='cover'
+  const over=p.topFit==='cover',under=bottomMount(p)==='cover',toFloor=floorSides(p)
   // a e b sono le misure di taglio. La prima segue la fibra.
   function add(id,name,role,x,y,z,sx,sy,sz,kind){
-    const [a,b,th]=kind==='V'?[sy,sz,sx]:kind==='H'?[sx,sz,sy]:kind==='F'?[sy,sx,sz]:[sx,sy,sz]
+    const [a,b,th]=kind==='V'?[sy,sz,sx]:kind==='T'?[sz,sy,sx]:kind==='H'?[sx,sz,sy]:kind==='F'?[sy,sx,sz]:[sx,sy,sz]
     const part={id,name,role,kind,a:round(a),b:round(b),t:round(th),material:mats[p.mat][0],grain:p.grain,
       xyz:[x,y,z].map(round),size:[sx,sy,sz].map(round)}
+    if(role==='cleat'){
+      part.mat=cleatWood(p)
+      part.material=mats[part.mat][0]
+      part.grain=part.mat===p.mat?p.grain:true
+    }
     parts.push(part)
     return part
   }
   const vertical=(...args)=>add(...args,'V'),horizontal=(...args)=>add(...args,'H')
   // Una coppia è sempre descritta dal pezzo di costa al pezzo di faccia.
   const link=(edge,end,face,side,at)=>connections.push({edge:edge.id,end,face:face.id,side,at:round(at),lo:round(at-t/2),hi:round(at+t/2),length:Math.min(edge.size[2],face.size[2])})
-  const sy=base+(under?t:0),sh=h-sy-(over?t:0)
+  const sy=toFloor?0:base+(under?t:0),sh=h-sy-(over?t:0)
   const left=vertical('F1','Fianco sinistro','side',0,sy,-D,t,sh,D)
   const right=vertical('F2','Fianco destro','side',w-t,sy,-D,t,sh,D)
   const top=horizontal('C1','Cielo','top',over?0:t,h-t,-D,over?w:w-2*t,t,D)
@@ -218,22 +280,28 @@ export function design(p){
   walls.push(right)
   bays.forEach((bay,i)=>{
     const L=walls[i],R=walls[i+1],x=round(L.xyz[0]+t),width=round(R.xyz[0]-x),ys=levelsOf(p,bay)
+    const plan=frontPlan(p,bay),face=frontSpan(p,i,x,width,'door'),drawer=frontSpan(p,i,x,width,'drawer')
     openings.push({x,width,ys})
     const play=p.fixed?0:1
     ys.forEach((level,j)=>{
       const y=round(base+t+level)
-      let shelf=horizontal('R'+(i+1)+'.'+(j+1),'Ripiano '+(i+1)+'.'+(j+1),'shelf',x+play,y,-innerD,width-play*2,t,innerD)
+      const setback=bay.drawers&&j===0?0:plan.shelfInset
+      const shelf=horizontal('R'+(i+1)+'.'+(j+1),'Ripiano '+(i+1)+'.'+(j+1),'shelf',x+play,y,-innerD,width-play*2,t,innerD-setback)
       if(p.fixed){
         link(shelf,'sx',L,'dx',y+t/2-L.xyz[1])
         link(shelf,'dx',R,'sx',y+t/2-R.xyz[1])
       }
     })
+    const fit=bayLayout(p,i,width,ys,innerD)
+    addDrawers(p,fit,x,drawer.start,drawer.stop,add)
+    drawers.push(...fit.stack)
     if(bay.doors){
-      const start=i===0?gap:x-t/2+gap/2
-      const stop=i===n-1?w-gap:R.xyz[0]+t/2-gap/2
-      const doorW=round((stop-start-(bay.doors-1)*gap)/bay.doors)
+      const doorW=round((face.stop-face.start-(bay.doors-1)*face.gap)/bay.doors)
       for(let j=0;j<bay.doors;j++){
-        add('A'+(i+1)+'.'+(j+1),'Anta '+(i+1)+'.'+(j+1),'door',start+j*(doorW+gap),base+gap,0,doorW,h-base-2*gap,t,'F')
+        const door=add('A'+(i+1)+'.'+(j+1),'Anta '+(i+1)+'.'+(j+1),'door',face.start+j*(doorW+face.gap),fit.doorBase,plan.doorZ,doorW,fit.doorHeight,frontThickness(p),'F')
+        if(plan.door)door.inset=true
+        door.bay=i
+        door.hand=bay.doors===1?bay.hinge?.hand||'sx':j?'dx':'sx'
       }
     }
   })
@@ -242,12 +310,26 @@ export function design(p){
     add('S1','Schiena in scanalatura','back',(w-backW)/2,base+(h-base-backH)/2,-D+offset+clearance/2,backW,backH,back,backW>backH?'P':'F')
   }else if(back)add('S1','Schiena applicata','back',0,base,-D-back,w,h-base,back,w>round(h-base)?'P':'F')
   if(base){
+    const inset=toFloor?t:20
     for(const [id,name,z] of [['Z1','Zoccolo frontale',-40-t],['Z2','Zoccolo posteriore',-D+20]])
-      add(id,name,'base',20,0,z,w-40,base,t,'P')
-    for(const [id,name,x] of [['Z3','Zoccolo sinistro',20],['Z4','Zoccolo destro',w-20-t]])
+      add(id,name,'base',inset,0,z,w-2*inset,base,t,'P')
+    if(!toFloor)for(const [id,name,x] of [['Z3','Zoccolo sinistro',20],['Z4','Zoccolo destro',w-20-t]])
       // La vena dei due traversi è longitudinale in profondità.
       {const a=vertical(id,name,'base',x,0,-D+20+t,t,base,D-60-2*t)
        a.kind='T';[a.a,a.b]=[a.b,a.a]}
+    addSupports(p,D,add)
   }
-  return {parts,openings,...planDomino(p,parts,connections,groove,D),D,H,innerD,groove,rear}
+  const built=makeBuiltin(p,{parts,connections,add,link,left,right,top,bottom,D,innerD})
+  const mount=suspension(p,D,add)
+  // Includi i listelli prima di assegnare i materiali. La massa per il
+  // dimensionamento DOMINO e quella per l’analisi usano la stessa densità.
+  for(const part of parts)finishPart(p,part)
+  annotateGrain(p.matching,parts,stockOf(p))
+  const m={parts,openings,...built,...mount,...planDomino(p,parts,connections,groove,D),D,H,innerD,groove,rear}
+  const result={...m,...planHardware(p,m,walls,drawers)}
+  if(p.builtin?.kind==='hood'){
+    const reason=result.openingConflict||result.fitIssues[0]||result.hardwareIssues[0]
+    if(reason)for(const o of parts)for(const c of o.cutouts||[]){c.checked=false;c.issue=reason}
+  }
+  return result
 }

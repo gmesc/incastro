@@ -5,3 +5,6 @@
 Incastro.html -text -whitespace linguist-generated=true
 Esempi/*.html -text linguist-generated=true
 Esempi/*.obj -text linguist-generated=true
+*.icns binary
+*.wasm binary
+*.webp binary

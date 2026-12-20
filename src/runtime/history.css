@@ -1,0 +1,4 @@
+#revisioni .revision{display:flex;align-items:center;gap:8px;padding:12px 0;border-top:1px solid var(--line,#dce3eb)}
+#revisioni .revision div{flex:1;min-width:0;overflow-wrap:anywhere}
+#revisioni .revision small{display:block;margin-top:3px;font-size:13px;color:#536b7a}
+@media(max-width:530px){#revisioni .revision{flex-wrap:wrap}#revisioni .revision div{flex-basis:100%}}

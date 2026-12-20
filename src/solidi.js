@@ -175,6 +175,25 @@ function boundary(box,hole){
   return touching
 }
 
+// Intaglio passante a sezione rettangolare. Verifica le due pareti
+// dell'angolo o le tre di un'apertura rientrata e sottrai il rettangolo
+// da ogni faccia esterna interessata, comprese entrambe le facce piane.
+function throughNotch(data,list,hole,open,missing,axis){
+  const areas=new Array(6).fill(0)
+  for(const i of list){
+    const t=data.faces[i],side=planeOf(t,hole)
+    if(side<0||open.includes(side))return
+    areas[side]+=t.area
+  }
+  for(let side=0;side<6;side++){
+    const [i,j]=other(Math.floor(side/2)),area=hole.size[i]*hole.size[j]
+    if(open.includes(side))missing[side]+=area
+    else if(!areaOK(areas[side],area))return
+  }
+  const [u,v]=other(axis)
+  return {...hole,type:'notch',axis,through:true,w:hole.size[u],h:hole.size[v],depth:hole.size[axis]}
+}
+
 function channel(data,list,box,hole,open,missing){
   const run=A.find(k=>open.includes(2*k)&&open.includes(2*k+1))
   if(run===undefined)return
@@ -279,8 +298,10 @@ function inspect(data,list){
       const hole=bounds(data.faces,part)
       if(hole.size.some(n=>n<=0))return
       const open=boundary(box,hole)
-      if(!open.length||open.length>3)return
-      const feature=open.length===3?channel(data,part,box,hole,open,missing)
+      if(!open.length||open.length>4)return
+      const notch=open.length>=3&&open.includes(2*axis)&&open.includes(2*axis+1)
+      const feature=notch?throughNotch(data,part,hole,open,missing,axis)
+        :open.length===4?null:open.length===3?channel(data,part,box,hole,open,missing)
         :pocket(data,part,box,hole,open,missing)
       if(!feature)return
       features.push(feature)

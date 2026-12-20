@@ -1,0 +1,105 @@
+{
+  "metadata": {
+    "valuta": "CHF",
+    "tipologia": "Cappe da incasso",
+    "incastro": "cucina-officina-1",
+    "unita_misura": "mm",
+    "data_consultazione": "2026-12-20",
+    "avvertenze": "Riferimenti di catalogo. Prezzi indicativi se pubblicati, da riconfermare. Una quota assente va verificata sulla scheda della variante acquistata. Controllare la dima prima di tagliare."
+  },
+  "prodotti": [
+    {
+      "id": "CH-HOOD-GALAXUS-11128157",
+      "tipo_shop": "hood",
+      "nome_modello": "Bosch DHL555BL · gruppo aspirante",
+      "produttore": "Bosch",
+      "nome_rivenditore": "Galaxus Svizzera",
+      "numero_catalogo": "11128157",
+      "codice_produttore_mpn": "DHL555BL",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 224
+      },
+      "url_prodotto": "https://www.galaxus.ch/de/s2/product/bosch-hausgeraete-dhl555bl-wandhaube-dunstabzugshaube-11128157",
+      "categoria_incastro": "hood",
+      "dimensioni": {
+        "larghezza_mm": 530,
+        "altezza_mm": 255,
+        "profondita_mm": 380
+      },
+      "incasso": {
+        "larghezza_min_mm": 500,
+        "altezza_min_mm": 255,
+        "profondita_min_mm": 350
+      },
+      "lavorazioni_montaggio": {
+        "diametri_raccordo_mm": [
+          120,
+          150
+        ],
+        "distanza_min_elettrico_mm": 650,
+        "distanza_min_gas_mm": 650
+      },
+      "specifiche_tecniche": {
+        "scheda": "https://media3.bosch-home.com/Documents/specsheet/de-CH/DHL555BL.pdf",
+        "ean": "4242005122455",
+        "nota": "Verificare lo schema di ritaglio. La nicchia è riportata separatamente."
+      }
+    },
+    {
+      "id": "CH-HOOD-IKEA-003.922.96",
+      "tipo_shop": "hood",
+      "nome_modello": "UNDERVERK · cappa integrata inox 60",
+      "produttore": "IKEA",
+      "nome_rivenditore": "IKEA Svizzera",
+      "numero_catalogo": "003.922.96",
+      "codice_produttore_mpn": "003.922.96",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 399
+      },
+      "url_prodotto": "https://www.ikea.com/ch/it/p/underverk-cappa-aspirante-da-incasso-inox-00392296/",
+      "categoria_incastro": "hood",
+      "dimensioni": {
+        "larghezza_mm": 599,
+        "altezza_mm": 245,
+        "profondita_mm": 358
+      },
+      "incasso": {
+        "base_mm": 600
+      },
+      "lavorazioni_montaggio": {},
+      "specifiche_tecniche": {}
+    },
+    {
+      "id": "CH-HOOD-BAUHAUS-27625749",
+      "tipo_shop": "hood",
+      "nome_modello": "Tessa CH4138IXC · cappa telescopica 60",
+      "produttore": "Respekta",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "27625749",
+      "codice_produttore_mpn": "CH4138IXC",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 109
+      },
+      "url_prodotto": "https://www.bauhaus.ch/de/flachschirmhauben/respekta-flachschirmhaube-tessa-ch4138ixc/p/27625749",
+      "categoria_incastro": "hood",
+      "dimensioni": {
+        "larghezza_mm": 600,
+        "altezza_mm": 193,
+        "profondita_mm": 280
+      },
+      "incasso": {},
+      "lavorazioni_montaggio": {
+        "diametri_raccordo_mm": [
+          120
+        ]
+      },
+      "specifiche_tecniche": {
+        "profondita_estratta_mm": 430,
+        "portata_massima_m3_h": 213.3
+      }
+    }
+  ]
+}

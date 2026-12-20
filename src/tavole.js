@@ -1,4 +1,7 @@
 import {fmt,round} from './misure.js'
+import {floorSides} from './mobile.js'
+import {faceLabel,drillFace,backContours} from './ferramenta.js'
+import {mountPage,mountView,cleatSection} from './tavola-sospensione.js'
 
 // Le tavole hanno la stessa origine dei solidi. Ogni centro si proietta
 // dall'imbocco della mortasa sul pezzo effettivo, inclusi gli assi decentrati.
@@ -19,9 +22,9 @@ function faceInfo(piece,side){
     P:['Sinistra','Destra','Basso','Alto',false],
     T:['Fronte','Retro','Basso','Alto',false]
   })[piece.kind]
-  return {side,label:'Faccia '+labels[side],left,right,zero,other,down}
+  return {side,label:piece.bevel?'Grezzo · Vista dal fronte':'Faccia '+labels[side],left,right,zero,other,down}
 }
-function projectRows(piece,m){
+export function projectRows(piece,m){
   const grouped=new Map(),vertical=piece.kind==='V'
   for(const pocket of m.byPart[piece.id]||[]){
     const {joint,face,side,point,index,d,width,depth,stop}=pocket
@@ -69,14 +72,38 @@ export function panelPages(p,m,piece){
       if(group){page.groups.push(group);page.lines.push(...lines)}
     }
   }
-  return pages.map((page,i)=>({...page,number:i+1,total:pages.length,
+  const holes=m.holesByPart?.[piece.id]||[]
+  // Una sola tavola se sul pezzo ci sono esclusivamente forature. Sui
+  // montanti restano anche le pagine per DF 500, OF 1400 e le due facce.
+  if((holes.length||piece.notches)&&!rows.length&&!piece.groove)pages.length=0
+  for(const side of new Set([...holes,...(piece.notches||[])].map(h=>h.side))){
+    const list=holes.filter(h=>h.side===side).sort((a,b)=>a.v-b.v||a.u-b.u)
+    for(let start=0;start<Math.max(1,list.length);start+=12){
+      pages.push({face:{side,label:(piece.role==='back'?'Scassi attaccaglie · ':piece.notches?'Scassi e ganci · ':'Fori · ')+faceLabel[side]},holes:list.slice(start,start+12),
+        firstHole:start+1,faceCount:list.length,groups:[],lines:[],piece,issues:m.issues,
+        project:p.name,method:p.method,index:m.parts.indexOf(piece)+1,panels:m.parts.length})
+    }
+  }
+  if(piece.cutouts?.length){
+    if(!rows.length&&!piece.groove&&!holes.length&&!piece.notches)pages.length=0
+    for(let start=0;start<piece.cutouts.length;start+=6)
+      pages.push({cutStart:start,face:{side:'sopra',label:'Scassi passanti · vista dall’alto'},groups:[],lines:[],piece,
+        issues:m.fitIssues||[],project:p.name,method:p.method,index:m.parts.indexOf(piece)+1,panels:m.parts.length})
+  }
+  const foot=piece.role==='side'&&floorSides(p)?{bottom:p.base,top:round(p.base+p.t)}:null
+  const supports=piece.id==='B1'?m.parts.filter(o=>o.support):[]
+  const skipped=m.fitIssues?.find(s=>s.startsWith(piece.id+' · ')&&s.includes('Apertura sospesa'))
+  return pages.map((page,i)=>({...page,foot,supports,skipped,number:i+1,total:pages.length,drills:holes.length,blocked:m.hardwareIssues?.[0]||'',
     // Le gole sono passanti e si lavorano una sola volta.
     grooveRepeat:!!page.groove&&pages.slice(0,i).some(other=>other.groove)}))
 }
 
 export function drawingBook(p,m,filter='all'){
-  const items=m.parts.filter(o=>filter==='all'||(filter==='milled'&&(o.groove||m.byPart[o.id]?.length))||filter===o.id)
-  return items.flatMap(o=>panelPages(p,m,o))
+  const items=m.parts.filter(o=>filter==='all'||(filter==='hardware'&&(m.holesByPart?.[o.id]?.length||o.notches))||
+    (filter==='milled'&&(o.bevel||o.cutouts?.length||o.groove||m.byPart[o.id]?.length||m.holesByPart?.[o.id]?.length||o.notches))||filter===o.id)
+  const pages=items.flatMap(o=>panelPages(p,m,o))
+  if(m.mount&&(filter==='all'||filter==='mount'))pages.push(mountPage(p,m))
+  return filter==='hardware'?pages.filter(page=>page.holes):pages
 }
 
 // Coordinate della pagina in mm. La scala della vista principale è uniforme,
@@ -99,6 +126,7 @@ function dim(x,y,length,spacing,label,rotation=0){
     line(-1,spacing,length+1,spacing,.23)+join([0,length],n=>line(n-tick,spacing+tick,n+tick,spacing-tick,.43))+
     txt(length/2,spacing+(spacing<0?-1.2:4.1),label,3.45,700,'middle'))
 }
+const pen={txt,path,line,rect,dim,ink,sub,soft,dimensions}
 function pocket(x,y,width,d,marked=true){
   return rect(x-width/2,y-d/2,width,d,'#e1e5e3',ink,.22,d/2)+
     (marked?line(x-.95,y,x+.95,y,.18)+line(x,y-.95,x,y+.95,.18):'')
@@ -108,6 +136,12 @@ function layoutLabels(list,min,max,gap){
   const step=Math.min(gap,(max-min)/Math.max(1,list.length-1))
   let last=min-step
   return list.map((x,i)=>last=Math.min(Math.max(x,last+step),max-step*(list.length-1-i)))
+}
+// Ingombro di montaggio, senza introdurre uno scavo sulla faccia.
+// A va dal piede verso l'alto. Sulle tavole fori la stessa direzione è V.
+const footNote=f=>'Fondo tra '+fmt(f.bottom)+' e '+fmt(f.top)+' mm dal piede'
+function footLines(f,segment){
+  return path([f.bottom,f.top].map(segment).join(''),.24,sub,'none','stroke-dasharray="2 .8"')
 }
 function panelView(page){
   const {piece:o,face:f,groove:g}=page
@@ -120,6 +154,7 @@ function panelView(page){
   const title=f.label+(page.total>1?'   ·   Pagina '+page.number+' di '+page.total:'')
   let svg=txt(3.5,23.9,title,4,700)+txt(168,23.8,'A '+from(f.left.toLowerCase())+'    /    B '+from(f.zero.toLowerCase()),3.2,500,'end',80,sub)
   svg+=rect(x,y,w,h,'white',ink,.45)
+  if(page.foot)svg+=footLines(page.foot,a=>'M'+round(x+a*s)+' '+round(y)+'V'+round(Y))
   if(g){
     const a=by(o.b-g.offset),b=by(o.b-g.offset-g.width)
     svg+=rect(x,Math.min(a,b),w,Math.abs(a-b),'#c6ceca',ink,.2)
@@ -138,8 +173,17 @@ function panelView(page){
   svg+=view(x-3.1,66,-90,txt(0,0,f.left,3,600,'middle'))+
     txt(82,Y+5,back.toUpperCase(),2.85,f.down?500:700,'middle',0,sub)
   // Il bordo superiore viene identificato fuori dalle linee di richiamo.
-  svg+=txt(4,106.7,'In alto  ·  '+front,3,600)+txt(168,106.7,f.left+'  →  '+f.right,3,600,'end')
-  svg+=txt(4,112.5,'Punto pieno = origine. Tratto forte = bordo di riferimento B. '+(o.grain?'Vena parallela ad A.':'Vena libera.'),3.1,400,'start',162,sub)
+  const orientation=o.bevel?'Rifilo sul bordo '+(o.bevel==='bottom'?'basso':'alto'):'In alto  ·  '+front
+  svg+=txt(4,106.7,orientation,3,600)+txt(168,106.7,f.left+'  →  '+f.right,3,600,'end')
+  const legend=page.foot?footNote(page.foot)+' · Tratteggio di montaggio. ':'Punto pieno = origine. Tratto forte = bordo di riferimento B. '
+  const key=legend+(o.grain?'Vena parallela ad A.':'Vena libera.')
+  if(page.supports?.length){
+    // Il bordo del grezzo B1 può essere arretrato rispetto al fianco.
+    const ref='Assi zoccolo dal lato esterno sinistro del mobile'
+    const marks=page.supports.map(q=>q.id+'  '+fmt(q.centerX)).join(' · ')
+    const label=marks.length<=56?ref+'   /   '+marks:ref+'   /   '+page.supports.length+' centri nel riepilogo dello zoccolo'
+    svg+=txt(84,106.7,key,3,400,'middle',94,sub)+txt(4,112.5,label,3.22,700,'start',162)
+  }else svg+=txt(4,112.5,key,3.1,400,'start',162,sub)
   return svg
 }
 function section(page){
@@ -160,9 +204,13 @@ function section(page){
 }
 function sectionFlat(page){
   const {piece:o}=page
+  if(o.bevel)return cleatSection(o,pen)
   let html=txt(176,23.8,'Sezione e riferimenti',3.8,700)
   html+=rect(184,35,72,12,'#e9eceb')+dim(256,47,12,7,fmt(o.t),-90)+dim(184,35,72,-5.1,'B   '+fmt(o.b))
   html+=txt(176,55.7,'Spessore finito   '+fmt(o.t)+' mm',3.6,700)
+  if(o.raised)return html+
+    txt(176,62.4,'Guida a scomparsa   ·   Fondo CB rialzato',3.38,700,'start',97)+
+    txt(176,69.2,'Dal basso a sotto il fondo '+fmt(o.raised.rise)+' mm   ·   spessore '+fmt(o.raised.t)+' mm',3.15,500,'start',97,sub)
   html+=txt(176,62.4,'Nessuna scanalatura per la schiena su questa faccia.',3.15,500,'start',97)
   html+=txt(176,69.2,o.role==='back'?'Verifica il verso e il gioco in montaggio.':'Leggi i riferimenti con il mobile visto dal davanti.',3.15,400,'start',97,sub)
   return html
@@ -201,7 +249,9 @@ function edgeViews(page){
       svg+=txt(176,111,'Aperture e quote degli altri centri in tabella.',3.25,500,'start',96,sub)
     }else{
       svg+=txt(176,80,'Controlli sul pezzo',3.75,700)
-      for(const [i,t] of ['Codice e faccia di riferimento','Lati A e B e controllo delle diagonali','Spessore e verso della vena'].entries())
+      const checks=o.bevel?['Conteggia a parte il rifilo inclinato','Verifica il verso del taglio e il lato lungo','Prova la presa dei due listelli']:
+        ['Codice e faccia di riferimento','Lati A e B e controllo delle diagonali','Spessore e verso della vena']
+      for(const [i,t] of checks.entries())
         svg+=rect(177,85+9*i,3.7,3.7)+txt(184,88+9*i,t,3.4)
     }
   }
@@ -218,8 +268,9 @@ function dataTable(page){
       const msg=page.issues.join(' ').match(/.{1,106}(?:\s|$)|\S+/gu)||[]
       svg+=join(msg.slice(0,5),(t,i)=>txt(4,132+i*7,t,3.6,600,'start',267))
     }else{
-      const note=piece.role==='door'?'Ferramenta, cerniere e relativi fori non sono compresi.':piece.role==='shelf'?'Eventuali reggipiani e relativi fori vanno definiti separatamente.':piece.role==='back'?'Controlla l’inserimento della schiena prima dell’assemblaggio definitivo.':'Le lavorazioni accessorie e la ferramenta vanno definite separatamente.'
-      svg+=txt(4,132,note,3.55,500)+txt(4,145,'Appunti di laboratorio',3.4,700)+join([153,162,171],y=>line(4,y,273,y,.17,soft))
+      const note=piece.drive?'Frontale da incasso. Conferma la posizione degli attacchi sulla dima dell’apparecchio.':page.drills?'Le forature della ferramenta sono sulle pagine dedicate a questo pezzo.':page.blocked?'Forature ferramenta sospese. Verifica il modello.':piece.raised?'Il fondo va tra le sponde, il retro e il controfrontale. Definisci il fissaggio del fondo prima del montaggio.':piece.role==='door'?'Cerniere non configurate per questa anta.':piece.role==='shelf'?'Eventuali reggipiani e relativi fori vanno definiti separatamente.':piece.role==='back'?'Controlla l’inserimento della schiena prima dell’assemblaggio definitivo.':'Le lavorazioni accessorie e la ferramenta vanno definite separatamente.'
+      const bevelNote='Il piano di taglio riporta il grezzo rettangolare. Prima del rifilo a 45°, segna sul pezzo il fronte e il lato rivolto alla parete.'
+      svg+=txt(4,132,piece.bevel?bevelNote:note,3.55,500)+txt(4,145,'Appunti di laboratorio',3.4,700)+join([153,162,171],y=>line(4,y,273,y,.17,soft))
     }
     return svg
   }
@@ -244,23 +295,144 @@ function dataTable(page){
   return svg
 }
 export function pageSVG(page){
-  const {piece:o,index,panels,number,total}=page
-  const id=o.id+'   '+o.name
-  return '<svg xmlns="http://www.w3.org/2000/svg" class="tp-paper" viewBox="0 0 277 190" width="277mm" height="190mm" role="img" aria-label="'+esc(id+' · '+page.face.label)+'" font-family="Arial, Helvetica, sans-serif" style="font-variant-numeric:tabular-nums">'+
+  const {piece:o,index,panels,number,total,mount}=page
+  const id=mount?page.face.label:o.id+'   '+o.name
+  const size=mount?dimensions(mount.w,mount.h,mount.D):dimensions(o.a,o.b,o.t)
+  const legend=mount?'Corpo senza frontali    /    L × H × P':(o.bevel?'Grezzo    /    ':'')+'A × B × s    /    '+o.material+'    /    1 pezzo'+(o.sequence?'    /    Vena '+o.sequence:'')
+  return '<svg xmlns="http://www.w3.org/2000/svg" class="tp-paper" viewBox="0 0 277 190" width="277mm" height="190mm" role="img" aria-label="'+esc(mount?id:id+' · '+page.face.label)+'" font-family="Arial, Helvetica, sans-serif" style="font-variant-numeric:tabular-nums">'+
     '<title>'+esc(id+' / '+page.project)+'</title>'+
-    rect(.25,.25,276.5,189.5,'white',ink,.42)+line(.25,17.25,276.75,17.25,.4)+line(172,17.25,172,115.5,.3)+line(.25,115.5,276.75,115.5,.4)+line(.25,181.5,276.75,181.5,.34)+
-    line(172,73.5,276.75,73.5,.25)+
+    rect(.25,.25,276.5,189.5,'white',ink,.42)+line(.25,17.25,276.75,17.25,.4)+line(.25,181.5,276.75,181.5,.34)+
+    (page.holes||mount||page.cutStart!=null?'':line(172,17.25,172,115.5,.3)+line(.25,115.5,276.75,115.5,.4)+line(172,73.5,276.75,73.5,.25))+
     txt(3.5,8.1,id,6.45,700,'start',162)+txt(3.7,14.1,page.project,3.6,500,'start',164,sub)+
-    txt(273.5,7.9,dimensions(o.a,o.b,o.t)+' mm',5.55,700,'end',99)+
-    txt(273.5,14.1,'A × B × s    /    '+o.material+'    /    1 pezzo',3.32,500,'end',99,sub)+
-    panelView(page)+(page.groove?section(page):sectionFlat(page))+edgeViews(page)+dataTable(page)+
-    txt(3.5,187,'INCASTRO    /    '+o.id+'    /    '+index+' di '+panels,3.32,700,'start',62)+
-    txt(136,187,'Misure nette in mm   ·   Viste fuori scala   ·   Usa le quote scritte',3.2,500,'middle',140)+
-    txt(273.5,187,'Tavola   '+o.id+'   ·   '+number+' / '+total,3.32,700,'end',60)+'</svg>'
+    txt(273.5,7.9,size+' mm',5.55,700,'end',99)+
+    txt(273.5,14.1,legend,3.32,500,'end',99,sub)+
+    (mount?mountView(page,pen):page.cutStart!=null?cutoutView(page):page.holes?drillView(page):panelView(page)+(page.groove?section(page):sectionFlat(page))+edgeViews(page)+dataTable(page))+
+    txt(3.5,187,mount?'INCASTRO    /    PENSILE':'INCASTRO    /    '+o.id+'    /    '+index+' di '+panels,3.32,700,'start',62)+
+    txt(136,187,page.skipped?'SCASSO SOSPESO   /   '+page.skipped:page.blocked?'FORATURE SOSPESE   /   '+page.blocked:page.drills&&!page.holes?page.drills+' fori ferramenta sulle tavole dedicate   ·   Quote in mm   ·   Fuori scala':'Misure nette in mm   ·   Viste fuori scala   ·   Usa le quote scritte',3.2,page.blocked?700:500,'middle',140)+
+    txt(273.5,187,mount?'Posa a parete':'Tavola   '+o.id+'   ·   '+number+' / '+total,3.32,700,'end',60)+'</svg>'
 }
 export const printDrawings=pages=>join(pages,page=>'<div class="tp-sheet">'+pageSVG(page)+'</div>')
 export const printCSS='@page{size:A4 landscape;margin:10mm} @media print{.tp-sheet{break-inside:avoid;page-break-inside:avoid;width:100%;margin:0;padding:0}.tp-sheet+.tp-sheet{break-before:page;page-break-before:always}.tp-sheet .tp-paper{width:100%;height:auto;max-width:276.4mm;max-height:189.5mm;display:block;margin:auto}}'
 export function standaloneDrawings(p,pages){
   // Fascicolo portatile senza script e senza riferimenti esterni.
   return '<!doctype html><html lang="it"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(p.name)+' · Tavole Incastro</title><style>body{margin:0} @media screen{body{background:#e2e6e4}.tp-sheet{margin:16px auto;max-width:1150px;padding:8px}.tp-paper{width:100%;height:auto;display:block}}'+printCSS+'</style><body>'+printDrawings(pages)+'</body></html>'
+}
+
+// Mantieni il pezzo verticale come in opera e guarda la faccia da forare.
+// Lo zero dell'anta è sulla costa delle cerniere, anche per le destre.
+// Le lettere U e V sono indipendenti da A e B, che seguono la venatura.
+function drillView(page){
+  const {piece:o,face,holes,firstHole,faceCount}=page
+  const door=face.side==='inside',rear=face.side==='rear',inner=face.side==='innerFace',upper=face.side==='upper',under=face.side==='under'||upper
+  const {w,h,reverse}=drillFace(o,face.side),s=Math.min(86/w,103/h)
+  const W=w*s,H=h*s,x=63-W/2,y=91-H/2,X=x+W,Y=y+H
+  const zero=reverse?X:x
+  const start=door?'Cerniere':under||rear||inner?'Sinistra':'Fronte',end=door?'Costa libera':under||rear||inner?'Destra':'Retro'
+  const wallBack=rear&&o.role==='back'
+  const uLabel=holes.some(q=>q.kind==='threaded')&&(under||inner)?'da sinistra del pezzo visto dal fronte':wallBack?'dal lato sinistro del mobile visto di fronte':under||rear?'dal lato sinistro del cassetto visto di fronte':door?'dalla costa dell’anta sul lato cerniere':'dal bordo anteriore del pezzo'
+  const normal=door?'Interno anta  ·  cerniere a '+(o.hand==='sx'?'sinistra':'destra'):'Faccia '+faceLabel[face.side]+' del pezzo'
+  const circle=(x,y,r,fill,stroke=ink,width=.22)=>'<circle cx="'+round(x)+'" cy="'+round(y)+'" r="'+round(r)+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+width+'"/>'
+  let svg=line(126,17.25,126,181.5,.33)+txt(4,25,normal,4.35,700,'start',117)+
+    txt(4,31,upper?'Vista da sopra  ·  fronte in basso':inner?'Vista da dietro  ·  lati come dal fronte':under?'Vista da sotto  ·  fronte del fondo in basso  ·  lati come dal fronte':rear?'Vista da dietro  ·  lati indicati guardando il mobile di fronte':door?'Vista da dietro  ·  mano indicata guardando il mobile di fronte':'Vista dal lato di foratura  ·  pezzo nella posizione di montaggio',3.04,500,'start',118,sub)
+  if(rear){
+    const {outer,inner}=backContours(o)
+    svg+=path([outer,...inner].map(loop=>'M'+loop.map(([u,v])=>round(X-u*s)+' '+round(Y-v*s)).join('L')+'Z').join(''),.43,ink,'#fbfcfb')
+    for(const n of o.notches){
+      const a=X-(n.u+n.w)*s,b=Y-(n.v+n.h)*s
+      svg+='<g data-notch="'+esc(n.id)+'">'+rect(a,b,n.w*s,n.h*s,'#e9e9e9','none')+
+        path('M'+round(a)+' '+round(b)+'v'+round(n.h*s)+'h'+round(n.w*s)+'v-'+round(n.h*s),.2,sub,'none','stroke-dasharray=".85 .53"')+
+        line(a,b,a+n.w*s,b+n.h*s,.17,sub)+line(a,b+n.h*s,a+n.w*s,b,.17,sub)+'</g>'
+    }
+  }else svg+=rect(x,y,W,H,'#fbfcfb',ink,.35)+line(zero,y,zero,Y,.8)+line(x,Y,X,Y,.58)
+  if(page.foot)svg+=footLines(page.foot,v=>'M'+round(x)+' '+round(Y-v*s)+'H'+round(X))
+  svg+=txt(x-1,y-3,reverse?end:start,3.05,reverse?400:700,'end',Math.min(28,x-3))+
+    txt(X+1,y-3,reverse?start:end,3.05,reverse?700:400,'start',Math.min(28,123-X))+
+    txt(63,y-3,under?'RETRO':'ALTO',2.97,600,'middle')+txt(63,Y+4.3,under?'FRONTE':'BASSO',2.97,600,'middle')+
+    circle(zero,Y,1.14,ink)+txt(zero+(reverse?2.8:-2.8),Y+3,'0',3.2,700,'middle')
+  svg+=dim(x,Y,W,8.7,fmt(w))+dim(X,Y,H,7.5,fmt(h),-90)
+  const points=holes.map((hole,i)=>({hole,n:firstHole+i,
+    px:zero+(reverse?-1:1)*s*hole.u,py:Y-s*hole.v}))
+  // Rimandi sui due lati con distanziamento minimo ed etichette collegate
+  // agli stessi numeri della tabella. Il centro rimane in scala.
+  for(const right of [false,true]){
+    const list=points.filter(p=>(p.px>=63)===right).sort((a,b)=>a.py-b.py||a.px-b.px)
+    const anchors=layoutLabels(list.map(q=>q.py),43,140,7)
+    const ax=right?119:7
+    for(const [i,{px,py,n}] of list.entries()){
+      const ay=anchors[i]
+      svg+=path('M'+round(px)+' '+round(py)+' L'+ax+' '+round(ay),.21,soft,'none','stroke-dasharray="1.25 .58"')+
+        circle(ax,ay,2.9,'white',sub)+txt(ax,ay+1.05,n,3,700,'middle',4.9)
+    }
+  }
+  for(const {hole,px,py} of points){
+    const r=hole.d*s/2,a=Math.max(.93,(hole.flare||hole.d)*s/2+.53)
+    svg+='<g data-hole="'+esc(hole.id)+'">'+(hole.flare?circle(px,py,hole.flare*s/2,'white',sub,.17):'')+circle(px,py,r,'#d2ddd8')+line(px-a,py,px+a,py,.18)+line(px,py-a,px,py+a,.18)+'</g>'
+  }
+  svg+=txt(4,164.5,'U   '+(reverse?'←':'→')+'   '+uLabel,3.3,700,'start',117)+
+    txt(4,170.7,page.foot?'V   ↑   dal piede   ·   '+footNote(page.foot):under?'V   ↑   dal bordo anteriore del fondo verso il retro':'V   ↑   dal bordo inferiore del pezzo',3.3,700,'start',117)+
+    txt(4,177,rear?'Punto pieno = spigolo di origine prima degli scassi':'Punto pieno = origine   ·   '+(o.grain?'Vena '+(['F','V'].includes(o.kind)?'verticale':'orizzontale'):'Vena libera'),3.05,500,'start',117,sub)
+  svg+=txt(130,25,wallBack?'Scassi per attaccaglie':rear?'Scassi e fori dei ganci':'Forature ferramenta',4.35,700)+
+    txt(273,25,wallBack?'Schiena · 2 scassi':!holes.length?'Ganci senza preforo':firstHole+'–'+(firstHole+holes.length-1)+' di '+faceCount+' sulla faccia',3.52,600,'end',65)+
+    txt(130,31,wallBack?'Misure dal rettangolo grezzo di S1 in posizione di montaggio.':'Centri assoluti in mm   ·   Orientamento e origine indicati a sinistra',3.1,500,'start',140,sub)
+  const flared=holes.some(o=>o.flare)
+  const cols=flared?[128,137,155,179,204,219,234,246,259,275]:[128,138,160,185,205,224,242,257,275]
+  function row(list,y,header=false){
+    return join(list,(v,i)=>txt(i>3?cols[i+1]-1.5:cols[i]+1.45,y,v,header?3.03:3.24,header||i===0||i===4||i===5?700:500,
+      i>3?'end':'start',cols[i+1]-cols[i]-2.9))
+  }
+  if(holes.length)svg+=rect(128,36,147,8,'#e0e8e4','none')+row(['N.','Gruppo','Foro','Con','U','V','Ø','Prof.',...(flared?['Sv. 90°']:[])],41.3,true)
+  for(const [i,q] of holes.entries()){
+    const base=44+i*8.45
+    svg+=row([firstHole+i,q.group,q.label,q.other,fmt(q.u),fmt(q.v),fmt(q.d),fmt(q.depth),...(flared?[q.flare?fmt(q.flare):'—']:[])],base+5.53)+line(128,base+8.45,275,base+8.45,.15,soft)
+  }
+  if(rear){
+    svg+=txt(130,74,wallBack?'Scassi passanti sulla schiena':'Scassi passanti dal bordo inferiore',4.12,700)+
+      txt(130,80,'Quote dal rettangolo di taglio, prima di asportare le zone barrate.',3.15,500,'start',141,sub)+
+      rect(128,85,147,8,'#e0e8e4','none')+row(['N.','Gruppo','Lato','Con','U inizio','U fine','L','H'],90.3,true)
+    for(const [i,n] of o.notches.entries()){
+      const y=99+i*9
+      svg+=row([i+1,n.group,n.hand==='sx'?'Sinistro':'Destro',n.other,fmt(n.u),fmt(n.u+n.w),fmt(n.w),fmt(n.h)],y)+
+        line(128,y+3,275,y+3,.15,soft)
+    }
+    const a=o.notches[0]
+    svg+=txt(130,119,'2 × '+dimensions(a.w,a.h)+' mm   ·   passanti per '+fmt(a.depth)+' mm',3.85,700,'start',141)+
+      txt(130,126,wallBack?'Rientro da ciascun lato '+fmt(a.u)+' mm   ·   Dall’alto '+fmt(h-a.v-a.h)+' mm   ·   V da '+fmt(a.v)+' a '+fmt(a.v+a.h)+' mm.':'Rientro da ciascun lato '+fmt(a.u)+' mm   ·   Dal basso V = 0 fino a '+fmt(a.h)+' mm.',3.43,600,'start',141)+
+      txt(130,133,'Traccia i riferimenti e gli eventuali centri sul pezzo ancora intero.',3.13,500,'start',141,sub)
+  }
+  const rest=round(o.t-Math.max(0,...holes.map(q=>q.depth)))
+  const hanger=holes.some(h=>h.kind==='hanger'),insert=holes.some(h=>h.kind==='threaded')
+  svg+=line(126,149,276.75,149,.28)+txt(130,155.3,wallBack?'Quote riferite al grezzo, comprese le prese in scanalatura.':!holes.length?'Nessun foro dei ganci previsto.':'Fori ciechi   /   Residuo minimo su questa pagina '+fmt(rest)+' mm',3.45,700,'start',142)+
+    txt(130,161.4,wallBack?'AS e AD corrispondono alle attaccaglie sui fianchi. Verifica la posizione rispetto alle cave.':insert?'Bussole   /   Con indica il riferimento dell’articolo. Ø indica il preforo.':hanger?'Attaccaglie   /   Qui V parte dal basso. La tavola di posa quota dal cielo esterno.':under?'Centri speculari già convertiti in quote assolute da un’unica origine.':'Il gruppo collega le lavorazioni della stessa cerniera o guida.',3.15,500,'start',142)+
+    txt(130,167.5,wallBack?'Controlla il passaggio della ferramenta su entrambi i lati prima del montaggio.':under?'Prefori perpendicolari al fondo. Per fori inclinati usa la dima specifica.':'Ø e profondità sono riferiti al foro, misurati dalla faccia indicata.',3.15,500,'start',142)+
+    txt(130,173.6,flared?'Sv. 90° indica il diametro esterno della svasatura. Prova sullo stesso materiale.':insert?'Verifica inserto, residuo della punta e materiale su un campione.':'Profilo generico. Confronta con la scheda della ferramenta e prova su scarto.',3.12,700,'start',142)+
+    txt(130,178.5,page.issues.length?'PIANO DOMINO SOSPESO   /   Verifica le interferenze prima di lavorare.':'Usa le quote scritte. Il disegno è fuori scala.',3.02,500,'start',142,sub)
+  return svg
+}
+
+function cutoutView({piece:o,cutStart:start}){
+  const s=Math.min(239/o.a,67/o.b),w=s*o.a,d=s*o.b,x=138-w/2,y=71+d/2
+  const items=o.cutouts.slice(start,start+6),last=start+items.length
+  const issue=items.find(c=>c.issue)?.issue
+  const warning=items.some(c=>!c.checked)
+  let svg=txt(4,24,'Scassi passanti   /   Vista dall’alto',4.1,700)+
+    txt(273,24,issue?'SCASSI SOSPESI   /   Correggi le interferenze':warning?'PROVVISORIO    /    Verifica la dima prima di tagliare':'Dime confermate nel progetto',3.6,700,'end',145,warning?'#964615':sub)+
+    rect(x,y-d,w,d,'#f3f5f4',ink,.4)+dim(x,y-d,w,-6,'A   '+fmt(o.a))+dim(x,y-d,d,7,'B   '+fmt(o.b),90)+
+    txt(x,y+5,'0    /    Fronte',3.25,700)+line(x-1.4,y,x+1.4,y,.55)+line(x,y-1.4,x,y+1.4,.55)
+  for(const [i,c] of o.cutouts.entries()){
+    const u=x+s*c.x,v=y-s*c.y,a=s*c.w,b=s*c.d
+    const current=i>=start&&i<last,color=current?ink:soft
+    svg+=rect(u-a/2,v-b/2,a,b,'white',color,.32,s*c.r)+line(u-2,v,u+2,v,.2,color)+line(u,v-2,u,v+2,.2,color)
+    if(current)svg+=txt(u,v+(v-y+d>7?-3.1:5.5),String(i+1),3.2,700,'middle',0,color)
+  }
+  const cols=[3,13,72,112,134,156,180,204,222,249,274]
+  const row=(list,b,h=false)=>join(list,(a,i)=>txt(i>=3?cols[i+1]-1:cols[i]+1,b,a,h?3.05:3.3,h||i===0||[3,4].includes(i)?700:400,
+    i>=3?'end':'start',cols[i+1]-cols[i]-3,h?sub:ink))
+  svg+=line(0,112,277,112,.28)+row(['N.','Codice e scasso','Articolo','Centro X','Centro Y','L / Ø','Prof.','Raggio','Sinistra','Fronte'],118,true)
+  items.forEach((c,i)=>{
+    const v=120+i*7.6,circle=c.w===c.d&&c.r===c.w/2
+    svg+=line(3,v,274,v,.2,soft)+row([start+i+1,c.id+' · '+c.label+(c.checked?'':' *'),c.ref?.code||'—',fmt(c.x),fmt(c.y),(circle?'Ø ':'')+fmt(c.w),
+      circle?'—':fmt(c.d),circle?'—':fmt(c.r),fmt(c.x-c.w/2),fmt(c.y-c.d/2)],v+5.3)
+  })
+  return svg+txt(4,172,'X da sinistra, Y dal fronte fino al centro. Le ultime due colonne indicano i lembi fino all’inizio dello scasso. Passante su '+fmt(o.t)+' mm.',3.4,600,'start',268)+
+    txt(4,178,issue?'* '+issue:warning?'* Controllare orientamento, ingombri inferiori e raggi sulla dima della variante acquistata. Non usare la stampa come sagoma.':'Le quote sono nette, senza compensazione per boccola o utensile. Usa la dima originale.',3.24,500,'start',268,sub)
 }

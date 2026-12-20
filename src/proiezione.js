@@ -1,0 +1,91 @@
+import {Vector3 as V,MathUtils} from 'three'
+import {fmt} from './misure.js'
+const {clamp}=MathUtils
+
+// Solo il modello singolo possiede strumenti e quote editabili.
+export function proiezione(host,cam,project,state){
+  const pins=document.getElementById('pins'), keys=document.getElementById('bayKeys')
+  const quotes=document.getElementById('measurements'), outline=pins.querySelector('svg')
+  host.append(pins,quotes)
+  function labelQuote(k,x,y,deg){
+    const {width,height,p}=state(),b=quotes.children[k]
+    if(x<8||y<8||x>width-8||y>height-8)return
+    b.hidden=false
+    b.style.left=x+'px';b.style.top=y+'px'
+    b.style.transform='translate(-50%,-50%) rotate('+deg+'deg)'
+    const val=fmt(p['whd'[k]])
+    if(b.textContent!==val)b.textContent=val
+    b.setAttribute('aria-label',b.title+' · '+val+' mm')
+  }
+  function projectBays(){
+    for(const key of quotes.children)key.hidden=true
+    const {width,height,m,p,flags,sel,drag,piece}=state()
+    if(piece||flags.section||flags.install||flags.aperture){pins.hidden=true;return}
+    const normal=new V(0,0,1).applyQuaternion(cam.quaternion)
+    pins.hidden=!!sel||flags.explode||flags.xray||normal.z<.4||!!drag
+    if(pins.hidden)return
+    // Le maniglie si ritirano se il vano proiettato diventa troppo stretto.
+    const slots=m.openings.map(({x,width:w},i)=>{
+      const y=p.base+p.t,z=p.bays[i].doors&&!flags.open?p.frontT||p.t:0
+      const at=(x,y)=>project(new V(x,y,z))
+      const corners=[at(x,y+m.H),at(x+w,y+m.H),at(x+w,y),at(x,y)]
+      const [cx,cy]=at(x+w/2,y+m.H)
+      const spanX=Math.abs(corners[0][0]-corners[1][0])
+      const spanY=Math.abs(corners[0][1]-corners[3][1])
+      return {corners,cx,cy:cy+Math.min(spanY*.5,Math.max(27,Math.min(spanY*.11,52))),spanX,spanY}
+    })
+    let d='',marks=''
+    slots.forEach(({corners,cx,cy,spanX,spanY},i)=>{
+      const el=keys.children[i]
+      if(!el)return
+      el.hidden=spanX<31||spanY<44||cx<14||cy<16||cx>width-14||cy>height-16
+      el.style.left=cx+'px';el.style.top=cy+'px'
+      if(el.getAttribute('aria-pressed')!=='true')return
+      d='M'+corners.join('L')+'Z'
+      for(const [j,point] of corners.entries()){
+        const end=q=>{
+          const dx=q[0]-point[0],dy=q[1]-point[1]
+          const l=Math.min(14/Math.hypot(dx,dy),.24)
+          return [point[0]+dx*l,point[1]+dy*l]
+        }
+        marks+='M'+end(corners[(j+3)%4])+'L'+point+'L'+end(corners[(j+1)%4])
+      }
+    })
+    outline.children[0].setAttribute('d',d)
+    outline.children[1].setAttribute('d',marks)
+    outline.children[2].setAttribute('d',marks)
+  }
+  // La cornice dipende solo dal formato di schermo. Il pannello può muoversi
+  // liberamente senza diventare un riferimento per la camera.
+  const toolbox=document.getElementById('toolbox')
+  let quoteRight=false
+  function gapMM(){
+    const {width,height}=state()
+    return height<380?19:width<520?26:width<1000?33:38
+  }
+  function frameModel(size){
+    const {width,height,flags}=state()
+    const layout=getComputedStyle(toolbox)
+    const bottom=layout.flexDirection==='column-reverse'
+    const gap=flags.dims&&!flags.explode?gapMM():0
+    const short=height<380
+    const edge=bottom?10:parseFloat(getComputedStyle(document.getElementById('cam')).left)
+    const panel=bottom?0:parseFloat(layout.maxWidth)
+    const mx=bottom?gap+22:edge+panel+14
+    const my=bottom?clamp(height*.21,78,194)+edge+gap+15:
+      (short?52:edge+56)+gap
+    const fitZoom=Math.min(Math.max(74,width-2*mx)/size.x,Math.max(64,height-2*my)/size.y)
+    const freeX=Math.floor((width-size.x*fitZoom)/2)
+    const freeY=Math.floor((height-size.y*fitZoom)/2)
+    // In verticale la bolla cresce dal basso. Negli altri casi usa la
+    // colonna a sinistra e, se serve, lascia la quota d'altezza a destra.
+    const room=freeX-edge-14
+    const below=Math.max(72,freeY-gap-15-edge)
+    toolbox.style.setProperty('--flyout-height',below+'px')
+    toolbox.toggleAttribute('data-low',bottom&&below<164)
+    quoteRight=!bottom&&room<panel+gap+14
+    return fitZoom
+  }
+
+  return {projectBays,labelQuote,frameModel,gapMM,get right(){return quoteRight}}
+}

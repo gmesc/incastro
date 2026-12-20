@@ -1,6 +1,7 @@
 // Tagli a ghigliottina. Tutte le quote sono in mm, con origine in alto
 // a sinistra sul foglio intero, x lungo la vena e y verso il basso.
 // La tolleranza assorbe solo errori aritmetici, ad es. 3 × 0,1 ≠ 0,3.
+import {grainBlanks,expandGrain} from './venatura.js'
 const EPS = 1e-7
 const positive = n => Number.isFinite(n) && n > EPS
 const nonnegative = n => Number.isFinite(n) && n >= 0
@@ -89,6 +90,7 @@ function pack(parts, stock, usable, direction, mode) {
     let choice = choose(available, options, kerf, mode)
     if (!choice) {
       const sheet = {material:part.material, t:part.t, w,h, items:[], cuts:[], offcuts:[]}
+      if(part.offer)sheet.offer=part.offer
       sheets.push(sheet)
       const fresh = {sheet, box:usable}
       // Le opzioni sono già state verificate sul rettangolo utile.
@@ -190,18 +192,32 @@ export function plan(parts, stock) {
     || !positive(usable.w) || !positive(usable.h))
     return {sheets:[], unplaced:parts.map(p => p.id), yield:0}
   const groups = new Map(), sheets = [], unplaced = []
-  for (const part of parts) {
-    const options = orientations(part, usable, kerf)
+  const {singles,blanks,errors}=grainBlanks(parts,stock)
+  for(const e of errors)unplaced.push(...e.parts)
+  for (const part of singles) {
+    const offer=part.offer
+    const raw=offer?{...stock,w:offer.w,h:offer.h}:stock
+    const space=offer?rect(trim,trim,raw.w-2*trim,raw.h-2*trim):usable
+    const options=offer&&part.t!==offer.t?[]:orientations(part,space,kerf)
     if (!options.length) {
-      unplaced.push(part.id)
+      const block=blanks.get(part.id)
+      if(block){
+        unplaced.push(...block.ids)
+        errors.push({id:block.id,parts:block.ids,error:'Il gruppo intero non entra nel formato disponibile. Suddividi il gruppo o cambia foglio.'})
+      }else unplaced.push(part.id)
       continue
     }
-    const key = JSON.stringify([part.material, part.t])
-    if (!groups.has(key)) groups.set(key, [])
-    groups.get(key).push({part, options})
+    const key=JSON.stringify([part.material,part.t,offer?.id,raw.w,raw.h,offer?.price,part.tint,part.layers])
+    if(!groups.has(key))groups.set(key,{raw,space,list:[]})
+    groups.get(key).list.push({part,options})
   }
-  for (const group of groups.values()) sheets.push(...optimize(group, stock, usable))
-  for (const sheet of sheets) finalize(sheet)
-  const total = sheets.reduce((sum, s) => sum + s.yield, 0)
-  return {sheets, unplaced, yield:sheets.length ? total / sheets.length : 0}
+  let total=0,net=0
+  for(const {raw,space,list} of groups.values())sheets.push(...optimize(list,raw,space))
+  for(const sheet of sheets){
+    if(blanks.size)expandGrain(sheet,blanks,stock)
+    finalize(sheet)
+    total+=area(sheet)
+    net+=sheet.yield*area(sheet)
+  }
+  return {sheets,unplaced,yield:total?net/total:0,...(errors.length?{grainErrors:errors}:{})}
 }

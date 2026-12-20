@@ -1,8 +1,9 @@
+import {shopFloorPages} from './allegati.js'
 import {loadCaption} from './misure.js'
 import {inventoryText} from './domino.js'
-import {fmt,mats} from './mobile.js'
+import {fmt,mats,floorSides} from './mobile.js'
 import {sawNames} from './seghe.js'
-import {priorities,fitName} from './assistente.js'
+import {priorities,fitName,bottomName} from './assistente.js'
 import {supportNotes} from './appoggi.js'
 import {sheetPages} from './stampa.js'
 
@@ -11,7 +12,7 @@ const table=(headers,rows)=>'<table><thead><tr>'+headers.map(o=>'<th>'+esc(o)+'<
   rows.map(row=>'<tr>'+row.map(o=>'<td>'+esc(o)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
 const pages=(name,content)=>content.map((body,i)=>'<article class="sp-page"><div class="sp-head"><strong>Incastro</strong><span>'+
   esc(name)+'</span><span>Quote in mm · Pag. '+(i+1)+' / '+content.length+'</span></div>'+body+'</article>').join('')
-const euro=v=>v.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2})+' €'
+import {franchi} from './misure.js'
 const area=v=>fmt(v)+' m²'
 const minute=n=>fmt(Math.round(n*10)/10)+' min'
 const state={ready:'Confrontabile',review:'Da verificare',excluded:'Esclusa'}
@@ -23,7 +24,7 @@ export function comparisonBook(p,report,selected){
   const params=p.estimate
   const choice=r===report.recommended?'Consiglio':r?.current?'Attuale':'In esame'
   const data=[
-    ['Fondo e cielo',o=>fitName[o.q.bottomFit]+' / '+fitName[o.q.topFit]],
+    ['Fondo e cielo',o=>bottomName(o.q)+' / '+fitName[o.q.topFit]],
     ['Spessore corpo e schiena',o=>fmt(o.q.t)+' / '+back(o.q)],
     ['Sega',o=>sawNames[o.q.stock.saw]],
     ['Luci dei vani',o=>o.lights.map(fmt).join(' · ')],
@@ -35,23 +36,23 @@ export function comparisonBook(p,report,selected){
     ['Cambi sega · mortase · cave',o=>[o.transfers,o.mortises,o.channels].join(' · ')],
     ['DOMINO · cambi fresa',o=>o.dowels?inventoryText(o.hardware)+' · '+o.cutterChanges:'Esclusi'],
     ['Tempo stimato',o=>minute(o.minutes)],
-    ['Fogli corpo + schiena',o=>euro(o.prices.body+o.prices.back)],
-    ['Tasselli, fissaggi ed extra',o=>euro(o.prices.dowels+o.prices.fixing+o.prices.extras)],
-    ['Manodopera',o=>euro(o.prices.labour)],
-    ['Costo totale stimato',o=>euro(o.cost)]
+    ['Fogli per tutti gli spessori',o=>franchi(o.prices.body+o.prices.back+o.prices.other)],
+    ['Ferramenta, tasselli ed extra',o=>franchi(o.prices.hinges+o.prices.slides+o.prices.dowels+o.prices.fixing+o.prices.extras)],
+    ['Manodopera',o=>franchi(o.prices.labour)],
+    ['Costo totale stimato',o=>franchi(o.cost)]
   ]
   const cols=r&&r!==c?[c,r]:[c]
   const notes=o=>o.reason||o.cautions?.join(' ')
   const info=cols.filter(notes).map(o=>'<p class="sp-alert"><b>'+(o===c?'Attuale':choice)+'</b> · '+esc(notes(o))+'</p>').join('')
   const best=report.rows.filter(o=>o.status==='ready')
   const alternatives=[]
-  for(const [key,label,format] of [['sag','Rigidezza',v=>fmt(v)+' mm'],['cost','Costo',euro],['waste','Sfrido',area],['effort','Facilità',minute]]){
+  for(const [key,label,format] of [['sag','Rigidezza',v=>fmt(v)+' mm'],['cost','Costo',franchi],['waste','Sfrido',area],['effort','Facilità',minute]]){
     const a=best.filter(o=>Number.isFinite(o[key])).sort((x,y)=>x[key]-y[key])[0]
-    if(a)alternatives.push([label,format(a[key]),fmt(a.q.t),fitName[a.q.bottomFit],fitName[a.q.topFit],back(a.q),sawNames[a.q.stock.saw],a.bay||'—'])
+    if(a)alternatives.push([label,format(a[key]),fmt(a.q.t),bottomName(a.q),fitName[a.q.topFit],back(a.q),sawNames[a.q.stock.saw],a.bay||'—'])
   }
   const title='<div class="sp-title"><h2>Confronto costruttivo</h2><span>'+priorities[params.priority]+' · '+best.length+' di '+report.rows.length+' confrontabili</span></div>'
-  const head='<div class="sp-summary"><p><b>'+[p.w,p.h,p.d].map(fmt).join(' × ')+' mm</b> · '+mats[p.mat][0]+' · '+loadCaption(p)+(p.bays.some(b=>b.n)?(p.load.mode==='center'?' al centro':' distribuiti')+' più peso proprio':'')+' · obiettivo '+fmt(p.load.limit)+' mm.</p>'+
-    '<p>E '+fmt(p.load.E)+' MPa · densità '+fmt(p.load.rho)+' kg/m³ · avanzi da '+fmt(params.offcut)+' mm sui due lati · '+euro(params.rate)+'/h.</p></div>'
+  const head='<div class="sp-summary"><p><b>'+[p.w,p.h,p.d].map(fmt).join(' × ')+' mm</b> · '+esc(c.materialLabel||mats[p.mat][0])+' · '+loadCaption(p)+(p.bays.some(b=>b.n)?(p.load.mode==='center'?' al centro':' distribuiti')+' più peso proprio':'')+' · obiettivo '+fmt(p.load.limit)+' mm.</p>'+
+    '<p>E '+fmt(p.load.E)+' MPa · densità '+fmt(p.load.rho)+' kg/m³ · avanzi da '+fmt(params.offcut)+' mm sui due lati · '+franchi(params.rate)+'/h.</p></div>'
   const body=table(['Parametro',...cols.map(o=>o.current?'Attuale':choice+' · '+state[o.status])],
     data.map(([name,get])=>[name,...cols.map(o=>valid(o)?get(o):'—')]))
   const a=valid(r)?r:valid(c)?c:null
@@ -60,8 +61,12 @@ export function comparisonBook(p,report,selected){
   const highlights=alternatives.length?'<h3>Minimi tra le soluzioni confrontabili</h3>'+
     table(['Priorità','Valore','Sp.','Fondo','Cielo','Schiena','Sega','Vano diviso'],alternatives):
     '<p class="sp-alert">Nessuna proposta soddisfa i controlli. Verifica i parametri e gli avvisi.</p>'
-  const rates='<h3>Ipotesi del preventivo</h3><p>Fogli corpo e alternativa '+euro(params.bodyPrice)+' e '+euro(params.altPrice)+' · foglio schiena '+euro(params.backPrice)+
-    ' · tassello '+fmt(params.dowelPrice)+' €'+[...new Map(cols.filter(valid).flatMap(o=>o.hardware).filter(h=>h.unit!==params.dowelPrice).map(h=>[h.key,' · '+h.label+' a '+fmt(h.unit)+' €'])).values()].join('')+' · fissaggi schiena applicata '+euro(params.backFix)+' · altre spese '+euro(params.extras)+'.</p>'+
+  const overrides=p.bays.flatMap((b,i)=>[b.drawers,b.doors&&b.hinge].flatMap((v,j)=>
+    v?.spec?.price?['Vano '+(i+1)+(j?' · cerniera ':' · coppia guide ')+franchi(v.spec.price)]:[]))
+  const rates='<h3>Ipotesi del preventivo</h3><p>Fogli corpo e alternativa '+franchi(params.bodyPrice)+' e '+franchi(params.altPrice)+' · foglio schiena '+franchi(params.backPrice)+
+    ' · tassello '+fmt(params.dowelPrice)+' CHF'+[...new Map(cols.filter(valid).flatMap(o=>o.hardware).filter(h=>h.unit!==params.dowelPrice).map(h=>[h.key,' · '+h.label+' a '+fmt(h.unit)+' CHF'])).values()].join('')+' · fissaggi schiena applicata '+franchi(params.backFix)+' · altre spese '+franchi(params.extras)+'.</p>'+
+    (p.bays.some(b=>b.drawers||b.hinge&&b.doors)?'<p>Cerniera con basetta '+franchi(params.hingePrice)+' · coppia di guide '+franchi(params.slidePrice)+' · altri spessori '+franchi(params.otherPrice)+' per foglio · '+fmt(params.drill)+' min per foro · '+fmt(params.notch)+' min per scasso.</p>':'')+
+    (overrides.length?'<p>Prezzi specifici applicati · '+overrides.join(' · ')+'</p>':'')+
     '<p>Minuti per operazione · preparazione '+fmt(params.setup)+' · TSC '+fmt(params.tsc)+' · DWE '+fmt(params.dewalt)+' · cambio sega '+fmt(params.transfer)+
     ' · cambio fresa DF '+fmt(params.cutter)+' · mortasa '+fmt(params.mortise)+' · cava '+fmt(params.channel)+' · posa schiena '+fmt(params.fitBack)+' · levigatura '+fmt(params.sanding)+' · montaggio '+fmt(params.assembly)+'.</p>'+
     '<p class="sp-alert">Valori iniziali di esempio. Le stime non determinano portata, resistenza dei giunti o stabilità. Controlla appoggi, ancoraggi, utensili e singole passate. Verifica prezzi e tempi prima del preventivo.</p>'
@@ -91,14 +96,43 @@ export function kitchenBook(result){
   if(conflicts.length||layout.unplaced.length)return '<h2>Piano cucina sospeso</h2><p>'+esc(conflicts.join(' ')+' '+layout.unplaced.join(', '))+'</p>'
   const blocks=[]
   const size=o=>[o.w,o.h,o.d].map(fmt).join(' × ')
+  const pending=model.parts.flatMap(o=>(o.cutouts||[]).filter(c=>!c.checked||c.issue).map(c=>c.id))
   for(let i=0;i<units.length;i+=14){
     const group=units.slice(i,i+14)
+    const floor=group.filter(u=>floorSides(u.q)).map(u=>u.id)
     blocks.push('<div class="sp-title"><h2>Composizione · '+size(view)+'</h2><span>'+units.length+' moduli · '+model.parts.length+' pannelli · '+layout.sheets.length+' fogli</span></div>'+
-      '<p>Bordi posteriori allineati alla parete. Ingombri con frontali, schiene e zoccoli, senza piano di lavoro. X da sinistra, Y dal pavimento. Le quote non comprendono staffe e ferramenta.</p>'+
-      table(['Modulo','Ingombro L × H × P','X','Y','Pezzi','DOMINO','Cave'],group.map(u=>[u.id,size(u.q),fmt(u.x),fmt(u.y),u.model.parts.length,u.model.issues.length?'Sospesi':u.model.tenons.length,u.model.parts.filter(p=>p.groove).length]))+
+      '<p>Bordi posteriori dei moduli allineati alla parete. Ingombro comprensivo di frontali, schiene, zoccoli e piani presenti. X da sinistra, Y dal pavimento. Esclusi staffe e accessori sporgenti.</p>'+
+      (floor.length?'<p>Fianchi a pavimento, fondo interno · '+esc(floor.join(', '))+'</p>':'')+
+      table(['Modulo','Ingombro L × H × P','X','Y','Pezzi','DOMINO','Cave','Fori',...(result.model.notches.length?['Scassi']:[])],group.map(u=>[u.id,size(u.q),fmt(u.x),fmt(u.y),u.model.parts.length,u.model.issues.length?'Sospesi':u.model.tenons.length,u.model.parts.filter(p=>p.groove).length,u.model.hardwareIssues.length?'Sospesi':u.model.holes.length,...(result.model.notches.length?[u.model.hardwareIssues.length?'Sospesi':u.model.notches.length]:[])]))+
       '<p>Il prefisso del pezzo identifica il modulo. Il numero della fila DOMINO è locale al modulo. Controlla ancoraggi, interferenze e giochi prima di lavorare.</p>'+
       '<p>Tasselli previsti · '+esc(inventoryText(model.inventory)||'Nessuno')+'</p>'+
+      (pending.length?'<p class="sp-alert">Scassi provvisori · '+pending.length+' dime da verificare prima del taglio. Vedi le schede degli scassi.</p>':'')+
+      (model.fitIssues?.length?'<p class="sp-alert">Controlli di posa · '+model.fitIssues.length+' criticità da risolvere prima del taglio.</p>':'')+
+      (model.hardwareIssues.length?'<p class="sp-alert">Forature sospese. '+esc(model.hardwareIssues[0])+'</p>':'')+
       (issues.length?'<p class="sp-alert">Ci sono giunzioni sospese. Apri i moduli segnalati prima di lavorare.</p>':''))
+  }
+  blocks.push(...shopFloorPages(model,layout,result.worktops))
+  const wall=units.filter(u=>u.model.mount)
+  for(let i=0;i<wall.length;i+=12){
+    const rows=wall.slice(i,i+12).map(u=>{
+      const a=u.model.mount
+      return [u.id,a.mode==='cleat'?'L2 · 45°':'Binario',fmt(u.x+a.margin),fmt(u.x+a.margin+a.span),
+        fmt(u.top-a.top),fmt(a.span),fmt(a.lift)]
+    })
+    blocks.push('<div class="sp-title"><h2>Posa dei pensili</h2><span>Parete vista di fronte · mm</span></div>'+
+      '<p>X dal bordo sinistro della composizione. Y dal pavimento al punto più alto del listello a muro L2 o del binario. Per i fori usa la tavola di posa del singolo modulo.</p>'+
+      table(['Modulo','Sistema','X iniziale','X finale','Y superiore','Lunghezza','Sollevamento'],rows)+
+      '<p>Verifica gli spazi liberi sopra ogni modulo, la parete, la ferramenta, gli ancoraggi e il dispositivo antisgancio. La portata non è calcolata.</p>')
+  }
+  const supported=units.filter(u=>u.model.parts.some(o=>o.support))
+  for(let i=0;i<supported.length;i+=6){
+    const rows=supported.slice(i,i+6).map(u=>{
+      const braces=u.model.parts.filter(o=>o.support)
+      return [u.id,braces.length,braces.map(o=>o.id+' · '+fmt(o.centerX)).join(' / ')]
+    })
+    blocks.push('<div class="sp-title"><h2>Supporti interni dello zoccolo</h2><span>Quote locali · mm</span></div>'+
+      '<p>Parti dal bordo esterno sinistro di ogni mobile. I supporti collegano Z1 e Z2 sotto il fondo B1.</p>'+
+      table(['Modulo','Pezzi','Assi da sinistra'],rows))
   }
   const sheets=new Map()
   layout.sheets.forEach((s,i)=>s.items.forEach(o=>sheets.set(o.id,i+1)))
@@ -109,4 +143,30 @@ export function kitchenBook(result){
   }
   layout.sheets.forEach((s,i)=>blocks.push(...sheetPages(s,i+1,layout.sheets.length,stock)))
   return pages(view.name,blocks)
+}
+
+// Copia autonoma del piano, leggibile sul banco anche senza Incastro.
+export function kitchenSheets(result){
+  const title=esc(result.view.name)+' · Taglio congiunto'
+  return `<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>${title}</title><style>
+    *{box-sizing:border-box}body{margin:0;color:#153043;background:#e7ecef;font:9pt/1.24 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+    article{background:#fff;max-width:210mm;padding:11mm;margin:5mm auto}
+    .sp-head,.sp-title{display:flex;align-items:baseline;justify-content:space-between;gap:4mm;color:#476071;font-size:8.5pt}
+    .sp-head{border-bottom:.45mm solid #153043;padding-bottom:2mm}
+    .sp-head strong{font-size:14pt;color:#153043}
+    .sp-head span:first-of-type{flex:1;overflow-wrap:anywhere}
+    .sp-head span:last-of-type,.sp-items span{white-space:nowrap}
+    .sp-title{margin:4mm 0 1.5mm}
+    h2,h3{margin:0;color:#153043;line-height:1.2;break-after:avoid}h2{font-size:13pt}h3{font-size:10.5pt;margin:3mm 0 1mm}
+    p{margin:1mm 0}.sp-alert{border-left:1mm solid #ad4c1a;background:#fff1df;padding:2mm}.sp-small{color:#476071;font-size:8pt}
+    table{width:100%;border-collapse:collapse;margin:1mm 0 2mm;font-size:8.4pt;line-height:1.14}
+    tr{break-inside:avoid}th,td{padding:.8mm 1.2mm;text-align:left;border-bottom:.18mm solid #ccd7db}
+    th{white-space:nowrap;background:#edf5f4;font-weight:600;border-color:#91a5ae}
+    .sp-check span{border:.22mm solid #476071;width:2.8mm;height:2.8mm;display:block}
+    .sp-drawing svg{display:block;width:100%;max-height:var(--drawing-height);height:auto;margin:1.5mm auto}
+    @media screen and (max-width:740px){article{min-width:690px;padding:7mm}}
+    @page{size:A4 portrait;margin:11mm}
+    @media print{body{background:white;print-color-adjust:exact;-webkit-print-color-adjust:exact}article{padding:0;margin:0}article+article{break-before:page}}
+    </style><body><main>${kitchenBook(result)}</main></body></html>`
 }

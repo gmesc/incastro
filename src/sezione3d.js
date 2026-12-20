@@ -1,8 +1,9 @@
 import * as T from 'three'
-import {sectionAt} from './sezione.js'
+import {coordinate,sliceModel} from './viste.js'
+import {mountColors} from './sospensione3d.js'
 
-// Coperture sul piano di taglio, separate dal mobile per non rigenerare
-// le mesh lavorate mentre si fa scorrere la sezione.
+// Il piano vive nello spazio del mobile. Cambiare la camera non sposta il
+// taglio. Aggiorniamo soltanto le coperture quando scorre il cursore.
 export function sectionRenderer(scene){
   const plane=new T.Plane(new T.Vector3(0,0,-1),0)
   const caps=new T.Group()
@@ -17,26 +18,40 @@ export function sectionRenderer(scene){
     root.traverse(o=>{if(o.material)o.material.clippingPlanes=on?[plane]:null})
     if(!on)clear()
   }
-  function update(m,depth,selected){
+  function update(m,depth,selected,f={axis:2,u:0,v:1,sign:-1,start:0}){
     clear()
-    plane.constant=-depth
-    const {pieces,pegs}=sectionAt(m,depth)
+    const c=coordinate(f,depth)
+    plane.normal.set(0,0,0).setComponent(f.axis,f.sign)
+    plane.constant=-f.sign*c
+    const {pieces,pegs,mounts}=sliceModel(m,f,depth)
     const positions=[],colors=[],lines=[]
-    const z=-depth
-    function add([x,y,X,Y],color,outline=false){
-      const c=new T.Color(color)
-      positions.push(x,y,z,X,y,z,X,Y,z,x,y,z,X,Y,z,x,Y,z)
-      for(let i=0;i<6;i++)colors.push(c.r,c.g,c.b)
-      if(outline)border([x,y,X,Y])
+    const point=([x,y],gap=0)=>{
+      const p=[]
+      p[f.axis]=c-gap*f.sign;p[f.u]=x;p[f.v]=y
+      return p
     }
-    function border([x,y,X,Y]){
-      lines.push(x,y,z+.03,X,y,z+.03,X,y,z+.03,X,Y,z+.03,X,Y,z+.03,x,Y,z+.03,x,Y,z+.03,x,y,z+.03)
+    const corners=([x,y,X,Y])=>[[x,y],[X,y],[X,Y],[x,Y]]
+    function add(loop,color,outline=false){
+      const tint=new T.Color(color)
+      for(const i of [0,1,2,0,2,3]){
+        positions.push(...point(loop[i]))
+        colors.push(tint.r,tint.g,tint.b)
+      }
+      if(outline)border(loop)
     }
-    for(const {part,patches,outline} of pieces){
-      for(const patch of patches)add(patch,part.id===selected?0xf1aa38:part.role==='back'?0xc5d8db:part.kind==='V'?0xe5ae70:0xf7d4a4)
-      border(outline)
+    function border(loop){
+      loop.forEach((a,i)=>lines.push(...point(a,.03),...point(loop[(i+1)%loop.length],.03)))
     }
-    for(const {cut} of pegs)add(cut,0x0a8664,true)
+    for(const {part,patches,outline,polygon} of pieces){
+      const tint=part.id===selected?0xf1aa38:part.role==='back'?0xc5d8db:part.kind==='V'?0xe5ae70:0xf7d4a4
+      if(polygon)add(polygon,tint,true)
+      else{
+        for(const patch of patches)add(corners(patch),tint)
+        if(patches.length)border(corners(outline))
+      }
+    }
+    for(const {cut,bands} of pegs)add(corners(cut),0x0a8664,!bands)
+    for(const {mount,cut} of mounts)add(corners(cut),mountColors[mount.kind],true)
     if(!positions.length)return
     const geom=new T.BufferGeometry()
     geom.setAttribute('position',new T.Float32BufferAttribute(positions,3))
@@ -45,5 +60,5 @@ export function sectionRenderer(scene){
     edge.setAttribute('position',new T.Float32BufferAttribute(lines,3))
     caps.add(new T.Mesh(geom,mat),new T.LineSegments(edge,contour))
   }
-  return {apply,update}
+  return {apply,update,plane}
 }

@@ -48,7 +48,7 @@ function printLabel(p, plan, unit, hot) {
   const cx = p.x + p.w / 2
   const cy = p.y + p.h / 2
   const id = escape(p.id)
-  const ink = hot ? '#123f34' : '#392d20'
+  const ink = hot ? '#111111' : '#392d20'
   let content
   let arrow = ''
   if (mode === 'stack') {
@@ -92,15 +92,15 @@ function activeCut(c, index, unit) {
   const end = c.axis === 'x' ? `v${c.length}` : `h${c.length}`
   const line = `M${c.x} ${c.y}${end}`
   return `<g pointer-events="none" data-cut="${index}">
-    <rect ${box(c.section)} fill="none" stroke="#b4362b" stroke-width="${1.6*unit}" stroke-dasharray="${5*unit} ${3*unit}"/>
+    <rect ${box(c.section)} fill="none" stroke="#0369a1" stroke-width="${1.6*unit}" stroke-dasharray="${5*unit} ${3*unit}"/>
     <path d="${line}" stroke="white" stroke-width="${4.6*unit}"/>
-    <path d="${line}" stroke="#cf392e" stroke-width="${2.8*unit}"/>
+    <path d="${line}" stroke="#0369a1" stroke-width="${2.8*unit}"/>
   </g>`
 }
 
 /** Coordinate geometriche in mm, con origine in alto a sinistra sul foglio
  * lordo. La prima posa del piano a ghigliottina parte dal bordo rifilato. */
-export function drawing(sheet, { cut = -1, selected = '', mini = false } = {}) {
+export function drawing(sheet, { cut = -1, steps = false, selected = '', mini = false } = {}) {
   const { w, h, items, offcuts = [], cuts = [] } = sheet
   const unit = Math.max(w, h) / (mini ? 100 : 730)
   const inset = mini ? 0 : 32 * unit
@@ -114,8 +114,8 @@ export function drawing(sheet, { cut = -1, selected = '', mini = false } = {}) {
   const pieces = items.map((p, i) => {
     const hot = selected === p.id
     const id = escape(p.id)
-    const color = hot ? '#cce4d8' : (WOOD[String(p.id).replace(/^M\d+-/,'').charAt(0)] ?? '#f0d9b6')
-    const stroke = hot ? '#17634d' : '#665139'
+    const color = hot ? '#e0f2fe' : (WOOD[String(p.id).replace(/^M\d+-/,'').charAt(0)] ?? '#f0d9b6')
+    const stroke = hot ? '#0ea5e9' : '#665139'
     const weight = mini ? (hot ? 1.2 : 0.45) : (hot ? 2.6 : 0.9)
     return `<g data-piece="${id}">
       ${mini ? '' : `<title>${id} · ${plan[i].size} mm${p.grain ? ' · Vena orizzontale' : ''}${p.rotated ? ' · Ruotato di 90°' : ''}</title>`}
@@ -125,7 +125,7 @@ export function drawing(sheet, { cut = -1, selected = '', mini = false } = {}) {
   })
   const picked = items.findIndex(p => selected === p.id)
   if (picked >= 0) pieces.push(pieces.splice(picked, 1)[0])
-  return `<svg viewBox="${-inset} ${-inset} ${w + inset + edge} ${h + inset + edge}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Piano di taglio ${fmt(w)} × ${fmt(h)} mm" font-family="-apple-system, BlinkMacSystemFont, Arial, sans-serif">
+  return `<svg viewBox="${-inset} ${-inset} ${w + inset + edge} ${h + inset + edge}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Piano di taglio ${fmt(w)} × ${fmt(h)} mm">
     ${mini ? '' : `<defs><pattern id="${hatch}" width="${pitch}" height="${pitch}" patternUnits="userSpaceOnUse">
       <rect width="${pitch}" height="${pitch}" fill="#f7f7f4"/>
       <path d="M0 ${pitch}L${pitch} 0" stroke="#d8dad5" stroke-width="${unit*0.9}"/>
@@ -136,6 +136,7 @@ export function drawing(sheet, { cut = -1, selected = '', mini = false } = {}) {
     ${offcuts.map(r => `<rect ${box(r)} fill="${mini ? '#f2f2ef' : 'url(#' + hatch + ')'}"/>`).join('')}
     ${mini || margin === 0 ? '' : `<rect ${box(inner)} fill="none" stroke="#9c9281" stroke-width="${0.95*unit}" stroke-dasharray="${4*unit} ${3*unit}"/>`}
     ${pieces.join('')}
-    ${activeCut(cuts[cut], cut, unit)}
+    ${(sheet.sequences||[]).map(g=>`<rect ${box(g)} fill="none" stroke="#006b63" stroke-width="${1.75*unit}" stroke-dasharray="${6*unit} ${2*unit}" pointer-events="none"><title>Venatura continua · ${escape(g.id)}</title></rect>`).join('')}
+    ${steps ? cuts.map((c,i)=>activeCut(c,i,unit)).join('') : activeCut(cuts[cut], cut, unit)}
   </svg>`
 }

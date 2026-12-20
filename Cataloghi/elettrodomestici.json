@@ -1,0 +1,348 @@
+{
+  "metadata": {
+    "valuta": "CHF",
+    "tipologia": "Elettrodomestici da incasso",
+    "incastro": "cucina-officina-1",
+    "unita_misura": "mm",
+    "data_consultazione": "2026-12-20",
+    "avvertenze": "Riferimenti di catalogo. Prezzi indicativi se pubblicati, da riconfermare. Una quota assente va verificata sulla scheda della variante acquistata. Controllare la dima prima di tagliare."
+  },
+  "prodotti": [
+    {
+      "id": "CH-APPLIANCE-BOSCH-KIR81AFE0",
+      "tipo_shop": "appliance",
+      "nome_modello": "Bosch KIR81AFE0 · frigorifero a porta fissa",
+      "produttore": "Bosch",
+      "nome_rivenditore": "Bosch Svizzera",
+      "numero_catalogo": "KIR81AFE0",
+      "codice_produttore_mpn": "KIR81AFE0",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.bosch-home.com/ch/de/product/KIR81AFE0",
+      "categoria_incastro": "fridge",
+      "dimensioni": {
+        "larghezza_mm": 558,
+        "altezza_mm": 1772,
+        "profondita_mm": 545
+      },
+      "incasso": {
+        "larghezza_min_mm": 560,
+        "altezza_min_mm": 1775,
+        "profondita_min_mm": 550,
+        "frontale": "fixed",
+        "porte": 1
+      },
+      "lavorazioni_montaggio": {},
+      "specifiche_tecniche": {
+        "scheda": "https://media3.bosch-home.com/Documents/specsheet/de-CH/KIR81AFE0.pdf",
+        "ean": "4242005238347",
+        "cerniere": "Piane, lato destro reversibile"
+      }
+    },
+    {
+      "id": "CH-APPLIANCE-GALAXUS-37193917",
+      "tipo_shop": "appliance",
+      "nome_modello": "Bosch KIR81NSE0 · frigorifero a traino",
+      "produttore": "Bosch",
+      "nome_rivenditore": "Galaxus Svizzera",
+      "numero_catalogo": "37193917",
+      "codice_produttore_mpn": "KIR81NSE0",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 1498
+      },
+      "url_prodotto": "https://www.galaxus.ch/de/s2/product/bosch-hausgeraete-bosc-einbau-kuehlschrank-310-l-einbaukuehlschrank-37193917",
+      "categoria_incastro": "fridge",
+      "dimensioni": {
+        "larghezza_mm": 541,
+        "altezza_mm": 1772,
+        "profondita_mm": 548
+      },
+      "incasso": {
+        "larghezza_min_mm": 560,
+        "altezza_min_mm": 1775,
+        "profondita_min_mm": 550,
+        "frontale": "sliding",
+        "porte": 1
+      },
+      "lavorazioni_montaggio": {},
+      "specifiche_tecniche": {
+        "scheda": "https://media3.bosch-home.com/Documents/specsheet/de-DE/KIR81NSE0.pdf",
+        "ean": "4242005348565",
+        "cerniere": "A traino, lato destro reversibile"
+      }
+    },
+    {
+      "id": "CH-APPLIANCE-IKEA-705.728.64",
+      "tipo_shop": "appliance",
+      "nome_modello": "HÅLLNÄS · frigorifero con congelatore 174/16 l",
+      "produttore": "IKEA",
+      "nome_rivenditore": "IKEA Svizzera",
+      "numero_catalogo": "705.728.64",
+      "codice_produttore_mpn": "705.728.64",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 649
+      },
+      "url_prodotto": "https://www.ikea.com/ch/en/p/hallnaes-fridge-with-freezer-compartment-ikea-500-integrated-70572864/",
+      "categoria_incastro": "fridge",
+      "dimensioni": {
+        "larghezza_mm": 540,
+        "altezza_mm": 1255,
+        "profondita_mm": 550
+      },
+      "incasso": {
+        "porte": 1
+      },
+      "lavorazioni_montaggio": {},
+      "specifiche_tecniche": {
+        "accessori": "Cerniere UTRUSTA 95° e struttura ventilata da verificare con la guida IKEA."
+      }
+    },
+    {
+      "id": "CH-APPLIANCE-IKEA-705.729.82",
+      "tipo_shop": "appliance",
+      "nome_modello": "FORSNÄS · frigorifero integrato 310 l",
+      "produttore": "IKEA",
+      "nome_rivenditore": "IKEA Svizzera",
+      "numero_catalogo": "705.729.82",
+      "codice_produttore_mpn": "705.729.82",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 899
+      },
+      "url_prodotto": "https://www.ikea.com/ch/de/p/forsnaes-kuehlschrank-ikea-700-integriert-70572982/",
+      "categoria_incastro": "fridge",
+      "dimensioni": {
+        "larghezza_mm": 540,
+        "altezza_mm": 1785,
+        "profondita_mm": 550
+      },
+      "incasso": {
+        "porte": 1
+      },
+      "lavorazioni_montaggio": {},
+      "specifiche_tecniche": {
+        "accessori": "Cerniere UTRUSTA 95° e struttura ventilata da verificare con la guida IKEA."
+      }
+    },
+    {
+      "id": "CH-APPLIANCE-IKEA-505.730.63",
+      "tipo_shop": "appliance",
+      "nome_modello": "RISNÄS · frigorifero e congelatore 192/79 l",
+      "produttore": "IKEA",
+      "nome_rivenditore": "IKEA Svizzera",
+      "numero_catalogo": "505.730.63",
+      "codice_produttore_mpn": "505.730.63",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 899
+      },
+      "url_prodotto": "https://www.ikea.com/ch/it/p/risnaes-frigorifero-congelatore-bianco-ikea-500-integrato-50573063/",
+      "categoria_incastro": "fridge",
+      "dimensioni": {
+        "larghezza_mm": 540,
+        "altezza_mm": 1785,
+        "profondita_mm": 550
+      },
+      "incasso": {
+        "porte": 2
+      },
+      "lavorazioni_montaggio": {},
+      "specifiche_tecniche": {
+        "accessori": "Cerniere UTRUSTA 95° e struttura ventilata da verificare con la guida IKEA."
+      }
+    },
+    {
+      "id": "CH-APPLIANCE-IKEA-605.728.69",
+      "tipo_shop": "appliance",
+      "nome_modello": "RÅKALL · frigorifero e congelatore 153/79 l",
+      "produttore": "IKEA",
+      "nome_rivenditore": "IKEA Svizzera",
+      "numero_catalogo": "605.728.69",
+      "codice_produttore_mpn": "605.728.69",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 799
+      },
+      "url_prodotto": "https://www.ikea.com/ch/en/p/rakall-fridge-freezer-ikea-500-integrated-60572869/",
+      "categoria_incastro": "fridge",
+      "dimensioni": {
+        "larghezza_mm": 540,
+        "altezza_mm": 1576,
+        "profondita_mm": 545
+      },
+      "incasso": {
+        "porte": 2
+      },
+      "lavorazioni_montaggio": {},
+      "specifiche_tecniche": {
+        "accessori": "Cerniere UTRUSTA 95° e struttura ventilata da verificare con la guida IKEA."
+      }
+    },
+    {
+      "id": "CH-APPLIANCE-BOSCH-HBA574BS3",
+      "tipo_shop": "appliance",
+      "nome_modello": "Bosch Serie 4 · forno HBA574BS3",
+      "produttore": "Bosch",
+      "nome_rivenditore": "Bosch Svizzera",
+      "numero_catalogo": "HBA574BS3",
+      "codice_produttore_mpn": "HBA574BS3",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://media3.bosch-home.com/Documents/specsheet/de-CH/HBA574BS3.pdf",
+      "categoria_incastro": "oven",
+      "dimensioni": {
+        "larghezza_mm": 594,
+        "altezza_mm": 595,
+        "profondita_mm": 548
+      },
+      "incasso": {
+        "larghezza_min_mm": 560,
+        "altezza_min_mm": 585,
+        "profondita_min_mm": 550,
+        "larghezza_max_mm": 568,
+        "altezza_max_mm": 595
+      },
+      "lavorazioni_montaggio": {},
+      "specifiche_tecniche": {}
+    },
+    {
+      "id": "CH-APPLIANCE-IKEA-306.139.51",
+      "tipo_shop": "appliance",
+      "nome_modello": "STENABY · forno ventilato nero",
+      "produttore": "IKEA",
+      "nome_rivenditore": "IKEA Svizzera",
+      "numero_catalogo": "306.139.51",
+      "codice_produttore_mpn": "306.139.51",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 649
+      },
+      "url_prodotto": "https://www.ikea.com/ch/en/p/stenaby-true-fan-oven-added-steam-function-bake-function-black-ikea-500-30613951/",
+      "categoria_incastro": "oven",
+      "dimensioni": {
+        "larghezza_mm": 594,
+        "altezza_mm": 589,
+        "profondita_mm": 569
+      },
+      "incasso": {},
+      "lavorazioni_montaggio": {},
+      "specifiche_tecniche": {
+        "cavo_mm": 1560
+      }
+    },
+    {
+      "id": "CH-APPLIANCE-BOSCH-SBT6EB802E",
+      "tipo_shop": "appliance",
+      "nome_modello": "Bosch Serie 6 XXL · lavastoviglie VarioScharnier",
+      "produttore": "Bosch",
+      "nome_rivenditore": "Bosch Svizzera",
+      "numero_catalogo": "SBT6EB802E",
+      "codice_produttore_mpn": "SBT6EB802E",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.bosch-home.com/ch/de/product/geschirrspueler-s6-s8/SBT6EB802E",
+      "categoria_incastro": "dishwasher",
+      "dimensioni": {
+        "larghezza_mm": 598,
+        "altezza_mm": 865,
+        "profondita_mm": 550
+      },
+      "incasso": {
+        "larghezza_min_mm": 600,
+        "altezza_min_mm": 865,
+        "profondita_min_mm": 550,
+        "larghezza_max_mm": 608,
+        "altezza_max_mm": 925,
+        "frontale": "sliding"
+      },
+      "lavorazioni_montaggio": {},
+      "specifiche_tecniche": {}
+    },
+    {
+      "id": "CH-APPLIANCE-IKEA-806.273.66",
+      "tipo_shop": "appliance",
+      "nome_modello": "LAGAN · lavastoviglie integrata 60",
+      "produttore": "IKEA",
+      "nome_rivenditore": "IKEA Svizzera",
+      "numero_catalogo": "806.273.66",
+      "codice_produttore_mpn": "806.273.66",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 349
+      },
+      "url_prodotto": "https://www.ikea.com/ch/it/p/lagan-lavastoviglie-integrata-80627366/",
+      "categoria_incastro": "dishwasher",
+      "dimensioni": {
+        "larghezza_mm": 598,
+        "altezza_mm": 820,
+        "profondita_mm": 555
+      },
+      "incasso": {
+        "altezza_min_mm": 820,
+        "altezza_max_mm": 900
+      },
+      "lavorazioni_montaggio": {},
+      "specifiche_tecniche": {}
+    },
+    {
+      "id": "CH-APPLIANCE-IKEA-204.756.05",
+      "tipo_shop": "appliance",
+      "nome_modello": "RENGÖRA · lavastoviglie integrata 60",
+      "produttore": "IKEA",
+      "nome_rivenditore": "IKEA Svizzera",
+      "numero_catalogo": "204.756.05",
+      "codice_produttore_mpn": "204.756.05",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 499
+      },
+      "url_prodotto": "https://www.ikea.com/ch/it/p/rengoera-lavastoviglie-integrata-ikea-300-20475605/",
+      "categoria_incastro": "dishwasher",
+      "dimensioni": {
+        "larghezza_mm": 598,
+        "altezza_mm": 820,
+        "profondita_mm": 555
+      },
+      "incasso": {
+        "altezza_min_mm": 820,
+        "altezza_max_mm": 900
+      },
+      "lavorazioni_montaggio": {},
+      "specifiche_tecniche": {}
+    },
+    {
+      "id": "CH-APPLIANCE-IKEA-105.594.60",
+      "tipo_shop": "appliance",
+      "nome_modello": "KOLSTAN · piano a induzione bianco 58",
+      "produttore": "IKEA",
+      "nome_rivenditore": "IKEA Svizzera",
+      "numero_catalogo": "105.594.60",
+      "codice_produttore_mpn": "105.594.60",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 629
+      },
+      "url_prodotto": "https://www.ikea.com/ch/it/p/kolstan-piano-cottura-a-induzione-ikea-500-bianco-10559460/",
+      "categoria_incastro": "hob",
+      "dimensioni": {
+        "larghezza_mm": 580,
+        "altezza_mm": 58,
+        "profondita_mm": 520
+      },
+      "incasso": {},
+      "lavorazioni_montaggio": {
+        "taglio_larghezza_mm": 560,
+        "taglio_profondita_mm": 490
+      },
+      "specifiche_tecniche": {}
+    }
+  ]
+}

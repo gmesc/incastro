@@ -1,6 +1,10 @@
-import {edgeReference,playOf} from './domino.js'
+import {shopFloorPages} from './allegati.js'
+import {frontPart,hasFront} from './ferramenta.js'
+import {frontSummary} from './posa.js'
+import {edgeReference,playOf,markLabels} from './domino.js'
 import {loadCaption,loadNotes} from './misure.js'
-import { fmt, mats, stockOf } from './mobile.js'
+import {materialSummary,grainSummary} from './finiture.js'
+import { fmt, stockOf, floorSides, bottomMount } from './mobile.js'
 import { drawing } from './tavola.js'
 import { sawText, kerfText } from './seghe.js'
 import { transverse } from './tagli.js'
@@ -24,17 +28,17 @@ function elevations(p,m){
   const rect=(x,y,w,h,fill)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="#3f4941" stroke-width=".85"/>`
   const txt=(x,y,label)=>`<text x="${x}" y="${y}" text-anchor="middle">${label}</text>`
   const paths=(w,h)=>`<path stroke="#636d64" fill="none" d="M0 0h${w}M0 -4v8m${w} -8v8"/><text x="${w/2}" y="-5" text-anchor="middle">${fmt(h)}</text>`
-  const parts=m.parts.filter(q=>!['door','back'].includes(q.role))
+  const parts=p.builtin?.kind==='dishwasher'?m.parts:m.parts.filter(q=>!['door','back','cleat'].includes(q.role)&&(!q.drawer||q.role==='drawerFace'))
   const front=parts.filter(q=>q.role!=='base'||q.id==='Z1').map(q=>{
     const x=left+q.xyz[0]*scale,y=base-(q.xyz[1]+q.size[1])*scale,w=q.size[0]*scale,h=q.size[1]*scale
     return rect(x,y,w,h,'#d9c29e')+
       (q.role==='shelf'&&w>33&&p.bays.length<6&&m.H*scale/(p.bays[Number(q.id[1])-1].n+1)>18?txt(x+w/2,y-3,q.id):'')
   }).join('')
-  const visible = new Set(['F2','Z1','Z2','Z4'])
+  const visible = new Set(floorSides(p)?['F2']:['F2','Z1','Z2','Z4'])
   if (m.rear > 0) visible.add('S1')
   if (p.topFit === 'cover') visible.add('C1')
-  if (p.bottomFit === 'cover') visible.add('B1')
-  const profile=m.parts.filter(q=>visible.has(q.id)||q.role==='door').map(q=>{
+  if (bottomMount(p) === 'cover') visible.add('B1')
+  const profile=m.parts.filter(q=>visible.has(q.id)||frontPart(q)&&!q.inset).map(q=>{
     const x=side+(p.d-m.D-m.rear-q.xyz[2]-q.size[2])*scale
     const outline=rect(x,base-(q.xyz[1]+q.size[1])*scale,q.size[2]*scale,q.size[1]*scale,q.role==='side'?'#f2e5d2':'#d9c29e')
     return `<g data-profile="${escape(q.id)}">${outline}</g>`
@@ -44,14 +48,16 @@ function elevations(p,m){
     <g transform="translate(${left} ${base-H-9})">${paths(W,p.w)}</g>
     <g transform="translate(${side} ${base-H-9})">${paths(D,p.d)}</g>
     <g transform="translate(${left-10} ${base}) rotate(-90)">${paths(H,p.h)}</g>
-    ${txt(left+W/2,base+15,'Fronte senza ante')}${txt(side+D/2,base+15,'Fianco destro')}
+    ${txt(left+W/2,base+15,p.builtin?.kind==='dishwasher'?'Frontale':'Fronte senza ante')}${txt(side+D/2,base+15,'Fianco destro')}
   </svg>`
 }
 
 // I riferimenti dei vani si leggono guardando il mobile da davanti.
 // La quota Y di un ripiano indica la sua faccia inferiore, non il centro.
 function overview(p, m, layout) {
+  const noBox=p.builtin?.kind==='dishwasher',braces=m.parts.some(o=>o.role==='brace')
   const s = stockOf(p)
+  const formats = new Set(layout.sheets.map(o=>dims(o.w,o.h)+' mm'))
   const counts = new Map()
   for (const sheet of layout.sheets) counts.set(sheet.t, (counts.get(sheet.t) ?? 0) + 1)
   const stock = Array.from(counts, ([t,n]) => `${n} da ${fmt(t)} mm`).join(' e ')
@@ -59,34 +65,37 @@ function overview(p, m, layout) {
   const rear = m.groove ? 'da ' + fmt(p.back) + ' in scanalatura' : m.rear ? 'applicata da ' + fmt(m.rear) : 'assente'
   const openings = m.openings.map((o,i) => `<tr>
     <td>${i+1}</td><td>${fmt(o.x)}</td><td>${fmt(o.width)}</td>
-    <td>${p.bays[i].doors}</td><td>${o.ys.map(fmt).join(' · ') || '—'}</td></tr>`)
+    <td>${p.builtin?.doors||p.bays[i].doors}</td><td>${p.bays[i].drawers?.count||0}</td><td>${o.ys.map(fmt).join(' · ') || '—'}</td></tr>`)
   const alerts = m.issues.length
     ? `<p class="sp-alert"><b>Tracciatura DOMINO sospesa.</b> ${m.issues.map(escape).join(' ')}</p>` : ''
   return `${title('Distinta dei pannelli', `${m.parts.length} pezzi · ${layout.sheets.length} ${layout.sheets.length === 1 ? 'foglio' : 'fogli'} · Resa ${percent(layout.yield)}`)}
     <div class="sp-summary">
       <p><b>Ingombro L × H × P</b> ${dims(p.w,p.h,p.d)} mm · Profondità corpo ${fmt(m.D)} · Zoccolo ${fmt(p.base)} · Schiena ${rear}</p>
-      <p>Cielo ${fit(p.topFit)} · Fondo ${fit(p.bottomFit)} · Profondità ripiani e divisori ${fmt(m.innerD)}</p>
-      <p><b>${escape(mats[p.mat][0])}</b> · Spessore corpo ${fmt(p.t)} · Fogli ${dims(s.w,s.h)} mm · ${stock}</p>
+      <p>${noBox?'Vano aperto · solo frontale':(braces?'Traverse fra i fianchi':'Cielo '+fit(p.topFit))+' · Fondo '+fit(bottomMount(p))+' · '+(p.builtin||m.parts.some(o=>o.role==='shelf'&&o.size[2]<m.innerD)?'Profondità utile del corpo':'Profondità ripiani e divisori')+' '+fmt(m.innerD)}</p>
+      <p><b>${escape(materialSummary(m))}</b> · Spessore corpo ${fmt(p.t)} · Fogli ${formats.size===1?[...formats][0]:'in '+formats.size+' formati'} · ${stock}</p>
       <p><b>${saw(s)}</b> · Rifilo ${fmt(s.trim)} per lato · Verificare spessore reale e solco su scarto.</p>
-      <p>Ripiani ${p.fixed ? 'fissi' : 'mobili con 1 mm di gioco per lato'}${p.bays.some(b => b.doors) ? ' · Ante in battuta con fuga '+fmt(p.gap) : ''} · ${p.method === 'domino' ? 'Giunti DOMINO DF 500' : 'Senza tracciatura dei giunti'}.</p>
+      <p>Ripiani ${p.fixed ? 'fissi' : 'mobili con 1 mm di gioco per lato'}${hasFront(p) ? ' · '+frontSummary(p) : ''} · ${p.method === 'domino' ? 'Giunti DOMINO DF 500' : 'Senza tracciatura dei giunti'}.</p>
     </div>
-    <p>Esclusi bordi aggiunti, cerniere, reggipiani e fissaggi di schiena e zoccolo. Verificare ferramenta e giochi prima del taglio.</p>
+    <p>Esclusi bordi aggiunti, reggipiani e fissaggi di schiena, zoccolo e cassetti. Verificare ferramenta e giochi prima del taglio.</p>
+    ${m.hardwareIssues.length?'<p class="sp-alert"><b>Forature sospese.</b> '+escape(m.hardwareIssues[0])+'</p>':m.holes.length||m.notches.length?'<p><b>Ferramenta</b> · '+m.hinges.length+' cerniere con basetta · '+m.drawers.length+' coppie di guide · '+m.holes.length+' fori'+(m.notches.length?' · '+m.notches.length+' scassi passanti':'')+'. Stampa le quote dal pannello Tavole.</p>':''}
     ${alerts}${elevations(p,m)}
-    ${p.base?'<p class="sp-small">Rientri dello zoccolo rispetto al corpo · 40 mm sul fronte, 20 mm sul retro e sui lati. Z1 e Z2 a tutta larghezza dello zoccolo.</p>':''}
-    <h3>Vani da sinistra · altezza interna ${fmt(m.H)} mm</h3>
+    ${noBox?'':floorSides(p)?'<p class="sp-small">Fianchi F1 e F2 fino a terra. B1 a '+fmt(p.base)+' mm dal pavimento. Z1 e Z2 tra i fianchi, rientro di 40 mm sul fronte e 20 mm sul retro.</p>':p.base?'<p class="sp-small">Rientri dello zoccolo rispetto al corpo · 40 mm sul fronte, 20 mm sul retro e sui lati. Z1 e Z2 a tutta larghezza dello zoccolo.</p>':''}
+    ${m.parts.some(o=>o.support)?'<p class="sp-small"><b>Supporti sotto B1</b> · Assi dal fianco esterno sinistro in mm · '+m.parts.filter(o=>o.support).map(o=>o.id+' a '+fmt(o.centerX)).join(' · ')+'. Tra Z1 e Z2, paralleli ai fianchi.</p>':''}
+    ${m.mount?'<p><b>Sospensione</b> · '+(m.mount.mode==='rail'?'Binario metallico con due attaccaglie':'French cleat · biselli a 45° su L1 e L2')+' · Bordo superiore a muro a '+fmt(m.mount.top)+' mm dal cielo esterno. Vedi Tavole → Posa a parete. Ancoraggi e portata da verificare.</p>':''}
+    ${m.niche?'<h3>Vano disponibile · L × H × P</h3><p>'+dims(m.niche.w,m.niche.h,m.niche.d)+' mm · Controlla gli ingombri e le dime negli allegati.</p>':`<h3>Vani da sinistra · altezza interna ${fmt(m.H)} mm</h3>
     <p>X parte dal fianco esterno sinistro. I livelli misurano dal piano superiore del fondo alla faccia inferiore di ogni ripiano.</p>
-    ${table(['Vano','X iniziale','Luce netta','Ante','Livelli dei ripiani dal basso'],openings)}`
+    ${table(['Vano','X iniziale','Luce netta','Ante','Cassetti','Livelli dei ripiani dal basso'],openings)}`}`
 }
 
 function partsTable(p, parts, reference) {
   const rows = parts.map(q => {
     const ref = reference.get(q.id)
-    return `<tr data-print-piece="${escape(q.id)}">${tick}<td><b>${escape(q.id)}</b></td><td>${escape(q.name)}</td>
+    return `<tr data-print-piece="${escape(q.id)}">${tick}<td><b>${escape(q.id)}</b></td><td>${escape(q.name)}${p.finishes||p.mdfTint?'<br><small>'+escape(q.material)+' · '+(q.grain?'Vena su A':'Libera')+'</small>':''}</td>
       <td>${dims(q.a,q.b)}</td><td>${fmt(q.t)}</td><td>${axis[q.kind]}</td>
       <td>${ref.number}</td><td>${ref.rotated ? '90°' : '—'}</td></tr>`
   })
   return `<h3>Misure nette di taglio</h3>
-    <p>${p.grain ? 'A segue la vena. Le frecce sulle tavole indicano la vena orizzontale.' : 'Vena libera. Nei pezzi ruotati di 90° la tavola riporta B × A.'} Una riga per pezzo.</p>
+    <p>${grainSummary({parts})}. Le frecce indicano la vena. Nei pezzi ruotati di 90° la tavola riporta B × A. Una riga per pezzo.</p>
     ${table(['','ID','Pezzo','A × B','Sp.','A nel mobile','Foglio','Rot.'],rows)}`
 }
 
@@ -99,7 +108,7 @@ function jointTable(p,m,joints,start){
       '<td><b>'+escape(j.edge)+'</b> '+escape(j.end)+'</td><td><b>'+escape(j.face)+'</b> '+escape(j.side)+'</td>'+
       '<td>'+fmt(j.lo)+' – '+fmt(j.hi)+'</td><td>'+fmt(j.at)+' '+reference+'</td>'+
       '<td>'+fmt(j.length)+'</td><td>'+o.d+'×'+o.length+'</td><td>'+o.edgeDepth+' / '+o.faceDepth+'</td>'+
-      (custom?'<td>'+(j.kg===null?'—':fmt(j.kg))+'</td>':'')+'<td>'+j.marks.map(fmt).join(' · ')+(j.offset?' *':'')+'</td></tr>'
+      (custom?'<td>'+(j.kg===null?'—':fmt(j.kg))+'</td>':'')+'<td>'+markLabels(j).join('<br>')+(j.offset?' *':'')+'</td></tr>'
   })
   const stock=m.inventory.map(item=>{
     const q=m.joints.find(j=>j.profile.key===item.key).profile
@@ -109,9 +118,9 @@ function jointTable(p,m,joints,start){
   const four=m.inventory.some(o=>o.d===4)
   const mode=p.domino.mode==='auto'?'Automatica':'Manuale'
   return '<div class="sp-joints">'+title('DOMINO DF 500 · tracciatura',m.joints.length+' giunti · '+m.tenons.length+' tasselli · '+m.mortises.length+' mortase')+
-    '<div class="sp-summary"><p>'+stock+'</p><p>'+mode+' · '+fmt(p.t)+' mm di spessore · '+loadCaption(p)+' · densità '+fmt(p.load.rho)+' kg/m³'+
+    '<div class="sp-summary"><p>'+stock+'</p><p>'+mode+' · '+fmt(p.t)+' mm di spessore · '+loadCaption(p)+' · densità di base '+fmt(p.load.rho)+' kg/m³'+(m.parts.some(o=>o.rho)?' (salvo dati Shop)':'')+
     (p.domino.mode==='auto'?' · fascia '+fmt(p.domino.step)+' kg · interasse max '+fmt(p.domino.pitch):'')+'.</p></div>'+
-    '<p>Vista frontale del mobile montato. Misura impronta e asse sulla <b>faccia</b> dal bordo indicato dello stesso pezzo. L. è la profondità comune. Riporta i centri dal fronte su entrambi i pezzi. '+(joints.some(j=>j.offset)?'* Fila sfalsata. ':'')+
+    '<p>Vista frontale del mobile montato. Misura impronta e asse sulla <b>faccia</b> dal bordo indicato dello stesso pezzo. L. è la profondità comune. Misura dal fronte di ciascun pezzo. Per i ripiani arretrati usa C in costa e F in faccia. '+(joints.some(j=>j.offset)?'* Fila sfalsata. ':'')+
     '<b>C / F</b> indica gli affondi effettivi in costa e in faccia. '+(playOf(p.domino)?'Asole strette in costa. In faccia solo la prima è stretta, le altre hanno '+playOf(p.domino)+' mm di gioco in larghezza.':'Tutte le aperture sono strette.')+'</p>'+
     '<p class="sp-alert"><b>Quote nominali.</b> Asse in costa '+edgeReference(p)+'. L’asse dalla suola fissa è a 10 mm'+(p.t===20?'':' e non coincide con il centro del pannello')+'. '+
       (four?'<b>Per il 4 × 20 usa la fresa corta dedicata D 4-NL 11. La tacca 20 produce 10 mm di scavo.</b> ':'')+
@@ -129,7 +138,7 @@ function jointPages(p,m){
     let rows=[],room=27
     for(let i=start;i<m.joints.length;i++){
       const j=m.joints[i]
-      const lines=Math.max(1,Math.ceil((j.marks.map(fmt).join(' · ').length+2)/21))
+      const lines=markLabels(j).reduce((n,line)=>n+Math.ceil((line.length+2)/21),0)
       if(lines>room&&rows.length)break
       room-=lines
       rows.push(j)
@@ -155,14 +164,14 @@ export function grooveSection(p,m) {
   const label = (cx,cy,str,align='middle') => `<text x="${cx}" y="${cy}" text-anchor="${align}">${str}</text>`
   return `<svg class="sp-groove" viewBox="0 0 700 302" role="img" aria-label="Sezione posteriore del fondo B1 con schiena S1 nella scanalatura" font-size="13" fill="#263f34">
     <path d="M${x0} ${face}H${a}V${floor}H${b}V${face}H${end}V${outer}H${x0}Z" fill="#f2e2c8" stroke="#705130" stroke-width="1.5"/>
-    <rect x="${x}" y="70" width="${width}" height="${y-70}" fill="#aed3c1" stroke="#195e49" stroke-width="1.5"/>
+    <rect x="${x}" y="70" width="${width}" height="${y-70}" fill="#ddd" stroke="#222222" stroke-width="1.5"/>
     <path d="M${x0} 36V${face-5}M${a} 36V${face-5}M${b} 36V${face-5}
       M${b+5} ${floor}H563" fill="none" stroke="#8a938d" stroke-dasharray="4 3"/>
     <path d="M${x0} 42H${b} M${x0} 36v12 M${a} 36v12 M${b} 36v12
       M48 ${face}H${x0-4} M48 ${outer}H${x0-4} M55 ${face}V${outer}
       M${end+5} ${face}H571 M563 ${face}V${floor}h8
       M${x + width/2} 89H444 M${end} 128h72l-6 -5m6 5l-6 5" fill="none" stroke="#475c50" stroke-width="1.15"/>
-    <circle cx="${x + width/2}" cy="89" r="2.2" fill="#195e49"/>
+    <circle cx="${x + width/2}" cy="89" r="2.2" fill="#222222"/>
     ${label(a-9,28,'Lembo '+fmt(g.offset),'end')}
     ${label(a+9,28,'Larghezza cava '+fmt(g.width),'start')}
     ${label(x0-9,136,'Retro','end')}
@@ -180,11 +189,11 @@ function groovePage(p,m) {
   const face = { sx:'Sinistra', dx:'Destra', sopra:'Superiore', sotto:'Inferiore' }
   const ends = []
   if (p.topFit === 'between') ends.push('in alto')
-  if (p.bottomFit === 'between') ends.push('in basso')
+  if (bottomMount(p) === 'between') ends.push(floorSides(p)?'al piede':'in basso')
   const rows = m.parts.filter(q => q.groove).map(q => {
     const open = q.role === 'side'
       ? ends.join(' e ')
-      : (q.role === 'top' ? p.topFit : p.bottomFit) === 'cover' ? 'a sinistra e a destra' : ''
+      : (q.role === 'top' ? p.topFit : bottomMount(p)) === 'cover' ? 'a sinistra e a destra' : ''
     return `<tr data-print-groove="${escape(q.id)}">${tick}
       <td><b>${escape(q.id)}</b> ${escape(q.name)}</td><td>${face[q.groove.face]}</td>
       <td>${fmt(q.groove.length)}</td><td>${open || '—'}</td></tr>`
@@ -255,15 +264,19 @@ export function book(p, m, layout) {
   }))
   const pages = []
   const extraLines = m.openings.reduce((n,o) => n + Math.floor(o.ys.length / 7),0)
-  const firstLimit = 20 - m.openings.length - extraLines - 3 * m.issues.length
-  let capacity = firstLimit
+  const supports = m.parts.filter(o=>o.support).length
+  const notes = m.mount ? 2 : supports ? 1 + Math.ceil(supports/7) : 0
+  const firstLimit = 20 - m.openings.length - extraLines - notes - 3 * m.issues.length
+  let capacity = Math.max(1,firstLimit-(m.hardwareIssues.length?4:m.holes.length||m.notches.length?2:0))
   for (let i = 0; i < m.parts.length;) {
-    const rows = m.parts.slice(i,i+capacity)
+    const mixed=!!p.finishes||!!p.mdfTint
+    const rows = m.parts.slice(i,i+(mixed?Math.max(1,Math.floor(capacity*.5)):capacity))
     const heading = i === 0 ? overview(p,m,layout) : title('Distinta dei pannelli', 'Segue')
     pages.push(heading + partsTable(p,rows,reference))
     i += rows.length
     capacity = 36
   }
+  pages.push(...shopFloorPages(m,layout))
   if(m.joints.length&&!m.issues.length)pages.push(...jointPages(p,m))
   if (m.groove) pages.push(groovePage(p,m))
   const s = stockOf(p)

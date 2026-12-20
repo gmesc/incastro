@@ -25,7 +25,7 @@ test('Tavola quotata, testi italiani, orientamento e selezione del pezzo', () =>
   assert.match(svg, />1220 mm</)
   assert.match(svg, />900,2 × 400</)
   assert.equal(svg.match(/data-grain/g).length, 2)
-  assert.match(svg, /<g data-piece="F2">[^]*?stroke="#17634d"/)
+  assert.match(svg, /<g data-piece="F2">[^]*?stroke="#0ea5e9"/)
   assert.match(svg, /rotate\(-90\)[^>]*>Z3<tspan[^>]*>54 × 800</)
   assert.doesNotMatch(svg, /data-cut/)
 })
@@ -45,10 +45,10 @@ test('Sfridi indipendenti tra tavole e miniature prive di testi e trame', () => 
 test('Il taglio copre solo la sezione residua indicata dal piano', () => {
   const vertical = drawing(sheet, { cut: 0 })
   assert.match(vertical, /data-cut="0"/)
-  assert.match(vertical, /d="M905.2 5v1210" stroke="#cf392e"/)
+  assert.match(vertical, /d="M905.2 5v1210" stroke="#0369a1"/)
   const horizontal = drawing(sheet, { cut: 1 })
-  assert.match(horizontal, /d="M5 405h900.2" stroke="#cf392e"/)
-  assert.match(horizontal, /<rect x="5" y="5" width="900.2" height="1210" fill="none" stroke="#b4362b"/)
+  assert.match(horizontal, /d="M5 405h900.2" stroke="#0369a1"/)
+  assert.match(horizontal, /<rect x="5" y="5" width="900.2" height="1210" fill="none" stroke="#0369a1"/)
   assert.doesNotMatch(drawing(sheet, { cut: 4 }), /data-cut/)
 })
 

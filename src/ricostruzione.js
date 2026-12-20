@@ -25,6 +25,9 @@ export function reconstruct(panels,size,source=newProject()){
     const base=deci(bottom.lo[1]),t=deci(left.t),front=left.hi[2],D=left.size[2]
     const topFit=same(top.lo[0],0)?'cover':'between'
     const bottomFit=same(bottom.lo[0],0)?'cover':'between'
+    // Un fondo rialzato con entrambi i fianchi a quota zero identifica lo
+    // zoccolo integrato. Il confronto finale verifica anche i due traversi.
+    const floorSides=base>0&&bottomFit==='between'&&same(left.lo[1],0)&&same(right.lo[1],0)
     const body=panels.filter(r=>r.hi[1]>base+.012)
     const dividers=sides.slice(1,-1).filter(r=>body.includes(r))
     const walls=[left,...dividers,right]
@@ -61,10 +64,19 @@ export function reconstruct(panels,size,source=newProject()){
     const fixed=plays.every(v=>same(v,0))
     check(fixed||plays.every(v=>same(v,1)),
       'Giochi dei ripiani diversi dai due schemi disponibili, 0 o 1 mm per lato.')
-    const p={...structuredClone(source),name:'Mobile importato',w,h,d,t,topFit,bottomFit,base,back,
+    const p={...structuredClone(source),name:'Mobile importato',w,h,d,t,topFit,bottomFit,base,floorSides,back,
       backMode:grooved?'groove':'applied',groove,method:'none',fixed,gap,bays,widths:[]}
     if(!equal(widths,widthsOf(p)))p.widths=widths.slice(0,-1)
     for(const b of bays)if(equal(b.levels,levelsOf(p,{...b,levels:[]})))b.levels=[]
+    // Ricava soltanto le quote osservabili. Il modello non dice se il
+    // progettista intendesse ridistribuire i supporti cambiando larghezza.
+    delete p.supports
+    delete p.hanging
+    if(base){
+      const feet=sides.filter(o=>same(o.lo[1],0)&&same(o.hi[1],base))
+      const inner=floorSides?feet:feet.slice(1,-1) // esclude Z3 e Z4
+      if(inner.length)p.supports={mode:'manual',count:inner.length,centers:inner.map(o=>round((o.lo[0]+o.hi[0])/2))}
+    }
     const m=design(p),free=new Set(panels),labels=new Map()
     check(m.parts.length===panels.length,'Il numero di pannelli differisce da quello del modello ricostruito.')
     let error=0

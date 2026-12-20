@@ -1,0 +1,117 @@
+{
+  "metadata": {
+    "valuta": "CHF",
+    "tipologia": "Miscelatori da cucina",
+    "incastro": "cucina-officina-1",
+    "unita_misura": "mm",
+    "data_consultazione": "2026-12-20",
+    "avvertenze": "Riferimenti di catalogo. Prezzi indicativi se pubblicati, da riconfermare. Una quota assente va verificata sulla scheda della variante acquistata. Controllare la dima prima di tagliare."
+  },
+  "prodotti": [
+    {
+      "id": "CH-TAP-IKEA-105.073.05",
+      "tipo_shop": "tap",
+      "nome_modello": "ÄLMAREN · miscelatore color acciaio",
+      "produttore": "IKEA",
+      "nome_rivenditore": "IKEA Svizzera",
+      "numero_catalogo": "105.073.05",
+      "codice_produttore_mpn": "105.073.05",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 99.95
+      },
+      "url_prodotto": "https://www.ikea.com/ch/de/p/aelmaren-mischbatterie-kueche-stahlfarben-10507305/",
+      "categoria_incastro": "tap",
+      "dimensioni": {
+        "altezza_mm": 360,
+        "profondita_mm": 210
+      },
+      "incasso": {
+        "spessore_max_mm": 50
+      },
+      "lavorazioni_montaggio": {
+        "foro_diametro_mm": 35,
+        "intervallo_foro_mm": [
+          34,
+          37
+        ]
+      },
+      "specifiche_tecniche": {}
+    },
+    {
+      "id": "CH-TAP-IKEA-506.034.99",
+      "tipo_shop": "tap",
+      "nome_modello": "ÄLMAREN · miscelatore nero con doccetta estraibile",
+      "produttore": "IKEA",
+      "nome_rivenditore": "IKEA Svizzera",
+      "numero_catalogo": "506.034.99",
+      "codice_produttore_mpn": "506.034.99",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 149
+      },
+      "url_prodotto": "https://www.ikea.com/ch/en/p/aelmaren-kitchen-mixer-tap-w-pull-out-spout-black-50603499/",
+      "categoria_incastro": "tap",
+      "dimensioni": {
+        "altezza_mm": 360
+      },
+      "incasso": {
+        "spessore_max_mm": 50
+      },
+      "lavorazioni_montaggio": {
+        "foro_diametro_mm": 35,
+        "intervallo_foro_mm": [
+          34,
+          37
+        ]
+      },
+      "specifiche_tecniche": {}
+    },
+    {
+      "id": "CH-TAP-BAUHAUS-32751000",
+      "tipo_shop": "tap",
+      "nome_modello": "Montreal · miscelatore nero opaco",
+      "produttore": "Camargue",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "32751000",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 89
+      },
+      "url_prodotto": "https://www.bauhaus.ch/de/spueltischarmaturen/camargue-spueltischarmatur-montreal/p/32751000",
+      "categoria_incastro": "tap",
+      "dimensioni": {
+        "altezza_mm": 277,
+        "profondita_mm": 213
+      },
+      "incasso": {},
+      "lavorazioni_montaggio": {},
+      "specifiche_tecniche": {
+        "sporgenza_mm": 213,
+        "nota": "Il diametro della foratura va rilevato sul prodotto."
+      }
+    },
+    {
+      "id": "CH-TAP-BAUHAUS-29413506",
+      "tipo_shop": "tap",
+      "nome_modello": "Valencia · miscelatore a molla nero opaco",
+      "produttore": "Camargue",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "29413506",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 99
+      },
+      "url_prodotto": "https://www.bauhaus.ch/de/spueltischarmaturen/camargue-spueltischarmatur-valencia/p/29413506",
+      "categoria_incastro": "tap",
+      "dimensioni": {},
+      "incasso": {},
+      "lavorazioni_montaggio": {},
+      "specifiche_tecniche": {
+        "rotazione_gradi": 360,
+        "cartuccia_mm": 40,
+        "nota": "Cartuccia, altezza e foro sono quote distinte. Dimensioni esterne e foratura da verificare."
+      }
+    }
+  ]
+}

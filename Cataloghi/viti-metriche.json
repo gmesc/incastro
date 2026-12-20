@@ -1,0 +1,271 @@
+{
+  "metadata": {
+    "valuta": "CHF",
+    "tipologia": "Viti metriche",
+    "incastro": "cucina-officina-1",
+    "unita_misura": "mm",
+    "data_consultazione": "2026-12-20",
+    "avvertenze": "Riferimenti di catalogo. Prezzi indicativi se pubblicati, da riconfermare. Una quota assente va verificata sulla scheda della variante acquistata. Controllare la dima prima di tagliare."
+  },
+  "prodotti": [
+    {
+      "id": "CH-MACHINESCREW-BAUHAUS-10270407",
+      "tipo_shop": "machineScrew",
+      "nome_modello": "Svasata inox M4 × 16 mm",
+      "produttore": "Profi Depot",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "10270407",
+      "prezzo": {
+        "unita_vendita": "100 pezzi",
+        "con_iva_chf": 8.5
+      },
+      "url_prodotto": "https://www.bauhaus.ch/de/gewindeschrauben/profi-depot-gewindeschraube/p/10270407",
+      "dimensioni": {
+        "diametro_mm": 4,
+        "lunghezza_mm": 16
+      },
+      "specifiche_tecniche": {
+        "filetto": "M4",
+        "pezzi_confezione": 100,
+        "filetto_esterno": "M4"
+      },
+      "famiglia": "metric"
+    },
+    {
+      "id": "CH-MACHINESCREW-BAUHAUS-23600975",
+      "tipo_shop": "machineScrew",
+      "nome_modello": "Cilindrica a esagono incassato A2 M5 × 16 mm",
+      "produttore": "suki",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "23600975",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 0.5
+      },
+      "url_prodotto": "https://www.bauhaus.ch/de/schnellbauschrauben/suki-innensechskant-schraube/p/23600975",
+      "dimensioni": {
+        "diametro_mm": 5,
+        "lunghezza_mm": 16
+      },
+      "specifiche_tecniche": {
+        "filetto": "M5",
+        "pezzi_confezione": 1,
+        "filetto_esterno": "M5"
+      },
+      "famiglia": "metric"
+    },
+    {
+      "id": "CH-MACHINESCREW-BAUHAUS-23600993",
+      "tipo_shop": "machineScrew",
+      "nome_modello": "Cilindrica a esagono incassato A2 M5 × 30 mm",
+      "produttore": "suki",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "23600993",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 0.7
+      },
+      "url_prodotto": "https://www.bauhaus.ch/schnellbauschrauben/suki-innensechskant-schraube/p/23600993",
+      "dimensioni": {
+        "diametro_mm": 5,
+        "lunghezza_mm": 30
+      },
+      "specifiche_tecniche": {
+        "filetto": "M5",
+        "pezzi_confezione": 1,
+        "filetto_esterno": "M5"
+      },
+      "famiglia": "metric"
+    },
+    {
+      "id": "CH-MACHINESCREW-BAUHAUS-23601002",
+      "tipo_shop": "machineScrew",
+      "nome_modello": "Cilindrica a esagono incassato A2 M6 × 20 mm",
+      "produttore": "suki",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "23601002",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 0.75
+      },
+      "url_prodotto": "https://www.bauhaus.ch/de/schnellbauschrauben/suki-innensechskant-schraube/p/23601002",
+      "dimensioni": {
+        "diametro_mm": 6,
+        "lunghezza_mm": 20
+      },
+      "specifiche_tecniche": {
+        "filetto": "M6",
+        "pezzi_confezione": 1,
+        "filetto_esterno": "M6"
+      },
+      "famiglia": "metric"
+    },
+    {
+      "id": "CH-MACHINESCREW-BAUHAUS-23601039",
+      "tipo_shop": "machineScrew",
+      "nome_modello": "Cilindrica a esagono incassato A2 M8 × 20 mm",
+      "produttore": "suki",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "23601039",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 0.75
+      },
+      "url_prodotto": "https://www.bauhaus.ch/schnellbauschrauben/suki-innensechskant-schraube/p/23601039",
+      "dimensioni": {
+        "diametro_mm": 8,
+        "lunghezza_mm": 20
+      },
+      "specifiche_tecniche": {
+        "filetto": "M8",
+        "pezzi_confezione": 1,
+        "filetto_esterno": "M8"
+      },
+      "famiglia": "metric"
+    },
+    {
+      "id": "CH-MACHINESCREW-BAUHAUS-23601048",
+      "tipo_shop": "machineScrew",
+      "nome_modello": "Cilindrica a esagono incassato M8 × 30 mm",
+      "produttore": "suki",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "23601048",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 0.85
+      },
+      "url_prodotto": "https://www.bauhaus.ch/schnellbauschrauben/suki-innensechskant-schraube/p/23601048",
+      "dimensioni": {
+        "diametro_mm": 8,
+        "lunghezza_mm": 30
+      },
+      "specifiche_tecniche": {
+        "filetto": "M8",
+        "pezzi_confezione": 1,
+        "filetto_esterno": "M8"
+      },
+      "famiglia": "metric"
+    },
+    {
+      "id": "CH-MACHINESCREW-BAUHAUS-23601020",
+      "tipo_shop": "machineScrew",
+      "nome_modello": "Cilindrica a esagono incassato M6 × 40 mm",
+      "produttore": "suki",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "23601020",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 0.8
+      },
+      "url_prodotto": "https://www.bauhaus.ch/schnellbauschrauben/suki-innensechskant-schraube/p/23601020",
+      "dimensioni": {
+        "diametro_mm": 6,
+        "lunghezza_mm": 40
+      },
+      "specifiche_tecniche": {
+        "filetto": "M6",
+        "pezzi_confezione": 1,
+        "filetto_esterno": "M6"
+      },
+      "famiglia": "metric"
+    },
+    {
+      "id": "CH-MACHINESCREW-BAUHAUS-20074377",
+      "tipo_shop": "machineScrew",
+      "nome_modello": "Testa svasata zincata M6 × 30 mm",
+      "produttore": "Profi Depot",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "20074377",
+      "prezzo": {
+        "unita_vendita": "100 pezzi",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.bauhaus.ch/de/profi-depot-inbusschrauben-mit-senkkopf-x-l-m6-x-30-mm/p/20074377",
+      "dimensioni": {
+        "diametro_mm": 6,
+        "lunghezza_mm": 30
+      },
+      "specifiche_tecniche": {
+        "filetto": "M6",
+        "pezzi_confezione": 100,
+        "filetto_esterno": "M6"
+      },
+      "famiglia": "metric"
+    },
+    {
+      "id": "CH-MACHINESCREW-HORNBACH-6834910",
+      "tipo_shop": "machineScrew",
+      "nome_modello": "DIN 912 cilindrica zincata M10 × 35 mm",
+      "produttore": "Generico",
+      "nome_rivenditore": "Hornbach Svizzera",
+      "numero_catalogo": "6834910",
+      "codice_produttore_mpn": "6834910",
+      "prezzo": {
+        "unita_vendita": "100 pezzi",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.hornbach.ch/de/p/zylinderschraube-mit-innensechskant-din-912-m10-x-35-mm-galvanisch-verzinkt-0-0300-001-10-0-35-74-100-stueck/6834910/",
+      "dimensioni": {
+        "diametro_mm": 10,
+        "lunghezza_mm": 35
+      },
+      "specifiche_tecniche": {
+        "filetto": "M10",
+        "pezzi_confezione": 100,
+        "filetto_esterno": "M10"
+      },
+      "famiglia": "metric"
+    },
+    {
+      "id": "CH-MACHINESCREW-BAUHAUS-21307483",
+      "tipo_shop": "machineScrew",
+      "nome_modello": "Testa cilindrica con esagono incassato M3 × 16",
+      "produttore": "suki",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "21307483",
+      "prezzo": {
+        "unita_vendita": "10 pezzi",
+        "con_iva_chf": 1.7
+      },
+      "url_prodotto": "https://www.bauhaus.ch/fr/vis-filetees/suki-vis-a-tete-cylindrique/p/21307483",
+      "famiglia": "metric",
+      "dimensioni": {
+        "diametro_mm": 3,
+        "lunghezza_mm": 16
+      },
+      "specifiche_tecniche": {
+        "filetto_esterno": "M3",
+        "materiale": "Acciaio zincato 8.8",
+        "pezzi_confezione": 10,
+        "prezzo": "Offerta al momento del rilevamento."
+      },
+      "lavorazioni_montaggio": {},
+      "aggiornamento": "fissaggi-2"
+    },
+    {
+      "id": "CH-MACHINESCREW-HESS-91100571235",
+      "tipo_shop": "machineScrew",
+      "nome_modello": "Testa esagonale ISO 4017 M12 × 35",
+      "produttore": "Generico",
+      "nome_rivenditore": "Automobile Hess",
+      "numero_catalogo": "91100571235",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://automobile-hess.ch/shop/91100571235-136425",
+      "famiglia": "metric",
+      "dimensioni": {
+        "diametro_mm": 12,
+        "lunghezza_mm": 35
+      },
+      "specifiche_tecniche": {
+        "filetto_esterno": "M12",
+        "materiale": "Acciaio zincato 8.8",
+        "filettatura": "Intera"
+      },
+      "lavorazioni_montaggio": {},
+      "aggiornamento": "fissaggi-2"
+    }
+  ]
+}

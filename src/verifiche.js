@@ -1,5 +1,6 @@
 import {massOf,gravity,shelfLoad} from './misure.js'
-import {design,stockOf,fmt} from './mobile.js'
+import {design,stockOf,fmt,floorSides} from './mobile.js'
+import {isCradle,isApplianceDoor} from './incasso.js'
 import {plan} from './tagli.js'
 
 // Trave semplicemente appoggiata, flessione elastica iniziale.
@@ -16,7 +17,7 @@ export function flexion(part,load){
 export function shelfCheck(p,m){
   const bySize=new Map()
   for(const o of m.parts.filter(o=>o.role==='shelf')){
-    const load=shelfLoad(p,o.id),key=[o.a,o.b,o.t,load.kg].join('/')
+    const load=shelfLoad(p,o.id),key=[o.a,o.b,o.t,load.kg,o.rho||load.rho].join('/')
     if(!bySize.has(key)){
       const calc=flexion(o,load)
       bySize.set(key,{...calc,kg:load.kg,ids:[],part:o,high:calc.sag>p.load.limit,
@@ -27,13 +28,14 @@ export function shelfCheck(p,m){
   return [...bySize.values()].sort((a,b)=>b.sag-a.sag)
 }
 export function variants(p){
-  const rows=[]
-  for(const bottomFit of ['between','cover'])for(const topFit of ['between','cover']){
+  if(p.builtin?.kind==='dishwasher')return []
+  const rows=[],floor=floorSides(p)
+  for(const bottomFit of floor?[p.bottomFit]:['between','cover'])for(const topFit of isCradle(p.builtin)?['between']:['between','cover']){
     const q={...p,bottomFit,topFit}
     const m=design(q),layout=plan(m.parts,stockOf(q))
     const side=m.parts.find(o=>o.id==='F1').a
     const cuts=layout.sheets.reduce((s,o)=>s+o.cuts.length,0)
-    rows.push({topFit,bottomFit,side,cuts,unplaced:layout.unplaced,sheets:layout.sheets.length,
+    rows.push({topFit,bottomFit,floorSides:floor,side,cuts,unplaced:layout.unplaced,sheets:layout.sheets.length,
       current:topFit===p.topFit&&bottomFit===p.bottomFit})
   }
   return rows
@@ -56,10 +58,28 @@ export function observations(p,m,layout,rows){
       add('DOMINO e scanalature','Il bordo dell’asola più arretrata dista '+fmt(m.D-g.offset-g.width-last)+' mm dall’inizio della cava. Controlla il lembo residuo su un campione.','joint')
     }
   }
-  if(!p.back)add('Corpo aperto','Valuta una schiena fissata o una controventatura per limitare lo sbandamento laterale.','groove',true)
+  for(const msg of m.fitIssues||[])add('Incasso da rivedere',msg,'model',true)
+  for(const msg of m.fitNotes||[])add('Incasso',msg)
+  if(p.builtin?.kind==='dishwasher')return notes
+  if(isCradle(p.builtin))add('Base aperta','Verifica il collegamento delle traverse e il controventamento senza ostruire il passaggio degli impianti.','model',true)
+  else if(!p.back)add('Corpo aperto','Valuta una schiena fissata o una controventatura per limitare lo sbandamento laterale.','groove',true)
   else add('Squadratura','Confronta le diagonali del corpo. '+(g?'La sola schiena flottante non garantisce il controventamento. Definisci come mantenere in squadra il mobile.':'Progetta il fissaggio della schiena per contribuire alla rigidezza laterale.'))
-  if(p.base)add('Appoggio sullo zoccolo','Lo zoccolo rientra di 20 mm ai lati. '+(p.bottomFit==='between'?'Verifica il trasferimento dei carichi dai fianchi, soprattutto se non appoggiano direttamente sul telaio.':'Verifica come il fondo distribuisce i carichi dai fianchi al telaio.')+' Prevedi appoggi sotto i carichi principali.','model')
-  if(p.bays.some(b=>b.doors))add('Ante e ferramenta','Controlla gli ingombri delle cerniere sui ripiani e sui divisori, la fuga e il peso delle ante. La distinta non include la ferramenta.','model')
-  add('Stabilità e fissaggi','Verifica il rischio di ribaltamento e prevedi fissaggi adeguati al supporto. Un pensile richiede una verifica specifica di parete, ferramenta e carico.')
+  if(floorSides(p))add('Fianchi a pavimento','Verifica la planarità del pavimento e il contatto lungo il piede dei fianchi. Controlla l’allineamento degli elementi anteriore e posteriore dello zoccolo sotto il fondo.'+(g?' Le cave passanti dei fianchi proseguono fino al pavimento.':''),'model')
+  else if(p.base)add('Appoggio sullo zoccolo','Lo zoccolo rientra di 20 mm ai lati. '+(p.bottomFit==='between'?'Verifica il trasferimento dei carichi dai fianchi, soprattutto se non appoggiano direttamente sul telaio.':'Verifica come il fondo distribuisce i carichi dai fianchi al telaio.')+' Prevedi appoggi sotto i carichi principali.','model')
+  if(m.parts.some(o=>o.support))add('Supporti interni allo zoccolo','Verifica l’appoggio fra pavimento e fondo B1 sotto le zone caricate, oltre al fissaggio fra i supporti e i traversi. La portata del fondo e la ripartizione delle forze tra gli appoggi richiedono una verifica separata.','model')
+  else if(p.base&&p.supports?.mode==='dividers')add('Supporti interni allo zoccolo','Il mobile non ha divisori e lo zoccolo resta senza supporti interni. Scegli supporti equidistanti o indica le posizioni in base ai carichi previsti.','model')
+  if(m.hardwareIssues.length)add('Forature sospese',m.hardwareIssues.slice(0,3).join(' '),'model',true)
+  for(const text of m.hardwareWarnings.slice(0,3))add('Verifica ferramenta',text,'model',true)
+  if(m.compatibility?.some(q=>q.state==='unknown'))add('Limiti da compilare','In Editor ferramenta → Compatibilità verifica i dati mancanti del produttore, la portata e il peso previsto.','model')
+  if(!isApplianceDoor(p.builtin)&&p.bays.some(b=>b.doors))add('Ante e ferramenta',(m.hinges.length?m.hinges.length+' cerniere con basetta. ':'')+
+    (p.bays.some(b=>b.doors&&!b.hinge)?'Ci sono ante senza forature configurate. ':'')+
+    'Verifica la compatibilità con sormonto, fuga, massa delle ante e apertura. Confronta le quote con la scheda del produttore.','model')
+  if(m.drawers.length){
+    const mass=m.drawers.map(d=>m.parts.filter(o=>o.drawer===d.code).reduce((s,o)=>s+massOf(o,p.load),0))
+    add('Cassetti e stabilità',m.drawers.length+' coppie di guide. Il cassetto più pesante, vuoto e senza ferramenta, pesa circa '+
+      fmt(Math.round(Math.max(...mass)*10)/10)+' kg. Verifica la portata con il contenuto previsto, i fissaggi del fondo e la stabilità a cassetti estratti.','model')
+  }
+  if(m.mount)add('Sospensione a parete','Nessuna portata calcolata per gli agganci o la parete. Verifica il sistema antisgancio e i fissaggi alla cassa e alla parete in funzione del supporto, del peso del mobile e dei carichi previsti.','model',true)
+  else add('Stabilità e fissaggi','Verifica il rischio di ribaltamento e prevedi fissaggi adeguati al supporto. Un pensile richiede una verifica specifica di parete, ferramenta e carico.')
   return notes
 }

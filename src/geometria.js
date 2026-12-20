@@ -1,4 +1,36 @@
-import {BufferGeometry, Float32BufferAttribute} from 'three'
+import {engine} from './engine/kernel.js'
+import {BoxGeometry, BufferGeometry, BufferAttribute, Float32BufferAttribute} from 'three'
+
+export function boxGeometry(size,divs=[1,1,1]){
+  if(!engine())return new BoxGeometry(...size,...divs)
+  const {position,normal,indices}=engine().box(size,divs)
+  const g=new BufferGeometry()
+  g.setIndex(new BufferAttribute(indices,1))
+  g.setAttribute('position',new BufferAttribute(position,3))
+  g.setAttribute('normal',new BufferAttribute(normal,3))
+  g.setAttribute('uv',new BufferAttribute(new Float32Array(2*position.length/3),2))
+  return g
+}
+
+// u si misura dalla parete verso il mobile. Lo stesso profilo in YZ
+// definisce la sezione di controllo e le due teste del listello.
+export function cleatSection({size:[,h,s],bevel},u){
+  return bevel==='bottom'?[u,h]:[0,h-s+u]
+}
+
+export function cleatGeometry(piece){
+  const [,h,s]=piece.size
+  const g=boxGeometry(piece.size),v=g.attributes.position
+  // Le facce della scatola hanno vertici indipendenti. Le due estremità
+  // restano piane e i quattro spigoli comuni hanno normali distinte.
+  const back=cleatSection(piece,0),front=cleatSection(piece,s)
+  for(let i=0;i<v.count;i++){
+    const profile=v.getZ(i)<0?back:front
+    v.setY(i,profile[v.getY(i)<0?0:1]-h/2)
+  }
+  g.computeVertexNormals()
+  return g
+}
 
 // Sezione del pannello nel piano spessore × profondità. La cava è la cella
 // centrale della fila interna. Si estrudono solo le facce esposte, con le
@@ -50,7 +82,7 @@ export function grooveGeometry(piece,groove,detail=true){
   const g=new BufferGeometry()
   g.setIndex(indices)
   g.setAttribute('position',new Float32BufferAttribute(vertices,3))
-  if(detail){
+  {
     g.setAttribute('normal',new Float32BufferAttribute(normals,3))
     g.setAttribute('uv',new Float32BufferAttribute(new Float32Array(shade.length*2),2))
     g.setAttribute('shade',new Float32BufferAttribute(shade,1))

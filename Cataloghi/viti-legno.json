@@ -1,0 +1,141 @@
+{
+  "metadata": {
+    "valuta": "CHF",
+    "tipologia": "Viti per legno",
+    "incastro": "cucina-officina-1",
+    "unita_misura": "mm",
+    "data_consultazione": "2026-12-20",
+    "avvertenze": "Riferimenti di catalogo. Prezzi indicativi se pubblicati, da riconfermare. Una quota assente va verificata sulla scheda della variante acquistata. Controllare la dima prima di tagliare."
+  },
+  "prodotti": [
+    {
+      "id": "CH-WOODSCREW-BAUHAUS-10017361",
+      "tipo_shop": "woodScrew",
+      "nome_modello": "Testa bombata zincata 3,5 × 12 mm",
+      "produttore": "SPAX",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "10017361",
+      "prezzo": {
+        "unita_vendita": "20 pezzi",
+        "con_iva_chf": 3.75
+      },
+      "url_prodotto": "https://www.bauhaus.ch/de/zylinderkopfschrauben/spax-halbrundkopfschraube/p/10017361",
+      "dimensioni": {
+        "diametro_mm": 3.5,
+        "lunghezza_mm": 12
+      },
+      "specifiche_tecniche": {
+        "pezzi_confezione": 20
+      },
+      "famiglia": "wood"
+    },
+    {
+      "id": "CH-WOODSCREW-BAUHAUS-20312934",
+      "tipo_shop": "woodScrew",
+      "nome_modello": "T-Star plus inox 3,5 × 16 mm",
+      "produttore": "SPAX",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "20312934",
+      "prezzo": {
+        "unita_vendita": "200 pezzi",
+        "con_iva_chf": 17.95
+      },
+      "url_prodotto": "https://www.bauhaus.ch/de/senkkopfschrauben/spax-t-star-plus-senkkopfschraube/p/20312934",
+      "dimensioni": {
+        "diametro_mm": 3.5,
+        "lunghezza_mm": 16
+      },
+      "specifiche_tecniche": {
+        "filettatura": "totale",
+        "pezzi_confezione": 200
+      },
+      "famiglia": "wood"
+    },
+    {
+      "id": "CH-WOODSCREW-BAUHAUS-10014601",
+      "tipo_shop": "woodScrew",
+      "nome_modello": "T-Star plus inox 4 × 40 mm",
+      "produttore": "SPAX",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "10014601",
+      "prezzo": {
+        "unita_vendita": "125 pezzi",
+        "con_iva_chf": 18.5
+      },
+      "url_prodotto": "https://www.bauhaus.ch/de/senkkopfschrauben/spax-t-star-plus-senkkopfschraube-rostfrei/p/10014601",
+      "dimensioni": {
+        "diametro_mm": 4,
+        "lunghezza_mm": 40
+      },
+      "specifiche_tecniche": {
+        "filettatura": "parziale",
+        "pezzi_confezione": 125
+      },
+      "famiglia": "wood"
+    },
+    {
+      "id": "CH-WOODSCREW-BAUHAUS-22319232",
+      "tipo_shop": "woodScrew",
+      "nome_modello": "T-Star plus WIROX 4,5 × 35 mm",
+      "produttore": "SPAX",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "22319232",
+      "prezzo": {
+        "unita_vendita": "40 pezzi",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.bauhaus.ch/de/spax-universalschrauben-t-star-plus-x-l-45-x-35-mm/p/22319232",
+      "dimensioni": {
+        "diametro_mm": 4.5,
+        "lunghezza_mm": 35
+      },
+      "specifiche_tecniche": {
+        "pezzi_confezione": 40
+      },
+      "famiglia": "wood"
+    },
+    {
+      "id": "CH-WOODSCREW-BAUHAUS-22303378",
+      "tipo_shop": "woodScrew",
+      "nome_modello": "T-Star plus WIROX 4,5 × 40 mm",
+      "produttore": "SPAX",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "22303378",
+      "prezzo": {
+        "unita_vendita": "40 pezzi",
+        "con_iva_chf": 5.2
+      },
+      "url_prodotto": "https://www.bauhaus.ch/holzschrauben-spanplattenschrauben/spax-t-star-plus-universalschraube-t-star-plus/p/22303378",
+      "dimensioni": {
+        "diametro_mm": 4.5,
+        "lunghezza_mm": 40
+      },
+      "specifiche_tecniche": {
+        "pezzi_confezione": 40
+      },
+      "famiglia": "wood"
+    },
+    {
+      "id": "CH-WOODSCREW-BAUHAUS-10012854",
+      "tipo_shop": "woodScrew",
+      "nome_modello": "T-Star plus WIROX 6 × 70 mm",
+      "produttore": "SPAX",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "10012854",
+      "prezzo": {
+        "unita_vendita": "125 pezzi",
+        "con_iva_chf": null
+      },
+      "url_prodotto": "https://www.bauhaus.ch/holzschrauben-spanplattenschrauben/spax-t-star-plus-universalschraube-t-star-plus/p/10012854",
+      "dimensioni": {
+        "diametro_mm": 6,
+        "lunghezza_mm": 70
+      },
+      "specifiche_tecniche": {
+        "filettatura": "parziale",
+        "pezzi_confezione": 125
+      },
+      "famiglia": "wood"
+    }
+  ]
+}

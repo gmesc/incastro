@@ -1,0 +1,25 @@
+# Incastro · texture sintetiche di src/genera-materiali.mjs
+# Verifica del 20 dicembre 2026. Rigenerazione identica byte per byte,
+# controllo visivo, OCR e ispezione WebP. Solo flusso VP8, senza metadati.
+de2346d09a45fba6c6dabf5c7d218a419b54e892db646df976eac862a5f74ff5 # src/materiali/betulla.webp
+31d8b302c79906aebbc59af81b62aaeda593b901e00868d32ae0a378c5ff8adb # src/materiali/bianco.webp
+00d51d649b40ea74beab5c1a6db5d9d26fa3fe5018bd64dc14e5f51266f2112e # src/materiali/mdf.webp
+ac2fd51d239500721ef696accba56169438a28741aa46e3e149b99a68846e39f # src/materiali/noce.webp
+9d560cd41a7755f7e753aee262b5d542653af7275e4a2d9fb4d438ad39fd8ef3 # src/materiali/rovere.webp
+# Icona sintetica dal marchio SVG del progetto con desktop/icon.mjs
+# 20 dicembre 2026. Verificati immagine, OCR e metadati del contenitore ICNS.
+db276ee048c6f9969a6e256868408e2f2aa2b899c95acd4a2a46db0b8286cd87 # desktop/Incastro.icns
+
+# Schermate sintetiche dei progetti di esempio Incastro, identiche al commit f108a35.
+# 20 dicembre 2026. Ispezione visiva e OCR IT/EN. Le serie di cifre nelle tavole
+# e nella cucina sono quote e larghezze dei moduli. PNG con soli IHDR, IDAT e IEND.
+9c0013c6465781eb62741898db71658f072acad42e9ce3c66f70b6a06550c6ca # Anteprima.png
+ddbefd9532047b2343eaf784956fdb7caf74efeefdbdc4a3e0cfb4a2ecf66607 # Assistente.png
+5753600bc0150eb306d17b350429aba09a1543e4be1a2d68950302654b573d34 # Cucina.png
+2d948bdae8189e76049d3a1974327469f7259232a6827b8a455c9ea79e96f688 # DOMINO.png
+ee44d5a8020eeb1fea250fd4cc96247db69b0e80e32a9452d13cdbaa07d492a1 # Mortasa.png
+f6d99b3d2f0d3513fa4f2302386e500c74472a30a9660aa63c0e1d3545a9615d # Riconoscimento.png
+3cc0ca8f242d3b721ed2a55f0393a852c8b323e9c1ff035d3811fb060ebf3640 # Scanalatura OF 1400.png
+c8f664c1089ee7b4283d19da11ac028da858362e4252ba49f1cf289495ff2b43 # Sezione.png
+ed1465248484901a207142413887189b4d35efbb2c3143214b2ad156c42de1af # Tavole.png
+01d944b9d0ac1b6a731f4ad523a1c5535de26029a96649214fd526c18954f3bf # Trasparenza.png

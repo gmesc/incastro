@@ -1,0 +1,18 @@
+{
+  "name": "incastro-desktop",
+  "productName": "Incastro",
+  "description": "Progettazione di mobili e tavole di falegnameria offline",
+  "version": "2.0.0",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "@electron/fuses": "2.0.0",
+    "@electron/packager": "20.3.1",
+    "@napi-rs/canvas": "1.2.1",
+    "electron": "45.8.2"
+  }
+}

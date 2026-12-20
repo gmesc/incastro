@@ -1,11 +1,15 @@
-import {design,validate,stockOf,widthsOf,round,fmt} from './mobile.js'
+import {isHanging,railCost} from './sospensioni.js'
+import {materialSummary} from './finiture.js'
+import {design,validate,stockOf,widthsOf,round,fmt,floorSides,bottomMount} from './mobile.js'
 import {plan} from './tagli.js'
 import {shelfCheck,observations} from './verifiche.js'
 import {sawNames,sawWork} from './seghe.js'
+import {openCase} from './incasso.js'
 import {loadPath} from './appoggi.js'
 
 export const priorities={balance:'Equilibrio',stiff:'Rigidezza',cost:'Costo',waste:'Meno sfrido',easy:'Facilità'}
 export const fitName={between:'Tra i fianchi',cover:'Intero'}
+export const bottomName=p=>floorSides(p)?'Tra i fianchi a pavimento':fitName[bottomMount(p)]
 const both=(flag,now,other)=>flag?[now,other]:[now]
 const flip=k=>k==='cover'?'between':'cover'
 const sum=(arr,fn)=>arr.reduce((s,v)=>s+fn(v),0)
@@ -34,11 +38,13 @@ function splitBay(q){
   const widths=widthsOf(q)
   let i=-1
   for(const [k,b] of q.bays.entries())
-    if(b.n&&b.doors!==1&&widths[k]>=200+q.t&&(i<0||widths[k]>widths[i]))i=k
-  if(i<0)throw Error('Serve un vano con ripiani, due luci da almeno 100 mm e nessuna anta singola.')
+    if(!b.drawers&&b.n&&b.doors!==1&&widths[k]>=200+q.t&&(i<0||widths[k]>widths[i]))i=k
+  if(i<0)throw Error('Serve un vano con ripiani senza cassetti, due luci da almeno 100 mm e nessuna anta singola.')
   const b=q.bays[i],width=round(widths[i]-q.t),left=scale(width/2)
   const newBay=()=>({...structuredClone(b),doors:b.doors/2})
-  q.bays.splice(i,1,newBay(),newBay())
+  const a=newBay(),c=newBay()
+  if(a.hinge&&a.doors){a.hinge.hand='sx';c.hinge.hand='dx'}
+  q.bays.splice(i,1,a,c)
   widths.splice(i,1,left,round(width-left))
   q.widths=widths.slice(0,-1)
   // Il divisorio è un'aggiunta esplicita. Non proporne automaticamente
@@ -49,14 +55,16 @@ function splitBay(q){
 
 export function solutions(p){
   const e=p.estimate,options=[]
-  const backs=p.back?both(e.backs,p.backMode,p.backMode==='groove'?'applied':'groove')
+  const mounted=isHanging(p)
+  const noBox=p.builtin?.kind==='dishwasher'
+  const backs=openCase(p.builtin)?['none']:mounted?['groove']:p.back?both(e.backs,p.backMode,p.backMode==='groove'?'applied':'groove')
     :e.backs?['none','applied','groove']:['none']
   const saws=[p.stock.saw,...(e.saws?Object.keys(sawNames).filter(k=>k!==p.stock.saw):[])]
   for(const t of both(e.thickness&&p.t!==e.altT,p.t,e.altT))
-  for(const split of both(e.split,false,true))
+  for(const split of both(e.split&&!p.builtin,false,true))
   for(const backMode of backs)
-  for(const bottomFit of both(e.fits,p.bottomFit,flip(p.bottomFit)))
-  for(const topFit of both(e.fits,p.topFit,flip(p.topFit)))
+  for(const bottomFit of both(e.fits&&!noBox&&!floorSides(p),p.bottomFit,flip(p.bottomFit)))
+  for(const topFit of both(e.fits&&!openCase(p.builtin),p.topFit,flip(p.topFit)))
   for(const saw of saws){
     const current=options.length===0,q=structuredClone(p)
     q.t=t;q.backMode=backMode==='none'?'applied':backMode;q.topFit=topFit;q.bottomFit=bottomFit;q.stock.saw=saw
@@ -79,7 +87,7 @@ export function solutions(p){
 
 function makePlan(m,s,cache){
   if(!cache)return plan(m.parts,s)
-  const key=JSON.stringify([s,m.parts.map(p=>[p.id,p.a,p.b,p.t,p.material,p.grain])])
+  const key=JSON.stringify([s,m.parts.map(p=>[p.id,p.a,p.b,p.t,p.material,p.grain,p.offer,p.tint,p.layers,p.sequence,p.grainOrigin])])
   if(!cache.has(key)){
     if(cache.size>=128)cache.delete(cache.keys().next().value)
     cache.set(key,plan(m.parts,s))
@@ -91,7 +99,12 @@ export function evaluate(o,cache){
   if(o.reason)return {...o,status:'excluded'}
   const {q:p}=o,m=design(p),s=stockOf(p),e=p.estimate,layout=makePlan(m,s,cache)
   const rows=shelfCheck(p,m),worst=rows[0],sag=worst?.sag??null
-  const sheets=layout.sheets.length,body=layout.sheets.filter(q=>q.t===p.t).length
+  const main=new Set(m.parts.filter(o=>!o.offer&&(o.mat||p.mat)===p.mat).map(o=>o.material))
+  const category=q=>main.has(q.material)&&q.t===p.t?'body':main.has(q.material)&&q.t===p.back?'back':'other'
+  const sheets=layout.sheets.length,body=layout.sheets.filter(q=>category(q)==='body').length
+  const backSheets=layout.sheets.filter(q=>category(q)==='back').length,otherSheets=sheets-body-backSheets
+  const boardCost=key=>money(sum(layout.sheets.filter(q=>category(q)===key),q=>q.offer?.price??e[key+'Price']))
+  const hinges=m.hinges.length,slidePairs=m.drawers.length,bores=m.holes.length
   const {cuts,passes,trimCuts,changes:transfers,runs,longest,maxStop,bench,maxCross,crossCount}=sawWork(layout,s)
   const dowels=m.tenons.length,mortises=m.mortises.length
   const hardware=m.inventory.map(item=>({...item,unit:e['price'+item.key]||e.dowelPrice}))
@@ -102,20 +115,33 @@ export function evaluate(o,cache){
   const tools=[]
   for(const [key,count] of Object.entries(runs))
     if(count)tools.push({name:sawNames[key],count,unit:'tagli',minutes:count*e[key]})
+  // I due smussi si eseguono dopo il sezionamento dei listelli. Si
+  // conteggia a parte la preparazione per il taglio inclinato.
+  if(m.mount?.mode==='cleat'){
+    const saw=s.saw==='mixed'?'tsc':s.saw
+    tools.push({name:sawNames[saw]+' · listelli a 45°',count:2,unit:'smussi',minutes:2*e[saw]})
+  }
   if(mortises)tools.push({name:'DF 500',count:mortises,unit:'mortase',minutes:mortises*e.mortise})
   if(channels)tools.push({name:'OF 1400',count:channels,unit:'cave',minutes:channels*e.channel})
+  if(m.notches.length)tools.push({name:m.parts.some(o=>o.role==='back'&&o.notches)?'Scassi ferramenta':'Scassi guide',count:m.notches.length,unit:'scassi',minutes:m.notches.length*e.notch})
+  if(bores)tools.push({name:'Foratura ferramenta',count:bores,unit:'fori',minutes:bores*e.drill})
   if(e.sanding)tools.push({name:'ETS 125',count:m.parts.length,unit:'pezzi',minutes:m.parts.length*e.sanding})
   const toolTime=sum(tools,r=>r.minutes)
   const time={setup:tools.length*e.setup,transfer:transfers*e.transfer,cutter:cutterChanges*e.cutter,fitBack:p.back?e.fitBack:0,assembly:e.assembly*m.parts.length,tools:toolTime}
   const minutes=sum(Object.values(time),v=>v)
-  const prices={body:money(body*e.bodyPrice),back:money((sheets-body)*e.backPrice),
+  const prices={body:boardCost('body'),back:boardCost('back'),other:boardCost('other'),
+    hinges:money(sum(m.hinges,h=>p.bays[h.bay].hinge.spec?.price||e.hingePrice)),
+    slides:money(sum(m.drawers,d=>p.bays[d.bay].drawers.spec?.price||e.slidePrice)),
     labour:money(minutes*e.rate/60),dowels:money(sum(hardware,q=>q.n*q.unit)),
-    fixing:p.back&&!m.groove?e.backFix:0,extras:e.extras}
+    fixing:p.back&&!m.groove?e.backFix:0,extras:money(e.extras+(m.mount?.mode==='rail'?railCost(p.hanging):0))}
   const cost=money(sum(Object.values(prices),v=>v))
   const notes=observations(p,m,layout,rows)
   const blocks=[],cautions=[]
   if(layout.unplaced.length)blocks.push('Pezzi fuori formato · '+layout.unplaced.join(', ')+'.')
+  if(m.fitIssues?.length)blocks.push(...m.fitIssues)
   if(m.issues.length)blocks.push(...m.issues)
+  if(m.hardwareIssues.length)blocks.push('Forature sospese. '+m.hardwareIssues[0])
+  if(m.hardwareWarnings.length)cautions.push(m.hardwareWarnings[0])
   if(m.alerts.length)cautions.push('Controlla il profilo DOMINO manuale rispetto alla proposta.')
   if(worst?.high)cautions.push('Freccia oltre l’obiettivo di '+fmt(p.load.limit)+' mm.')
   if(maxStop>e.fence)
@@ -126,13 +152,13 @@ export function evaluate(o,cache){
     cautions.push('Taglio più lungo di '+fmt(e.rail)+' mm utili sul binario, rifili inclusi.')
   for(const note of notes)if(note.alert&&note.tab==='groove')cautions.push(note.head+'.')
   const status=blocks.length?'excluded':cautions.length?'review':'ready'
-  return {...o,status,reason:blocks.join(' '),cautions,notes,sheets,body,kerf:s.kerf,support:loadPath(p,m),
+  return {...o,status,materialLabel:materialSummary(m),reason:blocks.join(' '),cautions,notes,sheets,body,backSheets,otherSheets,hinges,slidePairs,bores,kerf:s.kerf,support:loadPath(p,m),
     cuts,passes,trimCuts,maxStop,longest,maxCross,crossCount,transfers,runs,tools,time,minutes,dowels,mortises,hardware,cutterChanges,channels,channelLength,
-    parts:m.parts.length,innerD:m.innerD,lights:m.openings.map(r=>r.width),insideH:m.H,
-    side:m.parts[0].a,sag,worst:worst?.ids||[],material,prices,cost:blocks.length?null:cost,
+    parts:m.parts.length,supportCount:m.parts.filter(o=>o.support).length,innerD:m.innerD,lights:m.openings.map(r=>r.width),insideH:m.H,
+    side:m.parts.find(o=>o.role==='side')?.a??null,sag,worst:worst?.ids||[],material,prices,cost:blocks.length?null:cost,
     yield:layout.yield,waste:material.waste,effort:minutes,
     // Quote e riferimenti soltanto. Nessuna graduatoria di resistenza dei giunti.
-    covered:p.bottomFit==='cover',remaining:m.groove?round(p.t-m.groove.depth):null}
+    covered:bottomMount(p)==='cover',remaining:m.groove?round(p.t-m.groove.depth):null}
 }
 
 const keys=['cost','waste','effort','sag']

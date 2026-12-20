@@ -1,0 +1,50 @@
+import {esc} from './shop-dati.js'
+import {fmt} from './misure.js'
+export const join=(list,fn)=>list.map(fn).join('')
+export const button=(key,title,cls='outline',attrs='')=>`<button type="button" data-ix="${esc(key)}" class="${cls}" ${attrs}>${esc(title)}</button>`
+export const press=(key,title,active)=>button(key,title,'outline','aria-pressed="'+!!active+'"')
+export const num=(key,label,value,unit='mm')=>`<label>${esc(label)}<span class="ix-val"><input data-n name="${esc(key)}" type="text" inputmode="decimal" value="${fmt(value)}" autocomplete="off" required>${unit?'<small>'+esc(unit)+'</small>':''}</span></label>`
+export const input=(key,label,value,len=64)=>`<label>${esc(label)}<input name="${esc(key)}" maxlength="${len}" type="text" value="${esc(value)}" required></label>`
+export const pick=(key,label,value,items)=>`<label>${esc(label)}<select name="${esc(key)}">${join(items,([k,v])=>`<option value="${esc(k)}" ${String(k)===String(value)?'selected':''}>${esc(v)}</option>`)}</select></label>`
+export const check=(key,label,value)=>`<label class="ix-check"><input name="${esc(key)}" type="checkbox" ${value?'checked':''}><span>${esc(label)}</span></label>`
+export const grid=(html,n=3)=>`<div class="ix-grid" style="--cols:${n}">${html}</div>`
+export const row=html=>'<div class="ix-row">'+html+'</div>'
+export const bar=html=>'<div class="ix-bar">'+html+'</div>'
+export const notice=(msg,red=false)=>'<p class="ix-note'+(red?' ix-warn':'')+'">'+esc(msg)+'</p>'
+export const table=(titles,rows)=>`<div class="ix-table"><table><thead><tr>${join(titles,a=>'<th>'+esc(a)+'</th>')}</tr></thead><tbody>${join(rows,r=>'<tr>'+join(r,v=>'<td>'+esc(v)+'</td>')+'</tr>')}</tbody></table></div>`
+export const numberOf=el=>{const value=el.value.trim().replace(',','.')
+  if(!/^-?(?:\d+\.?\d*|\.\d+)$/.test(value)||!Number.isFinite(+value))throw Error('Inserisci un numero valido per '+(el.closest('label')?.firstChild?.textContent||el.name)+'.')
+  return +value
+}
+export const read=el=>el.type==='checkbox'?el.checked:el.hasAttribute('data-n')?numberOf(el):el.value
+export function patch(target,element){
+  const keys=element.name.split('.'),last=keys.pop()
+  let v=target
+  for(const k of keys){if(!Object.hasOwn(v,k))throw Error('Parametro non disponibile.');v=v[k]}
+  if(!Object.hasOwn(v,last))throw Error('Parametro non disponibile.')
+  v[last]=read(element)
+}
+export const applyButton=(label='Applica')=>`<button type="submit" class="primary">${esc(label)}</button>`
+export function toolDialog(api,title,id,content,handle,opts={}){
+  api.modal(title,`<form id="${id}" class="ix ${opts.cls||''}">${content}<div class="ix-error" role="alert"></div></form>`)
+  const form=document.getElementById(id)
+  const out=form.querySelector('.ix-error')
+  form.addEventListener('input',e=>e.target.setCustomValidity?.(''))
+  const dispatch=(cmd,el,e)=>{
+    try{
+      if(cmd==='change'&&el.hasAttribute('data-n')){
+        try{numberOf(el)}catch(err){el.setCustomValidity(err.message);throw err}
+      }
+      if(cmd==='save'&&!form.reportValidity())return
+      out.textContent='';handle(cmd,el,form,e)
+    }
+    catch(err){out.textContent=err.message;out.scrollIntoView({block:'nearest'})}
+  }
+  form.addEventListener('click',e=>{
+    const btn=e.target.closest('[data-ix]')
+    if(btn){e.preventDefault();dispatch(btn.dataset.ix,btn,e)}
+  })
+  form.onchange=e=>{if(e.target.name)dispatch('change',e.target,e)}
+  form.onsubmit=e=>{e.preventDefault();dispatch('save',e.submitter,e)}
+  return form
+}

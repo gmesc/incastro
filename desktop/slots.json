@@ -1,0 +1,44 @@
+{
+  "incastro.progetto.v1": [
+    "Progetti",
+    "Mobile.incastro.json",
+    2,
+    "object"
+  ],
+  "incastro.cucina.v1": [
+    "Progetti",
+    "Cucina.cucina.incastro.json",
+    2,
+    "object"
+  ],
+  "incastro.shop.v1": [
+    "Cataloghi",
+    "Shop.json",
+    12,
+    "array"
+  ],
+  "incastro.ferramenta.v1": [
+    "Cataloghi",
+    "Ferramenta.json",
+    8,
+    "array"
+  ],
+  "incastro.cronologia.v2": [
+    "Progetti",
+    "Cronologia.json",
+    6,
+    "object"
+  ],
+  "incastro.shop.v1.cucina-officina-1": [
+    "Cataloghi",
+    "Aggiornamento-cucina.json",
+    1,
+    "marker"
+  ],
+  "incastro.shop.v1.fissaggi-2": [
+    "Cataloghi",
+    "Aggiornamento-fissaggi.json",
+    1,
+    "marker"
+  ]
+}

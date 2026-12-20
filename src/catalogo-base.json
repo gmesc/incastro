@@ -1,0 +1,2067 @@
+[
+  {
+    "metadata": {
+      "categoria": "Ferramenta per mobili",
+      "tipologia": "Attaccaglie per mobili sospesi, pensili e binari di sospensione",
+      "mercato": "Svizzera (focus online + ritiro Ticino)",
+      "valuta": "CHF",
+      "aliquota_iva_percentuale": 8.1,
+      "data_rilevazione": "2026-12-20"
+    },
+    "prodotti": [
+      {
+        "id": "ATTACC-CAMAR-806-SXDX-OPO",
+        "nome_modello": "CAMAR 806 Attaccaglia a scomparsa per pensili (a forare, acciaio zincato, SX / DX)",
+        "produttore": "CAMAR",
+        "codice_produttore_mpn": "806 (OPO 49.055.01 SX / 49.055.02 DX)",
+        "nome_rivenditore": "OPO Oeschger SA (sede Ticino: Manno)",
+        "numero_catalogo": "49.055.01 (SX) / 49.055.02 (DX)",
+        "prezzo": {
+          "senza_iva_chf": 4.58,
+          "con_iva_chf": 4.95,
+          "unita_vendita": "1 pezzo (quotato a CHF 458.00 escl. IVA / CHF 495.10 incl. IVA per 100 pezzi)",
+          "confezione_standard_pz": 100,
+          "nota_prezzo": "Prezzo consigliato consumatore finale escl. IVA su opo.ch"
+        },
+        "dimensioni": {
+          "ritorno_schienale_min_mm": 15,
+          "tipo_installazione": "A scomparsa dietro lo schienale (regolazione frontale attraverso fori schienale)"
+        },
+        "estensione_o_apertura": {
+          "regolazione_altezza_mm": "+18 / -0 (tramite vite e moltiplicatore/riduttore)",
+          "regolazione_profondita_mm": "+25",
+          "regolazione_laterale_mm": "Scorrevole su barra di sospensione"
+        },
+        "specifiche_tecniche": {
+          "carico_ottimale_lavoro_kg": 60,
+          "carico_coppia_kg": 120,
+          "materiale": "Acciaio",
+          "finitura": "Zincato",
+          "compatibilita_aggancio": "Da appendere a binari di sospensione CAMAR o ganci a parete"
+        },
+        "lavorazioni_montaggio": {
+          "fissaggio_fianco_mobile": "A forare con tasselli a pressione d'infiggere",
+          "foro_fianco_diametro_mm": 8,
+          "foro_fianco_profondita_mm": 11.5,
+          "foro_schienale_regolazione_mm": "Ø 14 mm per accesso cacciavite (chiudibile con tappi opzionali CAMAR OPO 49.055.03-05)",
+          "accessori_richiesti": "Binario di sospensione CAMAR (es. OPO 49.058.35)"
+        },
+        "url_prodotto": "https://www.opo.ch/it/attaccaglia-per-pensili-camar/p/bp90033202.html"
+      },
+      {
+        "id": "ATTACC-CAMAR-807-PESANTE-OPO",
+        "nome_modello": "CAMAR 807 Attaccaglia pesante per mobili base sospesi e sideboard (a forare, DX / SX)",
+        "produttore": "CAMAR",
+        "codice_produttore_mpn": "807 (OPO 49.054.21 DX / 49.054.22 SX)",
+        "nome_rivenditore": "OPO Oeschger SA (sede Ticino: Manno)",
+        "numero_catalogo": "49.054.21 (DX) / 49.054.22 (SX)",
+        "prezzo": {
+          "senza_iva_chf": 9.05,
+          "con_iva_chf": 9.78,
+          "unita_vendita": "1 pezzo",
+          "confezione_standard_pz": 100,
+          "nota_prezzo": "Prezzo consigliato consumatore finale escl. IVA su opo.ch"
+        },
+        "dimensioni": {
+          "ritorno_schienale_min_mm": 10,
+          "applicazione": "Mobili base sospesi cucina/bagno, credenze e sideboard pesanti"
+        },
+        "estensione_o_apertura": {
+          "regolazione_altezza_mm": "22 (tramite vite di regolazione)",
+          "regolazione_profondita_mm": "19 (tramite vite di regolazione)",
+          "sicura_antisganciamento": "Integrata con binario/piastra di fissaggio a parete a molla d'acciaio"
+        },
+        "specifiche_tecniche": {
+          "carico_ottimale_lavoro_kg": 120,
+          "carico_coppia_kg": 240,
+          "materiale": "Acciaio",
+          "finitura": "Zincato",
+          "nota_portata": "Sistema brevettato per carichi elevati (120 kg/pezzo secondo scheda tecnica CAMAR 807; verificare portata muro e tasselli)"
+        },
+        "lavorazioni_montaggio": {
+          "fissaggio_fianco_mobile": "A forare / d'infiggere internamente al fianco mobile",
+          "foro_fianco_diametro_mm": 10,
+          "foro_fianco_profondita_mm": 11,
+          "accessori_richiesti": "Binario/piastra di sospensione CAMAR 807 con molla antisganciamento (esecuzione DX/SX)",
+          "accessori_opzionali": "Cappuccio di copertura CAMAR (opo.ch bp90033200)"
+        },
+        "url_prodotto": "https://www.opo.ch/it/attaccaglia-per-mobili-base-camar/p/bp90033196.html"
+      },
+      {
+        "id": "ATTACC-OPO-AVVITARE-SXDX",
+        "nome_modello": "Attaccaglia per pensili da avvitare in acciaio nichelato (SX / DX)",
+        "produttore": "CAMAR / OPO",
+        "codice_produttore_mpn": "49.055.80 (SX) / 49.055.81 (DX)",
+        "nome_rivenditore": "OPO Oeschger SA (sede Ticino: Manno)",
+        "numero_catalogo": "49.055.80 (SX) / 49.055.81 (DX)",
+        "prezzo": {
+          "senza_iva_chf": 6.36,
+          "con_iva_chf": 6.88,
+          "unita_vendita": "1 pezzo (quotato a CHF 636.00 escl. IVA / CHF 687.52 incl. IVA per 100 pezzi)",
+          "confezione_standard_pz": 100,
+          "nota_prezzo": "Prezzo consigliato consumatore finale escl. IVA su opo.ch"
+        },
+        "dimensioni": {
+          "ritorno_schienale_max_mm": 22,
+          "nota_dimensioni": "Utilizzabile fino a 22 mm di ritorno dello schienale (spessore schienale incluso)"
+        },
+        "estensione_o_apertura": {
+          "regolazione_altezza_mm": "+20 / -0",
+          "regolazione_profondita_mm": "+10"
+        },
+        "specifiche_tecniche": {
+          "materiale": "Acciaio nichelato (gancio zincato)",
+          "compatibilita_aggancio": "Binari di sospensione CAMAR o ganci a parete",
+          "carico_ottimale_lavoro": "Pensili domestici e cucina standard (verificare tabella OPO Net in base al tipo di fissaggio)"
+        },
+        "lavorazioni_montaggio": {
+          "fissaggio_fianco_mobile": "Da avvitare internamente sul fianco senza forature cieche di grande diametro",
+          "viti_richieste_mm": "Viti legno/truciolare Ø 4 mm",
+          "scasso_schienale": "Intaglio passaggio gancio sullo schienale",
+          "accessori_richiesti": "Binario di sospensione CAMAR"
+        },
+        "url_prodotto": "https://www.opo.ch/it/attaccaglia-per-pensili/p/bp90002159.html"
+      },
+      {
+        "id": "BINARIO-CAMAR-2489-OPO",
+        "nome_modello": "CAMAR Binario di sospensione continuo 2489 mm (idoneo isolamento acustico)",
+        "produttore": "CAMAR",
+        "codice_produttore_mpn": "49.058.35",
+        "nome_rivenditore": "OPO Oeschger SA (sede Ticino: Manno)",
+        "numero_catalogo": "49.058.35",
+        "prezzo": {
+          "senza_iva_chf": 27.95,
+          "con_iva_chf": 30.21,
+          "unita_vendita": "1 barra da 2489 mm (quotato a CHF 2795.00 escl. IVA / CHF 3021.40 incl. IVA per 100 pezzi)",
+          "nota_prezzo": "Prezzo consigliato consumatore finale escl. IVA su opo.ch"
+        },
+        "dimensioni": {
+          "lunghezza_mm": 2489,
+          "collo_sporgenza_mm": 6
+        },
+        "estensione_o_apertura": {
+          "regolazione_laterale": "Scorrimento continuo lungo l'intera barra prima del serraggio finale"
+        },
+        "specifiche_tecniche": {
+          "materiale": "Acciaio zincato",
+          "isolamento_acustico": "Compatibile con rosette di disaccoppiamento in gomma STAUFFER",
+          "carico_ottimale_lavoro": "Alta portata continua per file di pensili (dipende dal numero e tipo di tasselli a muro)"
+        },
+        "lavorazioni_montaggio": {
+          "fissaggio_parete": "Asole e fori predisposti lungo la barra; tagliabile a misura",
+          "accessori_opzionali": "Viti speciali per binari di sospensione + rosette acustiche STAUFFER"
+        },
+        "url_prodotto": "https://www.opo.ch/it/binari-di-sospensione-camar/p/bp10007310.html"
+      },
+      {
+        "id": "ATTACC-HETTICH-SAH116-BAUHAUS",
+        "nome_modello": "Hettich Attaccaglia per pensili SAH 116 (set coppia SX + DX, nichelato, 40 kg/pz)",
+        "produttore": "Hettich",
+        "codice_produttore_mpn": "SAH 116 (EAN 4008057891707)",
+        "nome_rivenditore": "BAUHAUS Svizzera (sede Ticino: Losone)",
+        "numero_catalogo": "23113482",
+        "prezzo": {
+          "senza_iva_chf": 9.2,
+          "con_iva_chf": 9.95,
+          "unita_vendita": "1 set (coppia sinistra + destra)",
+          "confezione_standard_pz": 1,
+          "nota_prezzo": "Prezzo online incl. IVA 8.1% su bauhaus.ch"
+        },
+        "dimensioni": {
+          "ritorno_schienale_richiesto_mm": 16,
+          "peso_netto_set_g": 196
+        },
+        "estensione_o_apertura": {
+          "regolazione_altezza_mm": "+/- 7",
+          "regolazione_profondita_mm": "Fino a 15",
+          "regolazione_laterale_mm": "+/- 3 (con gancio a parete) oppure +/- 7 (con barra di sospensione)"
+        },
+        "specifiche_tecniche": {
+          "carico_ottimale_lavoro_kg": 40,
+          "carico_coppia_kg": 80,
+          "certificazione": "EN 15939",
+          "materiale": "Acciaio nichelato",
+          "sicurezza": "Sicura antisfilamento laterale integrata per montaggio su ganci"
+        },
+        "lavorazioni_montaggio": {
+          "fissaggio_fianco_mobile": "Da avvitare internamente sul fianco del pensile",
+          "scasso_schienale": "Intaglio rettangolare sullo schienale per uscita braccio gancio (ritorno schienale min. 16 mm)",
+          "accessori_consigliati": "Barra a parete Hettich 2000 mm (BAUHAUS 21384440) o piastre Hettich 130x36 mm (BAUHAUS 23113464)"
+        },
+        "url_prodotto": "https://www.bauhaus.ch/de/schrankaufhaenger/hettich-schrankaufhaenger-sah-116/p/23113482"
+      },
+      {
+        "id": "BINARIO-HETTICH-2000-BAUHAUS",
+        "nome_modello": "Hettich Wandschiene Barra di sospensione a parete 2000 mm (acciaio zincato, 150 kg)",
+        "produttore": "Hettich",
+        "codice_produttore_mpn": "EAN 4008057055109",
+        "nome_rivenditore": "BAUHAUS Svizzera (sede Ticino: Losone)",
+        "numero_catalogo": "21384440",
+        "prezzo": {
+          "senza_iva_chf": 11.05,
+          "con_iva_chf": 11.95,
+          "unita_vendita": "1 barra da 2000 mm",
+          "confezione_standard_pz": 1,
+          "nota_prezzo": "Prezzo online incl. IVA 8.1% su bauhaus.ch"
+        },
+        "dimensioni": {
+          "lunghezza_mm": 2000,
+          "larghezza_altezza_mm": 29,
+          "profondita_mm": 6.5,
+          "spessore_acciaio_mm": 2,
+          "peso_netto_g": 799
+        },
+        "estensione_o_apertura": {
+          "regolazione_laterale": "Posizionamento orizzontale continuo lungo la barra prima del serraggio"
+        },
+        "specifiche_tecniche": {
+          "carico_ottimale_lavoro_kg": 150,
+          "materiale": "Acciaio zincato",
+          "impiego": "Pensili cucina, mobili soggiorno e officina compatibili con attaccaglie a barra (es. Hettich SAH)"
+        },
+        "lavorazioni_montaggio": {
+          "fissaggio_parete": "Fori multipli predisposti lungo il profilo; tagliabile a misura con seghetto per metalli",
+          "tasselli_consigliati": "Tasselli adeguati al supporto murario (es. Fischer DuoPower Ø 6/8 mm, venduti a parte)"
+        },
+        "url_prodotto": "https://www.bauhaus.ch/de/regalschienen/hettich-wandschiene/p/21384440"
+      },
+      {
+        "id": "PIASTRA-HETTICH-130X36-BAUHAUS",
+        "nome_modello": "Hettich Piastra/Barra di sospensione corta 130 x 36 mm con fermi laterali (2 pz, 130 kg)",
+        "produttore": "Hettich",
+        "codice_produttore_mpn": "EAN 4008057891752",
+        "nome_rivenditore": "BAUHAUS Svizzera (sede Ticino: Losone)",
+        "numero_catalogo": "23113464",
+        "prezzo": {
+          "senza_iva_chf": 10.64,
+          "con_iva_chf": 11.5,
+          "unita_vendita": "1 confezione (2 piastre)",
+          "confezione_standard_pz": 2,
+          "nota_prezzo": "Prezzo online incl. IVA 8.1% su bauhaus.ch"
+        },
+        "dimensioni": {
+          "lunghezza_mm": 130,
+          "altezza_mm": 36,
+          "profondita_mm": 7,
+          "spessore_acciaio_mm": 2,
+          "peso_netto_g": 169
+        },
+        "estensione_o_apertura": {
+          "regolazione_laterale": "Regolazione laterale fine sulla piastra con estremità sagomate antisfilamento"
+        },
+        "specifiche_tecniche": {
+          "carico_ottimale_lavoro_kg": 130,
+          "materiale": "Acciaio zincato",
+          "sicurezza": "Estremità piegate antiscivolamento laterale"
+        },
+        "lavorazioni_montaggio": {
+          "fissaggio_parete": "Fissaggio singolo per ogni lato del pensile (ideale per pensili isolati dove non serve una barra continua da 2 m)"
+        },
+        "url_prodotto": "https://www.bauhaus.ch/de/schrankaufhaenger/hettich-schrankaufhaenger/p/23113464"
+      },
+      {
+        "id": "ATTACC-HETTICH-INCASSO-30MM-HORNBACH",
+        "nome_modello": "Hettich Attaccaglia da incasso a tazza Ø 30 mm (zinco pressofuso, 25 pz, 15 kg/pz)",
+        "produttore": "Hettich",
+        "codice_produttore_mpn": "EAN 4008057903882",
+        "nome_rivenditore": "HORNBACH Svizzera",
+        "numero_catalogo": "8673817",
+        "prezzo": {
+          "senza_iva_chf": 22.16,
+          "con_iva_chf": 23.95,
+          "unita_vendita": "1 confezione (25 pezzi; CHF 0.89 escl. IVA / CHF 0.96 incl. IVA al pezzo)",
+          "confezione_standard_pz": 25,
+          "nota_prezzo": "Prezzo online incl. IVA 8.1% su hornbach.ch"
+        },
+        "dimensioni": {
+          "diametro_mm": 30,
+          "altezza_profondita_mm": 12
+        },
+        "estensione_o_apertura": {
+          "regolazione_altezza_mm": "Fissa (a seconda della posizione vite/gancio a muro)",
+          "montaggio_a_filo": "Sì, completamente incassata a filo retro mobile (zero spazio tra mobile e parete)"
+        },
+        "specifiche_tecniche": {
+          "carico_ottimale_lavoro_kg": 15,
+          "carico_coppia_kg": 30,
+          "materiale": "Zinco pressofuso zincato",
+          "impiego": "Pensili leggeri, mensole a cubo, mobiletti bagno piccoli, cornici/specchiere a filo muro"
+        },
+        "lavorazioni_montaggio": {
+          "foro_incasso_diametro_mm": 30,
+          "foro_incasso_profondita_mm": 12,
+          "spessore_pannello_min_mm": 16,
+          "fissaggio_mobile": "Foro cieco con punta Forstner Ø 30 mm sul retro + viti legno/truciolare Ø 3.5 mm"
+        },
+        "url_prodotto": "https://www.hornbach.ch/de/p/schrankaufhaenger-30-mm-25-stueck/8673817/"
+      },
+      {
+        "id": "ATTACC-HETTICH-BIANCA-20KG-JUMBO",
+        "nome_modello": "Hettich Attaccaglia universale per pensili con copertura bianca (SX/DX, 20 kg)",
+        "produttore": "Hettich",
+        "codice_produttore_mpn": "GTIN 4008057897068",
+        "nome_rivenditore": "JUMBO (sedi Ticino: Sant'Antonino, Grancia, Castione, Riazzino)",
+        "numero_catalogo": "6.934.083",
+        "prezzo": {
+          "senza_iva_chf": 4.58,
+          "con_iva_chf": 4.95,
+          "unita_vendita": "1 confezione retail (include materiale di fissaggio)",
+          "confezione_standard_pz": 1,
+          "nota_prezzo": "Prezzo online incl. IVA 8.1% su jumbo.ch"
+        },
+        "dimensioni": {
+          "altezza_mm": 12,
+          "peso_kg": 0.06
+        },
+        "estensione_o_apertura": {
+          "orientamento": "Reversibile / utilizzabile sia a destra che a sinistra"
+        },
+        "specifiche_tecniche": {
+          "carico_ottimale_lavoro_kg": 20,
+          "materiale": "Acciaio con scocca in plastica bianca",
+          "impiego": "Mobiletti domestici leggeri/medi con interno bianco"
+        },
+        "lavorazioni_montaggio": {
+          "fissaggio_mobile": "Da avvitare internamente (viti incluse nella confezione)",
+          "nota_montaggio": "Adatta a progetti rapidi senza fresature complesse"
+        },
+        "url_prodotto": "https://www.jumbo.ch/de/maschinen-werkstatt/beschlaege-zubehoer/beschlaege/scharniere-schnaepper/hettich-schrankaufhaenger-weiss/p/6934083"
+      },
+      {
+        "id": "BINARIO-IKEA-METOD-200-IKEA",
+        "nome_modello": "IKEA METOD Binario di sospensione galvanizzato 200 cm (per pensili e basi cucina)",
+        "produttore": "IKEA",
+        "codice_produttore_mpn": "602.056.64",
+        "nome_rivenditore": "IKEA Svizzera (sede Ticino: Grancia + shop online)",
+        "numero_catalogo": "602.056.64",
+        "prezzo": {
+          "senza_iva_chf": 17.58,
+          "con_iva_chf": 19,
+          "unita_vendita": "1 barra da 200 cm",
+          "confezione_standard_pz": 1,
+          "nota_prezzo": "Prezzo retail incl. IVA 8.1% su ikea.com/ch/it (25 anni di garanzia)"
+        },
+        "dimensioni": {
+          "lunghezza_mm": 2000,
+          "altezza_mm": 55,
+          "profondita_sistema_mm": 10,
+          "peso_kg": 1.8
+        },
+        "estensione_o_apertura": {
+          "regolazione_orizzontale": "Scorrimento libero lungo il binario prima del bloccaggio finale dei pensili",
+          "adattabilita": "Tagliabile a misura o giuntabile in serie per pareti lunghe"
+        },
+        "specifiche_tecniche": {
+          "materiale": "Acciaio galvanizzato",
+          "carico_ottimale_lavoro": "Progettato per carichi elevati di pensili e basi cucina METOD (la portata effettiva dipende dal supporto murario e dai tasselli utilizzati)"
+        },
+        "lavorazioni_montaggio": {
+          "fissaggio_parete": "Profilo già preforato lungo tutta la lunghezza (viti Ø 5-6 mm e tasselli venduti a parte)",
+          "spazio_sormonto_parete": "Richiede rientranza schienale/distanziale di 10 mm sui mobili fai-da-te o staffe angolari dedicate tipo METOD",
+          "nota_fai_da_te": "Molto economico al metro lineare (CHF 9.50/m incl. IVA); utilizzabile anche su mobili artigianali usando staffe a L o attaccaglie con gancio compatibile con profilo spesso 10 mm"
+        },
+        "url_prodotto": "https://www.ikea.com/ch/it/p/metod-binario-di-sospensione-galvanizzato-60205664/"
+      },
+      {
+        "id": "BINARIO-IKEA-BESTA-60-IKEA",
+        "nome_modello": "IKEA BESTÅ Binario di sospensione 60 cm color argento (con accessorio di collegamento)",
+        "produttore": "IKEA",
+        "codice_produttore_mpn": "704.883.18",
+        "nome_rivenditore": "IKEA Svizzera (sede Ticino: Grancia + shop online)",
+        "numero_catalogo": "704.883.18",
+        "prezzo": {
+          "senza_iva_chf": 9.25,
+          "con_iva_chf": 10,
+          "unita_vendita": "1 binario (per 1 struttura larga 60 cm; per strutture da 120 cm ne servono 2)",
+          "confezione_standard_pz": 1,
+          "nota_prezzo": "Prezzo retail incl. IVA 8.1% su ikea.com/ch/it (10 anni di garanzia)"
+        },
+        "dimensioni": {
+          "lunghezza_mm": 600,
+          "dimensioni_imballo_mm": "600 x 70 x 30",
+          "peso_kg": 0.65
+        },
+        "estensione_o_apertura": {
+          "allineamento_moduli": "Include accessorio di collegamento per allineare perfettamente più mobili affiancati alla stessa altezza"
+        },
+        "specifiche_tecniche": {
+          "materiale": "Acciaio galvanizzato",
+          "carico_ottimale_lavoro": "Specifico per pensili e contenitori BESTÅ a parete (non omologato per mobili TV BESTÅ)",
+          "compatibilita": "Strutture BESTÅ L 60 cm (1 binario) o L 120 cm (2 binari)"
+        },
+        "lavorazioni_montaggio": {
+          "spazio_libero_soffitto_min_mm": 50,
+          "fissaggio_parete": "Fori multipli predisposti per fissaggio su muratura o montanti parete (viti e tasselli venduti a parte)",
+          "nota_montaggio": "L'aggancio avviene calando il mobile dall'alto sul binario (da cui il vincolo di 50 mm liberi dal soffitto)"
+        },
+        "url_prodotto": "https://www.ikea.com/ch/it/p/besta-binario-di-sospensione-color-argento-70488318/"
+      },
+      {
+        "id": "BINARIO-IKEA-EKET-35-IKEA",
+        "nome_modello": "IKEA EKET Binario di sospensione 35 cm (con funzione di rinforzo)",
+        "produttore": "IKEA",
+        "codice_produttore_mpn": "003.400.47",
+        "nome_rivenditore": "IKEA Svizzera (sede Ticino: Grancia + shop online)",
+        "numero_catalogo": "003.400.47",
+        "prezzo": {
+          "senza_iva_chf": 4.63,
+          "con_iva_chf": 5,
+          "unita_vendita": "1 binario",
+          "confezione_standard_pz": 1,
+          "nota_prezzo": "Prezzo retail incl. IVA 8.1% su ikea.com/ch/it"
+        },
+        "dimensioni": {
+          "larghezza_binario_mm": 295,
+          "larghezza_modulo_compatibile_mm": 350,
+          "altezza_mm": 40,
+          "profondita_mm": 15,
+          "peso_kg": 0.32
+        },
+        "estensione_o_apertura": {
+          "tipo_aggancio": "Innesto dall'alto con blocco a scatto/rinforzo posteriore"
+        },
+        "specifiche_tecniche": {
+          "materiale": "Acciaio galvanizzato",
+          "carico_ottimale_lavoro": "Specifico per cubi e pensili compatti EKET L 35 cm (funge anche da rinforzo strutturale)"
+        },
+        "lavorazioni_montaggio": {
+          "spazio_libero_soffitto_min_mm": 50,
+          "fissaggio_parete": "Fori predisposti sul binario (viti e tasselli idonei alla parete non inclusi)"
+        },
+        "url_prodotto": "https://www.ikea.com/ch/it/p/eket-binario-di-sospensione-00340047/"
+      },
+      {
+        "id": "BINARIO-IKEA-EKET-70-IKEA",
+        "nome_modello": "IKEA EKET Binario di sospensione 70 cm (con funzione di rinforzo)",
+        "produttore": "IKEA",
+        "codice_produttore_mpn": "803.400.48",
+        "nome_rivenditore": "IKEA Svizzera (sede Ticino: Grancia + shop online)",
+        "numero_catalogo": "803.400.48",
+        "prezzo": {
+          "senza_iva_chf": 9.25,
+          "con_iva_chf": 10,
+          "unita_vendita": "1 binario",
+          "confezione_standard_pz": 1,
+          "nota_prezzo": "Prezzo retail incl. IVA 8.1% su ikea.com/ch/it"
+        },
+        "dimensioni": {
+          "larghezza_binario_mm": 630,
+          "larghezza_modulo_compatibile_mm": 700,
+          "altezza_mm": 40,
+          "profondita_mm": 15,
+          "peso_kg": 0.67
+        },
+        "estensione_o_apertura": {
+          "tipo_aggancio": "Innesto dall'alto con blocco e rinforzo posteriore"
+        },
+        "specifiche_tecniche": {
+          "materiale": "Acciaio galvanizzato",
+          "carico_ottimale_lavoro": "Specifico per moduli pensili EKET L 70 cm"
+        },
+        "lavorazioni_montaggio": {
+          "spazio_libero_soffitto_min_mm": 50,
+          "fissaggio_parete": "Fori predisposti sul binario (viti e tasselli idonei alla parete non inclusi)"
+        },
+        "url_prodotto": "https://www.ikea.com/ch/it/p/eket-binario-di-sospensione-80340048/"
+      },
+      {
+        "id": "BINARIO-IKEA-LATTHET-60-IKEA",
+        "nome_modello": "IKEA LÄTTHET Binario di sospensione 60 cm (per strutture PLATSA prof. 40 cm)",
+        "produttore": "IKEA",
+        "codice_produttore_mpn": "003.863.75",
+        "nome_rivenditore": "IKEA Svizzera (sede Ticino: Grancia + shop online)",
+        "numero_catalogo": "003.863.75",
+        "prezzo": {
+          "senza_iva_chf": 7.4,
+          "con_iva_chf": 8,
+          "unita_vendita": "1 binario (include cappuccio in polipropilene)",
+          "confezione_standard_pz": 1,
+          "nota_prezzo": "Prezzo retail incl. IVA 8.1% su ikea.com/ch/it"
+        },
+        "dimensioni": {
+          "lunghezza_mm": 600,
+          "peso_kg": 0.61
+        },
+        "estensione_o_apertura": {
+          "tipo_aggancio": "Aggancio a binario per pensili modulari"
+        },
+        "specifiche_tecniche": {
+          "materiale": "Barra in acciaio galvanizzato, cappuccio in polipropilene",
+          "carico_ottimale_lavoro": "Idoneo solo per strutture PLATSA profondità 40 cm (vietato l'uso con strutture profonde 55 cm)"
+        },
+        "lavorazioni_montaggio": {
+          "fissaggio_parete": "Avvitamento diretto a muro tramite tasselli e viti adeguati (non inclusi)"
+        },
+        "url_prodotto": "https://www.ikea.com/ch/it/p/laetthet-binario-di-sospensione-00386375/"
+      }
+    ]
+  },
+  {
+    "metadata": {
+      "categoria": "Ferramenta per mobili",
+      "tipologia": "Cerniere a scodellino",
+      "mercato": "Svizzera",
+      "valuta": "CHF",
+      "aliquota_iva_percentuale": 8.1,
+      "data_rilevazione": "2026-12-19"
+    },
+    "prodotti": [
+      {
+        "id": "CERN-BLUM-71B3550-OPO",
+        "nome_modello": "BLUM CLIP top BLUMOTION 110° battuta con sormonto (da avvitare, nichelato)",
+        "produttore": "Blum",
+        "codice_produttore_mpn": "71B3550",
+        "nome_rivenditore": "OPO Oeschger SA",
+        "numero_catalogo": "48.910.04",
+        "prezzo": {
+          "senza_iva_chf": 4.78,
+          "con_iva_chf": 5.17,
+          "unita_vendita": "1 pezzo",
+          "confezione_standard_pz": 250,
+          "nota_prezzo": "Prezzo orientativo consumatore finale escl. IVA su opo.ch"
+        },
+        "dimensioni": {
+          "diametro_scodellino_mm": 35,
+          "profondita_scodellino_mm": 13,
+          "spessore_anta_compatibile_mm": "16 - 26"
+        },
+        "estensione_o_apertura": {
+          "angolo_apertura_gradi": 110,
+          "tipo_battuta": "Battuta intera / con sormonto (gomito 0 mm)",
+          "squadretta_battuta_gradi": 90
+        },
+        "specifiche_tecniche": {
+          "materiale": "Acciaio",
+          "finitura": "Nichelato",
+          "ammortizzazione": "BLUMOTION integrato nello scodellino (disattivabile)",
+          "molla_chiusura": true,
+          "regolazione_laterale_mm": "+/- 2",
+          "regolazione_profondita_mm": "+3 / -2 (con vite elicoidale)",
+          "regolazione_altezza_mm": "+/- 2 (tramite basetta)",
+          "carico_ottimale_lavoro": "2 cerniere per ante fino a ~9 kg / H max 1000 mm; 3 cerniere fino a ~15 kg / H max 1600 mm (rif. tabelle Blum)"
+        },
+        "lavorazioni_montaggio": {
+          "fissaggio_scodellino": "Da avvitare (viti per legno/truciolare Ø 3.5 mm)",
+          "foro_tazza_diametro_mm": 35,
+          "foro_tazza_profondita_mm": 13,
+          "distanza_bordo_tazza_K_mm": "3 - 7",
+          "schema_fori_viti_tazza_mm": "Interasse 45 mm, offset 9.5 mm dal centro tazza",
+          "montaggio_su_basetta": "Sistema CLIP senza attrezzi",
+          "accessori_richiesti": "Basetta a croce o lineare BLUM CLIP (es. 173L6100 / 173H9100.22)"
+        },
+        "url_prodotto": "https://www.opo.ch/it/cerniere-a-scodellino-blum-clip-top-blumotion-cerniere-laterali-110-/p/bp10004829.html"
+      },
+      {
+        "id": "CERN-BLUM-71B3550-50-OPO",
+        "nome_modello": "BLUM CLIP top BLUMOTION 110° battuta con sormonto (conf. 50 pz, nichelato)",
+        "produttore": "Blum",
+        "codice_produttore_mpn": "71B3550",
+        "nome_rivenditore": "OPO Oeschger SA",
+        "numero_catalogo": "48.913.20",
+        "prezzo": {
+          "senza_iva_chf": 4.92,
+          "con_iva_chf": 5.32,
+          "unita_vendita": "1 pezzo",
+          "confezione_standard_pz": 50,
+          "nota_prezzo": "Prezzo orientativo consumatore finale escl. IVA su opo.ch"
+        },
+        "dimensioni": {
+          "diametro_scodellino_mm": 35,
+          "profondita_scodellino_mm": 13,
+          "spessore_anta_compatibile_mm": "16 - 26"
+        },
+        "estensione_o_apertura": {
+          "angolo_apertura_gradi": 110,
+          "tipo_battuta": "Battuta intera / con sormonto (gomito 0 mm)",
+          "squadretta_battuta_gradi": 90
+        },
+        "specifiche_tecniche": {
+          "materiale": "Acciaio",
+          "finitura": "Nichelato",
+          "ammortizzazione": "BLUMOTION integrato (disattivabile)",
+          "molla_chiusura": true,
+          "regolazione_laterale_mm": "+/- 2",
+          "regolazione_profondita_mm": "+3 / -2",
+          "carico_ottimale_lavoro": "2 cerniere fino a ~9 kg; 3 cerniere fino a ~15 kg"
+        },
+        "lavorazioni_montaggio": {
+          "fissaggio_scodellino": "Da avvitare (viti Ø 3.5 mm)",
+          "foro_tazza_diametro_mm": 35,
+          "foro_tazza_profondita_mm": 13,
+          "distanza_bordo_tazza_K_mm": "3 - 7",
+          "schema_fori_viti_tazza_mm": "Interasse 45 mm, offset 9.5 mm dal centro tazza",
+          "accessori_richiesti": "Basetta a croce o lineare BLUM CLIP"
+        },
+        "url_prodotto": "https://www.opo.ch/it/cerniere-a-scodellino-blum-clip-top-blumotion-cerniere-laterali-110-/p/bp10004829.html"
+      },
+      {
+        "id": "CERN-BLUM-71B3590-INSERTA-OPO",
+        "nome_modello": "BLUM CLIP top BLUMOTION 110° battuta con sormonto (INSERTA senza attrezzi, nichelato)",
+        "produttore": "Blum",
+        "codice_produttore_mpn": "71B3590",
+        "nome_rivenditore": "OPO Oeschger SA",
+        "numero_catalogo": "48.910.01",
+        "prezzo": {
+          "senza_iva_chf": 5.9,
+          "con_iva_chf": 6.38,
+          "unita_vendita": "1 pezzo",
+          "confezione_standard_pz": 250,
+          "nota_prezzo": "Prezzo orientativo escl. IVA; disponibile anche in conf. da 50 pz (cod. 48.913.37 a CHF 6.05 escl. IVA)"
+        },
+        "dimensioni": {
+          "diametro_scodellino_mm": 35,
+          "profondita_scodellino_mm": 13,
+          "spessore_anta_compatibile_mm": "16 - 26"
+        },
+        "estensione_o_apertura": {
+          "angolo_apertura_gradi": 110,
+          "tipo_battuta": "Battuta intera / con sormonto (gomito 0 mm)",
+          "squadretta_battuta_gradi": 90
+        },
+        "specifiche_tecniche": {
+          "materiale": "Acciaio",
+          "finitura": "Nichelato",
+          "ammortizzazione": "BLUMOTION integrato (disattivabile)",
+          "molla_chiusura": true,
+          "regolazione_laterale_mm": "+/- 2",
+          "regolazione_profondita_mm": "+3 / -2",
+          "carico_ottimale_lavoro": "2 cerniere fino a ~9 kg; 3 cerniere fino a ~15 kg"
+        },
+        "lavorazioni_montaggio": {
+          "fissaggio_scodellino": "INSERTA (montaggio a espansione senza attrezzi)",
+          "foro_tazza_diametro_mm": 35,
+          "foro_tazza_profondita_mm": 13,
+          "fori_espansione_inserta": "2 fori Ø 8 mm, profondità 12 mm, interasse 45 mm, offset 9.5 mm dal centro tazza",
+          "distanza_bordo_tazza_K_mm": "3 - 7",
+          "accessori_richiesti": "Basetta a croce o lineare BLUM CLIP"
+        },
+        "url_prodotto": "https://www.opo.ch/it/cerniere-a-scodellino-blum-clip-top-blumotion-cerniere-laterali-110-/p/bp10004829.html"
+      },
+      {
+        "id": "CERN-BLUM-71B3550-NERO-OPO",
+        "nome_modello": "BLUM CLIP top BLUMOTION 110° battuta con sormonto (da avvitare, nero onice)",
+        "produttore": "Blum",
+        "codice_produttore_mpn": "71B3550",
+        "nome_rivenditore": "OPO Oeschger SA",
+        "numero_catalogo": "48.913.14",
+        "prezzo": {
+          "senza_iva_chf": 5.3,
+          "con_iva_chf": 5.73,
+          "unita_vendita": "1 pezzo",
+          "confezione_standard_pz": 250,
+          "nota_prezzo": "Prezzo orientativo consumatore finale escl. IVA su opo.ch"
+        },
+        "dimensioni": {
+          "diametro_scodellino_mm": 35,
+          "profondita_scodellino_mm": 13,
+          "spessore_anta_compatibile_mm": "16 - 26"
+        },
+        "estensione_o_apertura": {
+          "angolo_apertura_gradi": 110,
+          "tipo_battuta": "Battuta intera / con sormonto (gomito 0 mm)",
+          "squadretta_battuta_gradi": 90
+        },
+        "specifiche_tecniche": {
+          "materiale": "Acciaio",
+          "finitura": "Nero onice",
+          "ammortizzazione": "BLUMOTION integrato (disattivabile)",
+          "molla_chiusura": true,
+          "regolazione_laterale_mm": "+/- 2",
+          "regolazione_profondita_mm": "+3 / -2",
+          "carico_ottimale_lavoro": "2 cerniere fino a ~9 kg; 3 cerniere fino a ~15 kg"
+        },
+        "lavorazioni_montaggio": {
+          "fissaggio_scodellino": "Da avvitare (viti Ø 3.5 mm)",
+          "foro_tazza_diametro_mm": 35,
+          "foro_tazza_profondita_mm": 13,
+          "distanza_bordo_tazza_K_mm": "3 - 7",
+          "schema_fori_viti_tazza_mm": "Interasse 45 mm, offset 9.5 mm dal centro tazza",
+          "accessori_richiesti": "Basetta BLUM CLIP nero onice"
+        },
+        "url_prodotto": "https://www.opo.ch/it/cerniere-a-scodellino-blum-clip-top-blumotion-cerniere-laterali-110-/p/bp10004829.html"
+      },
+      {
+        "id": "CERN-BLUM-71B3750-INT-OPO",
+        "nome_modello": "BLUM CLIP top BLUMOTION 110° battuta interna (da avvitare, nichelato)",
+        "produttore": "Blum",
+        "codice_produttore_mpn": "71B3750",
+        "nome_rivenditore": "OPO Oeschger SA",
+        "numero_catalogo": "48.910.27",
+        "prezzo": {
+          "senza_iva_chf": 5.2,
+          "con_iva_chf": 5.62,
+          "unita_vendita": "1 pezzo",
+          "confezione_standard_pz": 250,
+          "nota_prezzo": "Prezzo orientativo consumatore finale escl. IVA su opo.ch"
+        },
+        "dimensioni": {
+          "diametro_scodellino_mm": 35,
+          "profondita_scodellino_mm": 13,
+          "spessore_anta_compatibile_mm": "16 - 26"
+        },
+        "estensione_o_apertura": {
+          "angolo_apertura_gradi": 110,
+          "tipo_battuta": "Battuta interna / a filo (gomito 18 mm)",
+          "squadretta_battuta_gradi": 90
+        },
+        "specifiche_tecniche": {
+          "materiale": "Acciaio",
+          "finitura": "Nichelato",
+          "ammortizzazione": "BLUMOTION integrato (disattivabile)",
+          "molla_chiusura": true,
+          "regolazione_laterale_mm": "+/- 2",
+          "regolazione_profondita_mm": "+3 / -2",
+          "carico_ottimale_lavoro": "2 cerniere fino a ~9 kg; 3 cerniere fino a ~15 kg"
+        },
+        "lavorazioni_montaggio": {
+          "fissaggio_scodellino": "Da avvitare (viti Ø 3.5 mm)",
+          "foro_tazza_diametro_mm": 35,
+          "foro_tazza_profondita_mm": 13,
+          "distanza_bordo_tazza_K_mm": "3 - 7",
+          "schema_fori_viti_tazza_mm": "Interasse 45 mm, offset 9.5 mm dal centro tazza",
+          "posizione_basetta_fianco": "37 mm + spessore anta + 1.5 mm (fuga frontale)",
+          "accessori_richiesti": "Basetta a croce o lineare BLUM CLIP"
+        },
+        "url_prodotto": "https://www.opo.ch/it/cerniere-a-scodellino-blum-clip-top-blumotion-battuta-interna-110-/p/bp10004831.html"
+      },
+      {
+        "id": "CERN-HETTICH-SENSYS-INT-HORNBACH",
+        "nome_modello": "Hettich Sensys cerniera a scodellino 35 mm nichelato per anta interna (con ammortizzatore)",
+        "produttore": "Hettich",
+        "codice_produttore_mpn": "Sensys 8645i (EAN 4008057015943)",
+        "nome_rivenditore": "HORNBACH Svizzera",
+        "numero_catalogo": "6805732",
+        "prezzo": {
+          "senza_iva_chf": 19.38,
+          "con_iva_chf": 20.95,
+          "unita_vendita": "1 pezzo (confezione retail con basetta/viti)",
+          "confezione_standard_pz": 1,
+          "nota_prezzo": "Prezzo online incl. IVA 8.1% su hornbach.ch"
+        },
+        "dimensioni": {
+          "diametro_scodellino_mm": 35,
+          "profondita_scodellino_mm": 12.8,
+          "spessore_anta_compatibile_mm": "15 - 22"
+        },
+        "estensione_o_apertura": {
+          "angolo_apertura_gradi": 110,
+          "tipo_battuta": "Anta interna (innenliegende Tür)"
+        },
+        "specifiche_tecniche": {
+          "materiale": "Acciaio",
+          "finitura": "Nichelato",
+          "ammortizzazione": "Silent System integrato",
+          "regolazione_laterale_mm": "+/- 2",
+          "regolazione_profondita_mm": "+/- 2",
+          "regolazione_altezza_mm": "+/- 2 (tramite piastra di montaggio)",
+          "carico_ottimale_lavoro": "2 cerniere per ante fino a ~8-10 kg; 3 cerniere fino a ~14-16 kg (rif. Hettich)"
+        },
+        "lavorazioni_montaggio": {
+          "fissaggio_scodellino": "Da avvitare",
+          "foro_tazza_diametro_mm": 35,
+          "foro_tazza_profondita_mm": 12.8,
+          "schema_fori_viti_tazza_mm": "Standard Hettich TH 52 x 5.5 mm",
+          "montaggio_braccio": "Aggancio a clip senza attrezzi"
+        },
+        "url_prodotto": "https://www.hornbach.ch/de/p/anschraub-topfscharnier-sensys-35-mm-vernickelt-fuer-innenliegende-tuer/6805732/"
+      }
+    ]
+  },
+  {
+    "metadata": {
+      "categoria": "Ferramenta per mobili",
+      "tipologia": "Sistemi di giunzione e fissaggio (Festool DOMINO DF 500, Eccentrici, Reggipiani - escluso Lamello)",
+      "mercato": "Svizzera",
+      "valuta": "CHF",
+      "aliquota_iva_percentuale": 8.1,
+      "compatibilita_macchina": "Festool DOMINO DF 500 Q",
+      "data_rilevazione": "2026-12-19"
+    },
+    "prodotti": [
+      {
+        "id": "DOMINO-KV-D8-50-OPO",
+        "nome_modello": "Festool DOMINO Connessione ad angolo smontabile KV D8/50 (per DF 500)",
+        "produttore": "Festool",
+        "codice_produttore_mpn": "203166",
+        "nome_rivenditore": "OPO Oeschger SA",
+        "numero_catalogo": "86.006.40",
+        "prezzo": {
+          "senza_iva_chf": 129.2,
+          "con_iva_chf": 139.67,
+          "unita_vendita": "1 confezione (50 giunzioni angolari complete)",
+          "prezzo_unitario_con_iva_chf": 2.79,
+          "nota_prezzo": "Prezzo indicativo artigiani escl. IVA su opo.ch"
+        },
+        "dimensioni": {
+          "sistema_domino": "D8 (fresa Ø 8 mm)",
+          "spessore_pannello_compatibile_mm": "18 - 28"
+        },
+        "estensione_o_apertura": {
+          "tipo_giunzione": "Angolare a 90° smontabile e rimontabile",
+          "compensazione_tolleranza_mm": 1.4
+        },
+        "specifiche_tecniche": {
+          "macchina_compatibile": "Festool DOMINO DF 500",
+          "caratteristiche": "Ampia corsa di serraggio, elementi a filo superficie per impilamento senza graffi",
+          "carico_ottimale_lavoro": "Giunzione strutturale per corpi mobile (abbinare a tasselli DOMINO in legno come riscontro antirotazione)"
+        },
+        "lavorazioni_montaggio": {
+          "fresatura_fianco_mm": "Fresa DOMINO D8, profondità 15 mm",
+          "fresatura_fondo_ripiano_mm": "Fresa DOMINO D8, profondità 28 mm",
+          "foro_barilotto_fondo_mm": "Foro Ø 15 mm nel fondo/ripiano tramite dima BS-KV D15 (OPO 86.006.48) e punta KVB-HW D15 CE (OPO 86.006.49)",
+          "accessori_opzionali": "Tappi di copertura DOMINO KV-AK D15 (OPO 86.006.44 - 86.006.47)"
+        },
+        "url_prodotto": "https://www.opo.ch/it/connessione-ad-angolo-domino-kv-d8-50/p/bp8600640.html"
+      },
+      {
+        "id": "DOMINO-KVSYS-D8-BRACK",
+        "nome_modello": "Festool DOMINO Assortimento giunzioni smontabili KV-SYS D8 Nero in Systainer SYS3 M 137 (per DF 500)",
+        "produttore": "Festool",
+        "codice_produttore_mpn": "576797",
+        "nome_rivenditore": "BRACK.CH",
+        "numero_catalogo": "1324873",
+        "prezzo": {
+          "senza_iva_chf": 370.03,
+          "con_iva_chf": 400,
+          "unita_vendita": "1 Systainer completo (giunzioni angolari KV, intermedie MSV, serie fori LR32 + dima BS-KV D15 + punta D15)",
+          "nota_prezzo": "Prezzo retail incl. IVA 8.1% su brack.ch (spedizione gratuita CH)"
+        },
+        "dimensioni": {
+          "sistema_domino": "D8 (fresa Ø 8 mm)",
+          "spessore_pannello_compatibile_mm": "18 - 28"
+        },
+        "estensione_o_apertura": {
+          "tipo_giunzione": "Kit completo: giunzioni angolari (KV), lati intermedi (MSV) e serie fori 32 mm (LR32)",
+          "compensazione_tolleranza_mm": 1.4
+        },
+        "specifiche_tecniche": {
+          "macchina_compatibile": "Festool DOMINO DF 500",
+          "contenuto_chiave": "Include la dima di foratura BS-KV D15 e la fresa per forare KVB-HW D15 CE + tappi neri e assortimento connettori D8"
+        },
+        "lavorazioni_montaggio": {
+          "fresatura_fianco_mm": "Fresa DOMINO D8, profondità 15 mm (oppure foro Ø 5 mm passo 32 mm per varianti LR32)",
+          "fresatura_fondo_ripiano_mm": "Fresa DOMINO D8, profondità 28 mm",
+          "foro_barilotto_mm": "Foro Ø 15 mm (dima e fresa incluse nel Systainer)"
+        },
+        "url_prodotto": "https://www.brack.ch/festool-verbinder-domino-sortiment-kv-sys-d8-schwarz-1324873"
+      },
+      {
+        "id": "DOMINO-TASSELLO-FAGGIO-8X40-BRACK",
+        "nome_modello": "Festool Tasselli DOMINO Faggio D 8 x 40 mm BU (130 pz, per DF 500)",
+        "produttore": "Festool",
+        "codice_produttore_mpn": "494940",
+        "nome_rivenditore": "BRACK.CH",
+        "numero_catalogo": "1324842",
+        "prezzo": {
+          "senza_iva_chf": 16.19,
+          "con_iva_chf": 17.5,
+          "unita_vendita": "1 confezione (130 pezzi)",
+          "prezzo_unitario_con_iva_chf": 0.13,
+          "nota_prezzo": "Prezzo retail incl. IVA 8.1% su brack.ch"
+        },
+        "dimensioni": {
+          "spessore_mm": 8,
+          "lunghezza_mm": 40,
+          "larghezza_nominale_mm": 22
+        },
+        "estensione_o_apertura": {
+          "tipo_giunzione": "Giunzione fissa incollata antitorsione (100% antirotazione già con 1 tassello)"
+        },
+        "specifiche_tecniche": {
+          "materiale": "Legno massello di faggio certificato FSC",
+          "impiego": "Interni (mobili domestici, telai, pannelli spessore >= 18-22 mm)",
+          "caratteristiche": "Tasche espandenti per colla e nervature longitudinali di centraggio"
+        },
+        "lavorazioni_montaggio": {
+          "fresa_richiesta": "Fresa Festool DOMINO D8 (per DF 500)",
+          "profondita_fresatura_consigliata_mm": "20 mm + 20 mm (oppure 15 mm su fianco da 18-19 mm + 25 mm su testa pannello)",
+          "larghezza_asola_DF500": "Stretta (precisa) sul primo tassello, larga (+3 mm gioco) sui successivi per compensazione"
+        },
+        "url_prodotto": "https://www.brack.ch/festool-duebel-domino-buche-d-8-x-40-bu-1324842"
+      },
+      {
+        "id": "DOMINO-TASSELLO-SIPO-5X30-OPO",
+        "nome_modello": "Festool Tasselli DOMINO Sipo D 5 x 30 mm (300 pz, per DF 500)",
+        "produttore": "Festool",
+        "codice_produttore_mpn": "494869",
+        "nome_rivenditore": "OPO Oeschger SA",
+        "numero_catalogo": "80.065.02",
+        "prezzo": {
+          "senza_iva_chf": 38.2,
+          "con_iva_chf": 41.29,
+          "unita_vendita": "1 pacco (300 pezzi)",
+          "prezzo_unitario_con_iva_chf": 0.14,
+          "nota_prezzo": "Prezzo indicativo artigiani escl. IVA su opo.ch"
+        },
+        "dimensioni": {
+          "spessore_mm": 5,
+          "lunghezza_mm": 30
+        },
+        "estensione_o_apertura": {
+          "tipo_giunzione": "Giunzione fissa incollata antitorsione (ambienti umidi / esterni / pannelli sottili)"
+        },
+        "specifiche_tecniche": {
+          "materiale": "Legno Sipo (resistente a intemperie, funghi e insetti)",
+          "impiego": "Mobili bagno/cucina, esterni, telai sottili e pannelli 12-16 mm"
+        },
+        "lavorazioni_montaggio": {
+          "fresa_richiesta": "Fresa Festool DOMINO D5 (per DF 500)",
+          "profondita_fresatura_consigliata_mm": "15 mm + 15 mm (oppure 12 mm + 20 mm)"
+        },
+        "url_prodotto": "https://www.opo.ch/it/tasselli-domino-in-sipo-per-festool-df-500/p/bp10001893.html"
+      },
+      {
+        "id": "DOMINO-TASSELLO-SIPO-6X40-OPO",
+        "nome_modello": "Festool Tasselli DOMINO Sipo D 6 x 40 mm (190 pz, per DF 500)",
+        "produttore": "Festool",
+        "codice_produttore_mpn": "494870",
+        "nome_rivenditore": "OPO Oeschger SA",
+        "numero_catalogo": "80.065.03",
+        "prezzo": {
+          "senza_iva_chf": 38.2,
+          "con_iva_chf": 41.29,
+          "unita_vendita": "1 pacco (190 pezzi)",
+          "prezzo_unitario_con_iva_chf": 0.22,
+          "nota_prezzo": "Prezzo indicativo artigiani escl. IVA su opo.ch"
+        },
+        "dimensioni": {
+          "spessore_mm": 6,
+          "lunghezza_mm": 40
+        },
+        "estensione_o_apertura": {
+          "tipo_giunzione": "Giunzione fissa incollata antitorsione"
+        },
+        "specifiche_tecniche": {
+          "materiale": "Legno Sipo (resistente a umidità ed esterni)",
+          "impiego": "Mobili bagno/cucina, pannelli 16-19 mm"
+        },
+        "lavorazioni_montaggio": {
+          "fresa_richiesta": "Fresa Festool DOMINO D6 (per DF 500)",
+          "profondita_fresatura_consigliata_mm": "20 mm + 20 mm (oppure 15 mm + 25 mm)"
+        },
+        "url_prodotto": "https://www.opo.ch/it/tasselli-domino-in-sipo-per-festool-df-500/p/bp10001893.html"
+      },
+      {
+        "id": "DOMINO-TASSELLO-SIPO-8X50-OPO",
+        "nome_modello": "Festool Tasselli DOMINO Sipo D 8 x 50 mm (100 pz, per DF 500)",
+        "produttore": "Festool",
+        "codice_produttore_mpn": "494872",
+        "nome_rivenditore": "OPO Oeschger SA",
+        "numero_catalogo": "80.065.05",
+        "prezzo": {
+          "senza_iva_chf": 38.2,
+          "con_iva_chf": 41.29,
+          "unita_vendita": "1 pacco (100 pezzi)",
+          "prezzo_unitario_con_iva_chf": 0.41,
+          "nota_prezzo": "Prezzo indicativo artigiani escl. IVA su opo.ch"
+        },
+        "dimensioni": {
+          "spessore_mm": 8,
+          "lunghezza_mm": 50
+        },
+        "estensione_o_apertura": {
+          "tipo_giunzione": "Giunzione fissa strutturale incollata antitorsione"
+        },
+        "specifiche_tecniche": {
+          "materiale": "Legno Sipo (resistente a umidità ed esterni)",
+          "impiego": "Telai, piani massello, mobili spessore >= 24-28 mm"
+        },
+        "lavorazioni_montaggio": {
+          "fresa_richiesta": "Fresa Festool DOMINO D8 (per DF 500)",
+          "profondita_fresatura_consigliata_mm": "25 mm + 25 mm (profondità massima DF 500 = 28 mm)"
+        },
+        "url_prodotto": "https://www.opo.ch/it/tasselli-domino-in-sipo-per-festool-df-500/p/bp10001893.html"
+      },
+      {
+        "id": "GIUNZ-HETTICH-RASTEX15-18MM-OPO",
+        "nome_modello": "HETTICH Rastex 15 barilotto eccentrico per pannelli 18 mm (zinco nichelato)",
+        "produttore": "Hettich",
+        "codice_produttore_mpn": "Rastex 15 / 18 mm",
+        "nome_rivenditore": "OPO Oeschger SA",
+        "numero_catalogo": "00.139.57",
+        "prezzo": {
+          "senza_iva_chf": 19.2,
+          "con_iva_chf": 20.76,
+          "unita_vendita": "100 pezzi (confezione minima 200 pz)",
+          "prezzo_unitario_con_iva_chf": 0.21,
+          "nota_prezzo": "Prezzo orientativo per 100 pezzi escl. IVA su opo.ch; disponibile anche zinco grezzo cod. 00.139.61 a CHF 17.45/100 pz escl. IVA"
+        },
+        "dimensioni": {
+          "diametro_barilotto_mm": 15,
+          "spessore_pannello_compatibile_mm": 18
+        },
+        "estensione_o_apertura": {
+          "tipo_giunzione": "Eccentrica smontabile con dentatura d'arresto interna ed esterna",
+          "angolo_serraggio": "Rotazione cacciavite PZ3 / taglio / brugola SW4"
+        },
+        "specifiche_tecniche": {
+          "materiale": "Zinco pressofuso nichelato (senza bordo di copertura)",
+          "caratteristiche": "Auto-serrante con ausilio di tiraggio"
+        },
+        "lavorazioni_montaggio": {
+          "foro_barilotto_diametro_mm": 15,
+          "foro_barilotto_profondita_mm": 13.4,
+          "distanza_centro_foro_da_bordo_mm": "24 mm (perno corto) o 34 mm (perno lungo)",
+          "foro_passaggio_perno_testa_mm": "Ø 8 mm centrato sullo spessore del pannello (9 mm)",
+          "accessori_richiesti": "Perni di giunzione Hettich Twister / DU per Rastex 15 (es. foro fianco Ø 5 mm Euro)"
+        },
+        "url_prodotto": "https://www.opo.ch/it/giunzione-eccentrica-hettich-rastex-15-per-piani-18-mm/p/bp90028271.html"
+      },
+      {
+        "id": "REGGIP-HETTICH-5MM-HORNBACH",
+        "nome_modello": "Hettich Reggipiano a perno cilindrico Ø 5/7 mm acciaio nichelato (200 pz)",
+        "produttore": "Hettich",
+        "codice_produttore_mpn": "EAN 4008057902687",
+        "nome_rivenditore": "HORNBACH Svizzera",
+        "numero_catalogo": "8673629",
+        "prezzo": {
+          "senza_iva_chf": 30.48,
+          "con_iva_chf": 32.95,
+          "unita_vendita": "1 confezione (200 pezzi)",
+          "prezzo_unitario_con_iva_chf": 0.16,
+          "nota_prezzo": "Prezzo online incl. IVA 8.1% su hornbach.ch"
+        },
+        "dimensioni": {
+          "diametro_perno_mm": 5,
+          "lunghezza_perno_inserimento_mm": 7
+        },
+        "estensione_o_apertura": {
+          "tipo_giunzione": "Supporto mobile per ripiani regolabili (Sistema 32)"
+        },
+        "specifiche_tecniche": {
+          "materiale": "Acciaio zincato/nichelato",
+          "carico_ottimale_lavoro": "Fino a ~15-20 kg per singolo reggipiano in pannelli di densità standard (60-80 kg per ripiano su 4 punti, verif. DIN EN 16337)"
+        },
+        "lavorazioni_montaggio": {
+          "foro_fianco_diametro_mm": 5,
+          "foro_fianco_profondita_min_mm": 8,
+          "interasse_standard_mm": "32 mm verticale, 37 mm dal bordo anteriore e posteriore"
+        },
+        "url_prodotto": "https://www.hornbach.ch/de/p/hettich-regalbodentraeger-vernickelt-o-5-7-mm/8673629/"
+      }
+    ]
+  },
+  {
+    "metadata": {
+      "categoria": "Ferramenta per mobili",
+      "tipologia": "Guide per cassetti a scomparsa (estrazione totale)",
+      "mercato": "Svizzera",
+      "valuta": "CHF",
+      "aliquota_iva_percentuale": 8.1,
+      "data_rilevazione": "2026-12-19"
+    },
+    "prodotti": [
+      {
+        "id": "GUIDA-BLUM-MOVENTO-350-40KG-OPO",
+        "nome_modello": "BLUM MOVENTO 760H3500S BLUMOTION S (estrazione totale 350 mm, 40 kg)",
+        "produttore": "Blum",
+        "codice_produttore_mpn": "760H3500S",
+        "nome_rivenditore": "OPO Oeschger SA",
+        "numero_catalogo": "51.168.85",
+        "prezzo": {
+          "senza_iva_chf": 44.2,
+          "con_iva_chf": 47.78,
+          "unita_vendita": "1 kit (coppia sinistra + destra)",
+          "confezione_standard_pz": 6,
+          "nota_prezzo": "Prezzo orientativo escl. IVA su opo.ch; agganci/frizioni da ordinare separatamente"
+        },
+        "dimensioni": {
+          "lunghezza_nominale_NL_mm": 350,
+          "profondita_interna_mobile_min_mm": 353,
+          "spessore_fianco_cassetto_mm": "11 - 16",
+          "spessore_fianco_mobile_riferimento_mm": "16 / 19"
+        },
+        "estensione_o_apertura": {
+          "tipo_estrazione": "Estrazione totale (100% lunghezza nominale)",
+          "corsa_estrazione_mm": 350,
+          "chiusura": "BLUMOTION S integrato (ammortizzata + richiamo BLUMATIC), predisposta per TIP-ON BLUMOTION o SERVO-DRIVE"
+        },
+        "specifiche_tecniche": {
+          "carico_ottimale_lavoro_kg": 40,
+          "materiale": "Acciaio zincato",
+          "scorrimento": "Corsa a levitazione sincronizzata con rulli a basso attrito",
+          "regolazione_senza_attrezzi": "4D: altezza +3 mm, laterale +/- 1.5 mm, inclinazione +5 mm, profondità +/- 2 mm (con agganci dedicati)"
+        },
+        "lavorazioni_montaggio": {
+          "formula_lunghezza_cassetto_mm": "NL - 10 (= 340 mm)",
+          "formula_larghezza_interna_cassetto_mm": "Larghezza interna mobile (LW) - 42 mm",
+          "spazio_sotto_fondo_cassetto_mm": "12 - 15 mm (recesso fondo cassetto)",
+          "lavorazioni_schienale_cassetto": "2 scassi H 33 x L 10 mm + 2 fori Ø 6 mm prof. 10 mm per perni di aggancio posteriori",
+          "posizione_fissaggio_mobile": "Prima vite a 37 mm dal bordo anteriore del fianco mobile (sistema 32 mm), viti Euro Ø 6 mm o legno Ø 4 mm",
+          "accessori_richiesti": "Coppia agganci/frizioni BLUM MOVENTO (es. T51.7601 SX/DX)"
+        },
+        "url_prodotto": "https://www.opo.ch/it/guide-a-estrazione-totale-blum-movento-760h-766h-blumotion-s-tip-on-blumotion/p/bp10006613.html"
+      },
+      {
+        "id": "GUIDA-BLUM-MOVENTO-400-40KG-OPO",
+        "nome_modello": "BLUM MOVENTO 760H4000S BLUMOTION S (estrazione totale 400 mm, 40 kg)",
+        "produttore": "Blum",
+        "codice_produttore_mpn": "760H4000S",
+        "nome_rivenditore": "OPO Oeschger SA",
+        "numero_catalogo": "51.168.87",
+        "prezzo": {
+          "senza_iva_chf": 44.7,
+          "con_iva_chf": 48.32,
+          "unita_vendita": "1 kit (coppia sinistra + destra)",
+          "confezione_standard_pz": 6,
+          "nota_prezzo": "Prezzo orientativo escl. IVA su opo.ch"
+        },
+        "dimensioni": {
+          "lunghezza_nominale_NL_mm": 400,
+          "profondita_interna_mobile_min_mm": 403,
+          "spessore_fianco_cassetto_mm": "11 - 16",
+          "spessore_fianco_mobile_riferimento_mm": "16 / 19"
+        },
+        "estensione_o_apertura": {
+          "tipo_estrazione": "Estrazione totale",
+          "corsa_estrazione_mm": 400,
+          "chiusura": "BLUMOTION S integrato, predisposta per TIP-ON BLUMOTION"
+        },
+        "specifiche_tecniche": {
+          "carico_ottimale_lavoro_kg": 40,
+          "materiale": "Acciaio zincato",
+          "scorrimento": "Corsa sincronizzata",
+          "regolazione_senza_attrezzi": "4D (altezza, laterale, inclinazione, profondità)"
+        },
+        "lavorazioni_montaggio": {
+          "formula_lunghezza_cassetto_mm": "NL - 10 (= 390 mm)",
+          "formula_larghezza_interna_cassetto_mm": "LW - 42 mm",
+          "lavorazioni_schienale_cassetto": "2 scassi H 33 x L 10 mm + 2 fori Ø 6 mm prof. 10 mm",
+          "posizione_fissaggio_mobile": "Prima vite a 37 mm dal bordo anteriore (passo 32 mm)",
+          "accessori_richiesti": "Coppia agganci/frizioni BLUM MOVENTO"
+        },
+        "url_prodotto": "https://www.opo.ch/it/guide-a-estrazione-totale-blum-movento-760h-766h-blumotion-s-tip-on-blumotion/p/bp10006613.html"
+      },
+      {
+        "id": "GUIDA-BLUM-MOVENTO-450-40KG-OPO",
+        "nome_modello": "BLUM MOVENTO 760H4500S BLUMOTION S (estrazione totale 450 mm, 40 kg)",
+        "produttore": "Blum",
+        "codice_produttore_mpn": "760H4500S",
+        "nome_rivenditore": "OPO Oeschger SA",
+        "numero_catalogo": "51.168.89",
+        "prezzo": {
+          "senza_iva_chf": 45.2,
+          "con_iva_chf": 48.86,
+          "unita_vendita": "1 kit (coppia sinistra + destra)",
+          "confezione_standard_pz": 6,
+          "nota_prezzo": "Prezzo orientativo escl. IVA su opo.ch"
+        },
+        "dimensioni": {
+          "lunghezza_nominale_NL_mm": 450,
+          "profondita_interna_mobile_min_mm": 453,
+          "spessore_fianco_cassetto_mm": "11 - 16",
+          "spessore_fianco_mobile_riferimento_mm": "16 / 19"
+        },
+        "estensione_o_apertura": {
+          "tipo_estrazione": "Estrazione totale",
+          "corsa_estrazione_mm": 450,
+          "chiusura": "BLUMOTION S integrato, predisposta per TIP-ON BLUMOTION"
+        },
+        "specifiche_tecniche": {
+          "carico_ottimale_lavoro_kg": 40,
+          "materiale": "Acciaio zincato",
+          "scorrimento": "Corsa sincronizzata",
+          "regolazione_senza_attrezzi": "4D"
+        },
+        "lavorazioni_montaggio": {
+          "formula_lunghezza_cassetto_mm": "NL - 10 (= 440 mm)",
+          "formula_larghezza_interna_cassetto_mm": "LW - 42 mm",
+          "lavorazioni_schienale_cassetto": "2 scassi H 33 x L 10 mm + 2 fori Ø 6 mm prof. 10 mm",
+          "posizione_fissaggio_mobile": "Prima vite a 37 mm dal bordo anteriore (passo 32 mm)",
+          "accessori_richiesti": "Coppia agganci/frizioni BLUM MOVENTO"
+        },
+        "url_prodotto": "https://www.opo.ch/it/guide-a-estrazione-totale-blum-movento-760h-766h-blumotion-s-tip-on-blumotion/p/bp10006613.html"
+      },
+      {
+        "id": "GUIDA-BLUM-MOVENTO-500-40KG-OPO",
+        "nome_modello": "BLUM MOVENTO 760H5000S BLUMOTION S (estrazione totale 500 mm, 40 kg)",
+        "produttore": "Blum",
+        "codice_produttore_mpn": "760H5000S",
+        "nome_rivenditore": "OPO Oeschger SA",
+        "numero_catalogo": "51.168.91",
+        "prezzo": {
+          "senza_iva_chf": 45.7,
+          "con_iva_chf": 49.4,
+          "unita_vendita": "1 kit (coppia sinistra + destra)",
+          "confezione_standard_pz": 6,
+          "nota_prezzo": "Prezzo orientativo escl. IVA su opo.ch"
+        },
+        "dimensioni": {
+          "lunghezza_nominale_NL_mm": 500,
+          "profondita_interna_mobile_min_mm": 503,
+          "spessore_fianco_cassetto_mm": "11 - 16",
+          "spessore_fianco_mobile_riferimento_mm": "16 / 19"
+        },
+        "estensione_o_apertura": {
+          "tipo_estrazione": "Estrazione totale",
+          "corsa_estrazione_mm": 500,
+          "chiusura": "BLUMOTION S integrato, predisposta per TIP-ON BLUMOTION"
+        },
+        "specifiche_tecniche": {
+          "carico_ottimale_lavoro_kg": 40,
+          "materiale": "Acciaio zincato",
+          "scorrimento": "Corsa sincronizzata",
+          "regolazione_senza_attrezzi": "4D"
+        },
+        "lavorazioni_montaggio": {
+          "formula_lunghezza_cassetto_mm": "NL - 10 (= 490 mm)",
+          "formula_larghezza_interna_cassetto_mm": "LW - 42 mm",
+          "lavorazioni_schienale_cassetto": "2 scassi H 33 x L 10 mm + 2 fori Ø 6 mm prof. 10 mm",
+          "posizione_fissaggio_mobile": "Prima vite a 37 mm dal bordo anteriore (passo 32 mm)",
+          "accessori_richiesti": "Coppia agganci/frizioni BLUM MOVENTO"
+        },
+        "url_prodotto": "https://www.opo.ch/it/guide-a-estrazione-totale-blum-movento-760h-766h-blumotion-s-tip-on-blumotion/p/bp10006613.html"
+      },
+      {
+        "id": "GUIDA-BLUM-MOVENTO-500-70KG-OPO",
+        "nome_modello": "BLUM MOVENTO 766H5000S BLUMOTION S Heavy Duty (estrazione totale 500 mm, 70 kg)",
+        "produttore": "Blum",
+        "codice_produttore_mpn": "766H5000S",
+        "nome_rivenditore": "OPO Oeschger SA",
+        "numero_catalogo": "51.171.82",
+        "prezzo": {
+          "senza_iva_chf": 54.9,
+          "con_iva_chf": 59.35,
+          "unita_vendita": "1 kit (coppia sinistra + destra)",
+          "confezione_standard_pz": 6,
+          "nota_prezzo": "Prezzo orientativo escl. IVA su opo.ch"
+        },
+        "dimensioni": {
+          "lunghezza_nominale_NL_mm": 500,
+          "profondita_interna_mobile_min_mm": 503,
+          "spessore_fianco_cassetto_mm": "11 - 16",
+          "spessore_fianco_mobile_riferimento_mm": "16 / 19"
+        },
+        "estensione_o_apertura": {
+          "tipo_estrazione": "Estrazione totale",
+          "corsa_estrazione_mm": 500,
+          "chiusura": "BLUMOTION S integrato (versione alta portata)"
+        },
+        "specifiche_tecniche": {
+          "carico_ottimale_lavoro_kg": 70,
+          "materiale": "Acciaio zincato",
+          "scorrimento": "Corsa sincronizzata rinforzata",
+          "regolazione_senza_attrezzi": "4D"
+        },
+        "lavorazioni_montaggio": {
+          "formula_lunghezza_cassetto_mm": "NL - 10 (= 490 mm)",
+          "formula_larghezza_interna_cassetto_mm": "LW - 42 mm",
+          "lavorazioni_schienale_cassetto": "2 scassi H 33 x L 10 mm + 2 fori Ø 6 mm prof. 10 mm",
+          "posizione_fissaggio_mobile": "Prima vite a 37 mm dal bordo anteriore (passo 32 mm)",
+          "accessori_richiesti": "Coppia agganci/frizioni BLUM MOVENTO"
+        },
+        "url_prodotto": "https://www.opo.ch/it/guide-a-estrazione-totale-blum-movento-760h-766h-blumotion-s-tip-on-blumotion/p/bp10006613.html"
+      },
+      {
+        "id": "GUIDA-BLUM-MOVENTO-500-TIPON-OPO",
+        "nome_modello": "BLUM MOVENTO 760H5000T TIP-ON integrato (apertura push-to-open 500 mm, 40 kg)",
+        "produttore": "Blum",
+        "codice_produttore_mpn": "760H5000T",
+        "nome_rivenditore": "OPO Oeschger SA",
+        "numero_catalogo": "51.169.51",
+        "prezzo": {
+          "senza_iva_chf": 60.8,
+          "con_iva_chf": 65.72,
+          "unita_vendita": "1 kit (coppia sinistra + destra)",
+          "confezione_standard_pz": 6,
+          "nota_prezzo": "Prezzo orientativo escl. IVA su opo.ch; per cassetti L > 600 mm consigliata barra di sincronizzazione"
+        },
+        "dimensioni": {
+          "lunghezza_nominale_NL_mm": 500,
+          "profondita_interna_mobile_min_mm": 503,
+          "spessore_fianco_cassetto_mm": "11 - 16",
+          "spessore_fianco_mobile_riferimento_mm": "16 / 19"
+        },
+        "estensione_o_apertura": {
+          "tipo_estrazione": "Estrazione totale",
+          "corsa_estrazione_mm": 500,
+          "chiusura": "Apertura meccanica push-to-open TIP-ON integrata (senza maniglia)"
+        },
+        "specifiche_tecniche": {
+          "carico_ottimale_lavoro_kg": 40,
+          "materiale": "Acciaio zincato",
+          "scorrimento": "Corsa sincronizzata",
+          "regolazione_senza_attrezzi": "Laterale, altezza e inclinazione"
+        },
+        "lavorazioni_montaggio": {
+          "formula_lunghezza_cassetto_mm": "NL - 10 (= 490 mm)",
+          "formula_larghezza_interna_cassetto_mm": "LW - 42 mm",
+          "fuga_frontale_push_mm": 2.5,
+          "lavorazioni_schienale_cassetto": "2 scassi H 33 x L 10 mm + 2 fori Ø 6 mm prof. 10 mm",
+          "accessori_richiesti": "Agganci BLUM MOVENTO + asta di sincronizzazione TIP-ON (consigliata per mobili L >= 600 mm)"
+        },
+        "url_prodotto": "https://www.opo.ch/de/vollauszug-blum-movento-760h-766h-tip-on/p/bp10004805.html"
+      },
+      {
+        "id": "GUIDA-HETTICH-QUADROV6-400-HORNBACH",
+        "nome_modello": "Hettich Quadro V6 Silent System guida a scomparsa 400 mm (30 kg)",
+        "produttore": "Hettich",
+        "codice_produttore_mpn": "Quadro V6 400 (EAN 4008057896290)",
+        "nome_rivenditore": "HORNBACH Svizzera",
+        "numero_catalogo": "8003475",
+        "prezzo": {
+          "senza_iva_chf": 41.58,
+          "con_iva_chf": 44.95,
+          "unita_vendita": "1 set (2 pezzi: sinistra + destra)",
+          "confezione_standard_pz": 1,
+          "nota_prezzo": "Prezzo online incl. IVA 8.1% su hornbach.ch; disponibili anche 450, 500, 550 mm"
+        },
+        "dimensioni": {
+          "lunghezza_nominale_NL_mm": 400,
+          "profondita_interna_mobile_min_mm": 413,
+          "spessore_fianco_cassetto_mm": "Max 16"
+        },
+        "estensione_o_apertura": {
+          "tipo_estrazione": "Estrazione totale a sfere di precisione",
+          "corsa_estrazione_mm": 400,
+          "chiusura": "Silent System ammortizzato integrato con autorichiamo e sicurezza antisfilamento"
+        },
+        "specifiche_tecniche": {
+          "carico_ottimale_lavoro_kg": 30,
+          "materiale": "Acciaio zincato",
+          "regolazione_senza_attrezzi": "Regolazione altezza continua fino a +2 mm tramite rotella zigrinata",
+          "sgancio": "Sgancio rapido cassetto tramite levette anteriori"
+        },
+        "lavorazioni_montaggio": {
+          "tipo_montaggio": "Montaggio a innesto (Aufschiebemontage) su cassetti in legno",
+          "interasse_fori_fissaggio_mm": 224,
+          "formula_larghezza_interna_cassetto_mm": "Larghezza interna mobile (LW) - 42 mm (per spessore fianco 16 mm)",
+          "lavorazioni_schienale_cassetto": "Foro Ø 6 mm prof. 10 mm per gancio posteriore + scasso guida",
+          "posizione_fissaggio_mobile": "Prima vite a 37 mm dal bordo anteriore"
+        },
+        "url_prodotto": "https://www.hornbach.ch/de/p/hettich-schubladenschiene-vollauszug-quadro-v6-silent-system-400-mm-verzinkt-2-stueck/8003475/"
+      }
+    ]
+  },
+  {
+    "metadata": {
+      "categoria": "Ferramenta per mobili",
+      "tipologia": "Sistemi di apertura per ante a ribalta verso l'alto",
+      "mercato": "Svizzera",
+      "valuta": "CHF",
+      "aliquota_iva_percentuale": 8.1,
+      "data_rilevazione": "2026-12-19"
+    },
+    "prodotti": [
+      {
+        "id": "RIBALTA-BLUM-HKXS-20K1101-OPO",
+        "nome_modello": "BLUM AVENTOS HK-XS braccio telescopico a molla (FC 200 - 1000)",
+        "produttore": "Blum",
+        "codice_produttore_mpn": "20K1101",
+        "nome_rivenditore": "OPO Oeschger SA",
+        "numero_catalogo": "50.598.05",
+        "prezzo": {
+          "senza_iva_chf": 15.4,
+          "con_iva_chf": 16.65,
+          "unita_vendita": "1 pezzo (simmetrico, montabile su 1 lato o su 2 lati raddoppiando il carico)",
+          "confezione_standard_pz": 40,
+          "nota_prezzo": "Prezzo orientativo escl. IVA su opo.ch; attacchi mobile e anta da ordinare separatamente"
+        },
+        "dimensioni": {
+          "altezza_mobile_compatibile_mm": "240 - 600",
+          "profondita_interna_mobile_min_mm": 125
+        },
+        "estensione_o_apertura": {
+          "angolo_apertura_gradi": 105,
+          "arresto": "Arresto progressivo in qualsiasi posizione",
+          "ammortizzazione": "Chiusura dolce tramite abbinamento con cerniere BLUM CLIP top BLUMOTION"
+        },
+        "specifiche_tecniche": {
+          "fattore_carico_FC_singolo": "200 - 1000",
+          "fattore_carico_FC_coppia": "400 - 2000",
+          "formula_calcolo_carico": "FC = Altezza corpo mobile (mm) x Peso frontale inclusa maniglia (kg)",
+          "materiale": "Acciaio nichelato"
+        },
+        "lavorazioni_montaggio": {
+          "fissaggio_mobile": "Tramite attacco corpo mobile AVENTOS HK-XS (da avvitare a fianco mobile con viti Ø 3.5/4 mm)",
+          "fissaggio_anta": "Tramite attacco frontale AVENTOS HK-XS (per legno o telai alluminio)",
+          "distanza_bordo_anteriore_mobile_mm": "37 mm (asse fori piastrina corpo mobile)",
+          "accessori_richiesti": "Attacco corpo mobile + Attacco frontale + Cerniere BLUM CLIP top BLUMOTION 110°"
+        },
+        "url_prodotto": "https://www.opo.ch/it/bracci-telescopici-a-molla-blum-aventos-hk-xs/p/bp10004935.html"
+      },
+      {
+        "id": "RIBALTA-BLUM-HKXS-20K1301-OPO",
+        "nome_modello": "BLUM AVENTOS HK-XS braccio telescopico a molla (FC 500 - 1500)",
+        "produttore": "Blum",
+        "codice_produttore_mpn": "20K1301",
+        "nome_rivenditore": "OPO Oeschger SA",
+        "numero_catalogo": "50.598.06",
+        "prezzo": {
+          "senza_iva_chf": 15.4,
+          "con_iva_chf": 16.65,
+          "unita_vendita": "1 pezzo (simmetrico)",
+          "confezione_standard_pz": 40,
+          "nota_prezzo": "Prezzo orientativo escl. IVA su opo.ch"
+        },
+        "dimensioni": {
+          "altezza_mobile_compatibile_mm": "240 - 600",
+          "profondita_interna_mobile_min_mm": 125
+        },
+        "estensione_o_apertura": {
+          "angolo_apertura_gradi": 105,
+          "arresto": "Arresto progressivo in qualsiasi posizione",
+          "ammortizzazione": "Tramite cerniere CLIP top BLUMOTION"
+        },
+        "specifiche_tecniche": {
+          "fattore_carico_FC_singolo": "500 - 1500",
+          "fattore_carico_FC_coppia": "1000 - 3000",
+          "formula_calcolo_carico": "FC = Altezza corpo mobile (mm) x Peso frontale inclusa maniglia (kg)",
+          "materiale": "Acciaio nichelato"
+        },
+        "lavorazioni_montaggio": {
+          "fissaggio_mobile": "Tramite attacco corpo mobile AVENTOS HK-XS",
+          "fissaggio_anta": "Tramite attacco frontale AVENTOS HK-XS",
+          "distanza_bordo_anteriore_mobile_mm": "37 mm",
+          "accessori_richiesti": "Attacco corpo mobile + Attacco frontale + Cerniere BLUM CLIP top BLUMOTION 110°"
+        },
+        "url_prodotto": "https://www.opo.ch/it/bracci-telescopici-a-molla-blum-aventos-hk-xs/p/bp10004935.html"
+      },
+      {
+        "id": "RIBALTA-BLUM-HKXS-20K1501-OPO",
+        "nome_modello": "BLUM AVENTOS HK-XS braccio telescopico a molla (FC 800 - 1800)",
+        "produttore": "Blum",
+        "codice_produttore_mpn": "20K1501",
+        "nome_rivenditore": "OPO Oeschger SA",
+        "numero_catalogo": "50.598.07",
+        "prezzo": {
+          "senza_iva_chf": 15.4,
+          "con_iva_chf": 16.65,
+          "unita_vendita": "1 pezzo (simmetrico)",
+          "confezione_standard_pz": 40,
+          "nota_prezzo": "Prezzo orientativo escl. IVA su opo.ch"
+        },
+        "dimensioni": {
+          "altezza_mobile_compatibile_mm": "240 - 600",
+          "profondita_interna_mobile_min_mm": 125
+        },
+        "estensione_o_apertura": {
+          "angolo_apertura_gradi": 105,
+          "arresto": "Arresto progressivo in qualsiasi posizione",
+          "ammortizzazione": "Tramite cerniere CLIP top BLUMOTION"
+        },
+        "specifiche_tecniche": {
+          "fattore_carico_FC_singolo": "800 - 1800",
+          "fattore_carico_FC_coppia": "1600 - 3600",
+          "formula_calcolo_carico": "FC = Altezza corpo mobile (mm) x Peso frontale inclusa maniglia (kg)",
+          "materiale": "Acciaio nichelato"
+        },
+        "lavorazioni_montaggio": {
+          "fissaggio_mobile": "Tramite attacco corpo mobile AVENTOS HK-XS",
+          "fissaggio_anta": "Tramite attacco frontale AVENTOS HK-XS",
+          "distanza_bordo_anteriore_mobile_mm": "37 mm",
+          "accessori_richiesti": "Attacco corpo mobile + Attacco frontale + Cerniere BLUM CLIP top BLUMOTION 110°"
+        },
+        "url_prodotto": "https://www.opo.ch/it/bracci-telescopici-a-molla-blum-aventos-hk-xs/p/bp10004935.html"
+      },
+      {
+        "id": "RIBALTA-BLUM-HKXS-ATTACCO-OPO",
+        "nome_modello": "BLUM fissaggio anta per bracci telescopici a molla AVENTOS HK-XS / TIP-ON",
+        "produttore": "Blum",
+        "codice_produttore_mpn": "20K4101",
+        "nome_rivenditore": "OPO Oeschger SA",
+        "numero_catalogo": "bp10004938",
+        "prezzo": {
+          "senza_iva_chf": 4.69,
+          "con_iva_chf": 5.07,
+          "unita_vendita": "1 pezzo",
+          "nota_prezzo": "Prezzo orientativo consumatore finale escl. IVA su opo.ch"
+        },
+        "dimensioni": {
+          "compatibilita": "Frontali in legno e telai larghi in alluminio per AVENTOS HK-XS"
+        },
+        "estensione_o_apertura": {
+          "angolo_apertura_gradi": 105
+        },
+        "specifiche_tecniche": {
+          "materiale": "Acciaio",
+          "montaggio_braccio": "Aggancio rapido a clip senza attrezzi"
+        },
+        "lavorazioni_montaggio": {
+          "fissaggio": "Da avvitare sul retro del frontale (viti truciolare Ø 3.5 o 4 mm)",
+          "nota_posizionamento": "Distanza dal bordo superiore frontale in funzione del sormonto superiore (rif. scheda montaggio Blum HK-XS)"
+        },
+        "url_prodotto": "https://www.opo.ch/it/fissaggio-anta-blum-per-bracci-telescopici-a-molla-aventos-hk-xs-tip-on/p/bp10004938.html"
+      }
+    ]
+  },
+  {
+    "metadata": {
+      "categoria": "Legname e pannelli",
+      "tipologia": "Legno massello lamellare (Leimholz) e pannelli 3-Strati",
+      "mercato": "Svizzera (focus punti vendita Ticino)",
+      "valuta": "CHF",
+      "aliquota_iva_percentuale": 8.1,
+      "data_rilevazione": "2026-12-19"
+    },
+    "prodotti": [
+      {
+        "id": "LEGNO-LAMELLARE-ROVERE-18-BAUHAUS",
+        "nome_materiale": "Exclusivholz Pannello Massello Lamellare Rovere (Eiche) 18 mm",
+        "essenza_legno": "Rovere (Quercus)",
+        "spessore_mm": 18,
+        "dimensioni_pannello_intero_mm": {
+          "lunghezza": 2200,
+          "larghezza": 600,
+          "superficie_m2": 1.32
+        },
+        "qualita_faccia": "B/C (faccia B con venatura viva e nodi sani; retro C rustico con possibili alburni/nodi)",
+        "prezzo_al_m2": {
+          "senza_iva_chf": 63.03,
+          "con_iva_chf": 68.14,
+          "prezzo_pannello_intero_con_iva_chf": 89.95
+        },
+        "numero_catalogo": "14089254",
+        "nome_rivenditore": "BAUHAUS Svizzera (sede Ticino: Losone)",
+        "info_aggiuntive": {
+          "finitura": "Grezzo levigato (da oliare o verniciare su entrambi i lati)",
+          "servizio_taglio": true,
+          "impiego": "Mensole, top mobili, credenze, mobili domestici in massello"
+        },
+        "url_prodotto": "https://www.bauhaus.ch/de/leimholzplatten/exclusivholz-leimholzplatte/p/14089254"
+      },
+      {
+        "id": "LEGNO-LAMELLARE-ABETE-28-BAUHAUS",
+        "nome_materiale": "Exclusivholz Pannello Massello Lamellare Abete Rosso (Fichte) 28 mm",
+        "essenza_legno": "Abete rosso (Picea abies)",
+        "spessore_mm": 28,
+        "dimensioni_pannello_intero_mm": {
+          "lunghezza": 1200,
+          "larghezza": 800,
+          "superficie_m2": 0.96
+        },
+        "qualita_faccia": "A/B (lamelle continue selezionate, faccia A pulita con piccoli nodi sani)",
+        "prezzo_al_m2": {
+          "senza_iva_chf": 55.5,
+          "con_iva_chf": 60,
+          "prezzo_pannello_intero_con_iva_chf": 57.6
+        },
+        "numero_catalogo": "25857476",
+        "nome_rivenditore": "BAUHAUS Svizzera (sede Ticino: Losone)",
+        "info_aggiuntive": {
+          "peso_pannello_intero_kg": 12.9,
+          "peso_specifico_kg_m2": 13.44,
+          "incollaggio": "D3 (resistente all'umidità), certificato PEFC",
+          "bordi": "Levigati e smussati",
+          "servizio_taglio": true,
+          "nota_varianti": "Disponibile anche spessore 18 mm (es. 2000 x 300 x 18 mm a CHF 39.83/m2 incl. IVA)"
+        },
+        "url_prodotto": "https://www.bauhaus.ch/de/leimholzplatten/exclusivholz-leimholzplatte/p/25857476"
+      },
+      {
+        "id": "LEGNO-LAMELLARE-TERMOFAGGIO-18-BAUHAUS",
+        "nome_materiale": "Pannello Massello Lamellare Termofaggio (Thermobuche) 18 mm",
+        "essenza_legno": "Faggio trattato termicamente (lamelle continue)",
+        "spessore_mm": 18,
+        "dimensioni_pannello_intero_mm": {
+          "lunghezza": 2000,
+          "larghezza": 400,
+          "superficie_m2": 0.8
+        },
+        "qualita_faccia": "Selezionata marrone scuro termotrattato, lamelle continue",
+        "prezzo_al_m2": {
+          "senza_iva_chf": 49.15,
+          "con_iva_chf": 53.13,
+          "prezzo_pannello_intero_con_iva_chf": 42.5
+        },
+        "numero_catalogo": "33888947",
+        "nome_rivenditore": "BAUHAUS Svizzera (sede Ticino: Losone)",
+        "info_aggiuntive": {
+          "servizio_taglio": true,
+          "formati_disponibili_serie": [
+            "800x200x18",
+            "800x400x18",
+            "2000x400x18",
+            "2000x600x18",
+            "1600x800x27"
+          ],
+          "impiego": "Mobili design scuro, mensole, ripiani ad alta stabilità dimensionale"
+        },
+        "url_prodotto": "https://www.bauhaus.ch/de/leimholzplatten/leimholz-thermobuche/p/33888947"
+      },
+      {
+        "id": "LEGNO-LAMELLARE-FRASSINO-18-BAUHAUS",
+        "nome_materiale": "Pannello Massello Lamellare Frassino Cuore (Kernesche PXS) 18 mm",
+        "essenza_legno": "Frassino (Fraxinus excelsior)",
+        "spessore_mm": 18,
+        "dimensioni_pannello_intero_mm": {
+          "lunghezza": 800,
+          "larghezza": 200,
+          "superficie_m2": 0.16
+        },
+        "qualita_faccia": "Frassino cuore venatura espressiva naturale (disponibile fino a 2000x600x18 mm)",
+        "prezzo_al_m2": {
+          "senza_iva_chf": 45.97,
+          "con_iva_chf": 49.69,
+          "prezzo_pannello_intero_con_iva_chf": 7.95
+        },
+        "numero_catalogo": "33882842",
+        "nome_rivenditore": "BAUHAUS Svizzera (sede Ticino: Losone)",
+        "info_aggiuntive": {
+          "peso_pannello_intero_kg": 2.1,
+          "peso_specifico_kg_m2": 13.13,
+          "origine_legno": "Bosnia ed Erzegovina",
+          "servizio_taglio": true
+        },
+        "url_prodotto": "https://www.bauhaus.ch/de/leimholzplatten/leimholz-kernesche-pxs/p/33882842"
+      },
+      {
+        "id": "LEGNO-3STRATI-ABETE-19-HGC",
+        "nome_materiale": "COMMODO Pannello 3-Strati Abete grezzo levigato 19 mm (M+F longitudinale)",
+        "essenza_legno": "Abete rosso (3 strati incrociati ad alta stabilità)",
+        "spessore_mm": 19,
+        "dimensioni_pannello_intero_mm": {
+          "lunghezza": 5000,
+          "larghezza": 320,
+          "superficie_m2": 1.6
+        },
+        "qualita_faccia": "A/C+ grezzo levigato (faccia A a vista qualità arredamento; retro C+)",
+        "prezzo_al_m2": {
+          "senza_iva_chf": 49.7,
+          "con_iva_chf": 53.73,
+          "prezzo_pannello_intero_con_iva_chf": 85.97
+        },
+        "numero_catalogo": "100120946",
+        "nome_rivenditore": "HGC Commerciale (sedi Ticino: Cadenazzo, Bioggio)",
+        "info_aggiuntive": {
+          "profilo": "Maschio e femmina (N+K) longitudinale",
+          "stabilita": "Molto superiore al lamellare monostrato contro imbarcamenti",
+          "servizio_taglio": true
+        },
+        "url_prodotto": "https://www.hgc.ch/de/commodo"
+      }
+    ]
+  },
+  {
+    "metadata": {
+      "categoria": "Legname e pannelli",
+      "tipologia": "MDF grezzo e Truciolare nobilitato melaminico",
+      "mercato": "Svizzera (focus punti vendita Ticino)",
+      "valuta": "CHF",
+      "aliquota_iva_percentuale": 8.1,
+      "data_rilevazione": "2026-12-19"
+    },
+    "prodotti": [
+      {
+        "id": "LEGNO-MDF-8-HGC",
+        "nome_materiale": "SWISS KRONO MDF grezzo Standard E1/CARB2 8 mm",
+        "essenza_legno": "Fibre di legno misto (MDF EN 622-5)",
+        "spessore_mm": 8,
+        "dimensioni_pannello_intero_mm": {
+          "lunghezza": 2800,
+          "larghezza": 2070,
+          "superficie_m2": 5.796
+        },
+        "qualita_faccia": "Grezza levigata omogenea (pronta per laccatura, impiallacciatura o rivestimento)",
+        "prezzo_al_m2": {
+          "senza_iva_chf": 18.3,
+          "con_iva_chf": 19.78,
+          "prezzo_pannello_intero_con_iva_chf": 114.64
+        },
+        "numero_catalogo": "100015081",
+        "nome_rivenditore": "HGC Commerciale (sedi Ticino: Cadenazzo, Bioggio)",
+        "info_aggiuntive": {
+          "classe_emissione": "E1 / CARB2",
+          "servizio_taglio": true,
+          "impiego": "Schienali robusti, fondi cassetti, pannellature"
+        },
+        "url_prodotto": "https://www.hgc.ch/de/Markenwelt/Swiss-Krono/SWISS-KRONO-MDF-roh-E1-Standardplatte/p/100059982"
+      },
+      {
+        "id": "LEGNO-MDF-16-HGC",
+        "nome_materiale": "SWISS KRONO MDF grezzo Standard E1/CARB2 16 mm",
+        "essenza_legno": "Fibre di legno misto (MDF EN 622-5)",
+        "spessore_mm": 16,
+        "dimensioni_pannello_intero_mm": {
+          "lunghezza": 2800,
+          "larghezza": 2070,
+          "superficie_m2": 5.796
+        },
+        "qualita_faccia": "Grezza levigata omogenea",
+        "prezzo_al_m2": {
+          "senza_iva_chf": 24.2,
+          "con_iva_chf": 26.16,
+          "prezzo_pannello_intero_con_iva_chf": 151.62
+        },
+        "numero_catalogo": "100015143",
+        "nome_rivenditore": "HGC Commerciale (sedi Ticino: Cadenazzo, Bioggio)",
+        "info_aggiuntive": {
+          "classe_emissione": "E1 / CARB2",
+          "servizio_taglio": true,
+          "impiego": "Scocche leggere, frontali laccati, sponde cassetti"
+        },
+        "url_prodotto": "https://www.hgc.ch/de/Markenwelt/Swiss-Krono/SWISS-KRONO-MDF-roh-E1-Standardplatte/p/100059982"
+      },
+      {
+        "id": "LEGNO-MDF-19-HGC",
+        "nome_materiale": "SWISS KRONO MDF grezzo Standard E1/CARB2 19 mm",
+        "essenza_legno": "Fibre di legno misto (MDF EN 622-5)",
+        "spessore_mm": 19,
+        "dimensioni_pannello_intero_mm": {
+          "lunghezza": 2800,
+          "larghezza": 2070,
+          "superficie_m2": 5.796
+        },
+        "qualita_faccia": "Grezza levigata omogenea",
+        "prezzo_al_m2": {
+          "senza_iva_chf": 25.6,
+          "con_iva_chf": 27.67,
+          "prezzo_pannello_intero_con_iva_chf": 160.38
+        },
+        "numero_catalogo": "100015146",
+        "nome_rivenditore": "HGC Commerciale (sedi Ticino: Cadenazzo, Bioggio)",
+        "info_aggiuntive": {
+          "classe_emissione": "E1 / CARB2",
+          "servizio_taglio": true,
+          "spessori_serie_disponibili_mm": [
+            3,
+            4,
+            5,
+            6,
+            8,
+            10,
+            12,
+            16,
+            19,
+            22,
+            25,
+            30,
+            40
+          ],
+          "impiego": "Standard per ante laccate fresate, corpi mobile su misura"
+        },
+        "url_prodotto": "https://www.hgc.ch/de/Markenwelt/Swiss-Krono/SWISS-KRONO-MDF-roh-E1-Standardplatte/p/100059982"
+      },
+      {
+        "id": "LEGNO-MDF-19-JUMBO",
+        "nome_materiale": "Oecoplan MDF grezzo 19 mm FSC",
+        "essenza_legno": "Legno misto (MDF) certificato Oecoplan/FSC",
+        "spessore_mm": 19,
+        "dimensioni_pannello_intero_mm": {
+          "lunghezza": 2800,
+          "larghezza": 2070,
+          "superficie_m2": 5.796
+        },
+        "qualita_faccia": "Grezza levigata (pronta per verniciatura/laccatura)",
+        "prezzo_al_m2": {
+          "senza_iva_chf": 36.03,
+          "con_iva_chf": 38.95,
+          "prezzo_pannello_intero_con_iva_chf": 225.75
+        },
+        "numero_catalogo": "3463916",
+        "nome_rivenditore": "JUMBO (sedi Ticino: Sant'Antonino, Grancia, Castione, Riazzino)",
+        "info_aggiuntive": {
+          "peso_specifico_kg_m2": 14.44,
+          "peso_pannello_intero_kg": 83.69,
+          "incollaggio": "V20 (ambienti interni asciutti)",
+          "classe_emissione": "E1 / CH6.5",
+          "servizio_taglio": true,
+          "nota_acquisto": "Acquistabile al m2 tagliato su misura senza obbligo di pannello intero"
+        },
+        "url_prodotto": "https://www.jumbo.ch/de/bauen-renovieren/holz/holzzuschnitt/mdf-platten/oecoplan-mdf-19-mm/p/3463916"
+      },
+      {
+        "id": "LEGNO-MDF-5-BAUHAUS",
+        "nome_materiale": "MDF grezzo su misura 5 mm (schienali e fondi)",
+        "essenza_legno": "Fibre di legno misto (EN 622-5)",
+        "spessore_mm": 5,
+        "dimensioni_pannello_intero_mm": {
+          "lunghezza": 2800,
+          "larghezza": 2070,
+          "superficie_m2": 5.796
+        },
+        "qualita_faccia": "Grezza naturale levigata",
+        "prezzo_al_m2": {
+          "senza_iva_chf": 9.2,
+          "con_iva_chf": 9.95,
+          "prezzo_pannello_intero_con_iva_chf": 57.67
+        },
+        "numero_catalogo": "31235936",
+        "nome_rivenditore": "BAUHAUS Svizzera (sede Ticino: Losone)",
+        "info_aggiuntive": {
+          "classe_emissione": "E1",
+          "servizio_taglio": true,
+          "impiego": "Schienali in battuta/scanalatura, fondi cassetti leggeri"
+        },
+        "url_prodotto": "https://www.bauhaus.ch/de/mdf-platten/mdf-platte-nach-mass/p/31235936"
+      },
+      {
+        "id": "LEGNO-MELAMIN-BIANCO-16-HGC",
+        "nome_materiale": "SWISS KRONO Truciolare Nobilitato P2/E1 Decor K101 PE Front White 16 mm",
+        "essenza_legno": "Truciolare P2 nobilitato melaminico",
+        "spessore_mm": 16,
+        "dimensioni_pannello_intero_mm": {
+          "lunghezza": 2800,
+          "larghezza": 2070,
+          "superficie_m2": 5.796
+        },
+        "qualita_faccia": "Decor K101 Front White, struttura PE (buccia d'arancia / Perl)",
+        "prezzo_al_m2": {
+          "senza_iva_chf": 19,
+          "con_iva_chf": 20.54,
+          "prezzo_pannello_intero_con_iva_chf": 119.05
+        },
+        "numero_catalogo": "100014759",
+        "nome_rivenditore": "HGC Commerciale (sedi Ticino: Cadenazzo, Bioggio)",
+        "info_aggiuntive": {
+          "classe_pannello": "P2 (ambienti asciutti) / E1",
+          "servizio_taglio": true,
+          "impiego": "Interni armadi, scocche, cassetti (compatibile con guide Blum MOVENTO max 16 mm)"
+        },
+        "url_prodotto": "https://www.hgc.ch/de/Holzbau-%7C-Schreiner/Innenausbau-%26-Brandschutz/Dekorplatten/Dekorspanplatten/SWISS-KRONO-Spanplatte-P2-E1-Decor-Weiss/p/100070314"
+      },
+      {
+        "id": "LEGNO-MELAMIN-BIANCO-19-HGC",
+        "nome_materiale": "SWISS KRONO Truciolare Nobilitato P2/E1 Decor K101 PE Front White 19 mm",
+        "essenza_legno": "Truciolare P2 nobilitato melaminico",
+        "spessore_mm": 19,
+        "dimensioni_pannello_intero_mm": {
+          "lunghezza": 2800,
+          "larghezza": 2070,
+          "superficie_m2": 5.796
+        },
+        "qualita_faccia": "Decor K101 Front White, struttura PE (disponibile anche liscio seta SM cod. 100014845 allo stesso prezzo)",
+        "prezzo_al_m2": {
+          "senza_iva_chf": 19.8,
+          "con_iva_chf": 21.4,
+          "prezzo_pannello_intero_con_iva_chf": 124.03
+        },
+        "numero_catalogo": "100014801",
+        "nome_rivenditore": "HGC Commerciale (sedi Ticino: Cadenazzo, Bioggio)",
+        "info_aggiuntive": {
+          "classe_pannello": "P2 / E1",
+          "servizio_taglio": true,
+          "compatibilita_domino": "Perfetto per giunzioni smontabili Festool DOMINO KV D8 (18-28 mm)"
+        },
+        "url_prodotto": "https://www.hgc.ch/de/Holzbau-%7C-Schreiner/Innenausbau-%26-Brandschutz/Dekorplatten/Dekorspanplatten/SWISS-KRONO-Spanplatte-P2-E1-Decor-Weiss/p/100070314"
+      },
+      {
+        "id": "LEGNO-MELAMIN-BIANCO-19-JUMBO",
+        "nome_materiale": "Oecoplan Truciolare Nobilitato Bianco PE 19 mm",
+        "essenza_legno": "Truciolare svizzero nobilitato melaminico",
+        "spessore_mm": 19,
+        "dimensioni_pannello_intero_mm": {
+          "lunghezza": 2800,
+          "larghezza": 2070,
+          "superficie_m2": 5.796
+        },
+        "qualita_faccia": "Bianco Perla struttura PE (disponibile anche 16 mm cod. 3463351 a CHF 24.95/m2 e 8 mm SM cod. 3463250 a CHF 19.95/m2)",
+        "prezzo_al_m2": {
+          "senza_iva_chf": 25.44,
+          "con_iva_chf": 27.5,
+          "prezzo_pannello_intero_con_iva_chf": 159.39
+        },
+        "numero_catalogo": "3463354",
+        "nome_rivenditore": "JUMBO (sedi Ticino: Sant'Antonino, Grancia, Castione, Riazzino)",
+        "info_aggiuntive": {
+          "servizio_taglio": true,
+          "bordatura_disponibile": "Sì, ordinabile su misura (~CHF 5.00/ml)",
+          "origine_legno": "Svizzera",
+          "compatibilita_domino": "Compatibile con Festool DOMINO KV D8 (18-28 mm)"
+        },
+        "url_prodotto": "https://www.jumbo.ch/de/bauen-renovieren/holz/holzzuschnitt/spanplatten/oecoplan-span-weiss-pe-19-mm/p/3463354"
+      },
+      {
+        "id": "LEGNO-MELAMIN-BIANCO-19-BAUHAUS",
+        "nome_materiale": "Truciolare Nobilitato Bianco su misura 19 mm",
+        "essenza_legno": "Truciolare nobilitato melaminico",
+        "spessore_mm": 19,
+        "dimensioni_pannello_intero_mm": {
+          "lunghezza": 2800,
+          "larghezza": 2070,
+          "superficie_m2": 5.796
+        },
+        "qualita_faccia": "Bianco melaminico liscio/igienico",
+        "prezzo_al_m2": {
+          "senza_iva_chf": 17.53,
+          "con_iva_chf": 18.95,
+          "prezzo_pannello_intero_con_iva_chf": 109.83
+        },
+        "numero_catalogo": "31218779",
+        "nome_rivenditore": "BAUHAUS Svizzera (sede Ticino: Losone)",
+        "info_aggiuntive": {
+          "servizio_taglio": true,
+          "compatibilita_domino": "Compatibile con Festool DOMINO KV D8 (18-28 mm)"
+        },
+        "url_prodotto": "https://www.bauhaus.ch/de/zuschnittplatten/spanplatte-nach-mass/p/31218779"
+      }
+    ]
+  },
+  {
+    "metadata": {
+      "categoria": "Legname e pannelli",
+      "tipologia": "Multistrato (Multiplex), Compensato e Listellare",
+      "mercato": "Svizzera (focus punti vendita Ticino)",
+      "valuta": "CHF",
+      "aliquota_iva_percentuale": 8.1,
+      "data_rilevazione": "2026-12-19"
+    },
+    "prodotti": [
+      {
+        "id": "LEGNO-MULTIPLEX-BIRKE-18-BAUHAUS",
+        "nome_materiale": "Pannello Multistrato (Multiplex) Betulla 18 mm",
+        "essenza_legno": "Betulla (Betula)",
+        "spessore_mm": 18,
+        "dimensioni_pannello_intero_mm": {
+          "lunghezza": 3000,
+          "larghezza": 1500,
+          "superficie_m2": 4.5
+        },
+        "qualita_faccia": "BB/BB (facce levigate, possibili piccoli nodi sani e tasselli/toppe)",
+        "prezzo_al_m2": {
+          "senza_iva_chf": 46.21,
+          "con_iva_chf": 49.95,
+          "prezzo_pannello_intero_con_iva_chf": 224.78
+        },
+        "numero_catalogo": "14453677",
+        "nome_rivenditore": "BAUHAUS Svizzera (sede Ticino: Losone)",
+        "info_aggiuntive": {
+          "incollaggio": "Resistente alle intemperie (fuga scura, incollaggio incrociato)",
+          "servizio_taglio": true,
+          "origine_legno": "Polonia",
+          "impiego": "Mobili domestici strutturali, scaffalature, cassetti, banchi lavoro"
+        },
+        "url_prodotto": "https://www.bauhaus.ch/de/zuschnittplatten/multiplexplatte-nach-mass/p/14453677"
+      },
+      {
+        "id": "LEGNO-SPERRHOLZ-BIRKE-15-JUMBO",
+        "nome_materiale": "Compensato / Multistrato Betulla Premium 15 mm",
+        "essenza_legno": "Betulla",
+        "spessore_mm": 15,
+        "dimensioni_pannello_intero_mm": {
+          "lunghezza": 3000,
+          "larghezza": 1500,
+          "superficie_m2": 4.5
+        },
+        "qualita_faccia": "S/BB (faccia S quasi priva di nodi/difetti a vista; retro BB con piccole riparazioni)",
+        "prezzo_al_m2": {
+          "senza_iva_chf": 70.26,
+          "con_iva_chf": 75.95,
+          "prezzo_pannello_intero_con_iva_chf": 341.78
+        },
+        "numero_catalogo": "3.469.093",
+        "nome_rivenditore": "JUMBO (sedi Ticino: Sant'Antonino, Grancia, Castione, Riazzino)",
+        "info_aggiuntive": {
+          "peso_specifico_kg_m2": 10.65,
+          "peso_pannello_intero_kg": 47.92,
+          "servizio_taglio": true,
+          "origine_legno": "Finlandia, Estonia",
+          "spessori_serie_disponibili_mm": [
+            4,
+            6.5,
+            9,
+            12,
+            15,
+            18,
+            21,
+            24
+          ],
+          "impiego": "Mobili a vista di pregio, ante, frontali, strutture cassetti"
+        },
+        "url_prodotto": "https://www.jumbo.ch/de/bauen-renovieren/holz/holzzuschnitt/sperrholz/sperrholz-birke-sbb-premium-15mm/p/3469093"
+      },
+      {
+        "id": "LEGNO-MULTIPLEX-BIRKE-SF-15-HGC",
+        "nome_materiale": "Multistrato Betulla Fenolico Sieb/Film (antiscivolo/liscio) 15 mm EN 636-3S",
+        "essenza_legno": "Betulla con rivestimento fenolico 220/220 g/m2",
+        "spessore_mm": 15,
+        "dimensioni_pannello_intero_mm": {
+          "lunghezza": 2500,
+          "larghezza": 1500,
+          "superficie_m2": 3.75
+        },
+        "qualita_faccia": "Sieb/Film 220/220 (un lato zigrinato antiscivolo, un lato liscio marrone scuro)",
+        "prezzo_al_m2": {
+          "senza_iva_chf": 80.5,
+          "con_iva_chf": 87.02,
+          "prezzo_pannello_intero_con_iva_chf": 326.33
+        },
+        "numero_catalogo": "100072028",
+        "nome_rivenditore": "HGC Commerciale (sedi Ticino: Cadenazzo, Bioggio)",
+        "info_aggiuntive": {
+          "classe_incollaggio": "EN 636-3S (esterno/umidità elevata)",
+          "classe_emissione": "E1",
+          "servizio_taglio": true,
+          "impiego": "Mobili officina/garage, piani lavoro, attrezzature, fondi resistenti all'acqua"
+        },
+        "url_prodotto": "https://www.hgc.ch/de/Holzbau-%7C-Schreiner/Innenausbau-%26-Brandschutz/Rohplatten/Sperrholz-Fahrzeugplatten/Sperrholz-Birke-Sieb-Film-220-220-EN-636-3S-E1/p/100072028"
+      },
+      {
+        "id": "LEGNO-MULTIPLEX-BIRKE-SF-18-HGC",
+        "nome_materiale": "Multistrato Betulla Fenolico Sieb/Film (antiscivolo/liscio) 18 mm EN 636-3S",
+        "essenza_legno": "Betulla con rivestimento fenolico 220/220 g/m2",
+        "spessore_mm": 18,
+        "dimensioni_pannello_intero_mm": {
+          "lunghezza": 2500,
+          "larghezza": 1500,
+          "superficie_m2": 3.75
+        },
+        "qualita_faccia": "Sieb/Film 220/220 (zigrinato/liscio)",
+        "prezzo_al_m2": {
+          "senza_iva_chf": 91.5,
+          "con_iva_chf": 98.91,
+          "prezzo_pannello_intero_con_iva_chf": 370.91
+        },
+        "numero_catalogo": "100072029",
+        "nome_rivenditore": "HGC Commerciale (sedi Ticino: Cadenazzo, Bioggio)",
+        "info_aggiuntive": {
+          "classe_incollaggio": "EN 636-3S",
+          "classe_emissione": "E1",
+          "servizio_taglio": true
+        },
+        "url_prodotto": "https://www.hgc.ch/de/Holzbau-%7C-Schreiner/Innenausbau-%26-Brandschutz/Rohplatten/Sperrholz-Fahrzeugplatten/Sperrholz-Birke-Sieb-Film-220-220-EN-636-3S-E1/p/100072028"
+      },
+      {
+        "id": "LEGNO-MULTIPLEX-WISA-BIANCO-18-HGC",
+        "nome_materiale": "Multistrato Betulla WISA-Multiwall rivestito PP Bianco 18 mm EN 636-3",
+        "essenza_legno": "Betulla con rivestimento polipropilene bianco",
+        "spessore_mm": 18,
+        "dimensioni_pannello_intero_mm": {
+          "lunghezza": 3000,
+          "larghezza": 1500,
+          "superficie_m2": 4.5
+        },
+        "qualita_faccia": "Rivestito PP bianco liscio resistente ai raggi UV e lavabile",
+        "prezzo_al_m2": {
+          "senza_iva_chf": 103,
+          "con_iva_chf": 111.34,
+          "prezzo_pannello_intero_con_iva_chf": 501.03
+        },
+        "numero_catalogo": "100109582",
+        "nome_rivenditore": "HGC Commerciale (sedi Ticino: Cadenazzo, Bioggio)",
+        "info_aggiuntive": {
+          "classe_incollaggio": "EN 636-3",
+          "servizio_taglio": true,
+          "impiego": "Mobili moderni con bordo multistrato a vista, cucine, bagni, camperizzazione"
+        },
+        "url_prodotto": "https://www.hgc.ch/de/Holzbau-%7C-Schreiner/Innenausbau-%26-Brandschutz/Rohplatten/Sperrholz-Fahrzeugplatten/Sperrholz-WISA--MULTIWALL-Birke-Weiss-EN-636-3/p/100109582"
+      },
+      {
+        "id": "LEGNO-LISTELLARE-BIRKE-18-HORNBACH",
+        "nome_materiale": "Pannello Listellare (Tischlerplatte) impiallacciato Betulla 18 mm",
+        "essenza_legno": "Anima a listelli legno dolce / facce Betulla",
+        "spessore_mm": 18,
+        "dimensioni_pannello_intero_mm": {
+          "lunghezza": 2500,
+          "larghezza": 1250,
+          "superficie_m2": 3.125
+        },
+        "qualita_faccia": "Betulla levigata per arredamento interno",
+        "prezzo_al_m2": {
+          "senza_iva_chf": 34.04,
+          "con_iva_chf": 36.8,
+          "prezzo_pannello_intero_con_iva_chf": 115
+        },
+        "numero_catalogo": "7497190",
+        "nome_rivenditore": "HORNBACH Svizzera",
+        "info_aggiuntive": {
+          "peso_pannello_intero_kg": 31.11,
+          "peso_specifico_kg_m2": 9.96,
+          "servizio_taglio": true,
+          "impiego": "Ante grandi e ripiani lunghi leggeri ma molto rigidi (minore flessione rispetto a MDF/truciolare)"
+        },
+        "url_prodotto": "https://www.hornbach.ch/de/p/tischlerplatte-birke-1250x2500x18-mm/7497190/"
+      }
+    ]
+  }
+]

@@ -5,6 +5,7 @@ export const exampleRates=()=>({
   ...Object.fromEntries(catalog.map(o=>['price'+o.key,0])),cutter:3,
   priority:'balance',fits:true,backs:true,saws:true,thickness:true,split:false,
   altT:23,backT:6,bodyPrice:90,altPrice:110,backPrice:30,dowelPrice:.16,backFix:4,extras:0,
+  otherPrice:60,hingePrice:4,slidePrice:20,drill:.5,notch:3,
   rate:25,setup:5,tsc:2,dewalt:1.3,mortise:.6,channel:4,fitBack:8,
   sanding:1.5,assembly:2,offcut:100,rail:0,fence:825,benchMax:1200,cross:0,transfer:1
 })

@@ -1,0 +1,143 @@
+{
+  "metadata": {
+    "valuta": "CHF",
+    "tipologia": "Lavelli a incasso",
+    "incastro": "cucina-officina-1",
+    "unita_misura": "mm",
+    "data_consultazione": "2026-12-20",
+    "avvertenze": "Riferimenti di catalogo. Prezzi indicativi se pubblicati, da riconfermare. Una quota assente va verificata sulla scheda della variante acquistata. Controllare la dima prima di tagliare."
+  },
+  "prodotti": [
+    {
+      "id": "CH-SINK-IKEA-902.021.26",
+      "tipo_shop": "sink",
+      "nome_modello": "FYNDIG · vasca inox 46 × 40",
+      "produttore": "IKEA",
+      "nome_rivenditore": "IKEA Svizzera",
+      "numero_catalogo": "902.021.26",
+      "codice_produttore_mpn": "902.021.26",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 24.95
+      },
+      "url_prodotto": "https://www.ikea.com/ch/en/p/fyndig-single-bowl-inset-sink-stainless-steel-90202126/",
+      "categoria_incastro": "sink",
+      "dimensioni": {
+        "larghezza_mm": 460,
+        "altezza_mm": 150,
+        "profondita_mm": 400
+      },
+      "incasso": {
+        "base_min_mm": 500
+      },
+      "lavorazioni_montaggio": {
+        "taglio_larghezza_mm": 440,
+        "taglio_profondita_mm": 380
+      },
+      "specifiche_tecniche": {
+        "vasca_LHP_mm": [
+          400,
+          150,
+          340
+        ]
+      }
+    },
+    {
+      "id": "CH-SINK-IKEA-303.151.74",
+      "tipo_shop": "sink",
+      "nome_modello": "LÅNGUDDEN · vasca inox 46 × 46",
+      "produttore": "IKEA",
+      "nome_rivenditore": "IKEA Svizzera",
+      "numero_catalogo": "303.151.74",
+      "codice_produttore_mpn": "303.151.74",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 69.95
+      },
+      "url_prodotto": "https://www.ikea.com/ch/it/p/langudden-lavello-da-incasso-1-vasca-inox-30315174/",
+      "categoria_incastro": "sink",
+      "dimensioni": {
+        "larghezza_mm": 460,
+        "altezza_mm": 180,
+        "profondita_mm": 455
+      },
+      "incasso": {
+        "base_min_mm": 600
+      },
+      "lavorazioni_montaggio": {
+        "taglio_larghezza_mm": 440,
+        "taglio_profondita_mm": 435,
+        "foro_su_lavello_mm": 35
+      },
+      "specifiche_tecniche": {
+        "vasca_LHP_mm": [
+          400,
+          180,
+          330
+        ]
+      }
+    },
+    {
+      "id": "CH-SINK-GALAXUS-32847356",
+      "tipo_shop": "sink",
+      "nome_modello": "Franke 114.0681.429 · incasso soprapiano",
+      "produttore": "Franke",
+      "nome_rivenditore": "Galaxus Svizzera",
+      "numero_catalogo": "32847356",
+      "codice_produttore_mpn": "114.0681.429",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 323
+      },
+      "url_prodotto": "https://www.galaxus.ch/de/s4/product/franke-1140681429-einbauspuele-62-cm-spuelbecken-32847356",
+      "categoria_incastro": "sink",
+      "dimensioni": {
+        "larghezza_mm": 620,
+        "altezza_mm": 200,
+        "profondita_mm": 500
+      },
+      "incasso": {
+        "spessore_min_mm": 30
+      },
+      "lavorazioni_montaggio": {
+        "taglio_larghezza_mm": 600,
+        "taglio_profondita_mm": 480,
+        "raggio_mm": 15
+      },
+      "specifiche_tecniche": {
+        "vasca_LHP_mm": [
+          342,
+          200,
+          435
+        ],
+        "nota": "Misure del ritaglio per posa dall’alto. Per posa a filo seguire la dima specifica."
+      }
+    },
+    {
+      "id": "CH-SINK-BAUHAUS-23865330",
+      "tipo_shop": "sink",
+      "nome_modello": "Dallas · lavello inox reversibile 100 × 50",
+      "produttore": "Respekta",
+      "nome_rivenditore": "BAUHAUS Svizzera",
+      "numero_catalogo": "23865330",
+      "prezzo": {
+        "unita_vendita": "1 pezzo",
+        "con_iva_chf": 189
+      },
+      "url_prodotto": "https://www.bauhaus.ch/de/edelstahlspuelen/respekta-einbauspuele-dallas/p/23865330",
+      "categoria_incastro": "sink",
+      "dimensioni": {
+        "larghezza_mm": 1000,
+        "altezza_mm": 170,
+        "profondita_mm": 500
+      },
+      "incasso": {},
+      "lavorazioni_montaggio": {},
+      "specifiche_tecniche": {
+        "vasche": 1.5,
+        "ean": "4260407696152",
+        "nota": "Scasso da dima. L’ingombro esterno comprende lo scolapiatti."
+      }
+    }
+  ]
+}

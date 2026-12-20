@@ -1,0 +1,487 @@
+/* Testata. Il nome è testo del progetto, il pulsante è il marchio. */
+header{padding-inline:var(--edge);border-color:var(--line);gap:var(--edge);justify-content:flex-start}
+.titlebar{gap:clamp(12px,1.4vw,22px)}
+#file.brand{flex:none;padding:0 4px;margin-left:-5px}
+#file.brand svg{width:36px;height:36px}
+#file.brand:hover{background:var(--hover)}
+#projectName{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:clamp(140px,16vw,300px);font-size:16px;letter-spacing:-.02em;font-weight:550}
+.titlebar .sep,.actions .sep{height:20px}
+nav{justify-content:flex-start;gap:clamp(12px,1.8vw,30px)}
+nav>button,.drop{padding-inline:0}
+nav>button[aria-pressed=true]:after,.currentNav .drop:after{content:none}
+#navHighlight{
+  position:absolute;bottom:-1px;left:0;width:100%;height:3px;border-radius:4px 4px 0 0;
+  background:var(--sky);pointer-events:none
+}
+.actions{margin-left:auto}
+.actions button svg{--icon-size:19px}
+header nav .dropdown .menu{left:0;right:auto;padding:5px;top:calc(100% + 6px);border-color:var(--floatline);box-shadow:var(--lift);min-width:205px}
+.menu button{border:0!important;padding-inline:11px;gap:12px}
+.menu button svg{color:var(--sub)}
+@media(min-width:821px){
+  :root{--bar:52px}
+  header{display:flex}
+}
+@media(max-width:1080px){
+  #projectName{font-size:15px}
+}
+@media(max-width:820px){
+  header{gap:0}
+  .titlebar{gap:10px}
+  #projectName{max-width:100%}
+  .titlebar .sep{display:none}
+  #file.brand svg{width:32px;height:32px}
+  nav{gap:clamp(7px,calc((100vw - 298px)/5),24px)}
+}
+@media(max-width:390px){
+  #projectName{font-size:14px}
+  .titlebar{gap:5px}
+}
+@media(max-width:345px){
+  header{padding-inline:8px}
+  nav{gap:clamp(4px,calc((100vw - 292px)/5),9px)}
+}
+footer{padding-inline:var(--edge);gap:18px;background:white}
+#status{width:auto;border:0;padding:0}
+#status>svg{color:#338377}
+#status:has(.link)>svg{color:var(--accento)}
+#totals{border-left:1px solid var(--line);padding-left:14px;gap:6px;height:18px}
+#hint{margin-inline:auto;font-weight:420}
+#toBench{color:var(--accento);gap:6px;font-weight:590;margin-left:auto}
+#toBench span+span svg{width:14px}
+#app:not([data-tab=model]) #toBench{display:none}
+#app:not([data-tab=model]) footer>.iconButton{margin-left:auto!important}
+footer>.iconButton{margin-left:0!important}
+#app[data-tab=model] #workspace{grid-template-columns:minmax(0,1fr)}
+#stage{background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Ccircle cx='16' cy='16' r='.85' fill='%2399aebc' opacity='.38'/%3E%3C/svg%3E") center}
+#stage button{letter-spacing:0;text-transform:none}
+#stage #mobileSettings{display:none!important}
+#stage .float,.island,#selected:not(:empty){
+  background:white;position:absolute;border:1px solid var(--floatline);
+  border-radius:15px;box-shadow:var(--lift);user-select:none
+}
+#stage .float{align-items:stretch;padding:3px;gap:2px;--item:34px;border-radius:12px;overflow:visible}
+#stage .float button{border:0;min-height:0;min-width:var(--item);padding:0 12px;font-size:14px;font-weight:530;border-radius:8px}
+#stage .float button:has(>svg:only-child){padding:0}
+#stage .float button[aria-pressed=true]{color:var(--on-active);background:var(--active)}
+#stage .float button:hover:not(:disabled){background:#ecf7fe;color:var(--accento)}
+#stage #cam{top:var(--edge);left:var(--edge);isolation:isolate}
+#stage #options{top:var(--edge);right:var(--edge)}
+#stage #zoom{bottom:var(--edge);right:var(--edge)}
+#stage #scale{font-size:13px;min-width:46px;padding:0}
+#stage #zoom [data-act=resetView]{margin-left:4px;position:relative}
+#zoom [data-act=resetView]::before{content:"";width:1px;height:17px;background:var(--line);position:absolute;left:-3.5px}
+#dimensions text{opacity:0}
+#dimensions g{stroke:#68808e;stroke-width:1}
+#pins,#measurements,#targetBay,#bayKeys{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#targetBay{fill:none;stroke-linecap:round;stroke-linejoin:round}
+#targetBay path:first-child{stroke:#fff;stroke-width:1.3;fill:#c2eeff;fill-opacity:.055}
+#targetBay path:nth-child(2){stroke:white;stroke-width:4.5}
+#targetBay path:last-child{stroke:var(--sky);stroke-width:2.75}
+#stage .pin,#measurements button{pointer-events:auto;position:absolute;padding:0}
+#stage .pin{transform:translate(-50%,-50%);width:30px;height:30px;min-height:0;border:2px solid white;background:#fffffff2;border-radius:50%;color:#405566;font-weight:620;font-size:14px;box-shadow:0 1px 5px #132c4145}
+#stage .pin[aria-pressed=true],#stage .pin:hover{background:#027bb8;color:white}
+#stage .pin:after,#measurements button:after{content:"";position:absolute;inset:-5px;border-radius:30px}
+#measurements button{min-height:28px;font-weight:590;color:#116b94;font-size:15px;background:white;padding:0 10px;border:1px solid #c9dce7;border-radius:8px;box-shadow:0 1px 3px #1744620b}
+#measurements button:hover,
+#workspace[data-tool=sizes]:has([data-field=w]:focus) [data-size=w],
+#workspace[data-tool=sizes]:has([data-field=h]:focus) [data-size=h],
+#workspace[data-tool=sizes]:has([data-field=d]:focus) [data-size=d]{background:var(--active);border-color:var(--sky)}
+#editMeasure{width:160px;padding:10px;border-radius:15px;z-index:3}
+#editMeasure label{display:block;font-size:13px;font-weight:580;margin:0 0 7px 2px}
+#editMeasure div{display:flex;position:relative;align-items:center;gap:4px}
+#editMeasure small{position:absolute;right:51px;font-size:12px}
+#editMeasure input{width:calc(100% - 44px);padding:0 32px 0 8px;font-size:16px}
+#editMeasure button{background:var(--active);color:var(--accento)}
+
+#settings .blocktitle button,.asidehead h2,.summary h3,#rename label,button.primary,.outline,.dfTabs button,#sideTabs button{font-size:14px;text-transform:none;letter-spacing:0;font-weight:590}
+#settings .blocktitle button:before{font-size:12px;font-weight:500}
+#work{background:var(--bg)}
+#work .head h1{font-size:clamp(25px,2vw,34px);text-transform:none;font-weight:650;letter-spacing:-.035em}
+#work :is(.card,.sheet,.order,.tq-sheet,.joint,.exportGroup,.dfTabs){background:white;border-color:var(--line);box-shadow:0 2px 6px #13355005}
+#work .exportGroup{border:none;box-shadow:inset 0 0 0 1px var(--field);border-radius:10px}
+#work .exportGroup>button{color:var(--ink);border:0;background:transparent;min-height:40px;height:40px}
+#work .exportGroup>button+button{border-left:1px solid var(--line);border-radius:0 10px 10px 0}
+#work .exportGroup>button:hover{color:var(--accento);background:var(--hover)}
+#work .dfTabs button{font-size:14px;font-weight:540;letter-spacing:0;text-transform:none}
+#work .dfTabs{border-radius:10px;border-color:var(--field);overflow:hidden}
+#work .dfTabs button[aria-pressed=true]{background:var(--active);color:var(--accento)}
+#work .dfTabs button{border-radius:0}
+#work .head{align-items:center}
+#work .head .link{padding-inline:7px}
+#app .asidehead h2{font-size:17px}
+dialog {box-shadow:0 20px 80px #132d4330;border-radius:19px}
+/* Piano di taglio e assistente. La gerarchia vale anche per i fogli generati
+   dopo il primo e per le alternative mostrate come schede su schermi stretti. */
+#app[data-tab=cut] .sheetbar button small{font-size:14px;font-weight:800}
+#app[data-tab=cut] .routing>span,#app[data-tab=cut] .card.sheet>.line>span{font-size:14px}
+#app[data-tab=assist] button.link[data-act=reviewChoice]{
+  background-color:var(--active);color:var(--on-active);padding:0 10px
+}
+#app[data-tab=assist] button.link[data-act=reviewChoice]:hover{box-shadow:inset 0 0 0 1px var(--active-border)}
+#app[data-tab=assist] .block:has([data-section="assist-Varianti"]) input[role=switch]:checked{
+  background-color:var(--active);border-color:var(--sky)
+}
+#app[data-tab=assist] .block:has([data-section="assist-Varianti"]) input[role=switch]:checked:before{border-color:var(--on-active)}
+
+/* Il canvas è indipendente dalla bolla. I pannelli si aprono nello spazio
+   assegnato una volta sola alla barra degli strumenti. */
+#stage #host{inset:0;width:100%;height:100%}
+#axes{left:var(--edge);bottom:var(--edge)}
+#stage #selected:not(:empty){top:auto;bottom:var(--edge);padding:5px 6px 5px 14px;border-radius:14px;max-width:calc(100% - 24px)}
+#selected .iconButton{border:0}
+#selected b{overflow:hidden;text-overflow:ellipsis}
+#app[data-tab=model] #workspace.expanded #stage{background-image:none}
+.expanded :is(#toolbox,#pins){display:none!important}
+#app[data-tab=model] #workspace:not(:is([data-tool=shelves],[data-tool=bays])) #targetBay{visibility:hidden}
+#workspace:not(:is([data-tool=shelves],[data-tool=bays])) #stage .pin:not(:hover){color:var(--ink);background:#fffffff2}
+#stage .pin:focus-visible{outline-offset:2px}
+body:has(#app[data-tab=model]) #toast{bottom:124px;pointer-events:none}
+#toolbox{display:contents}
+#toolSurface,#tools,#toolHead,#finishes,#bayDock,#app[data-tab=model] #sideTabs,#app[data-tab=model] #workspace:not([data-tool]) #side{display:none}
+#app[data-tab=model] #toolbox{
+  --widen:1.15;--rail:76px;--detail:clamp(204px,21.2vw,296px);--pad:15px;
+  display:flex;flex-direction:row;align-items:center;position:absolute;
+  width:calc(var(--rail) * var(--widen));max-width:calc(var(--detail) * var(--widen));
+  left:var(--edge);top:50%;transform:translateY(-50%);
+  max-height:calc(100% - 156px);border-radius:19px;pointer-events:none;z-index:2
+}
+#app[data-tab=model] #toolSurface{
+  display:block;position:absolute;left:0;top:0;width:100%;height:100%;z-index:-1;border-radius:inherit;background:white;
+  box-shadow:0 0 0 1px var(--floatline),var(--lift)
+}
+#app[data-tab=model] #tools{
+  flex:none;width:100%;display:flex;flex-direction:column;align-items:stretch;
+  gap:2px;border-radius:19px;pointer-events:auto;padding:5px;isolation:isolate
+}
+#tools button{
+  min-width:0;min-height:0;height:clamp(52px,7.1vh,62px);display:flex;flex-direction:column;
+  padding:0;gap:5px;font-size:12px;font-weight:520;line-height:1.2;color:#365264;border-radius:13px
+}
+#workspace:not([data-tool]) :is(#collapseTools,#toolHighlight){display:none}
+#workspace:not([data-tool]) #tools button{transition:none}
+#tools button[data-returned]:focus{outline:none}
+#tools button>*{pointer-events:none}
+#tools button:is(:hover,[aria-expanded=true]){color:var(--on-active)}
+#workspace:not([data-tool]) #tools button:hover{background:var(--active)}
+#workspace[data-tool] #tools button,#stage #cam button{position:relative;background:transparent;transition-property:color}
+#toolHighlight,#viewHighlight{
+  position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--active);pointer-events:none
+}
+#tools button>svg,#fronts button>svg{width:25px;height:25px;stroke:currentColor;fill:none;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+#app[data-tab=model] #workspace[data-tool] #side{
+  scroll-padding-block:50px 8px;width:100%;display:flex;flex:1 1 auto;min-height:0;position:static;pointer-events:auto;
+  border:0;border-top:1px solid var(--line);border-radius:0 0 19px 19px;overflow:auto;
+  scrollbar-width:thin;scrollbar-color:var(--rule) transparent;overscroll-behavior:contain
+}
+#app[data-tab=model] #toolHead{position:sticky;top:0;z-index:1;background:white;display:flex;align-items:center;justify-content:space-between;padding:6px 7px 4px var(--pad);flex:none}
+#workspace[data-tool] #tools,#toolHead{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+#moveTools{cursor:grab;color:var(--sub);border-radius:10px}
+#moveTools svg{width:23px;height:23px}
+#moveTools:hover{color:var(--on-active);background:var(--hover)}
+#toolbox[data-dragging] :is(#tools,#tools button,#toolHead,#moveTools){cursor:grabbing}
+#toolbox[data-dragging] #toolSurface{box-shadow:0 0 0 1px var(--floatline),0 12px 32px #123d5726}
+#toolHead h2{font-size:17px;text-transform:none;letter-spacing:-.018em;font-weight:630}
+#app[data-tab=model] #side :is(#settings,#pieces){overflow:visible;flex:0 0 auto}
+#app[data-tab=model] #side #pieces{flex:1 0 auto}
+#app[data-tab=model] #side #settings:empty{display:none}
+#app[data-tab=model] #side .block{border:0;font-size:14px}
+#app[data-tab=model] #side .blocktitle{display:none}
+#app[data-tab=model] #side :is(.block:not(:has(.params)),.params){padding:3px var(--pad) var(--pad)}
+#app[data-tab=model] #side .input input{font-size:15px;padding-left:8px}
+#app[data-tab=model] #side .line{gap:5px}
+#app[data-tab=model] #side .line select{font-size:14px;padding-left:8px}
+#app[data-tab=model] #side .line button.iconButton{--size:32px}
+#app[data-tab=model] #side .line .counter{justify-content:space-between}
+#app[data-tab=model] #side .line .counter b{min-width:20px;text-align:center}
+#app[data-tab=model] #side .fits .line select{width:69%}
+#app[data-tab=model] #side .piece{padding-block:7px;min-height:55px;gap:9px}
+#app[data-tab=model] #side .piece b{font-size:14px}
+#app[data-tab=model] #side .member{font-size:13px;padding-inline:12px}
+#app[data-tab=model] #side .summary{padding-block:12px}
+#app[data-tab=model] #side .summary .totals{margin:10px 0}
+#app[data-tab=model] #side .tree{flex:none;overflow:visible}
+#app[data-tab=model] .assembly{font-size:14px;letter-spacing:0;text-transform:none}
+#workspace[data-tool=shelves] #bayDock{display:flex;flex-direction:column;padding:0 var(--pad) var(--pad);gap:13px}
+#bayPick{gap:10px;height:60px;justify-content:flex-start;padding:0 11px;background:#eff8fe;border-radius:12px;color:#124566}
+#bayPick:hover,#bayPick[aria-expanded=true]{background:var(--active)}
+#bayPick b,#bayPick small{display:block;text-align:left}
+#bayPick b{font-size:15px;font-weight:650}
+#bayPick small{font-size:12px;font-weight:500;color:#47617a}
+#bayPick span:last-child{margin-left:auto}
+#bayPick span svg{width:15px}
+#bayPick[aria-expanded=true] span svg{transform:rotate(180deg)}
+#bayList,.widthList{display:grid;gap:2px}
+.widthList{margin-block:12px 3px}
+#bayList button,.widthList button{justify-content:space-between;min-width:0;width:100%;gap:12px}
+#bayList button[aria-pressed=true],.widthList button[aria-pressed=true]{background:var(--active);color:var(--on-active)}
+#bayList:not([hidden])~*{display:none}
+#shelving,#fronts{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:14px}
+#shelving>div,#fronts>div{display:flex;align-items:center;gap:5px}
+#shelving>div button,#fronts button{width:38px;height:38px;min-height:0;padding:0}
+#shelving>div button{background:#f2f6f9}
+#shelving>div button:hover{background:#e1f3ff;color:var(--accento)}
+#shelfCount{width:38px;font-size:16px;text-align:center;font-weight:580}
+#setLevels{color:var(--accento);gap:7px;font-weight:550;padding:0 9px;background:var(--soft)}
+#setLevels span svg{width:16px;height:16px}
+#fronts button svg{width:22px;height:22px}
+#fronts button{color:var(--sub)}
+#fronts button[aria-pressed=true]{background:var(--active);color:var(--accento)}
+#work :is(.sheetbar,.dfTabs,.dfMarks,.filterbar),#dialog .ref-bar,#fronts>div{isolation:isolate}
+#work :is(.sheetbar,.dfMarks,.filterbar),#dialog .ref-bar{background:white}
+#work :is(.sheetbar,.dfTabs,.dfMarks,.filterbar):has(>button>[id$=Highlight])>button,
+#dialog .ref-bar:has(#referenceHighlight)>button,
+#fronts>div:has(#doorsHighlight)>button{
+  position:relative;background:transparent;transition-property:color
+}
+#work :is(.sheetbar,.dfTabs,.dfMarks,.filterbar):has(>button>[id$=Highlight])>button,
+#dialog .ref-bar:has(#referenceHighlight)>button{border-color:var(--line)}
+#work :is(.sheetbar,.dfTabs,.dfMarks,.filterbar):has(>button>[id$=Highlight])>button:hover:enabled,
+#dialog .ref-bar:has(#referenceHighlight)>button:hover:enabled,
+#fronts>div:has(#doorsHighlight)>button:hover:enabled{background:#0ea5e90c}
+:is(#sheetHighlight,#jointViewHighlight,#jointMarkHighlight,#filterHighlight,#referenceHighlight,#doorsHighlight){
+  position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--active);pointer-events:none
+}
+@media(forced-colors:active){
+  :is(.sheetbar,.dfTabs,.dfMarks,.filterbar,.ref-bar,#fronts) button[aria-pressed=true]{
+    outline:1px solid Highlight;outline-offset:-2px
+  }
+}
+#workspace[data-tool=material] #finishes{display:grid;gap:4px;padding:0 9px 9px}
+#finishes button{
+  gap:10px;border-radius:11px;padding:6px;justify-content:flex-start;text-align:left;
+  white-space:normal;line-height:1.18;font-size:14px;font-weight:520;min-height:56px
+}
+#finishes button[aria-pressed=true]{background:var(--active);color:var(--on-active);font-weight:620}
+#finishes i{
+  display:flex;position:relative;overflow:hidden;flex:none;width:35%;height:44px;border-radius:7px;
+  outline:1px solid #15334821;outline-offset:-1px
+}
+#finishes img{width:100%;height:100%;object-fit:cover;transform:scale(2.3);transform-origin:45% 30%}
+#finishes :is([data-wood=mdf],[data-wood=bianco]) img{transform:scale(3.8)}
+#finishes button[aria-pressed=true] i{outline:2px solid var(--sky);outline-offset:1px}
+#finishes small{display:none}
+#workspace[data-tool=material] #settings{border-top:1px solid var(--line);padding-top:10px}
+@media(prefers-reduced-motion:no-preference){
+  .menu:not([hidden]){animation:appear .12s ease-out}
+  @keyframes appear{from{opacity:.4}to{opacity:1}}
+}
+/* Intorno al disegno rimane sempre la stessa area interattiva, anche con
+   i pannelli chiusi, il menu dei materiali aperto o lo zoom manuale. */
+@media(max-width:1120px){
+  #stage .float button{padding-inline:10px}
+  #hint{display:none}
+  #app[data-tab=model] #toolbox{--rail:71px;--pad:13px}
+}
+@media(max-width:980px){
+  #stage #zoom{right:14px}
+  #stage #zoom [data-act=resetView]{display:none}
+  #stage #zoom button{--item:32px}
+}
+@media(max-width:820px){
+  #totals{padding-left:0;border-left:0}
+  footer{gap:7px}
+  #stage #zoom [data-act=expand]{display:none}
+}
+@media(max-width:699px){
+  :root{--edge:12px;--foot:39px}
+  #stage #cam button{padding-inline:7px;min-width:0;font-size:13px}
+  #stage #cam,#stage #options{top:9px}
+  #cam [data-i],#stage #axes{display:none}
+  #stage .float{gap:0;--item:33px}
+  #stage .pin{width:26px;height:26px;font-size:13px}
+  #measurements button{min-height:24px;font-size:13px;padding:0 6px}
+  #toBench span+span{display:none}
+  #status{font-size:0}
+  #status .link{font-size:11px}
+  footer{padding-inline:10px}
+  #app:has(#status .link) #toBench{font-size:0;gap:0}
+}
+@media(max-width:460px){
+  #stage #cam button{padding-inline:6px}
+  #stage #selected .iconButton{width:35px}
+}
+@media(max-width:374px){
+  #stage #cam button{padding-inline:4px;font-size:12px}
+  #stage .float{--item:30px}
+  #stage #options{right:6px}#stage #cam{left:6px}
+  #toBench{font-size:0;gap:0}
+}
+/* In verticale il pannello si apre entro lo spazio sotto il disegno. */
+@media(max-width:820px) and (min-height:560px), (max-width:519px){
+  #app[data-tab=model] #toolbox{
+    flex-direction:column-reverse;align-items:stretch;top:auto;bottom:10px;left:50%;
+    transform:translateX(-50%);width:min(500px,100% - 16px);max-width:none;max-height:min(240px,var(--flyout-height,200px));
+    border-radius:16px;--pad:13px
+  }
+  #app[data-tab=model] #tools{width:100%;flex-direction:row;padding:4px;gap:0;border-radius:16px}
+  #tools button{height:51px;flex:1;font-size:clamp(10px,2.9vw,12px);gap:4px;border-radius:12px}
+  #tools button>svg{width:21px;height:21px}
+  #app[data-tab=model] #workspace[data-tool] #side{
+    align-self:auto;max-height:none;border:0;
+    border-bottom:1px solid var(--line);border-radius:16px 16px 0 0
+  }
+  /* Quando il pannello è aperto, la sua intestazione è già indicata dallo
+     strumento attivo. La presa rimane a destra nella stessa barra. */
+  #app[data-tab=model] #workspace[data-tool] #tools{padding:3px 43px 3px 3px}
+  #workspace[data-tool] #tools button{height:40px;gap:1px}
+  #workspace[data-tool] #tools button svg{width:18px;height:18px}
+  #app[data-tab=model] #workspace[data-tool] #toolHead{
+    position:absolute;inset:auto 3px 3px auto;padding:0;z-index:2;border-radius:12px
+  }
+  #app[data-tab=model] #toolHead h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #app[data-tab=model] #workspace[data-tool] #side{scroll-padding:0}
+  #app[data-tab=model] #workspace[data-tool] #side :is(#settings,#pieces){padding-top:7px}
+  #app[data-tab=model] #workspace[data-tool=material] #toolbox #settings{padding-top:5px}
+  #app[data-tab=model] #side :is(.block:not(:has(.params)),.params){padding-top:0}
+  #app[data-tab=model] #workspace[data-tool=material] #finishes{
+    padding:6px 8px 4px;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px
+  }
+  #finishes button{min-width:0;flex-direction:column;gap:2px;min-height:0;padding:4px}
+  #finishes button i{width:100%;height:28px}
+  #finishes button span{display:none}
+  #finishes button small{display:inline;color:inherit;font-weight:550;font-size:12px}
+  #app[data-tab=model] #workspace[data-tool=material] #settings .block{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:8px}
+  #app[data-tab=model] #workspace[data-tool=material] .line{margin:0;font-size:13px;gap:7px}
+  #app[data-tab=model] #workspace[data-tool=material] .input{width:76px}
+  #app[data-tab=model] #workspace[data-tool=material] .input input{height:34px}
+  #workspace[data-tool=shelves] #bayDock{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 12px;padding-block:6px}
+  #bayDock #setLevels{min-height:36px}
+  #bayDock #bayPick{height:46px;min-width:0;gap:9px;padding-inline:9px}
+  #bayPick b{font-size:14px}
+  #bayPick small{font-size:11.5px}
+  #bayDock #miniPlan{width:32px}
+  #shelving,#fronts{font-size:13px;gap:6px}
+  #shelving>div,#fronts>div{gap:2px}
+  #shelving>div button,#shelfCount,#fronts button{width:32px;height:32px;display:grid;place-content:center}
+  #fronts button svg{width:20px;height:20px}
+  #setLevels{grid-column:1;grid-row:2;padding-inline:3px;font-size:13px}
+  #fronts{grid-column:2;grid-row:2}
+  #bayDock:has(#bayList:not([hidden])) #bayPick,#bayList{grid-column:1/-1}
+  #bayList,.widthList{grid-template-columns:1fr 1fr}
+  #bayList button,.widthList button{padding-inline:7px;font-size:13px;gap:4px}
+  #bayList small,.widthList small{font-size:12px}
+  #app[data-tab=model] #workspace[data-tool] #toolbox[data-low] #tools{padding:3px 38px 3px 3px}
+  #workspace[data-tool] #toolbox[data-low] #tools button{height:30px;font-size:0;gap:0}
+  #workspace[data-tool] #toolbox[data-low] #toolHead button{width:32px;height:30px;min-height:0;padding:0}
+  #app[data-tab=model] #workspace[data-tool=material] #toolbox[data-low] #finishes{padding:4px 6px 3px}
+  #toolbox[data-low] #finishes button{padding:2px;gap:1px}
+  #toolbox[data-low] #finishes button i{height:21px}
+  #toolbox[data-low] #finishes button small{font-size:11px}
+  #app[data-tab=model] #workspace[data-tool=material] #toolbox[data-low] #settings .block{padding-bottom:4px}
+  #app[data-tab=model] #workspace[data-tool=material] #toolbox[data-low] .input input{height:30px}
+  #toolbox[data-low] #bayDock{gap:4px;padding-block:4px}
+  #toolbox[data-low] #bayDock #bayPick{height:36px;min-height:0}
+  #toolbox[data-low] #bayDock #setLevels{min-height:32px}
+  #stage #zoom{bottom:80px;right:var(--edge)}
+  #stage #zoom [data-act=resetView]{display:flex}
+  #stage #selected:not(:empty){bottom:81px}
+  #workspace[data-tool] #stage :is(#zoom,#selected,#axes){visibility:hidden}
+  #stage #axes{bottom:75px}
+  body:has(#app[data-tab=model] [data-tool]) #toast{bottom:auto;top:calc(var(--bar) + 60px);font-size:13px}
+}
+@media(max-width:479px){
+  #workspace[data-tool] #tools button{font-size:0;gap:0}
+}
+@media(max-width:380px){
+  #app[data-tab=model] #toolbox{--pad:9px}
+  #bayDock #miniPlan{display:none}
+  #workspace[data-tool=shelves] #bayDock{gap:9px 6px}
+  #shelving>div button,#shelfCount,#fronts button{width:29px}
+  #bayDock #bayPick{gap:2px;padding:0 6px}
+  #app[data-tab=model] #workspace[data-tool=material] .line{font-size:12px;gap:4px}
+  #app[data-tab=model] #workspace[data-tool=material] .input{width:68px}
+  #finishes button small{font-size:11px}
+  #finishes button i{height:28px}
+}
+/* Densità ridotta in orizzontale o su finestre basse. */
+@media(max-width:519px) and (max-height:701px){
+  #tools button{height:46px;gap:3px}
+  #app[data-tab=model] #toolHead{padding-block:0}
+  #toolHead button{min-height:33px;height:33px}
+  #app[data-tab=model] #workspace[data-tool=material] #finishes{padding-bottom:4px}
+  #finishes button{padding:4px}
+  #finishes button i{height:25px}
+  #finishes button small{font-size:11px}
+  #app[data-tab=model] #workspace[data-tool=material] #settings{padding-top:5px}
+  #app[data-tab=model] #workspace[data-tool=material] #settings .block{padding-bottom:5px}
+  #workspace[data-tool=shelves] #bayDock{padding-bottom:7px;row-gap:6px}
+  #bayDock #bayPick{height:46px}
+}
+@media(max-width:820px) and (min-height:560px) and (max-height:748px),
+      (max-width:519px) and (max-height:559px){
+  #stage #zoom{top:calc(var(--edge) + 47px);bottom:auto;height:36px}
+  #stage #selected:not(:empty){top:calc(var(--edge) + 47px);bottom:auto}
+  #tools button{height:43px;gap:2px}
+}
+@media(max-height:630px) and (min-width:821px),(max-height:559px) and (min-width:520px){
+  :root{--edge:10px}
+  #app[data-tab=model] #toolbox{max-height:calc(100% - 126px);--rail:62px;--pad:12px}
+  #app[data-tab=model] #tools{padding:3px;gap:0}
+  #tools button{height:clamp(40px,7.5vh,48px);font-size:11px;gap:3px}
+  #tools button svg{width:20px;height:20px}
+  #app[data-tab=model] #toolHead{padding:0 4px 0 12px}
+  #app #stage #axes{display:none}
+  #finishes button{min-height:43px;padding:4px;font-size:13px}
+  #finishes button i{height:34px}
+}
+@media(max-height:490px) and (min-width:520px){
+  #app[data-tab=model]{min-height:320px;--foot:34px}
+  #app[data-tab=model] #toolbox{top:auto;bottom:7px;transform:none;max-height:calc(100% - 65px);--rail:59px;--pad:10px}
+  #app[data-tab=model] #tools{max-height:calc(100dvh - var(--bar) - var(--foot) - 65px);overflow:auto;scrollbar-width:thin}
+  #tools button{flex:none;height:37px;gap:2px;font-size:10px}
+  #tools button svg{width:17px;height:17px}
+  #app[data-tab=model] #stage #cam,#app[data-tab=model] #stage #options{top:5px}
+  #app[data-tab=model] #stage #zoom{bottom:5px}
+  #app[data-tab=model] #stage #selected:not(:empty){bottom:5px;left:auto;right:12px;transform:none;max-width:calc(100% - 309px)}
+  #app #stage .pin{width:24px;height:24px;font-size:12px}
+  #app #measurements button{min-height:22px;font-size:12px;padding:0 5px}
+  #app[data-tab=model] #workspace[data-tool] #side{font-size:13px}
+  #app[data-tab=model] #workspace[data-tool] #side .line{font-size:13px}
+  #app #fronts>div button,#app #shelving>div button,#shelfCount{width:32px}
+}
+
+/* In apertura tutti gli strumenti passano su una riga, anche sui monitor larghi.
+   La larghezza del pannello è indipendente dalla rotazione del modello. */
+@media(min-width:821px),(min-width:520px) and (max-height:559px){
+  #app[data-tab=model] #workspace[data-tool] #toolbox{
+    flex-direction:column;align-items:stretch;width:100%
+  }
+  #app[data-tab=model] #workspace[data-tool] #tools{flex-direction:row;padding:5px;gap:0}
+  #workspace[data-tool] #tools button{
+    flex:1;height:clamp(34px,3.1vw,40px);gap:0;font-size:0;border-radius:10px
+  }
+  #workspace[data-tool] #tools button svg{width:20px;height:20px}
+}
+@media(min-width:520px) and (max-width:820px) and (max-height:559px){
+  /* Conserva un'area di disegno nei formati orizzontali più corti. */
+  #app[data-tab=model] #toolbox{max-width:204px}
+}
+@media(min-width:821px) and (max-width:1150px),(min-width:520px) and (max-width:820px) and (max-height:559px){
+  #app[data-tab=model] #toolbox{--pad:11px}
+  #toolbox #toolHead h2{font-size:16px}
+  #app[data-tab=model] #workspace[data-tool] #side :is(.block,.line,.member){font-size:13px}
+  #app[data-tab=model] #workspace[data-tool] #side .piece{padding-inline:10px;gap:6px}
+  #workspace[data-tool] #side .piece>svg:first-child{width:27px}
+  #workspace[data-tool] #side .piece small{font-size:11px}
+  #workspace[data-tool] #side .totals{font-size:13px}
+  #toolbox #bayPick{gap:6px;padding-inline:7px}
+  #toolbox #bayPick small{font-size:11.5px}
+  #toolbox #miniPlan{width:34px}
+  #toolbox #finishes button{font-size:13px;gap:8px}
+  #toolbox #fronts button,#toolbox #shelving button,
+  #toolbox #shelfCount{width:34px}
+}
+
+/* Anche il selettore degli strumenti resta alla stessa altezza passando
+   da un pannello corto a uno con più regolazioni. */
+@media(min-width:821px) and (min-height:631px){
+  #app[data-tab=model] #workspace[data-tool] #toolbox{
+    --start:max(78px,50% - 208px);
+    top:var(--start);transform:none;max-height:calc(100% - var(--start) - 78px)
+  }
+}
+#app[data-tab=model] #workspace[data-tool] #toolbox[data-floating]{
+  inset:auto 6px 6px auto;
+  transform:translate(min(0px,100% - var(--room-x)),min(0px,100% - var(--room-y)))
+}
