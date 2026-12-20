@@ -1099,11 +1099,14 @@ function closeMenus(restore=false){
     $('moreViews').setAttribute('aria-expanded','false')
     if(restore)$('moreViews').focus()
   }
-  for(const btn of $$('.drop[aria-expanded=true]')){
+  const expanded=$$('.drop[aria-expanded=true]')
+  for(const btn of expanded){
     btn.setAttribute('aria-expanded',false)
     $(btn.getAttribute('aria-controls')).hidden=true
     if(restore)btn.focus()
   }
+  // La selezione della voce può cambiare pagina nello stesso clic.
+  if(expanded.length)queueMicrotask(syncNavigation)
 }
 document.addEventListener('focusin',e=>{
   if(!e.target.closest('.dropdown:has(.drop[aria-expanded=true]),#options'))closeMenus()
@@ -1118,6 +1121,7 @@ document.addEventListener('click',e=>{
     b.setAttribute('aria-expanded',true)
     $(b.getAttribute('aria-controls')).hidden=false
     alignMenu(b)
+    syncNavigation()
     return
   }
   if(b?.dataset.section){

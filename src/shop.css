@@ -15,7 +15,6 @@
   header nav>button,header nav .drop{font-size:clamp(11px,3.42vw,12.5px)}
   header nav .drop svg{display:none}
 }
-header nav .dropdown .menu{width:max-content;max-width:calc(100vw - 16px)}
 #app[data-tab=shop] #workspace{grid-template-columns:minmax(0,1fr)}
 #app[data-tab=shop] #side{display:none}
 #app[data-tab=shop] #work{overflow:hidden}

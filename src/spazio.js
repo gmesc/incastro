@@ -96,7 +96,8 @@ export function spazio({$, $$,ui,state,setBay,fields,components,closed,hardwareL
       if(menu===group)trigger.setAttribute('aria-current','true')
       else trigger.removeAttribute('aria-current')
     }
-    navHighlight.moveTo(group?.querySelector('.drop')||selected)
+    const open=document.querySelector('header nav .drop[aria-expanded=true]')
+    navHighlight.moveTo(open||group?.querySelector('.drop')||selected)
   }
   const viewButtons=$$('#cam [data-view]')
   const viewHighlight=selectionMarker('viewHighlight')
@@ -271,11 +272,15 @@ export function spazio({$, $$,ui,state,setBay,fields,components,closed,hardwareL
   for(const item of $$('#finishes button[data-wood]')){
     item.onclick=()=>{if(item.dataset.wood!==state().p.mat)change('mat',item.dataset.wood)}
   }
-  // Allineato alla voce che lo apre, con un limite sul bordo destro dei telefoni.
+  // Misura il menu entro la testata prima di allinearlo alla voce.
   function alignMenu(button){
     const menu=$(button.getAttribute('aria-controls'))
-    const room=window.innerWidth-8-button.getBoundingClientRect().left
-    menu.style.left=Math.min(0,room-menu.getBoundingClientRect().width)+'px'
+    const margin=8
+    menu.style.removeProperty('left')
+    const bar=button.closest('header').getBoundingClientRect()
+    const anchor=button.getBoundingClientRect().left-bar.left
+    const limit=bar.width-margin-menu.getBoundingClientRect().width
+    menu.style.left=Math.max(margin,Math.min(anchor,limit))+'px'
   }
   window.addEventListener('resize',()=>$$('.drop[aria-expanded=true]').forEach(alignMenu))
   function openBays(on){

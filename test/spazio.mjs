@@ -40,7 +40,7 @@ try{
       const [line,...duplicates]=nav.querySelectorAll('#navHighlight')
       const selected=nav.querySelector('button[aria-pressed=true]')
       const trigger=selected.closest('.dropdown')?.querySelector('.drop')
-      const target=trigger||selected
+      const target=nav.querySelector('.drop[aria-expanded=true]')||trigger||selected
       await Promise.all(line.getAnimations().map(a=>a.finished))
       const r=line.getBoundingClientRect(),b=target.getBoundingClientRect()
       return !duplicates.length&&line.parentElement===target&&nav.querySelector('.drop[aria-current=true]')===(trigger||null)&&
@@ -128,9 +128,26 @@ try{
     for(const id of ['shopMenu','testMenu']){
       const selector='.drop[aria-controls='+id+']'
       await click(selector)
-      const btn=await rect(selector),box=await rect('#'+id)
-      assert.ok(box.x>=0&&box.x+box.width<=page.viewportSize().width)
-      assert.ok(Math.abs(box.x-Math.min(btn.x,page.viewportSize().width-8-box.width))<1.1,'Allineamento '+id)
+      const btn=await rect(selector),box=await rect('#'+id),bar=await rect('header')
+      assert.ok(box.x>=bar.x&&box.x+box.width<=bar.x+bar.width)
+      const anchor=Math.max(bar.x+8,Math.min(btn.x,bar.x+bar.width-8-box.width))
+      assert.ok(Math.abs(box.x-anchor)<1.1,'Allineamento '+id)
+      const sizing=await $('#'+id).evaluate(menu=>{
+        const style=getComputedStyle(menu)
+        const sides=menu.offsetWidth-menu.clientWidth+parseFloat(style.paddingLeft)+parseFloat(style.paddingRight)
+        const range=document.createRange()
+        const rows=[...menu.children].map(button=>{
+          range.selectNodeContents(button)
+          const content=range.getBoundingClientRect(),bounds=button.getBoundingClientRect()
+          const padding=getComputedStyle(button)
+          return {
+            width:content.width+parseFloat(padding.paddingLeft)+parseFloat(padding.paddingRight),
+            fits:content.left>=bounds.left&&content.right<=bounds.right
+          }
+        })
+        return {max:Math.max(205,sides+Math.max(...rows.map(row=>row.width))),fits:rows.every(row=>row.fits)}
+      })
+      assert.ok(sizing.fits&&box.width<=sizing.max+1,'Larghezza del menu '+id)
       await checkNav()
       await checkFrame(id)
       await escape()
@@ -211,6 +228,28 @@ try{
     for(const key of ['left','width'])assert.ok(Math.abs(slide.mid[key]-slide.restart[key])<.1)
   }
   await checkNav()
+  for(const id of ['shopMenu','testMenu']){
+    const slide=await $('#navHighlight').evaluate((line,id)=>{
+      const trigger=document.querySelector('.drop[aria-controls='+id+']')
+      const before=line.getBoundingClientRect().left
+      trigger.click()
+      const [motion]=line.getAnimations()
+      if(!motion)return false
+      motion.pause()
+      motion.currentTime=0
+      const start=line.getBoundingClientRect().left
+      motion.currentTime=70
+      const middle=line.getBoundingClientRect().left
+      motion.finish()
+      const end=line.getBoundingClientRect().left
+      return motion.effect.getTiming().duration===250&&Math.abs(start-before)<.1&&
+        start<middle&&middle<end&&line.parentElement===trigger
+    },id)
+    assert.ok(slide,'Transizione all’apertura di '+id)
+    await checkNav()
+    await escape()
+    await checkNav()
+  }
   for(const key of ['front','side','top','iso']){
     await click('#cam [data-view='+key+']');await tick()
     await $('#viewHighlight').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)))
