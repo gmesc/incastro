@@ -1,11 +1,15 @@
 import {round} from './misure.js'
+import {bayFrame} from './struttura.js'
+import {doorHand} from './spazi.js'
 
 // Z = 0 è il bordo anteriore della struttura. Un frontale sovrapposto
 // termina a Z = s, uno interno termina a Z = 0. La luce è tra i montanti.
-export const hasFront=p=>p.bays.some(b=>b.doors||b.drawers)
-export const frontThickness=p=>hasFront(p)?(p.frontT||p.t):0
+export const hasFront=p=>!!p.sliding||p.bays.some(b=>b.doors||b.drawers)
+export const frontThickness=(p,key='door')=>hasFront(p)?(key==='drawer'&&p.drawerFrontT||p.frontT||p.t):0
 export const inset=(b,key)=>b.fronts?.[key]==='inset'
-export const projection=p=>p.bays.some(b=>b.doors&&!inset(b,'door')||b.drawers&&!inset(b,'drawer'))?frontThickness(p):0
+export const projection=p=>Math.max(
+  p.bays.some(b=>b.doors&&!inset(b,'door'))?frontThickness(p):0,
+  p.bays.some(b=>b.drawers&&!inset(b,'drawer'))?frontThickness(p,'drawer'):0)
 export const poseName=fit=>fit==='inset'?'A filo':fit==='overlay'?'Sovrapposta':'Da verificare'
 export const frontDefaults=()=>({door:'overlay',drawer:'overlay',hingeGap:0,sideGap:0,topGap:0,bottomGap:0,between:0,shelfGap:2})
 export const frontKeys=Object.keys(frontDefaults()).slice(2)
@@ -20,22 +24,24 @@ export function frontPlan(p,b){
   const f=b.fronts||frontDefaults(),t=frontThickness(p)
   const door=!!b.doors&&inset(b,'door'),drawer=!!b.drawers&&inset(b,'drawer')
   const gap=k=>f[k]||p.gap
-  return {door,drawer,doorZ:door?-t:0,drawerZ:drawer?-t:0,
+  return {door,drawer,doorZ:door?-t:0,drawerZ:drawer?-frontThickness(p,'drawer'):0,
     shelfInset:door?round(t+f.shelfGap):0,hinge:gap('hingeGap'),side:gap('sideGap'),
     top:gap('topGap'),bottom:gap('bottomGap'),between:gap('between')}
 }
-export function frontSpan(p,i,x,width,style){
+export function frontSpan(p,i,x,width,style,doors=p.bays[i].doors,hand=doorHand(p.bays[i])){
   const b=p.bays[i],f=frontPlan(p,b)
   if(!f[style]){
-    return {start:i?round(x-p.t/2+p.gap/2):p.gap,
-      stop:i===p.bays.length-1?round(p.w-p.gap):round(x+width+p.t/2-p.gap/2),gap:p.gap}
+    const frame=bayFrame(p,i)
+    return {start:frame.first?p.gap:round(x-frame.leftT/2+p.gap/2),
+      stop:frame.last?round(p.w-p.gap):round(x+width+frame.rightT/2-p.gap/2),gap:p.gap}
   }
-  const door=style==='door',pair=b.doors===2,right=b.hinge?.hand==='dx'
+  const door=style==='door',pair=doors===2,right=hand==='dx'
   const leftGap=door&&(pair||!right)?f.hinge:f.side
   const rightGap=door&&(pair||right)?f.hinge:f.side
   return {start:round(x+leftGap),stop:round(x+width-rightGap),gap:f.between}
 }
 export function frontSummary(p){
+  if(p.sliding)return 'Scorrevoli interne · '+p.sliding.count+' ante'
   const list=[]
   for(const [i,b] of p.bays.entries()){
     const f=frontPlan(p,b)

@@ -1,3 +1,4 @@
+import {gripLabel,toolsOf} from './prese.js'
 import {shortSide} from './coste.js'
 import {fmt} from './misure.js'
 import {esc} from './shop-dati.js'
@@ -15,6 +16,13 @@ export function shopFloorPages(model,layout,worktops=[]){
         <tbody>${data.map(r=>'<tr>'+r.map(x=>'<td>'+esc(String(x))+'</td>').join('')+'</tr>').join('')}</tbody></table>`)
     }
   }
+  paginate('Prese fresate','Coordinate in mm sulla faccia finita vista in opera, dal basso a sinistra. Per le gole sono indicati costa e ingombro. Raggi e sezione nella tavola del pezzo. Verifica il profilo su un provino.',
+    ['Pezzo','Presa','Centro X / Y','Ingombro X × Y','Prof.','Utensili indicativi'],model.parts.filter(o=>o.recess).map(o=>{
+      const r=o.recess
+      return [o.id,gripLabel(r),r.type==='lip'?'Tutta la costa':[r.x,r.y].map(fmt).join(' / '),[r.w,r.h].map(fmt).join(' × '),r.through?'Passante':fmt(r.depth),toolsOf(r).map(t=>t.title).join(' + ')]
+    }),13)
+  paginate('Ante scorrevoli','Controlla l’ordine di montaggio, i fermi e il sistema antisgancio. La pista 1 è quella anteriore. Verso guardando le ante.',
+    ['Pezzo','Pista','Verso','Corsa mm','Anta attiva'],model.parts.filter(o=>o.slide).map(o=>[o.id,o.slide.track,o.slide.direction>0?'Destra':'Sinistra',fmt(o.slide.travel),o.slide.active?'Sì':'No']),18)
   const angles=model.parts.flatMap(o=>(o.mitres||[]).map(c=>[o.id,c.edge,c.other||'Libera',c.longFace,fmt(o.size[c.axis]),fmt(shortSide(o,c.axis))]))
   paginate('Coste a 45°','Quote in mm lungo l’asse perpendicolare alla costa. La misura corta considera entrambe le estremità. Controlla le coppie a secco e usa la tavola del pezzo per il verso del taglio.',
     ['Pezzo','Costa','Incontro','Punta lunga','Misura lunga','Misura corta'],angles,23)

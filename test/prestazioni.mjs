@@ -1,3 +1,4 @@
+import {workbench} from './avvio-ui.mjs'
 // Profilo ripetibile. La misura FPS conta frame con comandi WebGL durante
 // l'orbita, non i fotogrammi fisicamente presentati dal monitor.
 import {chromium} from 'playwright'
@@ -79,6 +80,7 @@ try{
   }
   await page.goto(pathToFileURL(file).href)
   await page.waitForSelector('html[data-ready=true]')
+  await workbench(page)
   await page.evaluate(twoFrames)
   output.open_ms=Math.round(await page.evaluate(()=>performance.now()))
   if(output.open_ms>=1000)output.warnings.push('Apertura sopra un secondo')

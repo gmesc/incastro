@@ -1,4 +1,9 @@
 const icons={
+random:'M3 6h3c4 0 7 12 11 12h4m-4-4 4 4-4 4M3 18h3c1.5 0 2.7-1.7 4-3.7M14 9c1-1.7 2.2-3 3-3h4m-4-4 4 4-4 4',
+back:'M20 12H4m6-6-6 6 6 6',
+rotate:'M5 16c-5-2-4-5 1-7 4-1.5 12-1 15 1 4 4-2 7-10 7m3-3-3 3 3 3M12 3v7',
+plinth:'M2 5h20v11H2zM4 16v4h16v-4M2 13h20M9 5v8M15 5v8',
+material:'M3 3h7v14.5a3.5 3.5 0 0 1-7 0ZM10 9.5l6-6 5 5L10 19M6.5 21H21v-7h-5.5M5.8 17.5a.7.7 0 1 0 1.4 0 .7.7 0 1 0-1.4 0',
 camera:'M3 7h4l2-3h6l2 3h4v13H3ZM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
 fittings:'M3 5h6v14H3zM15 5h6v14h-6zM9 8h6v8H9zM12 8v8M6 9v.2M6 15v.2M18 9v.2M18 15v.2',
 technical:'M4 7l8-4 8 4v10l-8 4-8-4zm0 0 8 4 8-4m-8 4v10M4 17l2-1m2-1 2-1m2-1v-2m0-2V7m0-2V3m2 11 2 1m2 1 2 1',
@@ -24,6 +29,7 @@ save:'M3 5a2 2 0 0 1 2-2h12l4 4v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM7 3v6h9V3M7 21
 ruler:'M2 16 16 2l6 6L8 22ZM6 12l2 2m1-5 3 3m0-6 2 2',
 explode:'m12 2 10 5-10 5L2 7Zm-10 10 10 5 10-5M2 17l10 5 10-5',
 doors:'M2 5h20v15H2zM12 5v15m-3-8v1m6-1v1',
+flipDoor:'M3 9h18l-4-4m4 10H3l4 4M3 3v3m18 12v3',
 minus:'M5 12h14',plus:'M5 12h14M12 5v14',fit:'M3 9V4h5m8 0h5v5m0 6v5h-5M3 15v5h5',
 reset:'M3 5v6h6M3 11a9 9 0 1 1 2 7',
 help:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M9 9a3 3 0 1 1 5 2.2c-1.4 1-2 1.3-2 2.8m0 3h.01',
@@ -36,12 +42,14 @@ layers:'M2 8 12 3l10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5',
 print:'M6 8V3h12v5M6 17H3a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-3M6 14h12v7H6zM17 11h1',
 download:'M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5',
 warning:'M12 3 2 21h20zM12 10v4m0 3v.1',
+move:'M12 2v20m-4-4 4 4 4-4M8 6l4-4 4 4M2 12h20m-4-4 4 4-4 4M6 8l-4 4 4 4',
 mouse:'M5 9a7 7 0 0 1 14 0v6a7 7 0 0 1-14 0ZM12 6v4',
 eye:'M2 12Q12-3 22 12 12 27 2 12ZM9 12a3 3 0 1 1 6 0 3 3 0 1 1-6 0',
 edit:'M4 15 16 3l5 5L9 20l-6 1ZM13 6l5 5',
 }
 export const icon=(name,size=18)=>'<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[name]+'"/></svg>'
 export function renderIcons(){
+  document.querySelectorAll('i[data-symbol]').forEach(el=>{el.outerHTML=icon(el.dataset.symbol)})
   document.querySelectorAll('[data-i]').forEach(el=>{
     el.innerHTML=icon(el.dataset.i)
     if(el.title)el.setAttribute('aria-label',el.title)

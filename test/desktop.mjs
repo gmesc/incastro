@@ -1,3 +1,4 @@
+import {pickModel,workbench} from './avvio-ui.mjs'
 import {checkPDF} from './importazione.mjs'
 import {_electron as electron} from 'playwright'
 import {createRequire} from 'node:module'
@@ -24,6 +25,7 @@ async function run(fn){
     page.setDefaultTimeout(10000)
     assert.equal(await realpath(await program.evaluate(({app})=>app.getPath('userData'))),await realpath(home))
     await page.waitForSelector('html[data-ready=true]',{state:'attached'})
+    await workbench(page)
     assert.equal(page.url(),'incastro://app/index.html')
     assert.equal(await page.locator('html').getAttribute('data-engine'),'cpp')
     assert.deepEqual(await page.evaluate(()=>[typeof window.require,typeof process,typeof window.incastroDesktop?.render]),
@@ -60,8 +62,7 @@ await run(async page=>{
   await page.click('#studioStart')
   await page.waitForFunction(()=>document.querySelector('#studio [role=status]').textContent.includes('interrotto'))
   await page.keyboard.press('Escape')
-  await page.click('#file')
-  await page.click('[data-act=hardwareExample]')
+  await pickModel(page,'hardware')
   await page.waitForFunction(()=>localStorage.getItem('incastro.progetto.v1')?.includes('Madia'))
 })
 const versions=await readdir(join(home,'Risorse'))

@@ -1,3 +1,9 @@
+import {retainBackCells} from './assegnazioni.js'
+import {routeLabel,routesOf,discardCorrections} from './cave.js'
+import {lipAccess} from './gola.js'
+import {frameFor,readPosition,composeOptions,addLevel,seating,addCover,coverOverhang} from './composizione.js'
+import {gripHead,gripCells} from './prese.js'
+import {faceRear} from './rotazione.js'
 import {connectorPlan,planConnectors} from './connettori.js'
 import {cutSize,bandNote} from './bordi.js'
 import {mitreOptions} from './coste.js'
@@ -5,8 +11,9 @@ import {readOptions,newRoom} from './opzioni.js'
 import {annotateGrain,readMatching} from './venatura.js'
 import {addWorktops,readTops,cutFor} from './piani.js'
 import {builtins,builtinDefaults,chooseBuiltin,readBuiltin} from './incasso.js'
-import {newProject,fromTemplate,design,readProject,stockOf,validate,mats,fmt,round} from './mobile.js'
+import {newProject,fromTemplate,design,readProject,stockOf,validate,mats,fmt,round,resizeWidths,resizeShelves} from './mobile.js'
 import {isHanging} from './sospensioni.js'
+import {setBackMode,pinConflicts} from './schiena.js'
 import {plan} from './tagli.js'
 import {inventory} from './domino.js'
 import {drawingBook} from './tavole.js'
@@ -40,6 +47,8 @@ export function generateModule(type,current=newProject()){
     mat:current.mat,grain:current.grain,backMode:'groove',back:6,bottomFit:'cover',gap:current.gap,
     method:current.method,margin:current.margin,count:current.count,load:{...current.load},
     bays:[{n:r.n,doors:r.doors,levels:[]}]})
+  if(current.handle)q.handle=current.handle
+  if(current.recess&&!q.builtin&&!Object.hasOwn(builtins,type))q.recess=structuredClone(current.recess)
   if(Object.hasOwn(builtins,type)){
     q.builtin=builtinDefaults(type)
     q.back=0;q.backMode='applied'
@@ -72,15 +81,34 @@ export function readKitchen(data){
     const q=readProject(entry.q)
     if(Object.hasOwn(builtins,entry.type)&&q.builtin?.kind!==builtinDefaults(entry.type).kind)throw Error('Incasso mancante o diverso dal tipo di modulo.')
     if(isWall(entry.type)&&q.base)throw Error('Togli lo zoccolo prima di sospendere il modulo.')
-    return {type:entry.type,space:validOffset(entry.space,6000),q}
+    return {type:entry.type,space:validOffset(entry.space,6000),q,...readPosition({...entry,q},isWall(entry.type))}
   })
-  return {format:'incastro-cucina',version:1,name:data.name.trim(),level:validOffset(data.level,5000),modules,...readOptions(data),...(data.matching!==undefined?{matching:readMatching(data.matching)}:{}),...(data.tops!==undefined?{tops:readTops(data.tops)}:{})}
+  const kitchen={format:'incastro-cucina',version:1,...composeOptions(data),name:data.name.trim(),level:validOffset(data.level,5000),modules,...readOptions(data),...(data.matching!==undefined?{matching:readMatching(data.matching)}:{}),...(data.tops!==undefined?{tops:readTops(data.tops)}:{})}
+  if(kitchen.island){
+    const previous=kitchen.tops?.[0]
+    const frame=frameFor(kitchen,isWall)
+    kitchen.tops=frame.tops
+    for(const {q,index} of frame.units){
+      if(q===modules[index].q)continue
+      try{modules[index].q=validate(q)}
+      catch(e){throw Error(moduleCode(index)+' · Quota di PT1 incompatibile. '+e.message)}
+    }
+    const current=kitchen.tops[0]
+    if(previous&&['x','y','wall','w','d','t'].some(k=>current[k]!==previous[k]))for(const c of current.cuts)c.checked=false
+  }
+  if(kitchen.cover&&kitchen.cover.mode!=='none'){
+    const bases=modules.filter(a=>a.q.base&&!isWall(a.type)&&!a.rise)
+    if(!bases.some(a=>a.q.builtin?.kind!=='dishwasher'))throw Error('Prima di togliere l’ultimo telaio disattiva il coprizoccolo comune.')
+    if(bases.some(a=>a.q.base<kitchen.cover.clear+10))throw Error('Riduci la luce da terra del coprizoccolo o aumenta lo zoccolo.')
+  }
+  return kitchen
 }
 
 // Le misure personalizzate possono riferirsi alla cassa o all'ingombro.
 // L'altra terna viene ricalcolata anche quando cambia il numero di ante.
 export function configure(entry,patch,mode='shell'){
   const {q,type}=entry,next=structuredClone(q),shell=shellOf(q)
+  for(const key of Object.keys(patch))discardCorrections(next,key)
   if('builtin' in patch)next.builtin=structuredClone(patch.builtin)
   if('article' in patch)next.builtin=chooseBuiltin(next.builtin,patch.article)
   if(next.builtin?.kind==='fridge'){
@@ -93,15 +121,20 @@ export function configure(entry,patch,mode='shell'){
     const n=patch.n??q.bays[0].n,doors=patch.doors??q.bays[0].doors
     const count=patch.bays??q.bays.length
     if(!Number.isInteger(count)||count<1||count>6)throw Error('Scegli da 1 a 6 vani.')
-    if(count!==q.bays.length)next.widths=[]
+    const size={...q,w:patch.w??q.w,t:patch.t??q.t,base,h:mode==='shell'?round((patch.h??shell.h)+base):patch.h??q.h}
+    if(q.rows)throw Error('Modifica il numero dei vani in ciascuna fila in Progetto.')
+    if(count!==q.bays.length)next.widths=resizeWidths(size,count)
+    if(next.dividerT)next.dividerT=next.dividerT.slice(0,count-1)
     next.bays=Array.from({length:count},(_,i)=>{
       const b=next.bays[i]||{n,doors,levels:[]}
-      if('n' in patch){b.n=n;b.levels=[];delete b.loads}
+      if('n' in patch)resizeShelves(size,b,n)
       if('doors' in patch)b.doors=doors
       return b
     })
+    if('n' in patch||'bays' in patch)retainBackCells(next)
   }
-  const keys=['mat','t','backMode','back','base','floorSides','baseDomino','baseToBottom','supports','hanging','fixed','bottomFit','topFit','gap','method','w']
+  if('handle' in patch&&patch.handle!=='none')delete next.recess
+  const keys=['mat','handle','t','base','floorSides','baseDomino','baseToBottom','plinth','supports','hanging','fixed','bottomFit','topFit','gap','method','w']
   for(const key of keys)if(key in patch)next[key]=patch[key]
   if('mitresEnabled' in patch)next.mitres=patch.mitresEnabled?mitreOptions(next).map(o=>o.key):[]
   if(next.mitres?.length&&('base' in patch||'floorSides' in patch)){
@@ -109,8 +142,13 @@ export function configure(entry,patch,mode='shell'){
     next.mitres=next.mitres.filter(k=>available.has(k))
   }
   if('mat' in patch&&Object.hasOwn(mats,patch.mat))next.grain=mats[patch.mat][2]
-  if(patch.backMode==='none'||patch.back===0){next.back=0;next.backMode='applied'}
-  else if(patch.backMode&&!next.back)next.back=6
+  if('backMode' in patch)setBackMode(next,patch.backMode,patch.back)
+  if('backInset' in patch)next.backInset=patch.backInset
+  if('backEnd' in patch)next.backEnd=patch.backEnd
+  if('back' in patch&&patch.backMode!=='none'){
+    next.back=patch.back
+    if(patch.back===0)setBackMode(next,'none')
+  }
   if('groove' in patch)Object.assign(next.groove,patch.groove)
   if(mode==='shell'){
     next.h=round((patch.h??shell.h)+base)
@@ -120,34 +158,30 @@ export function configure(entry,patch,mode='shell'){
   }
   if(q.name===moduleTypes[type].label+' · '+fmt(q.w))next.name=moduleTypes[type].label+' · '+fmt(next.w)
   if(next.builtin?.kind==='hood')next.builtin=readBuiltin(next)
-  return {type,space:validOffset(patch.space??entry.space,6000),q:validate(next)}
+  return {type,space:validOffset(patch.space??entry.space,6000),q:validate(next),...readPosition({...entry,...patch,q:next},isWall(type))}
 }
 
 export function arrange(kitchen){
-  const cursor=[0,0],units=[],conflicts=[]
-  let w=0,h=0,d=0
-  for(const [i,entry] of kitchen.modules.entries()){
-    const {q,type,space}=entry,wall=+(isWall(type)||isHanging(q))
-    const x=round(cursor[wall]+space),y=wall?kitchen.level:0,id=moduleCode(i)
-    const end=round(x+q.w),top=round(y+q.h)
+  const frame=frameFor(kitchen,isWall),units=[],conflicts=[]
+  for(const entry of frame.units){
+    const {q,x,end,y,top,z,index}=entry,id=moduleCode(index)
     const model=design(q,{fleet:kitchen.fleet||q.fleet,order:kitchen.order?{}:undefined})
     for(const prev of units){
-      if(Math.min(prev.end,end)>Math.max(prev.x,x)&&Math.min(prev.top,top)>Math.max(prev.y,y))
-        conflicts.push(prev.id+' e '+id+' si sovrappongono. Modifica lo spazio a sinistra o la quota dei pensili.')
+      if(Math.min(prev.end,end)>Math.max(prev.x,x)&&Math.min(prev.top,top)>Math.max(prev.y,y)&&
+        Math.min(prev.z+prev.q.d,z+q.d)>Math.max(prev.z,z)+.001)
+        conflicts.push(prev.id+' e '+id+' si sovrappongono. Modifica lo spazio a sinistra o la quota di posa.')
     }
-    units.push({...entry,id,index:i,model,x,y,end,top})
-    cursor[wall]=end
-    w=Math.max(w,end);h=Math.max(h,top);d=Math.max(d,q.d)
+    units.push({...entry,id,model})
   }
-  return {units,conflicts,w,h,d}
+  return {...frame,units,conflicts}
 }
 
 // I riferimenti delle singole casse restano locali per le tavole. Per taglio,
 // vista 3D ed OBJ si introducono prefissi stabili entro la composizione corrente.
-// I dorsi sono complanari. Le profondità diverse fanno avanzare i fronti.
+// Ogni fila ha un dorso di riferimento. Le quote interne restano locali.
 export function assemble(kitchen){
-  let {units,w,h,d,conflicts}=arrange(kitchen)
-  const tops=readTops(kitchen.tops||[]),devices=[],fitIssues=[],fitNotes=[]
+  let {units,w,h,d,conflicts,tops,bed}=arrange(kitchen)
+  const devices=[],fitIssues=[],fitNotes=[]
   for(const a of tops){
     w=Math.max(w,round(a.x+a.w));d=Math.max(d,round(a.wall+a.d));h=Math.max(h,round(a.y+a.t))
   }
@@ -155,7 +189,7 @@ export function assemble(kitchen){
   const notches=[],holes=[],holesByPart={},hardwareIssues=[],hardwareWarnings=[],hinges=[],slides=[],drawers=[]
   for(const unit of units){
     const {model:m,q,id,x,y,index}=unit
-    const shift=[x,y,round(q.d-frontOf(q)-d)]
+    const shift=[x,y,round(unit.z+q.d-frontOf(q)-d)]
     const translate=v=>v.map((n,i)=>round(n+shift[i]))
     const label=s=>id+'-'+s,offset=joints.length
     for(const a of m.devices||[])devices.push({...a,id:label('EL1'),depthOffset:shift[2],moduleX:x,module:index,xyz:translate(a.xyz),...(a.frontIds?{frontIds:a.frontIds.map(label)}:{})})
@@ -165,7 +199,7 @@ export function assemble(kitchen){
     for(const o of m.parts){
       const slots=o.notches?.map(n=>({...n,part:label(n.part),id:label(n.id),other:label(n.other),group:label(n.group)}))
       if(slots)notches.push(...slots)
-      parts.push({...o,...(o.mitres?{mitres:o.mitres.map(c=>({...c,other:c.other?label(c.other):''}))}:{}),...(o.sequence?{sequence:label(o.sequence)}:{}),...(o.cutouts?{cutouts:o.cutouts.map(c=>({...c,id:label(c.id)}))}:{}),...(o.support?{centerX:round(x+o.centerX)}:{}),...(slots?{notches:slots}:{}),xyz:translate(o.xyz),id:label(o.id),module:index,mat:o.mat||q.mat,channel:m.groove,
+      parts.push({...o,...(o.routes?{routes:o.routes.map(r=>({...r,source:label(r.source),key:label(r.key)}))}:{}),...(o.mitres?{mitres:o.mitres.map(c=>({...c,other:c.other?label(c.other):''}))}:{}),...(o.sequence?{sequence:label(o.sequence)}:{}),...(o.cutouts?{cutouts:o.cutouts.map(c=>({...c,id:label(c.id)}))}:{}),...(o.support?{centerX:round(x+o.centerX)}:{}),...(slots?{notches:slots}:{}),xyz:translate(o.xyz),id:label(o.id),module:index,mat:o.mat||q.mat,channel:o.channel||m.groove,
         ...(o.drawer?{drawer:label(o.drawer)}:{}),...(o.pivot!=null?{pivot:round(o.pivot+x)}:{})})
       if(m.byPart[o.id])byPart[label(o.id)]=m.byPart[o.id].map(c=>({...c,id:label(c.id),part:label(c.part),joint:c.joint+offset,point:translate(c.point)}))
     }
@@ -177,6 +211,7 @@ export function assemble(kitchen){
     for(const b of m.drawers){
       const item={...b,y:round(b.y+y),axis:round(b.axis+y),from:round(b.from+y)}
       for(const key of ['code','face','left','right','back','inner','floor'])item[key]=label(b[key])
+      if(b.coveredBy)item.coveredBy=label(b.coveredBy)
       drawers.push(item)
     }
     for(const a of m.hinges)hinges.push({...a,group:label(a.group),door:label(a.door),wall:label(a.wall),cup:translate(a.cup),mount:translate(a.mount)})
@@ -196,14 +231,13 @@ export function assemble(kitchen){
   const originY=Math.min(...units.map(u=>u.y),...tops.map(a=>a.y))
   const view={...units[0].q,w,h:round(h-originY),d,base:0,name:kitchen.name}
   const model={devices,fitIssues,fitNotes,parts,mountBoxes,byPart,tenons,joints,notches,holes,holesByPart,hardwareIssues,hardwareWarnings,hinges,slides,drawers,inventory:inventory(joints),issues,D:d,rear:0,combined:true,originY}
-  annotateGrain(kitchen.matching,parts,stock,kitchen.fleet)
   if(kitchen.order){
     model.interfaces=units.flatMap(({id,model:m})=>m.interfaces.map(pair=>pair.map(v=>id+'-'+v)))
     model.connectors=planConnectors(kitchen,model)
     for(const unit of units){
       const prefix=unit.id+'-'
       const local=s=>s.slice(prefix.length)
-      const shift=[unit.x,unit.y,round(unit.q.d-frontOf(unit.q)-d)]
+      const shift=[unit.x,unit.y,round(unit.z+unit.q.d-frontOf(unit.q)-d)]
       const groups=model.connectors.groups.filter(g=>g.members[0].startsWith(prefix)).map(g=>({
         ...g,members:g.members.map(local),holes:g.holes.map(h=>({...h,part:local(h.part),
           other:h.other.split(' + ').map(local).join(' + '),point:h.point.map((n,k)=>round(n-shift[k]))}))
@@ -212,7 +246,21 @@ export function assemble(kitchen){
     }
   }
   const worktops=addWorktops(tops,units,model,d,conflicts)
-  return {units,worktops,conflicts,issues,stock,view,model,layout:plan(parts,stock)}
+  faceRear(model,units,d)
+  annotateGrain(kitchen.matching,parts,stock,kitchen.fleet)
+  const covers=addCover(kitchen.cover,units,model,conflicts)
+  const excess=coverOverhang(view,covers)
+  if(excess){model.coverExcess=excess;model.fitNotes.push(excess.text)}
+  const levels=addLevel(kitchen.island,worktops[0],model,conflicts)
+  conflicts.push(...pinConflicts(model))
+  for(const o of model.parts)if(o.recess?.type==='lip')lipAccess(model,o,true)
+  const seats=seating(kitchen.island,worktops[0],model)
+  for(const u of units)if(u.rise){
+    const rests=parts.filter(o=>o.module!==u.index&&round(o.xyz[1]+o.size[1])===u.y&&o.xyz[0]<u.end&&o.xyz[0]+o.size[0]>u.x&&o.xyz[2]<u.z-d+u.q.d&&o.xyz[2]+o.size[2]>u.z-d)
+    if(!rests.length)model.fitIssues.push(u.id+' · Nessun appoggio alla quota impostata.')
+    else model.fitNotes.push(u.id+' · Verifica appoggi, fissaggi e stabilità del volume sovrapposto.')
+  }
+  return {units,worktops,covers,levels,seats,bed,common:[...worktops,...covers,...levels],conflicts,issues,stock,view,model,layout:plan(parts,stock)}
 }
 
 function frontData(m,id){
@@ -236,19 +284,20 @@ export function batchDrawings(result){
     }
     n+=model.parts.length
   }
-  for(const o of result.worktops||[])pages.push(...drawingBook(result.view,result.model,o.id))
+  for(const o of result.common||result.worktops||[])pages.push(...drawingBook(result.view,result.model,o.id))
   return pages
 }
 export function kitchenRows(result){
   const {model,layout}=result
-  const band=model.parts.some(o=>o.blank||o.bandIssue)
+  const routed=model.parts.some(o=>o.routes?.length||o.groove&&o.channel?.depths)
+  const band=model.parts.some(o=>o.blank||o.bandIssue),grips=model.parts.some(o=>o.recess||o.recessIssue)
   const sheets=new Map(),hasCuts=model.parts.some(o=>o.cutouts?.length),grain=model.parts.some(o=>o.sequence)
   for(const [i,s] of layout.sheets.entries())for(const c of s.items)sheets.set(c.id,[i+1,c])
-  return [['Codice','Pezzo','A mm','B mm','Spessore mm','Materiale','Vena su A','Mortase','Faccia cava','Foglio','X mm','Y mm','Rotazione 90°','Fori ferramenta',...(model.notches.length?['Scassi passanti']:[]),...(hasCuts?['Scassi in pianta','Conferma dime']:[]),...(grain?['Gruppo vena']:[]),...(band?['A finito mm','B finito mm','Bordatura']:[])],
+  return [['Codice','Pezzo','A mm','B mm','Spessore mm','Materiale','Vena su A','Mortase','Faccia cava','Foglio','X mm','Y mm','Rotazione 90°','Fori ferramenta',...(model.notches.length?['Scassi passanti']:[]),...(hasCuts?['Scassi in pianta','Conferma dime']:[]),...(grain?['Gruppo vena']:[]),...(grips?[...gripHead,'Verifica presa']:[]),...(routed?['Fresature locali · da sinistra o dal basso']:[]),...(band?['A finito mm','B finito mm','Bordatura']:[])],
     ...model.parts.map(o=>{
       const [i,c]=sheets.get(o.id)||[]
       return [o.id,o.name,fmt(cutSize(o).a),fmt(cutSize(o).b),fmt(o.t),o.material,o.grain?'Sì':'Libera',model.byPart[o.id]?.length||0,o.groove?.face||'',
-        i||'Fuori formato',c?fmt(c.x):'',c?fmt(c.y):'',c?(c.rotated?'Sì':'No'):'',model.holesByPart[o.id]?.length||0,...(model.notches.length?[o.notches?.length||0]:[]),...(hasCuts?[o.cutouts?.length||0,o.cutouts?.length?(o.cutouts.every(c=>c.checked)?'Sì':o.cutouts.some(c=>c.issue)?'Sospesa':'Da verificare'):'']:[]),...(grain?[o.sequence||'']:[]),...(band?[fmt(o.a),fmt(o.b),bandNote(o)]:[])]
+        i||'Fuori formato',c?fmt(c.x):'',c?fmt(c.y):'',c?(c.rotated?'Sì':'No'):'',model.holesByPart[o.id]?.length||0,...(model.notches.length?[o.notches?.length||0]:[]),...(hasCuts?[o.cutouts?.length||0,o.cutouts?.length?(o.cutouts.every(c=>c.checked)?'Sì':o.cutouts.some(c=>c.issue)?'Sospesa':'Da verificare'):'']:[]),...(grain?[o.sequence||'']:[]),...(grips?[...gripCells(o.recess),o.recessIssue||o.recessNote||'']:[]),...(routed?[routesOf(o,o.channel).map(routeLabel).join(' | ')]:[]),...(band?[fmt(o.a),fmt(o.b),bandNote(o)]:[])]
     })]
 }
 

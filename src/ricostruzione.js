@@ -1,4 +1,5 @@
 import {newProject,design,widthsOf,levelsOf,round} from './mobile.js'
+import {plinthDefaults} from './rinforzi.js'
 
 const deci=x=>Math.round(x*10)/10
 const same=(x,y)=>Math.abs(x-y)<=.012
@@ -8,6 +9,45 @@ function check(ok,reason){
   if(!ok)throw Error(reason||'La geometria non coincide con una scocca parametrica di Incastro.')
 }
 const by=k=>(a,b)=>a.lo[k]-b.lo[k]
+
+function rebuildBase(p,sides,flat,front,D){
+  const atFloor=o=>same(o.lo[1],0)&&same(o.hi[1],p.base)
+  const rails=flat.filter(atFloor).sort((a,b)=>b.hi[2]-a.hi[2])
+  if(rails.length===1){
+    const sidesH=sides.filter(atFloor)
+    check(p.floorSides?!sidesH.length:sidesH.length===2,'Per lo zoccolo a H servono due appoggi laterali.')
+    const first=sidesH[0],last=sidesH[1]
+    p.plinth={...plinthDefaults(),rails:1,...(p.floorSides?{}:{
+      front:deci(front-first.hi[2]),rear:deci(first.lo[2]-front+D),
+      left:deci(first.lo[0]),right:deci(p.w-last.hi[0])
+    })}
+    return
+  }
+  check(rails.length>=2&&rails.length<=6,'Per ricostruire lo zoccolo servono da due a sei fasce lunghe.')
+  const first=rails[0],last=rails.at(-1)
+  const z=plinthDefaults()
+  z.rails=rails.length
+  z.front=deci(front-first.hi[2])
+  z.rear=deci(last.lo[2]-front+D)
+  if(!p.floorSides){
+    z.left=deci(first.lo[0])
+    z.right=deci(p.w-first.hi[0])
+  }
+  if(!z.front&&!z.rear&&(p.floorSides||!z.left&&!z.right))z.mode='flush'
+  // Ogni asse può contenere un pezzo per fila. Il riscontro finale
+  // verifica anche le posizioni dei tratti alternati e le spalle laterali.
+  const feet=sides.filter(atFloor)
+  const members=p.floorSides?feet:feet.slice(1,-1)
+  if(members.length){
+    const centers=[...new Set(members.map(o=>round((o.lo[0]+o.hi[0])/2)))]
+    p.supports={mode:'manual',count:centers.length,centers}
+    if(members.length!==centers.length*(rails.length-1))
+      z.short=members.every(o=>same(o.hi[2],first.lo[2]))?'front':
+        members.every(o=>same(o.lo[2],last.hi[2]))?'rear':'alternate'
+  }
+  const defaults=plinthDefaults()
+  if(Object.keys(z).some(k=>z[k]!==defaults[k]))p.plinth=z
+}
 
 // Proponi un progetto solo se è possibile rigenerare tutti i pezzi. Gli
 // identificatori vengono assegnati per posizione, senza leggere i nomi OBJ.
@@ -19,7 +59,9 @@ export function reconstruct(panels,size,source=newProject()){
     const sides=panels.filter(r=>r.axis===0).sort(by(0))
     const horizontals=panels.filter(r=>r.axis===1).sort(by(1))
     const flat=panels.filter(r=>r.axis===2)
-    const left=sides[0],right=sides.at(-1),bottom=horizontals[0],top=horizontals.at(-1)
+    const bottom=horizontals[0],top=horizontals.at(-1)
+    const uprights=sides.filter(o=>o.hi[1]>(bottom?.lo[1]||0)+.012)
+    const left=uprights[0],right=uprights.at(-1)
     check(left&&right!==left&&top&&bottom!==top&&same(left.lo[0],0)&&same(right.hi[0],w),
       'Controlla fronte e verticale. Servono due fianchi esterni con cielo e fondo orizzontali.')
     const base=deci(bottom.lo[1]),t=deci(left.t),front=left.hi[2],D=left.size[2]
@@ -29,7 +71,7 @@ export function reconstruct(panels,size,source=newProject()){
     // zoccolo integrato. Il confronto finale verifica anche i due traversi.
     const floorSides=base>0&&bottomFit==='between'&&same(left.lo[1],0)&&same(right.lo[1],0)
     const body=panels.filter(r=>r.hi[1]>base+.012)
-    const dividers=sides.slice(1,-1).filter(r=>body.includes(r))
+    const dividers=uprights.slice(1,-1)
     const walls=[left,...dividers,right]
     const doors=flat.filter(r=>body.includes(r)&&same(r.lo[2],front))
     const backs=flat.filter(r=>body.includes(r)&&!doors.includes(r))
@@ -70,13 +112,11 @@ export function reconstruct(panels,size,source=newProject()){
     for(const b of bays)if(equal(b.levels,levelsOf(p,{...b,levels:[]})))b.levels=[]
     // Ricava soltanto le quote osservabili. Il modello non dice se il
     // progettista intendesse ridistribuire i supporti cambiando larghezza.
+    delete p.plinth
+    delete p.handle;delete p.recess;delete p.sliding
     delete p.supports
     delete p.hanging
-    if(base){
-      const feet=sides.filter(o=>same(o.lo[1],0)&&same(o.hi[1],base))
-      const inner=floorSides?feet:feet.slice(1,-1) // esclude Z3 e Z4
-      if(inner.length)p.supports={mode:'manual',count:inner.length,centers:inner.map(o=>round((o.lo[0]+o.hi[0])/2))}
-    }
+    if(base)rebuildBase(p,sides,flat,front,D)
     const m=design(p),free=new Set(panels),labels=new Map()
     check(m.parts.length===panels.length,'Il numero di pannelli differisce da quello del modello ricostruito.')
     let error=0

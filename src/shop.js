@@ -9,6 +9,7 @@ import {assess,kitchenMatch,usage,purchases,purchaseRows,associate,unlink,hardwa
 import {options,button,articleRow,detail} from './shop-schede.js'
 import {compareDialog} from './fissaggi-confronto.js'
 import {seatDialog} from './sedi.js'
+import {editInventory} from './editor-inventario.js'
 import {shopForms} from './shop-moduli.js'
 import {shopViewer} from './shop3d.js'
 import {materialEditor} from './materiali.js'
@@ -98,6 +99,7 @@ export function catalogue(api){
         <div><h1>Shop</h1><p>${boards} pannelli · ${count-boards} articoli e accessori</p></div>
         <div class="sh-actions">
           ${button('new','Aggiungi','plus','primary')}
+          ${button('fittingEditor','Editor ferramenta','edit')}
           ${button('import','Importa JSON','folder')}
           <input type="file" multiple hidden accept=".json,application/json" id="shFiles">
           <div class="sh-more">${button('more','•••','','outline','aria-label="Gestisci catalogo" aria-expanded="false"')}
@@ -295,6 +297,7 @@ export function catalogue(api){
             <p><b>Prezzi in CHF</b> ordinati al m² per il legno, per unità di vendita per la ferramenta, IVA inclusa se dichiarata. Filtra per categoria per confrontare unità omogenee. Le schede sono locali e non aggiornano i prezzi in rete.</p>
             <p>L’anteprima 3D riproduce la forma generale. Le quote valide sono quelle della scheda tecnica verificata.</p></div>`)
           break
+        case 'fittingEditor':case 'fittingEdit':editInventory({modal,library,refresh,notify},cmd==='fittingEdit'?a:null);break
         case 'new':forms.create(filter.kind||'board');break
         case 'edit':forms.edit(a);break
         case 'import':byId('shFiles').click();break

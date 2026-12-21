@@ -1,3 +1,4 @@
+import {fileTools,resumeKitchen,pickModel,workbench} from './avvio-ui.mjs'
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
 import {pathToFileURL} from 'node:url'
@@ -17,6 +18,7 @@ try{
   const input=(name,buffer)=>page.locator('#input').setInputFiles({name,mimeType:'application/octet-stream',buffer})
   await page.goto(pathToFileURL(resolve(process.argv[2]||'Incastro.html')).href)
   await page.waitForSelector('html[data-ready=true]')
+  await workbench(page)
   const first=await val('progetto')
   await menu('testMenu','[data-tab=analysis]')
   const beam=page.locator('[data-deflection]')
@@ -27,7 +29,7 @@ try{
   await beam.locator('input').fill('50')
   assert.equal(await beam.locator('b').first().innerText(),initial)
   await beam.screenshot({path:'.build/flessione.png'})
-  await click('#file');await click('#dialog [data-act=hardwareExample]')
+  await pickModel(page,'hardware')
   const current=await val('progetto')
   assert.match(current.name,/Madia/)
   await menu('testMenu','[data-act=collisions]')
@@ -42,7 +44,7 @@ try{
   await motion.locator('[data-report] h3').waitFor()
   await close()
   console.log('Grafico, collisioni C++, cambio rapido del campionamento ✓')
-  await click('#file');await click('[data-act=history]')
+  await fileTools(page);await click('[data-act=history]')
   await page.locator('#revisioni [data-restore]').first().waitFor()
   assert.match(await page.locator('[data-stored]').textContent(),/Ultimo salvataggio/)
   await page.screenshot({path:'.build/cronologia.png'})
@@ -57,11 +59,11 @@ try{
   await page.waitForFunction(name=>JSON.parse(localStorage.getItem('incastro.progetto.v1')).name===name,first.name)
   await input('Errore.incastro.json',Buffer.from('{"v":100}'))
   assert.deepEqual(await val('progetto'),first)
-  await click('#file');await click('#dialog [data-family=kitchen]');await click('#dialog [data-act=toKitchen]')
-  await click('#file');await click('[data-act=kExample]')
+  await resumeKitchen(page)
+  await fileTools(page);await click('[data-act=kExample]')
   const kitchen=await val('cucina')
-  await click('#file');await click('[data-act=kNew]')
-  await click('#file');await click('[data-act=kHistory]')
+  await fileTools(page);await click('[data-act=kNew]')
+  await fileTools(page);await click('[data-act=kHistory]')
   await click('[data-restore]')
   assert.deepEqual(await val('cucina'),kitchen)
   assert.deepEqual(await val('progetto'),first)

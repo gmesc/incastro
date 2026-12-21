@@ -1,3 +1,4 @@
+import {routesOf,routeBox} from './cave.js'
 import {axisOf} from './giunti-pannelli.js'
 
 // Capsula estrusa. Il segmento lungo la fila ha lunghezza zero nei fori tondi.
@@ -28,20 +29,56 @@ export function meetsMitre(piece,h){
     return origin+feed+spread>=-1e-6
   })??false
 }
+function hitsRoute(part,h,r){
+  const box=routeBox(part,r)
+  return box.lo.every((v,k)=>hi(h,k)>=v-1e-6&&lo(h,k)<=box.hi[k]+1e-6)
+}
 export function meetsChannel(part,h,g){
-  if(!part.groove||!g)return false
-  const k=axisOf(part),start=part.xyz[2]+g.offset
-  if(lo(h,2)>start+g.width+1e-6||hi(h,2)<start-1e-6)return false
-  return ['dx','sopra'].includes(part.groove.face)?
-    hi(h,k)>=part.xyz[k]+part.size[k]-g.depth-1e-6:lo(h,k)<=part.xyz[k]+g.depth+1e-6
+  return routesOf(part,g).some(r=>hitsRoute(part,h,r))
+}
+// Una sola voce per coppia fila/cava, anche se si incontrano più asole.
+// Conserviamo le quote per poter simulare ogni correzione sull'intero modello.
+export function routeClashes(parts,byPart,joints,groove){
+  const conflicts=new Map()
+  for(const [id,pockets] of Object.entries(byPart)){
+    const part=parts.get(id)
+    for(const r of routesOf(part,groove))for(const h of pockets){
+      if(!hitsRoute(part,h,r))continue
+      const j=joints[h.joint],key=h.joint+'/'+r.key
+      if(!conflicts.has(key))conflicts.set(key,{id,edge:j.edge,face:j.face,row:h.joint,route:r,profile:j.profile,partT:part.t,
+        edgeT:parts.get(j.edge).t,faceT:parts.get(j.face).t,cross:j.cross,point:h.point,partFrom:part.xyz,partTo:part.size.map((v,k)=>part.xyz[k]+v),pocket:h})
+    }
+  }
+  return [...conflicts.values()]
+}
+// Suggerimento geometrico solo per l'interferenza fra Z2 e la cava.
+// Spostando Z2 cambiano anche i suoi traversi. Ricalcoliamo tutte le
+// giunzioni all'applicazione, compresi gli altri eventuali conflitti.
+export function clearRearChannel(parts,byPart,joints,groove){
+  const rear=parts.get('Z2')
+  if(!rear)return
+  let proposal=0
+  for(const [id,rows] of Object.entries(byPart)){
+    const part=parts.get(id)
+    for(const r of routesOf(part,groove)){
+      if(r.type!=='back')continue
+      for(const h of rows){
+        if(joints[h.joint].edge!=='Z2'||!hitsRoute(part,h,r))continue
+        const center=lo(h,2)-rear.xyz[2]
+        proposal=Math.max(proposal,Math.ceil(r.offset+r.width+1-center-1e-6))
+      }
+    }
+  }
+  if(proposal)return proposal
 }
 export function jointConflicts(parts,byPart,groove=null){
   const issues=[]
   for(const [id,rows] of Object.entries(byPart)){
     const part=parts.get(id)
     for(const [i,h] of rows.entries()){
-      if(h.run!=null&&meetsChannel(part,h,groove)){
-        issues.push(id+' · La mortasa G'+(h.joint+1)+' incontra la scanalatura. Rivedi gli arretramenti o disattiva il fissaggio al fondo.')
+      if((h.run!=null||part.routes)&&meetsChannel(part,h,groove)){
+        const r=routesOf(part,groove).find(r=>hitsRoute(part,h,r))
+        issues.push(id+' · La mortasa G'+(h.joint+1)+' incontra la '+(r.type==='track'?'pista '+r.source:'scanalatura'+(part.routes?' di '+r.source:''))+'. Rivedi posizione o profondità.')
         break
       }
       if(meetsMitre(part,h)){

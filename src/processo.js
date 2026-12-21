@@ -7,6 +7,7 @@ import {movementText} from './famiglie.js'
 import {round,fmt} from './misure.js'
 import {faceLabel} from './ferramenta.js'
 import {transverse} from './tagli.js'
+import {gripJobs,gripNote} from './prese.js'
 import {processDefaults} from './opzioni.js'
 
 export const machineNames={
@@ -163,13 +164,28 @@ export function buildOperations(ctx,opt=processDefaults()){
       last=task('router','Cava Ø '+fmt(g.bit)+' · prof. '+fmt(g.depth)+' · offset '+fmt(g.offset),o.groove.face+
         ' · larghezza '+fmt(g.width)+' · sviluppo '+fmt(o.groove.length)+' · prova l’inserimento su scarto.',code,e.channel,[last])
     }
+    for(const r of o.routes||[]){
+      last=task('router',(r.type==='track'?'Pista ':'Cava ')+r.source+' · '+r.face+' · prof. '+fmt(r.depth),
+        (o.kind==='V'?'Dal basso ':'Da sinistra ')+fmt(r.start)+' – '+fmt(r.start+r.length)+' · dal retro '+fmt(r.offset)+
+        ' · larghezza '+fmt(r.width)+(r.bit?' · fresa Ø '+fmt(r.bit):'')+' · verifica gli arresti su scarto.',code,e.channel,[last])
+    }
+    if(o.recessIssue){
+      last=task('pending','Presa sospesa',o.recessIssue,code,0,[last],[o.recessIssue])
+    }else if(o.recess){
+      for(const job of gripJobs(o.recess)){
+        const notes=[job.check]
+        if(o.recessNote)notes.push(o.recessNote)
+        last=task('router',job.setup,job.action+' · '+gripNote(o.recess)+' · vedi tavola '+code,code,
+          opt.gripTime??processDefaults().gripTime,[last],notes)
+      }
+    }
     if(o.bevel)last=task('tsc','Smusso del listello','Controllo del verso e sezione a 45° in tavola. Verifica supporto della guida e profondità utile.',code,e.tsc,[last],['Verifica la configurazione per il taglio inclinato.'])
     const sets=new Map()
     const candidates=lrCandidates(m.holesByPart[o.id]||[],o,f)
     lrCount+=candidates.size
     for(const hole of [...m.byPart[o.id]||[],...m.holesByPart[o.id]||[]]){
       const dom=hole.joint!=null
-      const setup=dom?'Fresa Ø '+fmt(hole.d)+' · battuta '+fmt(hole.stop)+' · apertura '+fmt(hole.width):
+      const setup=dom?'Fresa Ø '+fmt(hole.d)+(hole.through?' · S1 passante · verifica il lato di uscita':' · battuta '+fmt(hole.stop))+' · apertura '+fmt(hole.width):
         'Punta Ø '+fmt(hole.d)+' · prof. '+fmt(hole.depth)
       const work=dom?(hole.machine==='xl'?'xl':'domino'):candidates.has(hole)?'lr32':'drill'
       const k=work+'/'+setup+'/'+hole.side+(work==='lr32'?'/'+hole.u:'' )

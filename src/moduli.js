@@ -1,3 +1,14 @@
+import {bayTitle} from './struttura.js'
+import {discardCorrections} from './cave.js'
+import {positionDialog,patternDialog,islandDialog,coverDialog,fusionDialog} from './composizione-ui.js'
+import {underTop} from './composizione.js'
+import {drawerMotion} from './selezione-frontali.js'
+import {measureList,depthBudget,backCaption,backDetail,passField} from './ingombri.js'
+import {backOptions,insetOf,backHint,dominoMode} from './schiena.js'
+import {sharedSummary,planView} from './viste-composizione.js'
+import {slidingDialog,slideButton} from './scorrevoli-ui.js'
+import {gripSketchFront} from './scelta-maniglie.js'
+import {gripDialog,gripButton} from './prese-ui.js'
 import {edgeFields,edgeDialog} from './progetti-ui.js'
 import {openProject,keepProject,historyDialog} from './runtime/projects.js'
 import {storage} from './runtime/storage.js'
@@ -7,12 +18,13 @@ import {deviceNames,isCradle,isApplianceDoor} from './incasso.js'
 import {chf,cash} from './shop-dati.js'
 import {moduleTypes as recipes,kitchenPurchases,equippedKitchen,workshopKitchen,kitchenExample,isWall,generateModule,newKitchen,readKitchen,configure,shellOf,assemble,kitchenRows,batchDrawings} from './cucina.js'
 import {fmt,mats,round,floorSides} from './mobile.js'
-import {supportFields,setSupport} from './rinforzi.js'
+import {supportFields,setSupport,setPlinth,plinthFields,toggleHeight} from './rinforzi.js'
+import {handleOptions} from './maniglie.js'
 import {hangingFields,setHanging,isHanging} from './sospensioni.js'
 import {plinthControl,floorBottomLabel} from './officina.js'
 import {editHardware} from './frontali.js'
 import {projection} from './posa.js'
-import {hasFront,hardwareRows,hingeDefaults} from './ferramenta.js'
+import {hasFront,hardwareRows,ensureHinge} from './ferramenta.js'
 import {scene3D} from './scena.js'
 import {drawing} from './tavola.js'
 import {standaloneDrawings} from './tavole.js'
@@ -28,7 +40,7 @@ function keepStock(q,current){
   return q
 }
 const fits=[['between','Tra i fianchi'],['cover','Continuo']]
-const digits=['w','h','d','base','t','back','n','doors','bays','space','level','gap','offset','depth','bit','clearance']
+const digits=['w','h','d','base','t','back','n','doors','bays','space','rise','out','level','gap','offset','depth','bit','clearance']
 const total=q=>[q.w,q.h,q.d].map(fmt).join(' × ')
 const access=(i,active)=>'data-index="'+i+'" aria-pressed="'+(i===active)+'"'
 const recipeOptions=Object.entries(recipes).map(([k,r])=>[k,r.label])
@@ -41,7 +53,7 @@ export function kitchenController(ui,app){
   const choices=n=>Array.from({length:n+1},(_,i)=>[i,String(i)])
   let file,result,active=0,mode='shell',stored=false,open=false,highlight=true,sheet=0
   let viewer,host,failed=false,cache=null,cacheOpen,editedIndex=-1
-  let aperture=0,hideDevices=false,viewerFlags
+  let aperture=0,hideDevices=false,viewerFlags,movePart=''
   const past=[],future=[]
   const snapshot=()=>({file,active,mode,editedIndex})
   function ensure(){
@@ -53,9 +65,10 @@ export function kitchenController(ui,app){
     result??=assemble(file)
     return result
   }
-  function restore(state){
+  function restore(state,prepared=null){
     ;({file,active,mode,editedIndex}=state)
-    result=null;sheet=0;ensure()
+    if(movePart){movePart='';aperture=0}
+    result=prepared;sheet=0;ensure()
     stored=keepProject(key,file)
     app.paint()
   }
@@ -63,9 +76,10 @@ export function kitchenController(ui,app){
     const clean=readKitchen(next)
     for(const {q} of clean.modules.slice(1))keepStock(q,clean.modules[0].q)
     if(file&&JSON.stringify(clean)===JSON.stringify(file)&&active===index&&mode===display){app.fields();return}
+    const ready=assemble(clean)
     if(file){past.push(snapshot());if(past.length>60)past.shift()}
     future.length=0
-    restore({file:clean,active:index,mode:display,editedIndex:editing})
+    restore({file:clean,active:index,mode:display,editedIndex:editing},ready)
   }
   function apply(fn){
     try{fn()}catch(e){app.notify(e.message);app.fields()}
@@ -81,19 +95,26 @@ export function kitchenController(ui,app){
       if(k==='level'){commit({...file,level:value});return}
       const next=structuredClone(file),entry=next.modules[active]
       if(k==='type'){
-        next.modules[active]={...generateModule(value,entry.q),space:entry.space}
+        next.modules[active]={...entry,...generateModule(value,entry.q),space:entry.space}
+        if(isWall(value)||next.modules[active].q.builtin)delete next.modules[active].side
+        if(isWall(value)){delete next.modules[active].out;delete next.modules[active].rise}
         commit(next,active,value==='custom'?'outer':'shell',-1)
         return
       }
       if(digits.includes(k))value=Number(value)
       if(k==='fixed')value=!!Number(value)
-      const support=k.startsWith('supports.'),mount=k.startsWith('hanging.')
+      if(k==='hasBase'){k='base';value=toggleHeight(entry.q,value)}
+      const support=k.startsWith('supports.'),mount=k.startsWith('hanging.'),base=k.startsWith('plinth.')
+      if(base){discardCorrections(entry.q,k);setPlinth(entry.q,k.slice(7),value)}
       if(support)setSupport(entry.q,k.slice(9),value)
       if(mount)setHanging(entry.q,k.slice(8),value)
-      const params=support||mount?{}:['offset','depth','bit','clearance'].includes(k)?{groove:{[k]:value}}:{[k]:value}
-      next.modules[active]=configure(entry,params,mode)
-      if(k==='doors'&&value)for(const b of next.modules[active].q.bays)b.hinge??=hingeDefaults()
+      const params=base||support||mount?{}:['offset','depth','bit','clearance'].includes(k)?{groove:{[k]:value}}:{[k]:value}
+      const locked=file.island?.finishedHeight&&underTop(result.units[active])
+      next.modules[active]=configure(entry,params,locked&&k==='base'?'outer':mode)
+      if(k==='doors'&&value)for(const b of next.modules[active].q.bays)ensureHinge(b)
+      const changed=file.modules[active].q.corrections&&!next.modules[active].q.corrections
       commit(next)
+      if(changed)app.notify('Quote cambiate. Giunti e cave ricalcolati senza le precedenti correzioni locali.')
     })
   }
   function hardware(button){
@@ -103,49 +124,63 @@ export function kitchenController(ui,app){
       draft.modules[active].q=next
       commit(draft)
       app.close()
-    },next=>{if(mode==='shell')next.d=round(d+projection(next))},button.dataset.pensile?'wall':'edit')
+    },next=>{if(mode==='shell')next.d=round(d+projection(next))},button.dataset.pensile?'wall':'edit',undefined,false,app.articles)
+  }
+  function positionFields(u){
+    return section('Posizione',fieldK('space','Spazio a sinistra',u.space)+
+      (u.wall?'':(!u.q.builtin?selectK('side','Fila',u.side||'front',[['front','Fronte'],['rear','Retro · ruota 180°']]):'')+
+        fieldK('out','Distacco dal dorso',u.out||0)+(!u.q.base?fieldK('rise','Quota da terra',u.rise||0):''))+
+      fieldK('level','Base dei pensili',file.level)+
+      '<p class="note">Spazio e quota si misurano da sinistra e dal pavimento. Ogni fila e quota ha una propria origine. I moduli senza zoccolo possono essere sovrapposti.</p>')
   }
   function fields(){
     ensure()
     const {q,type,space,id}=result.units[active],r=recipes[type]
+    const locked=file.island?.finishedHeight&&underTop(result.units[active])
     const {w,h,d}=mode==='shell'?shellOf(q):q
     const uniform=k=>q.bays.every(b=>b[k]===q.bays[0][k])
     const bayField=(k,label,opts)=>uniform(k)?selectK(k,label,q.bays[0][k],opts):
       '<p class="note">'+label+' diversi. Modifica i vani in Modello.</p>'
-    const back=q.back?q.backMode:'none',b=q.builtin,dishwasher=b?.kind==='dishwasher'
+    const back=q.smartBack?'smart':q.back?q.backMode:'none',b=q.builtin,dishwasher=b?.kind==='dishwasher'
     const special=b?section('Incasso · '+deviceNames[b.kind],
       '<p class="note">'+safe(b.ref?.name||'Quote di progetto')+'</p>'+
       act('kFitEditor','Configura incasso','edit','outline hw-launch')+
       (isCradle(b)?act('kWorktop','Piano di lavoro','plus','link'):'')+
       (isApplianceDoor(b)?'<p class="note">'+(b.link==='sliding'?'Frontale scorrevole':'Frontale solidale')+' · '+fmt(b.angle)+'°</p>':'')):''
 
+    if(q.family)return section(id+' · '+safe(q.name),fieldK('w','Larghezza',q.w)+fieldK('h','Altezza',q.h)+fieldK('d','Profondità',q.d)+act('kEdit','Modifica la struttura','edit','outline'))+positionFields(result.units[active])
     return section(id+' · Modello iniziale',selectK('type','Tipo',type,recipeOptions)+
       '<p class="note">Cambiare tipo ripristina le quote e la struttura del modulo attivo.</p>')+
       special+section('Dimensioni',selectK('mode','Riferimento',mode,[['shell','Cassa'],['outer','Ingombro']])+
         fieldK('w','Larghezza',w)+
         (r.widths.length?'<div class="k-widths">'+multi(r.widths,v=>act('kWidth',v,null,'','data-width="'+v+'" aria-pressed="'+(v===w)+'"'))+'</div>':'')+
-        fieldK('h','Altezza',h)+fieldK('d','Profondità',d)+(!isWall(type)?fieldK('base',dishwasher?'Sotto frontale':'Zoccolo',q.base)+(dishwasher?'':plinthControl(q,ui.toggle,'k.')+supportFields(q,ui,'k.')):'')+
+        (locked?'<div class="line"><span>Altezza</span><b>'+fmt(h)+' mm</b></div>'+act('kIsland','Quota PT1 · '+fmt(file.island.finishedHeight)+' mm','edit','link'):fieldK('h','Altezza',h))+
+        fieldK('d','Profondità',d)+'<div class="sideMeasures">'+measureList(q,result.units[active].model)+depthBudget(q,result.units[active].model)+'</div>'+
+        (!isWall(type)?fieldK('base',dishwasher?'Sotto frontale':'Zoccolo',q.base)+(q.base?act('kCovers','Coprizoccolo comune','layers','link'):'')+(dishwasher?'':plinthControl(q,ui.toggle,'k.')+plinthFields(q,ui,'k.')+supportFields(q,ui,'k.')):'')+
         '<p class="note">'+(mode==='shell'?'Cassa con schiena, esclusi zoccolo e sporgenza dei frontali. Ingombro ':'Ingombro con schiena, zoccolo e frontali. Cassa ')+
         '<b>'+total(mode==='shell'?q:shellOf(q))+' mm</b>. Piano di lavoro escluso.</p>')+
       section('Struttura',fieldK('t','Spessore',q.t)+
         selectK('mat','Materiale',q.mat,Object.entries(mats).map(([k,v])=>[k,v[0]]))+
-        (b?'':selectK('bays','Vani',q.bays.length,choices(6).slice(1))+bayField('n','Ripiani per vano',choices(12))+
-        bayField('doors','Ante per vano',[[0,'Nessuna'],[1,'Singola'],[2,'Doppia']])+
-        selectK('fixed','Ripiani',+q.fixed,[[0,'Mobili'],[1,'Fissi']]))+
+        (!b||isApplianceDoor(b)?selectK('handle','Applicate',q.handle||'none',handleOptions)+gripButton(q,act,'kGrips'):'')+
+        slideButton(q,act,'kSlides')+
+        (b?'':q.rows?'<p class="note">Ripiani passanti · '+q.rows.bands.length+' file. Regola le file e i vani in Progetto.</p>':selectK('bays','Vani',q.bays.length,choices(6).slice(1))+bayField('n','Ripiani per vano',choices(12))+
+        (q.sliding?'':q.bays.some(b=>b.zones)?'<p class="note">Modifica i singoli spazi in Frontali e posa.</p>':bayField('doors','Ante per vano',[[0,'Nessuna'],[1,'Singola'],[2,'Doppia']]))+
+        (q.smartBack?'<p class="note">Ripiani fissi per le schiene smart.</p>':selectK('fixed','Ripiani',+q.fixed,[[0,'Mobili'],[1,'Fissi']])))+
         (hasFront(q)?fieldK('gap','Fuga frontali',q.gap):'')+
-        (b&&(b.kind==='oven'||dishwasher||b.kind==='fridge'&&b.link==='fixed')?'':multi(q.bays,(b,i)=>act('kHardware','Editor ferramenta'+(q.bays.length>1?' · Vano '+(i+1):''),'edit','outline hw-launch','data-bay="'+i+'"')))+
+        (q.sliding||b&&(b.kind==='oven'||dishwasher||b.kind==='fridge'&&b.link==='fixed')?'':multi(q.bays,(b,i)=>act('kHardware','Frontali e posa'+(q.bays.length>1?' · '+bayTitle(q,i):''),'edit','outline hw-launch','data-bay="'+i+'"')))+
         (dishwasher?'':(floorSides(q)?floorBottomLabel:selectK('bottomFit','Fondo',q.bottomFit,fits))+(isCradle(b)?'':selectK('topFit','Cielo',q.topFit,fits)))+
-        (b?'':'<p class="note">Cambiando il numero di ripiani si uniformano le quote e i carichi.</p>'))+
+        (b?'':'<p class="note">Le quote manuali e i carichi dei ripiani rimasti si conservano. I ripiani in automatico si ridistribuiscono.</p>'))+
       (!q.base&&!dishwasher&&!isCradle(b)?section('Sospensione',hangingFields(q,ui,'k.')):'')+
-      (dishwasher?'':section('Schiena e giunti',(isCradle(b)?'<p class="note">Retro libero per gli impianti.</p>':isHanging(q)?'<p class="note">Schiena in cava per la sospensione. Modulo nella fila dei pensili.</p>':selectK('backMode','Schiena',back,[['none','Assente'],['applied','Applicata'],['groove','In cava']]))+
-        (q.back?fieldK('back','Spessore',q.back):'')+
+      (dishwasher?'':section('Schiena e giunti',(isCradle(b)?'<p class="note">Retro libero per gli impianti.</p>':isHanging(q)?'<p class="note">Schiena in cava per la sospensione. Modulo nella fila dei pensili.</p>':selectK('backMode',q.smartBack?'Schiene':'Schiena S1',back,b?backOptions:[...backOptions,['smart','Smart · scegli i vani']]))+
+        (q.smartBack?'<p class="note">'+safe(backCaption(q))+'</p>'+act('smartBack','Modifica schiene smart','layers','link'):q.back?fieldK('back','Spessore schiena',q.back):'')+
+        (back==='dominoInner'?fieldK('backInset','Rientro · 0 a filo',insetOf(q)):'')+
+        (dominoMode(back)?'<p class="note">'+backHint(back)+'</p>'+passField(q,selectK)+backDetail(q,result.units[active].model):'')+
         (q.backMode==='groove'?fieldK('offset',isHanging(q)?'Lembo minimo':'Lembo retro',q.groove.offset)+fieldK('depth','Profondità cava',q.groove.depth)+fieldK('bit','Fresa OF 1400',q.groove.bit)+fieldK('clearance','Gioco spessore',q.groove.clearance):'')+
         selectK('method','Giunti',q.method,[['domino','DOMINO'],['none','Esclusi']])+
         (q.base&&q.method==='domino'?ui.toggle('k.baseDomino','DOMINO nello zoccolo',q.baseDomino!==false)+
-          (!q.floorSides&&q.baseDomino!==false&&!q.builtin?ui.toggle('k.baseToBottom','Giunta Z1 e Z2 al fondo',!!q.baseToBottom):''):'')+
+          (!q.floorSides&&q.baseDomino!==false&&!q.builtin?ui.toggle('k.baseToBottom',q.plinth?.rails===1?'Giunta Z1 al fondo':'Giunta Z1 e Z2 al fondo',!!q.baseToBottom):''):'')+
         edgeFields(q,ui,'k.')))+
-      section('Posizione',fieldK('space','Spazio a sinistra',space)+fieldK('level','Base dei pensili',file.level)+
-        '<p class="note">Le due file iniziano a sinistra, con il retro alla parete. Lo spazio precede il modulo nella sua fila. Quota dei pensili dal pavimento.</p>')
+      positionFields(result.units[active])
   }
 
   function pick(i){
@@ -157,13 +192,13 @@ export function kitchenController(ui,app){
     const u=result.units[active],a=u.model.mount
     const placement=a?'<p>'+(a.mode==='cleat'?'Listello L2':'Binario')+' · X '+fmt(u.x+a.margin)+'–'+fmt(u.x+a.margin+a.span)+' mm da sinistra · bordo alto a '+fmt(u.top-a.top)+' mm dal pavimento</p>':''
     return '<div class="card k-card"><div class="k-tools"><div><b>'+u.id+' · '+safe(u.q.name)+'</b><p>'+total(u.q)+' mm · '+u.model.parts.length+' pezzi · '+u.model.tenons.length+' tasselli · '+u.model.holes.length+' fori'+(u.model.notches.length?' · '+u.model.notches.length+' scassi':'')+'</p>'+placement+'</div><div>'+
-      (failed||!app.webgl()?'':act('kFit','Inquadra','fit','link')+act('kFront','Fronte','box','link')+(result.units.some(o=>o.model.mount)?act('kRear','Retro','box','link'):''))+
+      (failed||!app.webgl()?'':act('kFit','Inquadra','fit','link')+act('kFront','Fronte','box','link')+(result.units.some(o=>o.model.mount||o.side==='rear')||file.island?act('kRear','Retro','box','link'):''))+
       (u.q.builtin?act('kFitEditor','Incasso','edit','outline'):'')+
       (result.model.devices.length?act('kDevices',hideDevices?'Mostra apparecchi':'Nascondi apparecchi',null,'link'):'')+
       act('kOpen',open?'Mostra frontali':'Nascondi frontali','doors','link')+
       (result.units.length>1?act('kHighlight','Evidenzia',null,'outline','aria-pressed="'+highlight+'"'):'')+'</div></div>'+
       '<div id="kStage"></div>'+
-      (!failed&&app.webgl()&&!open?'<div class="k-tools k-motion">'+act('kPlay',aperture?'Chiudi':'Apri','doors','link')+
+      (!failed&&app.webgl()&&!open?'<div class="k-tools k-motion">'+drawerMotion(result.model.drawers,movePart,true)+act('kPlay',aperture?'Chiudi':'Apri','doors','link')+
         '<input id="kTravel" type="range" min="0" max="100" value="'+aperture+'" aria-label="Apertura frontali"><output id="kProgress">'+aperture+'%</output></div>':'')+'</div>'
   }
   function page(){
@@ -178,11 +213,12 @@ export function kitchenController(ui,app){
     const activeUnit=units[active]
     const one=units.length===1
     const advice=units.some(u=>isWall(u.type)||u.model.mount)?'Verifica staffe, portata della parete e ancoraggi dei pensili. ':''
-    const nav='<div class="head"><div><h1>Generatore di mobili</h1><p>'+units.length+(one?' modulo':' moduli')+' · '+total(view)+' mm · '+model.parts.length+' pannelli</p></div><div>'+
-      act('settings','Misure','settings','outline mobileOnly')+act('kAdd','Aggiungi modulo','plus','outline')+act('kWorktop','Piano di lavoro','plus','outline')+act('kEdit','Apri '+activeUnit.id+' in Modello','box','primary')+'</div></div>'
-    const list=table(['Modulo','Tipo','Ingombro L × H × P','X','Y','Pezzi','Tasselli'],multi(units,u=>
+    const bound=model.coverExcess?{...view,w:model.coverExcess.w,d:model.coverExcess.d}:view
+    const nav='<div class="head"><div><h1>Generatore di mobili</h1><p>'+units.length+(one?' modulo':' moduli')+' · '+total(bound)+' mm · '+model.parts.length+' pannelli</p></div><div>'+
+      act('settings','Misure','settings','outline mobileOnly')+act('kAdd','Aggiungi modulo','plus','outline')+act('kWorktop',file.island?'Modifica PT1':'Piano di lavoro',file.island?'edit':'plus','outline')+(file.island?act('kAddTop','Altro piano','plus','outline'):'')+act('kEdit','Apri '+activeUnit.id+' in Modello','box','primary')+'</div></div>'
+    const list=table(['Modulo','Tipo','Ingombro L × H × P','X','Y','Z','Pezzi','Tasselli'],multi(units,u=>
       '<tr data-kmodule="'+u.index+'" class="'+(u.index===active?'current':'')+'">'+cell(act('kPick',u.id,null,'link',access(u.index,active)))+
-      cell(recipes[u.type].label)+cell(total(u.q))+cell(fmt(u.x))+cell(fmt(u.y))+cell(u.model.parts.length)+cell(u.model.issues.length?'Sospesi':u.model.tenons.length)+'</tr>'))
+      cell(safe(u.q.name)+(u.side==='rear'?' · Retro':''))+cell(total(u.q))+cell(fmt(u.x))+cell(fmt(u.y))+cell(fmt(u.z))+cell(u.model.parts.length)+cell(u.model.issues.length?'Sospesi':u.model.tenons.length)+'</tr>'))
     const tools='<div class="k-tools"><h2>Composizione</h2><div>'+
       act('kLeft','Indietro',null,'link',!active?'disabled':'')+act('kRight','Avanti',null,'link',active===units.length-1?'disabled':'')+
       act('kCopy','Duplica','layers','link')+act('kRemove','Rimuovi','close','link',one?'disabled':'')+
@@ -196,8 +232,15 @@ export function kitchenController(ui,app){
       act('kOBJ',model.connectors?.cuts.length?'OBJ assemblato':'OBJ','box','link',conflicts.length?'disabled':'')+act('kDraw','Tavole HTML','ruler','outline',conflicts.length?'disabled':'')+
       act('kSheetBook','Tagli HTML','download','outline',stop)+act('print','Stampa tagli','print','primary',stop)+'</div></div>'
     const bottom='<div class="card k-card">'+layoutTools+(connectorNotice(model.connectors)?'<p class="note">'+connectorNotice(model.connectors)+'</p>':'')+(!blocked?cutView(layout,stock):'')+'</div>'
-    return nav+collisions+excluded+warnings+preview()+'<div class="card k-card">'+tools+list+'</div>'+equipmentPanel()+
-      '<p class="k-foot">Due file indipendenti per moduli a terra e pensili. X da sinistra, Y dal pavimento. '+advice+
+    const options='<div class="im-toolbar">'+act('kPatterns','Composizioni modulari','layers','outline')+
+      act('kIsland','Isola e piano','kitchen','outline')+act('kCovers','Coprizoccolo','box','outline')+
+      act('kJoin','Fondi moduli','joint','outline',one?'disabled':'')+act('kPosition','Disponi volumi','edit','outline')+
+      slideButton(activeUnit.q,act,'kSlides')+gripButton(activeUnit.q,act,'kGrips')+'</div>'
+    const joint=result.common.length?'<details class="im-common"><summary>'+safe(sharedSummary(result))+'</summary>'+
+      planView(result)+(result.covers.length?planView(result,true):'')+
+      table(['Pezzo comune','Descrizione','Taglio A × B × s','Quota'],multi(result.common,o=>'<tr>'+cell(o.id)+cell(safe(o.name))+cell([o.a,o.b,o.t].map(fmt).join(' × '))+cell(fmt(o.xyz[1]))+'</tr>'))+'</details>':''
+    return nav+options+collisions+excluded+warnings+joint+preview()+'<div class="card k-card">'+tools+list+'</div>'+equipmentPanel()+
+      '<p class="k-foot">X da sinistra, Y dal pavimento e Z dal retro della composizione. Le file nelle due direzioni sono indipendenti. '+advice+
       'Gli apparecchi sono ingombri indicativi. Verifica dime, ventilazione e ancoraggi. Configura le forature nel singolo vano.</p>'+bottom+
       '<p class="k-foot">La composizione ha il suo salvataggio. Apri un modulo in Modello per personalizzare i vani e i giunti. Torna qui e scegli Aggiorna da Modello per riportare le modifiche.</p>'
   }
@@ -222,6 +265,8 @@ export function kitchenController(ui,app){
           mount.append(host)
           viewer=scene3D(host,id=>{
             if(typeof id==='string'&&/^M\d\d-/.test(id))pick(+id.slice(1,3)-1)
+            else if(/^CZ[1-4]$/.test(id))actions.kCovers()
+            else if(/^RL[1-4]$/.test(id))actions.kIsland()
             else if(typeof id==='string'&&/^PT\d+$/.test(id))worktop(+id.slice(2)-1)
           },()=>{})
         }
@@ -229,19 +274,27 @@ export function kitchenController(ui,app){
         viewer.resize()
         if(cache!==model||cacheOpen!==open){
           const mounted=new Map(units.flatMap(u=>Array.from(app.mounts(u.q,u.model,u.id))))
-          viewerFlags={dims:true,open,preview:true,aperture,noDevices:hideDevices}
+          viewerFlags={dims:true,open,preview:true,aperture,movePart,noDevices:hideDevices}
           viewer.update(view,model,viewerFlags,mounted)
           cache=model;cacheOpen=open
         }
         const travel=document.getElementById('kTravel')
         if(travel)travel.oninput=e=>moveFronts(+e.target.value,false)
+        const picker=document.getElementById('kDrawerMotion')
+        if(picker)picker.onchange=()=>{
+          viewerFlags.movePart=movePart=picker.value
+          const index=units.findIndex(u=>movePart.startsWith(u.id+'-'))
+          if(index!==-1&&index!==active)pick(index)
+          moveFronts(100,true)
+        }
         viewer.select(highlight&&units.length>1?units[active].id:'')
         return
       }catch{failed=true}
     }
     const panels=[...model.parts].sort((a,b)=>a.xyz[2]-b.xyz[2])
     mount.innerHTML='<svg viewBox="0 0 '+view.w+' '+view.h+'" aria-label="Prospetto frontale della composizione" class="k-fallback">'+
-      multi(panels,o=>(open&&(o.role==='door'||o.drawer))?'':'<rect x="'+o.xyz[0]+'" y="'+(view.h+model.originY-o.xyz[1]-o.size[1])+'" width="'+o.size[0]+'" height="'+o.size[1]+'" fill="'+(highlight&&active===o.module&&units.length>1?'#8bc6ae':o.tint||mats[o.mat][1])+'" stroke="#59432f" stroke-width="2"/>')+'</svg>'
+      multi(panels,o=>(open&&(o.role==='door'||o.drawer))?'':'<rect x="'+o.xyz[0]+'" y="'+(view.h+model.originY-o.xyz[1]-o.size[1])+'" width="'+o.size[0]+'" height="'+o.size[1]+'" fill="'+(highlight&&active===o.module&&units.length>1?'#8bc6ae':o.tint||mats[o.mat][1])+'" stroke="#59432f" stroke-width="2"/>'+
+        (o.turned?'':gripSketchFront(o,v=>v,v=>view.h+model.originY-v,1)))+'</svg>'
   }
   function worktop(index=-1,article){
     ensure()
@@ -310,7 +363,7 @@ export function kitchenController(ui,app){
         multi(m.fitIssues,s=>warn(safe(s)))+multi(m.fitNotes,s=>'<p>'+safe(s)+'</p>')+'</details>':'')+'</div>'
   }
   function offer(){
-    app.modal('Aggiungi un mobile','<p>Misure della cassa in mm, nell’ordine larghezza, altezza e profondità. Puoi modificare ogni quota.</p>'+
+    app.modal('Aggiungi un mobile',act('kPatterns','Preleva da una composizione','layers','outline')+'<p>Misure della cassa in mm, nell’ordine larghezza, altezza e profondità. Puoi modificare ogni quota.</p>'+
       '<div class="k-choose">'+multi(recipeOptions,([type,label])=>{
         const r=recipes[type]
         return act('kNewUnit','<span><b>'+label+'</b><small>'+total(r)+' mm</small></span>',null,'template','data-type="'+type+'"')
@@ -359,11 +412,13 @@ export function kitchenController(ui,app){
   function menu(categories=''){
     app.modal('Composizione cucina',categories+'<form id="kRename"><label>Nome della composizione<input aria-label="Nome composizione" name="name" maxlength="72" required value="'+safe(file.name)+'"></label><button class="primary">Rinomina</button></form>'+
       '<div class="filebuttons">'+act('open','Apri file','folder','outline')+act('save','Salva cucina','save','outline')+'</div>'+
-      act('kHistory','Cronologia della cucina','undo','link')+
+      act('projectPath','Progetto','list','outline')+act('kHistory','Cronologia della cucina','undo','link')+
       '<p>Il file cucina contiene tutti i moduli. La composizione e il singolo mobile hanno salvataggi e cronologie distinti.</p>'+
       '<div class="filebuttons">'+act('kNew','Nuova composizione','plus','outline')+act('kExample','Esempio di 5 moduli','box','outline')+'</div>'+
+      act('kPatterns','Composizioni modulari','layers','primary')+
       act('kEquipped','Esempio cucina con incassi','kitchen','outline')+
       act('kTrial','Variante con interferenze','kitchen','link')+
+      act('backComparison','Quattro schiene DOMINO','joint','link')+
       '<p>Le misure proposte sono riferimenti dimensionali modificabili. Verifica i componenti reali e l’ingombro delle aperture.</p>')
   }
   function stockForm(){
@@ -396,20 +451,37 @@ export function kitchenController(ui,app){
       else app.notify(e.message)
     }
   }
-  function load(data){
+  function load(data,index=0){
     const next=readKitchen(data)
-    ensure();commit(next,0,'shell',-1)
+    ensure();commit(next,Number.isInteger(index)&&next.modules[index]?index:0,'shell',-1)
     app.enter()
   }
   function status(){
-    const {conflicts,layout,view}=ensure()
+    const {conflicts,layout,view,model}=ensure()
     return {name:file.name,undo:!!past.length,redo:!!future.length,
       message:conflicts.length?'Moduli sovrapposti':layout.unplaced.length?'Pezzi fuori formato':stored?'Cucina salvata sul dispositivo':'Usa Salva per conservare la cucina',
-      dims:total(view)+' mm',blocked:!!(conflicts.length||layout.unplaced.length)}
+      dims:total(model.coverExcess?{...view,...model.coverExcess}:view)+' mm',blocked:!!(conflicts.length||layout.unplaced.length)}
   }
   const actions={
+    kPatterns:()=>apply(()=>{
+      ensure()
+      patternDialog(app,app.current(),file,(next,i)=>{commit(next,i,'outer',-1);app.close();app.enter()})
+    }),
+    kJoin:()=>apply(()=>fusionDialog(app,file,result,active,(next,i)=>commit(next,i,'outer',-1))),
+    kCovers:()=>apply(()=>coverDialog(app,file,result,active,next=>commit(next))),
+    kIsland:()=>apply(()=>islandDialog(app,file,next=>commit(next))),
+    kPosition:()=>apply(()=>positionDialog(app,file,active,(next,i)=>commit(next,i))),
+    kSlides:()=>apply(()=>slidingDialog(app,file.modules[active].q,q=>{
+      const next=structuredClone(file)
+      next.modules[active].q=q;commit(next)
+    })),
+    kGrips:()=>apply(()=>gripDialog(app,file.modules[active].q,updated=>{
+      const next=structuredClone(file)
+      for(const a of updated)next.modules[a.index??active].q=a.q
+      commit(next)
+    },result.units)),
     kHistory:()=>historyDialog({key,read:readKitchen,restore:load,modal:app.modal,saveFile:app.saveFile}),
-    kFitEditor:()=>incasso(),kWorktop:b=>worktop(b.dataset.top===undefined?-1:+b.dataset.top),
+    kFitEditor:()=>incasso(),kAddTop:()=>apply(()=>worktop()),kWorktop:b=>apply(()=>worktop(b.dataset.top===undefined?(file.island?0:-1):+b.dataset.top)),
     kDevices:()=>{hideDevices=!hideDevices;cache=null;app.paint()},kPlay:()=>moveFronts(aperture?0:100,true),
     kCuts:()=>saveAs(' - Scassi.csv',encodeCSV(cutoutRows(result.model)),'text/csv;charset=utf-8'),
     kBuy:()=>saveAs(' - Apparecchi.csv',encodeCSV(kitchenPurchases(result)),'text/csv;charset=utf-8'),
@@ -432,12 +504,12 @@ export function kitchenController(ui,app){
       next.modules.splice(active+1,0,{...structuredClone(next.modules[active]),space:0})
       commit(next,active+1,mode,editedIndex>active?editedIndex+1:editedIndex)
     }),
-    kRemove:()=>{
+    kRemove:()=>apply(()=>{
       if(file.modules.length<2)return
       const next=structuredClone(file)
       next.modules.splice(active,1)
       commit(next,Math.min(active,next.modules.length-1),mode,editedIndex===active?-1:editedIndex>active?editedIndex-1:editedIndex)
-    },
+    }),
     kFit:()=>viewer?.fit('iso'),kFront:()=>viewer?.fit('front'),kRear:()=>viewer?.fit('rear'),
     kOpen:()=>{open=!open;app.paint()},
     kHighlight:()=>{highlight=!highlight;app.paint()},
@@ -450,6 +522,7 @@ export function kitchenController(ui,app){
     kDraw:()=>saveAs(' - Tavole.html',standaloneDrawings(file,batchDrawings(result)),'text/html;charset=utf-8')
   }
   return {fields,page,render,menu,load,status,actions,submit,change,undo,save,pick,use,
+    baseUnit:()=>{const {units}=ensure();return {...units[active],units,mode}},
     saveUnit:(index,q)=>{
       ensure()
       const next=structuredClone(file)

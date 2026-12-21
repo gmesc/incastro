@@ -32,6 +32,13 @@ Il foglio [vista-base.css](../src/vista-base.css) è incluso anche nel Laborator
 7. **Spiegare le assegnazioni delle macchine.** Una proposta attiva deve mostrare quante passate sono idonee, quante vengono assegnate e il motivo di eventuali esclusioni. Nessun solco va dedotto dal nome della lama. La [capacità nominale della KS 120 REB a 90°](https://www.festool.it/prodotti/seghe/troncatrici-radiali/575302---ks-120-reb) è un riferimento. Applicare le capacità reali, controllare gli appoggi e mantenere la sequenza dei tagli. Un parametro errato sospende l’esportazione della sequenza.
 8. **Conservare i dati dell’utente.** Validare JSON e CSV prima dell’importazione. Mostrare nuove schede e sostituzioni. Provare un file corrotto, uno con campi estranei e uno con valori fuori limite. Controllare il salvataggio, la riapertura, Annulla e Ripeti. Una variazione delle quote deve invalidare le verifiche della revisione precedente.
 
+9. **Distinguere la selezione dalla posa.** Il percorso applica una copia della scheda tecnica e lascia allo Shop l’aggiornamento del profilo. Una scansione si calibra su una quota nota. Conservare solo le quote confermate e verificare la riapertura con [inventario.mjs](../test/inventario.mjs).
+10. **Contare separatamente casse e frontali.** Gli intervalli si contano dal basso, con estremi inclusi. Ogni interno ha le proprie guide, un controfrontale e il riferimento al frontale alto che deve uscire per primo. Verificare scelta, taglio, presa, corsa e sequenza con [frontali.mjs](../test/frontali.mjs) e [frontali-cassetti.test.js](../test/frontali-cassetti.test.js).
+
+11. **Separare avvio e modifica.** Scegli mobile prepara una bozza dal catalogo, Adatta apre il modello e Progetta mantiene una decisione per volta nella finestra Progetto. Verificare la conferma, il nome del file, il ritorno e la chiusura senza scritture con [percorso.mjs](../test/percorso.mjs). La struttura interna si sceglie su un nuovo progetto.
+12. **Rispettare i pezzi effettivi.** Gli spessori locali cambiano luci, mortase e misure di taglio. Le schiene raggruppate usano appoggi reali. Provare la [distribuzione per fila](../test/struttura.test.js), la [schiena mista](../test/schiena-mista.test.js) e lo [zoccolo a H](../test/zoccolo-h.test.js).
+13. **Ricalcolare le modifiche locali.** Ogni proposta deve superare il controllo dei giunti dell’intero mobile con le frese attive. La quota accettata deve propagarsi a pannelli, tavole, sezione, modelli esportati e montaggio. Verificare [le alternative](../test/correzioni.test.js), [gli scavi](../test/fresature-locali.test.js) e [la sezione](../test/sezione-nodo.test.js).
+
 ## Ricerca dei difetti residui
 
 | Sintomo | Prima verifica | Prova automatica |

@@ -1,3 +1,4 @@
+import {fileTools,workbench} from './avvio-ui.mjs'
 import {chromium} from 'playwright'
 import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
@@ -21,8 +22,9 @@ const tab=async name=>{
 try{
   await page.goto(pathToFileURL(resolve(process.argv[2]||'Incastro.html')).href)
   await page.waitForSelector('html[data-ready=true]')
+  await workbench(page)
   await page.evaluate(()=>document.fonts.ready)
-  await click('#file')
+  await fileTools(page)
   const rename=$('#rename input')
   await rename.fill('Verifica Invio')
   await rename.press('Enter')
@@ -37,7 +39,7 @@ try{
   const allPages=['shop',...entries.filter(o=>o.tab&&!['shop','model'].includes(o.key)).map(o=>o.key)]
   const dialogs=entries.filter(o=>!o.tab).map(o=>o.key)
   const sizes=[]
-  for(const name of ['shop','parts','board','cut','groove','joint','draw','analysis','assist','optimize']){
+  for(const name of ['shop','parts','board','cut','groove','plinth','joint','draw','analysis','assist','optimize']){
     await tab(name)
     const v=await page.evaluate(()=>{
       const title=document.querySelector('#work h1')
@@ -52,7 +54,7 @@ try{
     })
     sizes.push({name,...v})
     if(!v||v.font!==sizes[0].font||Math.abs(v.y-sizes[0].y)>1)errors.push('Intestazione '+name)
-    if(['cut','groove','joint','analysis','assist','optimize'].includes(name)){
+    if(['cut','groove','plinth','joint','analysis','assist','optimize'].includes(name)){
       const btn=$('#settings [data-section]')
       const mark=()=>btn.evaluate(b=>[b.getAttribute('aria-expanded'),b.querySelector('svg')?.innerHTML||b.querySelector('[data-fold]')?.textContent,
         getComputedStyle(b.closest('.block').querySelector('.params')).display])

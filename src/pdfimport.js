@@ -22,6 +22,18 @@ async function reader(){
   }
   return library
 }
+// Anche l’editor dello Shop apre i documenti con gli stessi limiti, senza
+// moduli esterni, script del PDF o annotazioni interattive.
+export async function localPDF(data,current){
+  if(!new TextDecoder().decode(data.subarray(0,1024)).includes('%PDF-'))
+    throw Error('Il file non contiene un PDF riconoscibile.')
+  const lib=await reader()
+  if(!current())return
+  const task=lib.getDocument({data,enableXfa:false,useWorkerFetch:false,useWasm:false,isEvalSupported:false,
+    enableHWA:false,useSystemFonts:true,maxImageSize:25000000,verbosity:0})
+  return {task,lib}
+}
+
 export const pdfPanel=()=>`<section id="hw-pdf" hidden>
   <div class="hw-row"><h3>Importa scheda tecnica</h3>
   <button type="button" class="outline" data-file>Apri PDF</button><input type="file" accept=".pdf,application/pdf" hidden data-pdf>
@@ -172,7 +184,7 @@ export function pdfImport(form,preview,switchView,activate){
   panel.ondragover=e=>e.preventDefault()
   panel.ondrop=e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)open(f)}
   panel.oninput=e=>e.stopPropagation()
-  const notifyError=e=>status(e.name==='PasswordException'?'Documento protetto. Apri una copia accessibile.':'PDF non leggibile. Controlla il file o prova un’altra pagina.',true)
+  const notifyError=e=>status(e.name==='PasswordException'?'Documento protetto. Apri una copia accessibile.':e.message?.includes('PDF riconoscibile')?e.message:'PDF non leggibile. Controlla il file o prova un’altra pagina.',true)
   async function open(file){
     release()
     if(file.size>32*1024*1024||!file.size)return status('Seleziona un PDF non vuoto fino a 32 MB.',true)
@@ -183,14 +195,9 @@ export function pdfImport(form,preview,switchView,activate){
     try{
       const data=new Uint8Array(await file.arrayBuffer())
       if(!current(token))return
-      if(!new TextDecoder().decode(data.subarray(0,1024)).includes('%PDF-')){
-        release()
-        return status('Il file non contiene un PDF riconoscibile.',true)
-      }
-      const lib=await reader()
-      if(!current(token))return
-      task=lib.getDocument({data,enableXfa:false,useWorkerFetch:false,useWasm:false,isEvalSupported:false,
-        enableHWA:false,useSystemFonts:true,maxImageSize:25000000,verbosity:0})
+      const opened=await localPDF(data,()=>current(token))
+      if(!opened||!current(token)){opened?.task.destroy().catch(()=>{});return}
+      task=opened.task
       el('clear').hidden=false
       const pdf=await task.promise
       if(!current(token))return

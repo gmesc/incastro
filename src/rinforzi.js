@@ -1,34 +1,101 @@
+import {dividerT} from './struttura.js'
 import {fmt,round} from './misure.js'
 import {depth,widthsOf,floorSides} from './mobile.js'
 import {readNum} from './quoteprofilo.js'
 
-const modes=[['none','Nessuno'],['uniform','Equidistanti'],['dividers','Sotto i divisori'],['manual','Manuali']]
+export const supportModes=[['none','Nessuno'],['uniform','Equidistanti'],['dividers','Sotto i divisori'],['manual','Manuali']]
 const limit=24
 export const supportDefaults=()=>({mode:'none',count:1,centers:[]})
 
-// Distanze assolute dal lato esterno sinistro. Le spalle a terra e i
-// traversi Z3/Z4 hanno la stessa funzione geometrica ai due estremi.
-const edge=p=>round(p.t+(floorSides(p)?0:20))
-const length=(p,D)=>round(D-60-2*p.t)
+export const plinthDefaults=()=>({mode:'inset',front:40,rear:20,left:20,right:20,rails:2,short:'all'})
+// Lascia che il chiamante applichi la quota. Nei moduli la variazione
+// dipende dall'altezza scelta come riferimento (cassa o ingombro).
+export function toggleHeight(p,on){
+  if(!on){
+    if(p.base)(p.plinth??=plinthDefaults()).lastHeight=p.base
+    return 0
+  }
+  const h=p.base||p.plinth?.lastHeight||80
+  if(p.plinth)delete p.plinth.lastHeight
+  return h
+}
+export const shortModes=[['all','Tra tutte le fasce'],['alternate','Alternati'],['front','Solo fila anteriore'],['rear','Solo fila posteriore']]
+export function plinthDimensions(p,D=depth(p)){
+  const q=p.plinth||plinthDefaults(),flush=q.mode==='flush',floor=floorSides(p)
+  const h=q.rails===1
+  const front=flush||h&&floor?0:q.front,rear=h&&floor?0:flush?q.flushRear??0:q.rear
+  const left=floor?p.t:flush?0:q.left,right=floor?p.t:flush?0:q.right
+  const width=round(p.w-left-right),length=round(D-front-rear-(h?0:2*p.t))
+  const start=round(left+(floor?0:p.t)),stop=round(p.w-right-(floor?0:p.t))
+  return {D,front,rear,left,right,width,length,start,stop,rails:q.rails,short:q.short,floor}
+}
+export function checkPlinth(p,range){
+  if(p.plinth!==undefined){
+    const q=p.plinth
+    if(p.family||!q||typeof q!=='object'||Array.isArray(q)||!['inset','flush'].includes(q.mode)||!shortModes.some(([k])=>k===q.short))
+      throw Error('Configurazione dello zoccolo non valida.')
+    for(const k of ['front','rear','left','right'])range(q[k],0,k==='front'||k==='rear'?1800:6000,'Rientro dello zoccolo')
+    if(q.flushRear!==undefined)range(q.flushRear,0,1800,'Rientro della traversa posteriore')
+    range(q.rails,1,6,'Fasce lunghe dello zoccolo',1)
+    if(q.lastHeight!==undefined)range(q.lastHeight,25,400,'Ultima altezza dello zoccolo')
+  }
+  if(!p.base)return
+  const {start,stop,length,floor,rails}=plinthDimensions(p)
+  if(stop-start<40)throw Error('Rientri laterali eccessivi. Lascia almeno 40 mm tra i lati dello zoccolo.')
+  if(length<(rails===1?p.t+40:floor&&rails===2?0:40))
+    throw Error('Il mobile è troppo poco profondo per lo zoccolo arretrato. Riduci i rientri o aumenta la profondità.')
+  if(rails>2&&round(length-(rails-2)*p.t)<40*(rails-1))
+    throw Error('Spazio insufficiente fra le fasce lunghe. Lascia almeno 40 mm tra due fasce consecutive.')
+}
+// Profondità dal filo anteriore della cassa. Z3 e Z4 restano interi,
+// così gli spigoli esterni e le eventuali giunzioni a 45° non cambiano.
+export function railLayout(p,D=depth(p)){
+  const {front,rear,rails,short}=plinthDimensions(p,D)
+  if(rails===1)return {positions:[round((D+front-rear-p.t)/2)],spans:[],rowsFor:()=>[]}
+  const positions=Array.from({length:rails},(_,i)=>round(front+i*(D-front-rear-p.t)/(rails-1)))
+  const spans=positions.slice(1).map((end,k)=>({k,end,length:round(end-positions[k]-p.t)}))
+  const rowsFor=i=>short==='front'?[spans[0]]:short==='rear'?[spans.at(-1)]:
+    short==='alternate'?[spans[i%spans.length]]:spans
+  return {positions,spans,rowsFor}
+}
+export function plinthSummary(p){
+  if(!p.base)return 'Senza zoccolo.'
+  const {front,rear,left,right,rails,floor}=plinthDimensions(p)
+  const side=floor?'Fianchi F1 e F2 fino a terra.':'Rientri laterali di '+sb(left)+' a sinistra e '+sb(right)+' a destra.'
+  function sb(v){return fmt(v)+' mm'}
+  if(rails===1)return 'Zoccolo a H. Altezza '+sb(p.base)+'. Traversa centrale Z1 parallela al fronte, asse a '+sb(round(railLayout(p).positions[0]+p.t/2))+' dal fronte della cassa. '+side
+  return 'Altezza '+sb(p.base)+'. Rientri dal corpo di '+sb(front)+' sul fronte e '+sb(rear)+' sul retro. '+side+
+    (rails>2?' '+rails+' fasce lunghe inclusi Z1 e Z2. Bordi anteriori dal fronte della cassa in mm · '+railLayout(p).positions.map(fmt).join(' · ')+'.':'')
+}
+export function setPlinth(p,key,value){
+  const q=p.plinth??=plinthDefaults()
+  if(key==='rails'&&Number(value)===1&&p.mitres)p.mitres=p.mitres.filter(k=>!/^Z/.test(k))
+  if(Object.hasOwn(q,key)||key==='flushRear')q[key]=['mode','short'].includes(key)?value:readNum(String(value))
+}
+
+// Distanze assolute dal lato esterno sinistro. Con i fianchi a terra
+// le spalle hanno la funzione geometrica di Z3 e Z4.
 function dividerCenters(p){
   let x=p.t
-  return widthsOf(p).slice(0,-1).map(w=>{
-    x=round(x+w+p.t)
-    return round(x-p.t/2)
+  const band=p.rows?.bands[0]
+  return widthsOf(p).slice(0,band?band.count-1:-1).map((w,i)=>{
+    const t=dividerT(p,i,band)
+    x=round(x+w+t)
+    return round(x-t/2)
   })
 }
 export function supportCenters(p){
   const s=p.supports
-  if(!p.base||!s||s.mode==='none')return []
+  if(!p.base||p.plinth?.rails===1||!s||s.mode==='none')return []
   if(s.mode==='dividers')return dividerCenters(p)
   if(s.mode==='manual')return [...s.centers]
-  const left=edge(p),gap=(p.w-2*left-s.count*p.t)/(s.count+1)
+  const {start:left,stop}=plinthDimensions(p),gap=(stop-left-s.count*p.t)/(s.count+1)
   return Array.from({length:s.count},(_,i)=>round(left+p.t/2+i*p.t+(i+1)*gap))
 }
 
 function positionsError(p,centers){
-  const min=round(edge(p)+p.t/2),max=round(p.w-min)
-  if(round(p.w-2*edge(p)-centers.length*p.t)<0)
+  const {start,stop}=plinthDimensions(p),min=round(start+p.t/2),max=round(stop-p.t/2)
+  if(round(stop-start-centers.length*p.t)<0)
     return 'Spazio insufficiente nello zoccolo. Riduci il numero di supporti o aumenta la larghezza.'
   for(const [i,x] of centers.entries()){
     if(x<min||x>max)return 'Centro Z'+(5+i)+' fuori dallo zoccolo. Usa quote tra '+fmt(min)+' e '+fmt(max)+' mm da sinistra.'
@@ -38,7 +105,7 @@ function positionsError(p,centers){
 export function checkSupports(p,range){
   const s=p.supports
   if(s===undefined)return
-  if(!s||typeof s!=='object'||Array.isArray(s)||!modes.some(([key])=>key===s.mode))
+  if(!s||typeof s!=='object'||Array.isArray(s)||!supportModes.some(([key])=>key===s.mode))
     throw Error('Modalità dei supporti dello zoccolo non valida.')
   range(s.count,1,limit,'Numero di supporti',1)
   if(!Array.isArray(s.centers)||s.centers.length>limit||s.mode==='manual'&&!s.centers.length)
@@ -46,7 +113,7 @@ export function checkSupports(p,range){
   for(const x of s.centers)range(x,0,6000,'Centro del supporto da sinistra',.001)
   const centers=supportCenters(p)
   if(!centers.length)return
-  if(length(p,depth(p))<40)throw Error('Per i supporti servono almeno 40 mm liberi tra Z1 e Z2. Aumenta la profondità o disattiva i supporti.')
+  if(plinthDimensions(p).length<40)throw Error('Per i supporti servono almeno 40 mm liberi tra Z1 e Z2. Aumenta la profondità o disattiva i supporti.')
   const problem=positionsError(p,centers)
   if(problem)throw Error(problem)
 }
@@ -68,10 +135,33 @@ export function setSupport(p,key,value){
   }
 }
 
-export function addSupports(p,D,add){
-  for(const [i,x] of supportCenters(p).entries()){
-    const piece=add('Z'+(5+i),'Supporto interno '+(i+1),'base',x-p.t/2,0,-D+20+p.t,
-      p.t,p.base,length(p,D),'T')
+export function addPlinth(p,D,add){
+  if(!p.base)return
+  const {left,front,rear,width,length,floor}=plinthDimensions(p,D)
+  const {t,base}=p
+  const {positions,rowsFor}=railLayout(p,D)
+  const {start,stop}=plinthDimensions(p,D)
+  if(positions.length===1){
+    add('Z1','Traversa centrale a H','base',start,0,-positions[0]-t,stop-start,base,t,'P')
+    if(!floor){
+      add('Z3','Zoccolo sinistro','base',left,0,-D+rear,t,base,length,'T')
+      add('Z4','Zoccolo destro','base',left+width-t,0,-D+rear,t,base,length,'T')
+    }
+    return
+  }
+  add('Z1','Zoccolo frontale','base',left,0,-front-t,width,base,t,'P')
+  add('Z2','Zoccolo posteriore','base',left,0,-D+rear,width,base,t,'P')
+  if(!floor){
+    add('Z3','Zoccolo sinistro','base',left,0,-D+rear+t,t,base,length,'T')
+    add('Z4','Zoccolo destro','base',left+width-t,0,-D+rear+t,t,base,length,'T')
+  }
+  positions.slice(1,-1).forEach((z,k)=>{
+    const rail=add('ZL'+(k+1),'Fascia interna '+(k+1),'base',start,0,-z-t,stop-start,base,t,'P')
+    rail.innerRail=true
+  })
+  for(const [i,x] of supportCenters(p).entries())for(const row of rowsFor(i)){
+    const suffix=positions.length>2?'.'+(row.k+1):''
+    const piece=add('Z'+(5+i)+suffix,'Supporto interno '+(i+1)+suffix,'base',x-t/2,0,-row.end,t,base,row.length,'T')
     piece.support=true
     piece.centerX=x
   }
@@ -85,46 +175,69 @@ export function supportStats(p,m){
   const dividers=m.parts.filter(o=>o.role==='divider')
   const aligned=dividers.filter(wall=>members.some(o=>o.centerX===round(wall.xyz[0]+wall.t/2)))
   const spans=[]
-  let from=edge(p),area=0
-  for(const member of members){
-    spans.push(member.xyz[0]-from)
-    from=member.xyz[0]+member.t
-    area+=member.t*member.size[2]
+  const {start,stop}=plinthDimensions(p)
+  let area=0
+  for(const row of railLayout(p).spans){
+    let from=start
+    for(const member of members.filter(o=>o.xyz[2]===-row.end)){
+      spans.push(member.xyz[0]-from)
+      from=member.xyz[0]+member.t
+      area+=member.t*member.size[2]
+    }
+    spans.push(stop-from)
   }
-  spans.push(p.w-edge(p)-from)
   return {count:members.length,area:round(area),maxGap:round(Math.max(...spans)),
     aligned:aligned.map(o=>o.id),other:dividers.filter(o=>!aligned.includes(o)).map(o=>o.id)}
 }
 
 // Vista dall'alto, fronte in basso. Le frecce indicano gli assi dei
 // divisori e permettono un riscontro anche con centri manuali.
-function scheme(p,centers){
-  const {w,t}=p,D=depth(p),floor=floorSides(p),inset=floor?t:20
+export function plinthScheme(p,centers=supportCenters(p)){
+  const {w,t}=p,{D,floor,left:inset,rear,front,width,length}=plinthDimensions(p)
   const sx=256/w,sy=50/D,x=u=>round(4+sx*u)
   const rect=(u,v,a,b,fill='#dfc5a1')=>'<rect x="'+x(u)+'" y="'+round(11+v*sy)+'" width="'+round(a*sx)+'" height="'+round(b*sy)+'" fill="'+fill+'"/>'
-  const dividers=dividerCenters(p)
+  const dividers=dividerCenters(p),{positions,rowsFor}=railLayout(p)
   return '<svg width="100%" viewBox="0 0 264 78" role="img" aria-label="Pianta dello zoccolo. Supporti in verde, fronte in basso.">'+
     rect(0,0,w,D,'#f6f5ef')+'<g stroke="#786346" stroke-width=".5">'+
-    rect(inset,20,w-2*inset,t)+rect(inset,D-40-t,w-2*inset,t)+
-    (floor?rect(0,0,t,D)+rect(w-t,0,t,D):rect(20,20+t,t,length(p,D))+rect(w-20-t,20+t,t,length(p,D)))+
-    centers.map(u=>rect(u-t/2,20+t,t,length(p,D),'#176546')).join('')+'</g>'+
+    (positions.length===1?rect(inset+(floor?0:t),D-positions[0]-t,width-(floor?0:2*t),t,'#ad7c43')+
+      (floor?'':rect(inset,rear,t,length)+rect(inset+width-t,rear,t,length)):
+      rect(inset,rear,width,t)+rect(inset,D-front-t,width,t)+
+      (floor?'':rect(inset,rear+t,t,length)+rect(inset+width-t,rear+t,t,length)))+
+    (floor?rect(0,0,t,D)+rect(w-t,0,t,D):'')+
+    positions.slice(1,-1).map(z=>rect(inset+(floor?0:t),D-z-t,width-(floor?0:2*t),t,'#ad7c43')).join('')+
+    centers.flatMap((u,i)=>rowsFor(i).map(r=>rect(u-t/2,D-r.end,t,r.length,'#176546'))).join('')+'</g>'+
     dividers.map(u=>'<path d="M'+x(u)+' 9l-3 -5h6Z" fill="#53595a"/>').join('')+
     '<text x="132" y="74" text-anchor="middle" font-size="10" fill="#53595a">Fronte'+(dividers.length?' · ▼ asse divisorio':'')+'</text></svg>'
 }
 
+export function plinthFields(p,{select,field},prefix=''){
+  if(!p.base)return ''
+  const q=p.plinth||plinthDefaults(),key=prefix+'plinth.'
+  const h=q.rails===1
+  return select(key+'rails','Traverse lunghe',q.rails,[[1,'1 centrale · H'],...[2,3,4,5,6].map(n=>[n,n+' fasce'])])+
+    (h&&floorSides(p)?plinthScheme(p):select(key+'mode','Posa',q.mode,[['inset','Rientrante'],['flush','A filo']])+
+    (q.mode==='inset'?field(key+'front','Dal fronte',q.front)+field(key+'rear',h?'Dal retro':'Rientro Z2 dal retro',q.rear)+
+      (floorSides(p)?'':field(key+'left','Da sinistra',q.left)+field(key+'right','Da destra',q.right)):h?'':field(key+'flushRear','Rientro Z2 dal retro',q.flushRear??0)))+
+    '<p class="note">'+(h?plinthSummary(p):'Quote dal bordo della cassa. Z2 può rientrare anche con il fronte a filo.')+'</p>'
+}
+
 export function supportFields(p,{select,field},prefix=''){
   if(!p.base)return ''
+  if(p.plinth?.rails===1)return '<p class="note">La traversa centrale collega i due lati. I traversi corti sono esclusi.</p>'
   const s=p.supports||supportDefaults(),key=prefix+'supports.'
-  let html='<div class="fits">'+select(key+'mode','Supporti',s.mode,modes)+'</div>'
+  let html='<div class="fits">'+select(key+'mode','Traversi corti',s.mode,supportModes)+'</div>'
   if(s.mode==='none')return html
-  if(s.mode==='uniform')html+=field(key+'count','Numero supporti',s.count,'','pz')
+  if(p.plinth?.rails>2)html+=select(prefix+'plinth.short','Distribuzione',p.plinth.short,shortModes)
+  if(s.mode==='uniform')html+=field(key+'count','Numero assi',s.count,'','pz')
   const centers=supportCenters(p)
   if(!centers.length)return html+'<p class="note">Nessun divisorio. Aggiungi un vano o scegli supporti equidistanti.</p>'
   if(s.mode==='manual')html+='<label class="line" style="display:grid"><span>Centri da sinistra · mm</span>'+
     '<input type="text" autocomplete="off" data-field="'+key+'centers" value="'+centers.map(fmt).join(' ')+'"></label>'+
     '<p class="note">Misura dal lato esterno sinistro. Separa le quote crescenti con spazi.</p>'
-  const label=centers.length===1?'1 supporto':centers.length+' supporti'
-  html+=scheme(p,centers)+'<p class="note">'+label+' tra Z1 e Z2 · '+[length(p,depth(p)),p.base,p.t].map(fmt).join(' × ')+' mm.'
+  const {rowsFor}=railLayout(p),rows=centers.flatMap((_,i)=>rowsFor(i))
+  const label=rows.length===1?'1 traverso interno':rows.length+' traversi interni'
+  const lengths=[...new Set(rows.map(r=>fmt(r.length)))].join(' / ')
+  html+=plinthScheme(p,centers)+'<p class="note">'+label+' · '+lengths+' × '+fmt(p.base)+' × '+fmt(p.t)+' mm.'
   if(s.mode!=='manual')html+=' Centri da sinistra in mm · '+centers.map(fmt).join(' · ')+'.'
   return html+'</p>'
 }

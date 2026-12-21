@@ -1,12 +1,11 @@
-import {fromTemplate, validate, mats, fmt} from './mobile.js'
+import {fromTemplate} from './mobile.js'
+import {configureGallery} from './configuratore.js'
 
 const types = [
   {label:'Base',    w:600, h:820,  d:580, base:100, doors:2, n:1},
   {label:'Pensile', w:800, h:720,  d:340, base:0,   doors:2, n:2},
   {label:'Colonna', w:600, h:2100, d:580, base:100, doors:1, n:4}
 ]
-const measures = {w:'Larghezza', h:'Altezza', d:'Profondità', base:'Zoccolo'}
-
 // Prospetto con profondità in proiezione obliqua. I ripiani dietro le ante
 // sono tratteggiati, così si vedono anche in un modulo chiuso.
 function sketch(m) {
@@ -29,72 +28,12 @@ function sketch(m) {
   </svg>`
 }
 
-export function cucina(p,modal,apply) {
-  const cards = types.map((t,i) => `<label>
-    <input type="radio" name="module" value="${i}" ${i===0?'checked':''}>
-    <span class="cuCard">
-      <span aria-hidden="true">0${i+1}</span>
-      <span class="cuSketch">${sketch(t)}</span>
-      <b>${t.label}</b>
-    </span>
-  </label>`).join('')
-  const fields = Object.entries(measures).map(([key,label]) =>
-    `<label>${label}<input name="${key}" type="text" inputmode="decimal" autocomplete="off" required></label>`).join('')
-  modal('Moduli cucina',`<form id="cuModule">
-    <div class="cuTypes" role="radiogroup" aria-label="Tipo di modulo">${cards}</div>
-    <div class="cuMeta">Misure esterne in mm</div>
-    <div class="cuFields">
-      ${fields}
-      <label>Ante<select name="doors"><option value="0">Nessuna</option><option value="1">Una</option><option value="2">Due</option></select></label>
-      <label>Ripiani<select name="n">${Array.from({length:13},(_,i)=>`<option>${i}</option>`).join('')}</select></label>
-    </div>
-    <div class="cuMaterial">${mats[p.mat][0]} · ${fmt(p.t)} mm</div>
-    <div class="cuError" role="alert"></div>
-    <div class="cuActions">
-      <span>Il modulo sostituisce il progetto aperto. Puoi tornare indietro con Annulla.</span>
-      <button type="submit" class="primary">Crea modulo</button>
-    </div>
-  </form>`)
-  const form = document.getElementById('cuModule')
-  const error = form.querySelector('.cuError')
-  const drawings = form.querySelectorAll('.cuSketch')
-  const keys = [...Object.keys(measures),'doors','n']
-  const drafts = types.map(type => ({...type}))
-  const chosen = () => Number(form.elements.module.value)
-  function showType() {
-    const draft = drafts[chosen()]
-    for (const key of keys) form.elements[key].value = draft[key]
-    error.textContent = ''
-  }
-  function readFields() {
-    const data = {}
-    for (const key of keys) {
-      const value = form.elements[key].value.trim().replace(',','.')
-      data[key] = /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(value) ? Number(value) : NaN
-    }
-    return data
-  }
-  showType()
-  form.addEventListener('input', event => {
-    if (event.target.name === 'module') return showType()
-    error.textContent = ''
-    const i = chosen()
-    drafts[i][event.target.name] = event.target.value
-    const data = readFields()
-    if (data.w>=200 && data.w<=6000 && data.d>=100 && data.d<=1800 &&
-        data.h>=200 && data.h<=4000 && data.base<data.h)
-      drawings[i].innerHTML = sketch(data)
-  })
-  form.addEventListener('submit', event => {
-    event.preventDefault()
-    const {w,h,d,base,doors,n} = readFields()
-    const q = fromTemplate(2,p,p.t)
-    Object.assign(q,{
-      name:types[chosen()].label+' cucina', w,h,d,base,
-      mat:p.mat, grain:p.grain, bays:[{n,doors,levels:[]}]
-    })
-    try { validate(q) }
-    catch (e) { error.textContent = e.message; return }
-    if (!apply(q)) error.textContent = 'Controlla le misure del modulo.'
-  })
+export function cucina(p,modal,apply){
+  const cards=types.map((t,i)=>'<button type="button" class="template" data-module="'+i+'">'+sketch(t)+'<b>'+t.label+'</b><small>'+[t.w,t.h,t.d].join(' × ')+' mm</small></button>').join('')
+  modal('Modulo cucina','<div class="models" data-gallery="module">'+cards+'</div><div id="projectSetup"></div>')
+  configureGallery((card,t)=>{
+    const {label,w,h,d,base,doors,n}=types[+card.dataset.module]
+    const q=fromTemplate(2,p,t??p.t)
+    return Object.assign(q,{name:label+' cucina',w,h,d,base,mat:p.mat,grain:p.grain,handle:p.handle||'none',bays:[{n,doors,levels:[]}]})
+  },apply,'Crea modulo')
 }

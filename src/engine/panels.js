@@ -13,7 +13,7 @@ function panelGeometry(p,m,piece,idx,exploded,milled,others,physical){
   const lightPreview=m.combined&&m.parts.length>120
   const density=v=>physical?1:lightPreview?Math.min(10,Math.ceil(v/80)):Math.min(65,Math.ceil(v/22))
   const g=piece.bevel?cleatGeometry(piece):
-    milled||piece.mitres?.length?machinedGeometry(piece,piece.channel||m.groove,milled||[]):
+    milled||piece.routes?.length||piece.recess||piece.mitres?.length?machinedGeometry(piece,piece.channel||m.groove,milled||[]):
     piece.groove?grooveGeometry(piece,piece.channel||m.groove,!lightPreview&&!physical):boxGeometry(piece.size,piece.size.map(density))
   const {position:q,normal:n,uv,shade}=g.attributes
   const key=piece.mat||p.mat
@@ -88,13 +88,13 @@ export function panelCache(){
     const neighbors=physical||exploded||light?[]:m.parts.filter(b=>b!==o&&!frontPart(b)&&
       b.xyz.every((x,k)=>x<=o.xyz[k]+o.size[k]+1&&x+b.size[k]>=o.xyz[k]-1))
     const signature=JSON.stringify([i,physical,light,exploded,o.kind,o.role,o.size,o.xyz,o.a,o.b,o.t,
-      o.mat||p.mat,o.layers,o.grainOrigin,o.bevel,o.mitres,o.groove,o.channel||m.groove,o.notches,o.cutouts,
+      o.mat||p.mat,o.layers,o.turned,o.grainOrigin,o.bevel,o.mitres,o.groove,o.routes,o.channel||m.groove,o.notches,o.cutouts,o.recess,
       milled,p.w,p.h,p.base,p.back,m.D,neighbors.map(b=>[b.xyz,b.size])])
     let entry=previous.get(o.id)
     if(entry?.signature===signature)reused++
     else{
       const geo=panelGeometry(p,m,o,i,exploded,milled,neighbors,physical)
-      const source=milled||o.bevel||o.mitres?.length?geo:o.groove?grooveGeometry(o,o.channel||m.groove,false):boxGeometry(o.size)
+      const source=milled||o.routes?.length||o.recess||o.bevel||o.mitres?.length?geo:o.groove?grooveGeometry(o,o.channel||m.groove,false):boxGeometry(o.size)
       const edges=outlines(source)
       if(source!==geo)source.dispose()
       owned.add(geo);owned.add(edges)

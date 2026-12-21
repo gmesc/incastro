@@ -54,7 +54,8 @@ export function checkCompatibility(p,m,drawers){
       if(!hinge&&internal)between('Fuga laterale frontale',f.side,s.minReveal,0)
       const th=hinge?units[0].t:profile.sideT,width=hinge?units[0].size[0]:units[0].boxW
       between(hinge?'Spessore anta':'Spessore sponda',th,s.minT,s.maxT)
-      between(hinge?'Larghezza anta':'Larghezza cassa',width,s.minWidth,s.maxWidth)
+      const widths=hinge?[...new Set(units.map(o=>o.size[0]))]:[width]
+      for(const w of widths)between(hinge?'Larghezza anta':'Larghezza cassa',w,s.minWidth,s.maxWidth)
       between(hinge?'Fuga':'Gioco laterale',hinge?(internal?f.hinge:p.gap):(profile.concealed||profile).gap,s.minGap,s.maxGap)
       between(hinge?'Apertura':'Corsa prevista',hinge?profile.angle:units[0].travel,0,s.maxOpen,hinge?'°':' mm')
       const masses=units.map(q=>hinge?massOf(q,p.load):m.parts.reduce((sum,o)=>sum+(o.drawer===q.code?massOf(o,p.load):0),0))

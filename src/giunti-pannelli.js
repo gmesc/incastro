@@ -12,7 +12,16 @@ const faces=[['sx','dx'],['sotto','sopra'],['retro','fronte']]
 
 export function plinthLinks(p,parts){
   if(!p.base||p.baseDomino===false)return []
-  const pairs=parts.filter(o=>o.role==='base'&&o.kind==='T').flatMap(o=>[[o.id,'Z1'],[o.id,'Z2']])
+  if(p.plinth?.rails===1){
+    const pairs=[['Z1',p.floorSides?'F1':'Z3'],['Z1',p.floorSides?'F2':'Z4']]
+    if(!p.floorSides&&p.baseToBottom&&parts.some(o=>o.id==='B1'))pairs.push(['Z1','B1'])
+    return pairs
+  }
+  const inner=parts.filter(o=>o.innerRail)
+  const rails=parts.filter(o=>['Z1','Z2'].includes(o.id)||o.innerRail)
+  const pairs=parts.filter(o=>o.role==='base'&&o.kind==='T').flatMap(o=>
+    rails.filter(r=>!r.innerRail&&!o.support||contact(o,r)).map(r=>[o.id,r.id]))
+  for(const rail of inner)pairs.push([rail.id,p.floorSides?'F1':'Z3'],[rail.id,p.floorSides?'F2':'Z4'])
   if(p.floorSides){
     for(const id of ['Z1','Z2'])pairs.push([id,'F1'],[id,'F2'])
   }else if(p.baseToBottom&&parts.some(o=>o.id==='B1')){
@@ -38,7 +47,7 @@ export function contact(a,b){
 
 // Sulle fasce basse si usa un centro singolo solo se ci sono due diametri
 // liberi prima e dopo l'asola. Due affondi opposti non devono incrociarsi.
-export function panelRows(p,parts,pairs,profiles,auto,relief){
+export function panelRows(p,parts,pairs,profilesFor,auto,relief){
   const rows=[],alerts=[]
   for(const [edge,face] of pairs){
     const a=parts.get(edge),b=parts.get(face)
@@ -50,8 +59,14 @@ export function panelRows(p,parts,pairs,profiles,auto,relief){
     // utile per l'altro. Conserva spazio per entrambe le profondità.
     const corner=pairs.some(([id,f])=>id===edge&&axisOf(parts.get(f))!==axis)
     const guard=o=>Math.max(2*o.d,corner?o.edgeDepth+3:0)
-    const options=profiles.filter(o=>(auto||o.key===p.domino.size)&&o.skin>=3&&a.t===p.t&&b.t===p.t&&
-      a.size[axis]>=(both?2:1)*o.edgeDepth+3&&length>=o.width+2*guard(o))
+    const opposite=b.innerRail&&a.support&&pairs.some(([id,f])=>f===face&&id!==edge&&parts.get(id).centerX===a.centerX)
+    // Due fori ciechi contrapposti su una fascia sottile vanno separati
+    // in altezza. Riserva una metà della faccia a ciascun traverso.
+    const split=o=>opposite&&2*o.faceDepth+3>b.t
+    const back=a.role==='back'||b.role==='back'
+    const profiles=back||a.t===p.t&&b.t===p.t?profilesFor(a,b):[]
+    const options=profiles.filter(o=>(auto||back||o.custom||o.key===p.domino.size)&&(o.skin>=3||o.through&&face==='S1')&&
+      a.size[axis]>=(both?2:1)*o.edgeDepth+3&&length>=o.width+2*guard(o)+(split(o)?o.width+3:0))
     const profile=options.at(-1)
     if(!profile){
       alerts.push(edge+' ↔ '+face+' · spazio o spessore insufficiente per il DOMINO. Definisci un altro fissaggio.')
@@ -59,23 +74,28 @@ export function panelRows(p,parts,pairs,profiles,auto,relief){
     }
     const pitchMin=Math.max(40,profile.width+relief+2*profile.d)
     const minimum=(profile.width+relief)/2+guard(profile)
-    const narrow=length<2*minimum+pitchMin
+    const narrow=split(profile)||length<2*minimum+pitchMin
+    if(back&&narrow){
+      alerts.push(edge+' ↔ '+face+' · spazio insufficiente per due centri sulla schiena.')
+      continue
+    }
     const border=narrow?length/2:Math.min(Math.max(minimum,p.margin),Math.floor((length-pitchMin)*5)/10)
     const span=round(length-2*border)
-    const count=narrow?1:auto?Math.max(2,1+Math.ceil(span/p.domino.pitch)):p.count
+    const count=narrow?1:auto||back?Math.max(2,1+Math.ceil(span/p.domino.pitch)):p.count
     if(count>1&&span<(count-1)*pitchMin){
       alerts.push(edge+' ↔ '+face+' · i centri richiesti non entrano nella costa. Rivedi il numero di tasselli.')
       continue
     }
     const marks=Array.from({length:count},(_,k)=>round(border+(count===1?0:span*k/(count-1))))
+    if(split(profile))marks[0]=round((length+c.sign*(profile.width+3))/2)
     const lo=measure(b,cross,anchor),at=round(lo+profile.fromLow)
     anchor[cross]+=profile.fromLow*(cross===2?-1:1)
     const edgeOffset=measure(a,run,anchor),faceOffset=measure(b,run,anchor)
     rows.push({...c,edge,face,lo,hi:round(lo+a.t),at,profile,marks,edgeOffset,faceOffset,
       family:a.role==='base'?'plinth':'panel',setback:round(faceOffset-edgeOffset),
       usable:length,force:null,kg:null,mass:null,total:null,light:false,byLoad:count,bySpan:count,
-      pitchMin,relief,border,paired:false,offset:false,shift:0,frontGap:round(border-profile.width/2),
-      rearGap:round(border-(profile.width+(count===1?0:relief))/2),peer:-1,perTenon:null,
+      pitchMin,relief,border:marks[0],paired:false,offset:false,shift:0,frontGap:round(marks[0]-profile.width/2),
+      rearGap:round(length-marks.at(-1)-(profile.width+(count===1?0:relief))/2),peer:-1,perTenon:null,
       peakPitch:Math.max(0,...marks.slice(1).map((v,i)=>round(v-marks[i])))})
   }
   return {rows,alerts}

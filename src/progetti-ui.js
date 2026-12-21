@@ -10,7 +10,7 @@ export const categories=[
 ]
 export const families=(selected,{act,multi})=>'<div class="projectKinds" role="group" aria-label="Categorie di progetto">'+
   multi(categories,([key,label,symbol])=>act('chooseFamily',label,symbol,'','type="button" data-family="'+key+'" aria-pressed="'+(key===selected)+'"'))+'</div>'
-const volumes=[
+export const volumes=[
   ['Piedistallo passante','4 facce · aperto sopra e sotto',4,'top',false],
   ['Piedistallo','5 facce · aperto sotto',5,'bottom',false],
   ['Contenitore','5 facce · aperto sopra',5,'top',false],
@@ -25,7 +25,7 @@ export function createFamily(current,group,id){
 
 // Assonometria delle stesse parti usate nel modello. Il coperchio è sollevato
 // nella miniatura per distinguere il contenitore dal volume chiuso.
-function thumbnail(p){
+export function thumbnail(p){
   const parts=[]
   makeFamily(p,(id,name,role,x,y,z,sx,sy,sz)=>{
     const o={x,y:y+(role==='lid'?p.h*.24:0),z,sx,sy,sz,role}

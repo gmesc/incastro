@@ -1,3 +1,4 @@
+import {workbench} from './avvio-ui.mjs'
 import {createRequire} from 'node:module'
 import {pathToFileURL} from 'node:url'
 import {join} from 'node:path'
@@ -11,7 +12,7 @@ try{
   page.on('console',e=>{if(e.type()==='error'){problems.push(e.text());console.log(e.text().slice(0,700))}})
   page.on('request',r=>{if(!/^(file|data|blob):/.test(r.url()))problems.push(r.url())})
   page.setDefaultTimeout(4800)
-  const goto=async()=>{await page.goto(pathToFileURL(join(process.cwd(),'Incastro.html')).href);await page.evaluate(()=>document.fonts.ready)}
+  const goto=async()=>{await page.goto(pathToFileURL(join(process.cwd(),'Incastro.html')).href);await workbench(page);await page.evaluate(()=>document.fonts.ready)}
   await goto()
   const $=s=>page.locator(s)
   const click=s=>$(s).first().click(),resize=(width,height)=>page.setViewportSize({width,height})

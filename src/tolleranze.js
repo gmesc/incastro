@@ -59,7 +59,7 @@ export function tolerances(ctx,c=toleranceDefaults()){
     const map=new Map(m.parts.map(o=>[o.id,o]))
     const bores=m.holes.filter(o=>o.depth>0).map(o=>({label:o.part+' · '+o.label,value:map.get(o.part).size[o.axis]-o.depth}))
     checkMin(tag+'Residuo foro cieco',bores,c.stock+c.bore,0,'Verifica battuta, punta e spessore del pannello reale.',true)
-    const mortises=m.mortises.filter(o=>o.face).map(o=>({label:o.id+' su '+o.part,value:map.get(o.part).size[o.axis]-o.depth}))
+    const mortises=m.mortises.filter(o=>o.face&&!o.through).map(o=>({label:o.id+' su '+o.part,value:map.get(o.part).size[o.axis]-o.depth}))
     checkMin(tag+'Residuo DOMINO',mortises,c.stock+c.bore,0,'Riduci l’affondo o scegli un tassello compatibile.',true)
     for(const item of m.drawers){
       const b=q.bays[item.bay].drawers
@@ -144,7 +144,7 @@ export function glueReview(ctx,g=trialMeasurements(ctx),motion=glueMotion(ctx)){
     if(!j)return true
     const pair=[j.edge,j.face].map(id=>m.byPart[id]?.find(q=>q.id===t.id))
     return !pair.every(q=>q&&q.d===t.d&&q.axis===t.axis&&q.point.every((n,k)=>Math.abs(n-t.point[k])<.001))||
-      pair[0].sign!==-pair[1].sign||round(pair[0].depth+pair[1].depth)<t.length
+      pair[0].sign!==-pair[1].sign||round(pair[0].depth+pair[1].depth+(pair[1].through?j.profile.proud||0:0))<t.length
   })
   warning(mating.length,'Coppie mortase e tasselli',mating.map(t=>t.id).join(', '))
   const checks=tolerances(ctx,c).filter(t=>t.state!=='good')
@@ -174,6 +174,8 @@ export function glueReview(ctx,g=trialMeasurements(ctx),motion=glueMotion(ctx)){
     'Ho controllato superfici di incollaggio, colla e tempi sulla scheda tecnica.']
   for(const note of m.hardwareWarnings||[])actions.push('Ho verificato l’avviso sulla ferramenta. '+note)
   if(motion.length)actions.push('Ho verificato sul mobile le aperture e gli ingombri di maniglie, slitte e cerniere.')
+  if(units.some(u=>u.q.backMode==='dominoInner'))actions.push('Ho provato gli innesti di S1 interna prima di chiudere i fianchi e i piani.')
+  if(units.some(u=>u.model.mortises.some(h=>h.through)))actions.push('Ho verificato le uscite sul retro di S1, il rifilo o la sporgenza e la posizione di chiodini o viti lontano dalle mortase.')
   if(units.some(u=>u.model.groove))actions.push('La schiena entra nelle cave prima della chiusura dell’ultimo fianco.')
   if(m.parts.some(o=>o.mitres?.length))actions.push('Ho verificato punte lunghe, chiusura degli angoli a 45° e squadro a secco.')
   if(file.table?.top==='solid')actions.push('Ho controllato la corsa dei fissaggi trasversali e lasciato libero il movimento del piano.')

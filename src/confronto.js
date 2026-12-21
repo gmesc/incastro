@@ -17,7 +17,7 @@ const minutes=n=>number(n)+' min'
 const mm=v=>v==null?'—':v>0&&v<.001?'&lt;0,001 mm':fmt(v)+' mm'
 const sq=v=>number(v,3)+' m²'
 const signed=(n,fn)=>Math.abs(n)<.0005?'Invariato':(n>0?'+':'−')+fn(Math.abs(n))
-const backName=q=>!q.back?'Assente':q.backMode==='groove'?'In cava':'Applicata'
+import {backName,insetOf} from './schiena.js'
 const state={ready:'Confrontabile',review:'Da verificare',excluded:'Esclusa'}
 function headFit(q){
   if(q.builtin?.kind==='dishwasher')return 'Solo frontale'
@@ -47,7 +47,7 @@ function changes(r,c){
   if(a.t!==b.t)out.push('corpo da '+mm(a.t))
   if(bottomMount(a)!==bottomMount(b))out.push('fondo '+bottomName(a).toLowerCase())
   if(a.topFit!==b.topFit)out.push('cielo '+fitName[a.topFit].toLowerCase())
-  if(a.back!==b.back||a.backMode!==b.backMode)out.push('schiena '+backName(a).toLowerCase())
+  if(a.back!==b.back||a.backMode!==b.backMode||insetOf(a)!==insetOf(b)||a.backEnd!==b.backEnd)out.push('schiena '+backName(a).toLowerCase())
   if(a.stock.saw!==b.stock.saw)out.push('taglio con '+sawNames[a.stock.saw])
   const text=out.join(' · ')
   return text?text[0].toUpperCase()+text.slice(1):'Mantieni la soluzione attuale'
@@ -162,7 +162,7 @@ export function assistantPage(p,result,filter,ui){
     return '<tr data-choice="'+o.id+'" class="'+(o===r?'chosen':'')+'">'+cell(thumb)+cell(sawNames[q.stock.saw]+(['mixed','compact'].includes(q.stock.saw)&&!o.runs?.csc&&o.runs?.dewalt===0?'<small class="onlySaw">Solo TSC usata</small>':''))+
       details+cell(show(o,act))+'</tr>'
   }))+'</div>'
-  return html+'<p class="note">Un piano geometricamente possibile richiede sempre il controllo delle singole lavorazioni. '+(p.method==='none'?'Giunzioni escluse. Aggiungi i costi dei fissaggi previsti. ':'')+'Gli avanzi contano come recuperabili con entrambi i lati da '+mm(p.estimate.offcut)+'.</p>'
+  return html+'<p class="note">Un piano geometricamente possibile richiede sempre il controllo delle singole lavorazioni. '+(p.method==='none'?'Giunti della scocca esclusi. Aggiungi i costi dei fissaggi previsti. ':'')+'Gli avanzi contano come recuperabili con entrambi i lati da '+mm(p.estimate.offcut)+'.</p>'
 }
 
 function balanceBar(o){
@@ -200,7 +200,7 @@ export function assistantDetails(o,c,ui){
       (o.cutterChanges?'<tr>'+cell('Cambio fresa DOMINO')+cell(o.cutterChanges)+cell(minutes(o.time.cutter))+'</tr>':'')+
       (o.transfers?'<tr>'+cell('Cambio sega')+cell(o.transfers)+cell(minutes(o.time.transfer))+'</tr>':'')+
       '<tr>'+cell('Montaggio e schiena')+cell(o.parts+' pezzi')+cell(minutes(o.time.assembly+o.time.fitBack))+'</tr>')+
-    (!p.method||p.method==='none'?'<p>Giunzioni escluse. Preventiva separatamente il sistema di fissaggio.</p>':'')
+    (!p.method||p.method==='none'?'<p>Giunti della scocca esclusi. Preventiva separatamente il sistema di fissaggio.</p>':'')
   const cost='<h3>Preventivo indicativo</h3>'+
     table(['Voce','Attuale','In esame'],multi([['body','Corpo · '+o.body+(o.body===1?' foglio':' fogli')],['back','Schiena · '+o.backSheets+(o.backSheets===1?' foglio dedicato':' fogli dedicati')],
       ['other','Altri spessori · '+o.otherSheets+' fogli'],['hinges','Cerniere con basetta · '+o.hinges],['slides','Coppie di guide · '+o.slidePairs],

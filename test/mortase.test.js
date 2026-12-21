@@ -185,6 +185,32 @@ test('Solidi chiusi e orientati. Volume esatto dei prismi con archi poligonali, 
     }
   }
 })
+test('S1 su quattro lati · solidi chiusi, asole cieche o passanti e volume dei tasselli finiti',()=>{
+  for(const [backMode,back,backEnd] of [['dominoInner',18],['dominoOuter',19],['dominoOuter',6,'flush'],['dominoOuter',6,'proud']]){
+    const p={...newProject(1),backMode,back,backEnd,backInset:15}
+    p.domino.fit='play'
+    const m=design(p)
+    assert.deepEqual(m.issues,[])
+    for(const piece of m.parts.filter(o=>['F1','F2','S1','C1','B1'].includes(o.id))){
+      const holes=m.byPart[piece.id],geo=machinedGeometry(piece,null,holes)
+      const blank=piece.a*piece.b*piece.t
+      near(meshVolume(geo),blank-holes.reduce((s,h)=>s+volume(h),0),blank*2e-7)
+      const mesh=new Mesh(geo)
+      mesh.position.fromArray(piece.xyz.map((x,k)=>x+piece.size[k]/2))
+      mesh.updateMatrixWorld()
+      for(const h of holes){
+        const dir=new Vector3().setComponent(h.axis,h.sign)
+        const start=new Vector3(...h.point).sub(dir)
+        const hits=new Raycaster(start,dir).intersectObject(mesh)
+        if(h.through)assert.equal(hits.length,0)
+        else near(hits[0].distance,h.depth+1,.001)
+      }
+      geo.dispose()
+    }
+    const t=m.tenons.find(t=>t.id===m.byPart.S1[0].id)
+    near(meshVolume(tenonGeometry(t)),volume(t),.002)
+  }
+})
 test('Lo scambio OBJ conserva gli oggetti separati. Un secondo lettore riconosce tutte le coppie cieche',async()=>{
   for(const t of [13,19,25,30]){
     const p={...newProject(),t,backMode:'groove',bottomFit:'cover'}
@@ -280,6 +306,38 @@ test('Guide nascoste · volumi chiusi con scassi a filo e rientrati, fori su fon
         near(hit.distance,1+h.depth)
       }
       g.dispose()
+    }
+  }
+})
+
+import {routesOf,routeBox} from '../src/cave.js'
+import {slideDefaults} from '../src/scorrevoli.js'
+
+test('Sedi locali e piste · solidi chiusi, volume netto e sezioni sugli stessi limiti',()=>{
+  for(const mode of ['vani','piste','insieme']){
+    const p=newProject()
+    if(mode!=='piste'){
+      p.backMode='dominoInner'
+      p.smartBack={groups:[{layout:'cells',kind:'groove',t:6,groove:{...p.groove},cells:['1.1','1.2','2.1']}]}
+    }else p.backMode='groove'
+    if(mode!=='vani')p.sliding={...slideDefaults(),system:'wood',lowCut:5,highCut:9}
+    const m=design(p),pieces=m.parts.filter(o=>o.routes)
+    assert.ok(pieces.length>1)
+    for(const piece of pieces){
+      const holes=allPockets(m,piece.id),routes=routesOf(piece,m.groove)
+      const geometry=machinedGeometry(piece,m.groove,holes)
+      const blank=piece.a*piece.b*piece.t
+      const cut=routes.reduce((a,r)=>a+r.length*r.width*r.depth,0)
+      near(meshVolume(geometry),blank-cut-holes.reduce((s,h)=>s+volume(h),0),blank*4e-7)
+      for(const r of piece.routes){
+        const {lo,hi}=routeBox(piece,r),center=lo.map((x,k)=>(x+hi[k])/2)
+        for(const dir of ['front','side','top']){
+          const f=sectionFrame(p,m,dir)
+          const slice=sliceModel(m,f,(center[f.axis]-f.start)/f.sign)
+          const cap=slice.pieces.find(o=>o.part===piece)
+          assert(!onCap(cap,center[f.u],center[f.v]),[piece.id,r.source,dir].join(' · '))
+        }
+      }
     }
   }
 })

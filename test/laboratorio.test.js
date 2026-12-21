@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {design,insetExample,newProject,stockOf} from '../src/mobile.js'
 import {montaggio} from '../src/montaggio.js'
+import {makePattern} from '../src/modelli-modulari.js'
 import {laboratorio} from '../src/laboratorio.js'
 import {setHanging} from '../src/sospensioni.js'
 import {supportDefaults} from '../src/rinforzi.js'
@@ -58,4 +59,16 @@ test('Laboratorio · i pensili hanno la tavola di posa collegata ai pannelli e a
 test('Laboratorio · una lavorazione sospesa blocca il fascicolo',()=>{
   const p=insetExample(),m=design(p)
   assert.throws(()=>fascicolo(p,{...m,hardwareIssues:['Forature sospese']}),/Fascicolo incompleto/)
+})
+
+test('Laboratorio · profili di presa, coppie fronte e controfrontale e controlli su provino',()=>{
+  const griglia=makePattern('griglia').modules[0].q
+  const html=fascicolo(griglia)
+  assert.match(html,/data-go="grip-CI1.1">In coppia con CI1.1/)
+  assert.match(html,/data-go="grip-CF1.1">In coppia con CF1.1/)
+  assert.equal(html.match(/<article id="grip-/g).length,6)
+  const q=makePattern('linea').modules[0].q
+  assert.match(fascicolo(q),/Sottosquadro R6/)
+  q.frontT=16
+  assert.throws(()=>fascicolo(q),/Fascicolo incompleto/)
 })

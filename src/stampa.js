@@ -1,9 +1,14 @@
+import {backSeats} from './cave.js'
+import {plinthSummary} from './rinforzi.js'
 import {cutLabel} from './bordi.js'
 import {familyCaption,movementText} from './famiglie.js'
 import {references,startOf} from './giunti-pannelli.js'
 import {shopFloorPages} from './allegati.js'
 import {frontPart,hasFront} from './ferramenta.js'
 import {frontSummary} from './posa.js'
+import {backName,passNote,dominoMode} from './schiena.js'
+import {handSummary} from './spazi.js'
+import {handleList,handleNote} from './maniglie.js'
 import {machineFor,edgeReference,playOf,markLabels} from './domino.js'
 import {loadCaption,loadNotes} from './misure.js'
 import {materialSummary,grainSummary} from './finiture.js'
@@ -65,10 +70,11 @@ function overview(p, m, layout) {
   for (const sheet of layout.sheets) counts.set(sheet.t, (counts.get(sheet.t) ?? 0) + 1)
   const stock = Array.from(counts, ([t,n]) => `${n} da ${fmt(t)} mm`).join(' e ')
   const fit = flag => flag === 'cover' ? 'a tutta larghezza' : 'tra i fianchi'
-  const rear = m.groove ? 'da ' + fmt(p.back) + ' in scanalatura' : m.rear ? 'applicata da ' + fmt(m.rear) : 'assente'
+  const pass=m.joints.find(j=>j.profile.through)?.profile
+  const rear=p.back?backName(p)+' · '+fmt(p.back)+' mm'+(pass?.proud?' · Con tasselli '+fmt(p.d+pass.proud)+' mm':''):'assente'
   const openings = m.openings.map((o,i) => `<tr>
     <td>${i+1}</td><td>${fmt(o.x)}</td><td>${fmt(o.width)}</td>
-    <td>${p.builtin?.doors||p.bays[i].doors}</td><td>${p.bays[i].drawers?.count||0}</td><td>${o.ys.map(fmt).join(' · ') || '—'}</td></tr>`)
+    <td>${p.builtin?.doors||m.parts.filter(q=>q.role==='door'&&q.bay===i).length}</td><td>${m.drawers.filter(q=>q.bay===i).length}</td><td>${o.ys.map(fmt).join(' · ') || '—'}</td></tr>`)
   if(p.family)return title('Distinta dei pannelli',m.parts.length+' pezzi · '+layout.sheets.length+' fogli · resa '+percent(layout.yield))+
     '<div class="sp-summary"><p><b>'+escape(familyCaption(p))+'</b> · Ingombro '+dims(p.w,p.h,p.d)+' mm · Spessore '+fmt(p.t)+' mm</p>'+
     '<p>'+escape(materialSummary(m))+' · '+stock+' · '+saw(s)+' · Rifilo '+fmt(s.trim)+' mm per lato.</p>'+
@@ -83,13 +89,15 @@ function overview(p, m, layout) {
       <p>${p.mitres?.length?'Coste a 45° · misure alle punte lunghe. Vedi allegato per le quote interne.':noBox?'Vano aperto · solo frontale':(braces?'Traverse fra i fianchi':'Cielo '+fit(p.topFit))+' · Fondo '+fit(bottomMount(p))+' · '+(p.builtin||m.parts.some(o=>o.role==='shelf'&&o.size[2]<m.innerD)?'Profondità utile del corpo':'Profondità ripiani e divisori')+' '+fmt(m.innerD)}</p>
       <p><b>${escape(materialSummary(m))}</b> · Spessore corpo ${fmt(p.t)} · Fogli ${formats.size===1?[...formats][0]:'in '+formats.size+' formati'} · ${stock}</p>
       <p><b>${saw(s)}</b> · Rifilo ${fmt(s.trim)} per lato · Verificare spessore reale e solco su scarto.</p>
-      <p>Ripiani ${p.fixed ? 'fissi' : 'mobili con 1 mm di gioco per lato'}${hasFront(p) ? ' · '+frontSummary(p) : ''} · ${p.method === 'domino' ? 'Giunti DOMINO '+machineFor(p.domino) : 'Senza tracciatura dei giunti'}.</p>
+      <p>Ripiani ${p.fixed ? 'fissi' : 'mobili con 1 mm di gioco per lato'}${hasFront(p) ? ' · '+frontSummary(p) : ''} · ${p.method === 'domino' ? 'Giunti DOMINO '+machineFor(p.domino) : dominoMode(p.backMode) ? 'Giunti DOMINO solo su S1' : 'Senza tracciatura dei giunti'}.</p>
     </div>
     <p>Le misure di taglio scontano i bordi assegnati. Verifica ferramenta, giochi e quote finite prima di forare.</p>
     ${m.hardwareIssues.length?'<p class="sp-alert"><b>Forature sospese.</b> '+escape(m.hardwareIssues[0])+'</p>':m.holes.length||m.notches.length?'<p><b>Ferramenta</b> · '+m.hinges.length+' cerniere con basetta · '+m.drawers.length+' coppie di guide · '+m.holes.length+' fori'+(m.notches.length?' · '+m.notches.length+' scassi passanti':'')+'. Stampa le quote dal pannello Tavole.</p>':''}
+    ${handleList(m).map(r=>'<p><b>'+r.name+'</b> · '+r.ids.length+' pz · sporgenza '+fmt(r.projection)+' mm · '+r.ids.join(', ')+'. '+handleNote+'</p>').join('')}
+    ${handSummary(m)?'<p>'+escape(handSummary(m))+'</p>':''}
     ${alerts}${elevations(p,m)}
-    ${noBox?'':floorSides(p)?'<p class="sp-small">Fianchi F1 e F2 fino a terra. B1 a '+fmt(p.base)+' mm dal pavimento. Z1 e Z2 tra i fianchi, rientro di 40 mm sul fronte e 20 mm sul retro.</p>':p.base?'<p class="sp-small">Rientri dello zoccolo rispetto al corpo · 40 mm sul fronte, 20 mm sul retro e sui lati. Z1 e Z2 a tutta larghezza dello zoccolo.</p>':''}
-    ${m.parts.some(o=>o.support)?'<p class="sp-small"><b>Supporti sotto B1</b> · Assi dal fianco esterno sinistro in mm · '+m.parts.filter(o=>o.support).map(o=>o.id+' a '+fmt(o.centerX)).join(' · ')+'. Tra Z1 e Z2, paralleli ai fianchi.</p>':''}
+    ${noBox||!p.base?'':'<p class="sp-small">'+plinthSummary(p)+'</p>'}
+    ${m.parts.some(o=>o.support)?'<p class="sp-small"><b>Supporti sotto B1</b> · Assi dal fianco esterno sinistro in mm · '+m.parts.filter(o=>o.support).map(o=>o.id+' a '+fmt(o.centerX)).join(' · ')+'. Paralleli ai fianchi, tra le fasce lunghe.</p>':''}
     ${m.mount?'<p><b>Sospensione</b> · '+(m.mount.mode==='rail'?'Binario metallico con due attaccaglie':'French cleat · biselli a 45° su L1 e L2')+' · Bordo superiore a muro a '+fmt(m.mount.top)+' mm dal cielo esterno. Vedi Tavole → Posa a parete. Ancoraggi e portata da verificare.</p>':''}
     ${m.niche?'<h3>Vano disponibile · L × H × P</h3><p>'+dims(m.niche.w,m.niche.h,m.niche.d)+' mm · Controlla gli ingombri e le dime negli allegati.</p>':`<h3>Vani da sinistra · altezza interna ${fmt(m.H)} mm</h3>
     <p>X parte dal fianco esterno sinistro. I livelli misurano dal piano superiore del fondo alla faccia inferiore di ogni ripiano.</p>
@@ -116,23 +124,28 @@ function jointTable(p,m,joints,start){
     return '<tr data-print-joint="'+(start+i+1)+'"><td>G'+(start+i+1)+'</td>'+
       '<td><b>'+escape(j.edge)+'</b> '+escape(j.end)+'</td><td><b>'+escape(j.face)+'</b> '+escape(j.side)+'</td>'+
       '<td>'+fmt(j.lo)+' – '+fmt(j.hi)+'</td><td>'+fmt(j.at)+' '+reference+'</td>'+
-      '<td>'+fmt(j.length)+'</td><td>'+o.d+'×'+o.length+'</td><td>'+o.edgeDepth+' / '+o.faceDepth+'</td>'+
+      '<td>'+fmt(j.length)+'</td><td>'+o.d+'×'+o.length+'</td><td>'+o.edgeDepth+' / '+fmt(o.faceDepth)+(o.through?' pass.':'')+'</td>'+
       (custom?'<td>'+(j.kg===null?'—':fmt(j.kg))+'</td>':'')+'<td>'+startOf(j)+' · '+markLabels(j).join('<br>')+(j.offset?' *':'')+'</td></tr>'
   })
   const stock=m.inventory.map(item=>{
-    const q=m.joints.find(j=>j.profile.key===item.key).profile
+    const all=m.joints.filter(j=>j.profile.key===item.key).map(j=>j.profile),q=all[0]
+    const blind=all.filter(o=>!o.through),min=key=>fmt(Math.min(...blind.map(o=>o[key])))
     return '<b>'+item.n+' da '+item.label+'</b> · Ø '+q.d+' · aperture '+q.width+
-      (playOf(p.domino)?' e '+(q.width+playOf(p.domino)):'')+' · residuo in faccia '+fmt(q.skin)+' · spalla minima in costa '+fmt(q.cheek)
+      (playOf(p.domino)?' e '+(q.width+playOf(p.domino)):'')+(blind.length?' · residuo minimo in faccia '+min('skin'):'')+
+      (blind.length<all.length?' · S1 passante':'')+' · spalla minima in costa '+fmt(Math.min(...all.map(o=>o.cheek)))
   }).join('<br>')
-  const four=m.inventory.some(o=>o.d===4)
-  const mode=p.domino.mode==='auto'?'Automatica':'Manuale'
+  const four=m.joints.some(j=>j.profile.d===4)
+  const pass=joints.find(j=>j.profile.through)?.profile
+  const auto=p.domino.mode==='auto'||p.method==='none'
+  const mode=auto?'Automatica':dominoMode(p.backMode)?'Manuale per la scocca · automatica per S1':'Manuale'
   return '<div class="sp-joints">'+title('DOMINO '+machineFor(p.domino)+' · tracciatura',m.joints.length+' giunti · '+m.tenons.length+' tasselli · '+m.mortises.length+' mortase')+
     '<div class="sp-summary"><p>'+stock+'</p><p>'+mode+' · '+fmt(p.t)+' mm di spessore · '+loadCaption(p)+' · densità di base '+fmt(p.load.rho)+' kg/m³'+(m.parts.some(o=>o.rho)?' (salvo dati Shop)':'')+
-    (p.domino.mode==='auto'?' · fascia '+fmt(p.domino.step)+' kg · interasse max '+fmt(p.domino.pitch):'')+'.</p></div>'+
+    (auto?' · fascia '+fmt(p.domino.step)+' kg · interasse max '+fmt(p.domino.pitch):'')+'.</p></div>'+
     '<p>Vista frontale del mobile montato. Misura impronta e asse sulla <b>faccia</b> dal bordo indicato dello stesso pezzo. L. indica lo sviluppo comune. Misura i centri dall’origine riportata per la fila. Per i ripiani arretrati usa C in costa e F in faccia. '+(joints.some(j=>j.offset)?'* Fila sfalsata. ':'')+
     '<b>C / F</b> indica gli affondi effettivi in costa e in faccia. '+(playOf(p.domino)?'Asole strette in costa. In faccia solo la prima è stretta, le altre hanno '+playOf(p.domino)+' mm di gioco in larghezza.':'Tutte le aperture sono strette.')+'</p>'+
     '<p class="sp-alert"><b>Quote nominali.</b> Asse in costa '+edgeReference(p)+'. L’asse dalla suola fissa è a 10 mm'+(p.t===20?'':' e non coincide con il centro del pannello')+'. '+
-      (four?'<b>Per il 4 × 20 usa la fresa corta dedicata D 4-NL 11. La tacca 20 produce 10 mm di scavo.</b> ':'')+
+      (pass?'<b>'+passNote(p,pass)+'</b> ':'')+
+      (four?'<b>Per il 4 × 20 usa la fresa corta dedicata D 4-NL 11. La tacca 20 produce 10 mm di scavo nominale per una mortasa cieca.</b> ':'')+
       'Controlla riferimenti, fresa e profondità sul manuale e su scarto. Nessuna verifica di portata.</p>'+
     (m.alerts.length?'<p><b>Verifica la scelta manuale.</b> La proposta automatica differisce per misura, quantità o spazio utile.</p>':'')+
     table(['N.','Costa','Faccia','Impronta','Asse sulla faccia','L.','Tipo','C / F',...(custom?['kg utili']:[]),'Centri · origine'],rows)+
@@ -161,7 +174,7 @@ function jointPages(p,m){
 // Dettaglio del bordo posteriore visto di lato. La larghezza e la quota
 // di inserimento di S1 provengono dai solidi, non da una sagoma fissa.
 export function grooveSection(p,m) {
-  const g = m.groove
+  const g = m.parts.find(q=>q.id==='B1')?.channel||m.groove
   const back = m.parts.find(q => q.id === 'S1')
   const bottom = m.parts.find(q => q.id === 'B1')
   const k = Math.min(114 / p.t, 292 / (g.offset + g.width))
@@ -194,7 +207,7 @@ export function grooveSection(p,m) {
 }
 
 function groovePage(p,m) {
-  const g = m.groove
+  const g = m.parts.find(q=>q.id==='B1')?.channel||m.groove
   const face = { sx:'Sinistra', dx:'Destra', sopra:'Superiore', sotto:'Inferiore' }
   const ends = []
   if (p.topFit === 'between') ends.push('in alto')
@@ -205,24 +218,24 @@ function groovePage(p,m) {
       : (q.role === 'top' ? p.topFit : bottomMount(p)) === 'cover' ? 'a sinistra e a destra' : ''
     return `<tr data-print-groove="${escape(q.id)}">${tick}
       <td><b>${escape(q.id)}</b> ${escape(q.name)}</td><td>${face[q.groove.face]}</td>
-      <td>${fmt(q.groove.length)}</td><td>${open || '—'}</td></tr>`
+      <td>${fmt(q.groove.length)}</td><td>${open || '—'}</td><td>${fmt((q.channel||g).depth)}</td></tr>`
   })
   return `${title('Schiena in scanalatura', 'Festool OF 1400 · '+rows.length+' scanalature passanti')}
     <div class="sp-summary">
       <p><b>Schiena S1 · L × H × spessore</b> ${dims(g.backW,g.backH,p.back)} mm · Gioco totale di ${fmt(g.play)} mm sia in larghezza sia in altezza.</p>
-      <p><b>Cava · larghezza × profondità</b> ${dims(g.width,g.depth)} mm · Gioco sullo spessore ${fmt(g.clearance)} mm · Fresa indicata Ø ${fmt(g.bit)} mm.</p>
+      <p><b>Cava su B1 · larghezza × profondità</b> ${dims(g.width,g.depth)} mm · Gioco sullo spessore ${fmt(g.clearance)} mm · Fresa indicata Ø ${fmt(g.bit)} mm.</p>
     </div>
     <h3>Sezione del fondo all’incontro con la schiena</h3>
     ${grooveSection(p,m)}
     <p class="sp-small">Dettaglio ingrandito del bordo posteriore. La tavola illustra la geometria del giunto. Per le misure fanno fede le quote.</p>
     <h3>Riferimenti sulle facce interne</h3>
-    <p>Dal bordo posteriore verso il fronte, la cava inizia a <b>${fmt(g.offset)} mm</b> e finisce a <b>${fmt(g.offset+g.width)} mm</b>. Il suo asse è a ${fmt(g.offset+g.width/2)} mm. La profondità lascia ${fmt(p.t-g.depth)} mm di materiale verso l’esterno.</p>
+    <p>Dal bordo posteriore verso il fronte, la cava inizia a <b>${fmt(g.offset)} mm</b> e finisce a <b>${fmt(g.offset+g.width)} mm</b>. Il suo asse è a ${fmt(g.offset+g.width/2)} mm. Sul fondo B1 la profondità lascia ${fmt(p.t-g.depth)} mm di materiale verso l’esterno.</p>
     <p>Le facce si leggono guardando il mobile dal davanti. Ogni scanalatura percorre l’intera lunghezza del pezzo.</p>
-    ${table(['','Pezzo','Faccia interna','Lunghezza','Estremità scoperte'],rows)}
+    ${table(['','Pezzo','Faccia interna','Lunghezza','Estremità scoperte','Profondità'],rows)}
     <p>Le scanalature lasciano segni visibili sulle estremità scoperte dei pannelli continui. Le altre estremità sono coperte dai pannelli adiacenti.</p>
     <h3>Controlli di montaggio</h3>
-    <p>Ripiani e divisori hanno profondità ${fmt(m.innerD)} mm. Il loro bordo posteriore resta a ${fmt(g.relief)} mm dal margine anteriore della scanalatura.</p>
-    <p>Con la schiena centrata, la presa teorica è ${fmt(g.depth - g.play/2)} mm per lato. Nella prova a secco la schiena deve essere già inserita prima di chiudere l’ultimo lato del corpo.</p>
+    <p>Profondità interna ${fmt(m.innerD)} mm. Per le profondità dei singoli pezzi vedi la distinta. Il loro bordo posteriore resta a ${fmt(g.relief)} mm dal margine anteriore della scanalatura.</p>
+    <p>${backSeats(g)} Nella prova a secco la schiena deve essere già inserita prima di chiudere l’ultimo lato del corpo.</p>
     <p class="sp-alert"><b>Prima dei pezzi definitivi</b> · Verificare lo spessore reale della schiena, il gioco e il materiale residuo su uno scarto. Le quote descrivono il risultato previsto. Per la regolazione dell’utensile consultare il manuale.</p>`
 }
 
@@ -288,6 +301,14 @@ export function book(p, m, layout) {
   pages.push(...shopFloorPages(m,layout))
   if(m.joints.length&&!m.issues.length)pages.push(...jointPages(p,m))
   if (m.groove) pages.push(groovePage(p,m))
+  const local=m.parts.flatMap(o=>(o.routes||[]).map(r=>'<tr>'+tick+'<td><b>'+escape(o.id)+'</b></td><td>'+
+    escape(r.source)+'</td><td>'+escape(r.face)+'</td><td>'+fmt(r.start)+' – '+fmt(r.start+r.length)+'</td><td>'+
+    fmt(r.offset)+'</td><td>'+fmt(r.width)+'</td><td>'+fmt(r.depth)+'</td><td>'+(r.bit?fmt(r.bit):'—')+'</td></tr>'))
+  for(let i=0;i<local.length;i+=24)pages.push(title('Fresature locali',local.length+' sedi · quote finite')+
+    '<p>Misura A dal basso sui montanti e da sinistra sui ripiani guardando il fronte del mobile. Misura il lembo dal retro. GI e GS indicano le guide inferiori e superiori, S le schiene.</p>'+
+    table(['','Pezzo','Per','Faccia','A inizio – fine','Lembo','Larghezza','Prof.','Fresa Ø'],local.slice(i,i+24))+
+    '<p>Prova su scarto gli arresti, i raggi di fine corsa e il montaggio. Verifica le piste sul profilo scelto.</p>'+
+    (m.issues?.length?'<p><b>Da verificare</b> '+escape(m.issues[0])+'</p>':''))
   const s = stockOf(p)
   layout.sheets.forEach((sheet,i) => pages.push(...sheetPages(sheet,i+1,layout.sheets.length,s)))
   return pages.map((content,i) => `<article class="sp-page">

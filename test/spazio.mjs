@@ -1,3 +1,4 @@
+import {fileTools,resumeKitchen,pickModel,workbench} from './avvio-ui.mjs'
 import {createRequire} from 'node:module'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
@@ -19,7 +20,7 @@ function listen(page){
 try{
   const page=await browser.newPage({viewport:{width:950,height:979},locale:'it-IT',offline:true})
   listen(page)
-  const goto=async()=>{await page.goto(pathToFileURL(join(process.cwd(),'Incastro.html')).href);await page.evaluate(()=>document.fonts.ready)}
+  const goto=async()=>{await page.goto(pathToFileURL(join(process.cwd(),'Incastro.html')).href);await workbench(page);await page.evaluate(()=>document.fonts.ready)}
   await goto()
   const $=s=>page.locator(s)
   const click=s=>$(s).click(),resize=(width,height)=>page.setViewportSize({width,height})
@@ -50,7 +51,7 @@ try{
   }
   const gotoTab=async name=>{
     if(name==='kitchen'){
-      await click('#file');await click('#dialog [data-family=kitchen]');await click('#dialog [data-act=toKitchen]')
+      await resumeKitchen(page)
       assert.equal(await $('#app').getAttribute('data-tab'),'kitchen')
       assert.equal(await $('#file').getAttribute('aria-current'),'page')
       assert.equal(await $('#shopMenu [data-tab=kitchen]').count(),0)
@@ -165,7 +166,7 @@ try{
   const svg=await readFile(join(process.cwd(),'src','marchio.svg'),'utf8')
   assert.deepEqual(await $('#file.brand svg path').evaluateAll(els=>els.map(b=>b.getAttribute('d'))),Array.from(svg.matchAll(/ d="([^"]+)"/g),m=>m[1]))
   assert.equal((await $('#file.brand').textContent()).trim(),'')
-  assert.equal(await $('#file.brand').getAttribute('aria-label'),'Progetto')
+  assert.equal(await $('#file.brand').getAttribute('aria-label'),'Scegli mobile')
   await $('#host canvas').waitFor()
   // Il menu chiuso non richiede la decodifica dei campioni non usati.
   // Attivali esplicitamente prima dei confronti grafici di tutte le essenze.
@@ -174,7 +175,7 @@ try{
     new Promise((_,reject)=>setTimeout(()=>reject(Error('Decodifica campioni incompleta')),8000))
   ]))
   assert.equal(await $('#compare,#raffronto,#samples,.rfLine,#file [data-i=down],#projectName svg,nav .drop svg').count(),0)
-  assert.deepEqual(await $('#tools [data-tool]').allTextContents(),['Misure','Vani','Ripiani','Struttura','Pannelli','Materiali'])
+  assert.deepEqual(await $('#tools [data-tool]').allTextContents(),['Misure','Materiali','Struttura','Vani','Ripiani','Pannelli'])
   assert.equal(await $('#toolbox #side :is(#bayDock,#finishes)').count(),2)
   assert.equal(await $('#file+#projectName+.sep').count(),1)
   assert.ok(!await visible('#bayDock')&&!await visible('#finishes'))
@@ -582,11 +583,11 @@ try{
   assert.equal(await $('[data-wood=betulla]').getAttribute('aria-pressed'),'true')
   console.log('Ripiani, ante, materiali, cronologia, laboratorio e DOMINO verificati.')
   await click('#file svg')
-  assert.equal(await $('#dialog').getAttribute('aria-label'),'Progetto')
-  assert.ok(await $('#dialog [data-act=new]').count()>=5)
-  await click('#dialog button[data-act=new][data-index="3"]')
+  assert.equal(await $('#chooseTitle').textContent(),'Scegli mobile')
+  assert.ok(await $('#chooseMobile [data-item]').count()>=5)
+  await pickModel(page,'case-3')
   assert.equal(await $('#projectName').textContent(),'Colonna')
-  await click('#file')
+  await fileTools(page)
   await set('#rename input','Libreria per lo studio con due vani esterni e uno centrale')
   assert.equal(await $('#projectName').textContent(),'Colonna')
   await click('#rename button')
@@ -595,7 +596,7 @@ try{
   for(const w of [320,390,820,821,950,960,1081,1123,1440]){
     await resize(w,979);await tick();await checkLayout('nome esteso')
   }
-  await click('#file');await click('#dialog [data-act=ofExample]')
+  await pickModel(page,'of')
   await gotoTab('model')
   await tool('material')
   await click('[data-wood=mdf]')

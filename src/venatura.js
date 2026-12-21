@@ -14,7 +14,7 @@ export function annotateGrain(pref,parts,stock,fleet){
   for(const o of parts.filter(isFront)){
     delete o.sequence;delete o.grainOrigin
     if(pref.scope==='selection'&&!pref.ids.includes(o.id))continue
-    const group=pref.scope==='bay'?(o.module!=null?'M'+(o.module+1)+'-':'')+'V'+(o.bay+1):'V1'
+    const group=(o.turned?'RET-':'')+(pref.scope==='bay'?(o.module!=null?'M'+(o.module+1)+'-':'')+'V'+(o.bay+1):'V1')
     if(!groups.has(group))groups.set(group,[])
     groups.get(group).push(o)
   }

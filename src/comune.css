@@ -24,7 +24,7 @@ nav>button[aria-pressed=true]:after,.currentNav .drop:after{background:var(--sky
 .menu button[aria-pressed=true]{background:var(--soft)}
 .menu button[aria-pressed=true] svg,.blocktitle button::before,.link svg,.asidehead svg{color:var(--accento)}
 dialog::backdrop{background:#183b5245}
-button,input,select,.counter,.outline,.dfBits label span,.swatch,#cuModule .cuFields :is(input,select){border-radius:var(--r)}
+button,input,select,.counter,.outline,.dfBits label span,.swatch{border-radius:var(--r)}
 input:not([type=checkbox],[type=radio],[type=file]),select{border-color:var(--field);color:var(--ink)}
 input:not([type=checkbox],[type=radio],[type=file]):hover,select:hover,.material select:hover,.counter:hover,.counter button:hover{border-color:var(--sky);outline-color:var(--sky)}
 input:not([type=checkbox],[type=radio],[type=file]):focus,select:focus{outline:2px solid var(--sky);outline-offset:-2px}
@@ -71,9 +71,6 @@ button:disabled{opacity:.44}
 .warn,.notice{border-left-color:var(--sky)}
 .checks .review.priority b,.current,.current td,.above{color:var(--accento)}
 .current button{color:var(--on-active)}
-#cuModule .cuTypes,#cuModule .cuTypes label,#cuModule .cuFields :is(input,select){border-color:var(--field)}
-#cuModule input:checked+.cuCard{background:var(--active);border-bottom-color:var(--sky)}
-#cuModule input:checked+.cuCard b,#cuModule input:checked+.cuCard>span:first-child{color:var(--on-active)}
 #selected:not(:empty){gap:0}
 #sideTabs button,#cam button,.dfTabs button,.baybuttons button,#options button{letter-spacing:.07em}
 @media(max-width:1080px){header .brand{font-size:0;gap:0}}

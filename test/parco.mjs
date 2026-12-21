@@ -1,3 +1,4 @@
+import {fileTools,workbench} from './avvio-ui.mjs'
 import {chromium} from 'playwright'
 import {pathToFileURL} from 'node:url'
 import {readFile} from 'node:fs/promises'
@@ -30,6 +31,7 @@ try{
     return data
   }
   await p.goto(pathToFileURL('Incastro.html').href)
+  await workbench(p)
   await open()
   assert.equal(await p.locator('input[name="estimate.rate"]').count(),1)
   await act('store-bench')
@@ -128,7 +130,7 @@ try{
   }
   await p.keyboard.press('Escape')
   await p.emulateMedia({reducedMotion:'no-preference'})
-  await click('#file')
+  await fileTools(p)
   await click('details.exchange summary')
   const [obj]=await Promise.all([p.waitForEvent('download'),click('.exchange [data-act=cutOBJ]')])
   const text=await readFile(await obj.path(),'utf8')

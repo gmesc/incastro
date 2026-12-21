@@ -1,3 +1,5 @@
+import {routeBox} from './cave.js'
+import {recessCenter} from './sezione-prese.js'
 import {round} from './misure.js'
 import {allPockets} from './ferramenta.js'
 import {sectionBevels} from './coste.js'
@@ -36,13 +38,18 @@ export function sectionMarks(m,f){
     if(!groups.has(d))groups.set(d,new Set())
     groups.get(d).add(name)
   }
+  for(const part of m.parts)if(part.recess)add(recessCenter(part)[k],'Presa '+part.id)
   for(const o of m.tenons)add(o.center[k],'G'+(o.joint+1))
   for(const h of m.connectors?.pockets||[])add(h.point[k]+(k===h.axis?h.sign*h.depth/2:0),h.id)
   for(const h of m.holes||[])add(h.point[k]+(k===h.axis?h.sign*h.depth/2:0),h.label)
   for(const part of m.parts){
     for(const cut of part.cutouts||[])add(part.xyz[k]+[cut.x,part.t/2,part.size[2]-cut.y][k],cut.id+' · '+cut.label)
+    for(const r of part.routes||[]){
+      const {lo,hi}=routeBox(part,r)
+      add((lo[k]+hi[k])/2,(r.type==='track'?'Pista ':'Cava ')+r.source)
+    }
     if(part.bevel)add(part.xyz[k]+part.size[k]/2,'Listelli a 45°')
-    for(const n of part.notches||[])add(part.xyz[k]+[n.u+n.w/2,n.v+n.h/2,part.t/2][k],'Scassi '+part.id)
+    for(const n of part.notches||[])add(part.xyz[k]+[part.turned?part.size[0]-n.u-n.w/2:n.u+n.w/2,n.v+n.h/2,part.t/2][k],'Scassi '+part.id)
     if(k!==2&&part.size[k]===part.t)add(part.xyz[k]+part.t/2,part.id+' · '+part.name)
   }
   if(k===2&&m.groove)add(-m.D+m.groove.offset+m.groove.width/2,'Schiena in cava')
@@ -77,16 +84,21 @@ export function sliceModel(m,f,depth){
     let patches=[outline]
     const subtract=hole=>{if(hole)patches=patches.flatMap(box=>removeRect(box,hole))}
     if(part.groove){
-      const g=part.channel||m.groove,[i,sign]=faces[part.groove.face]
+      const g=part.channel||m.groove,[i,normal]=faces[part.groove.face]
+      const sign=part.turned&&i===0?-normal:normal
       const a=[...lo],b=[...hi]
-      a[2]+=g.offset;b[2]=a[2]+g.width
+      a[2]+=part.turned?part.size[2]-g.offset-g.width:g.offset;b[2]=a[2]+g.width
       if(sign>0)a[i]=b[i]-g.depth
       else b[i]=a[i]+g.depth
       subtract(cutBox(f,c,a,b))
     }
+    for(const r of part.routes||[]){
+      const {lo,hi}=routeBox(part,r)
+      subtract(cutBox(f,c,lo,hi))
+    }
     for(const hole of apertureSections(part,f.axis,c))subtract(hole)
     for(const n of part.notches||[]){
-      const x=lo[0]+n.u,y=lo[1]+n.v
+      const x=part.turned?hi[0]-n.u-n.w:lo[0]+n.u,y=lo[1]+n.v
       subtract(cutBox(f,c,[x,y,lo[2]],[x+n.w,y+n.h,hi[2]]))
     }
     for(const h of allPockets(m,part.id))for(const hole of cutFeature(h,f,c))subtract(hole)

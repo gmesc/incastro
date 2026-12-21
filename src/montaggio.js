@@ -1,3 +1,9 @@
+import {trackAssembly} from './scorrevoli.js'
+import {backSeats} from './cave.js'
+import {bayTitle} from './struttura.js'
+import {drawerAssembly} from './cassa-cassetto.js'
+import {caseSteps,rowSteps} from './montaggio-schiena.js'
+import {dominoMode} from './schiena.js'
 import {familySteps} from './montaggio-famiglie.js'
 import {mitreInstruction} from './coste.js'
 import {fmt,round} from './misure.js'
@@ -6,6 +12,9 @@ import {readyKits,kitLabel,kitCaution} from './kit-domino.js'
 import {connectorNote} from './consumi.js'
 import {inventory,inventoryText} from './domino.js'
 import {frontSummary} from './posa.js'
+import {plinthSummary} from './rinforzi.js'
+import {handleList,handleNote} from './maniglie.js'
+import {spaceName,handSummary} from './spazi.js'
 
 const dim=(...values)=>values.map(fmt).join(' × ')
 
@@ -36,9 +45,6 @@ export function montaggio(p,m){
     step('Verifica finale','Controlla le diagonali, l’appoggio e l’ingombro di '+dim(p.w,p.h,p.d)+' mm. Verifica separatamente fissaggi, stabilità e portata.')
     return steps
   }
-  const fit=(mode,id)=>m.parts.find(o=>o.id===id)?.mitres?.length?'segue le coste indicate in tavola':mode==='cover'?'copre i fianchi':'entra tra i fianchi'
-  step('Orienta il corpo',`Disponi F1 a sinistra e F2 a destra. Il fondo B1 ${fit(bottomMount(p),'B1')} e il cielo C1 ${fit(p.topFit,'C1')}. ${g?'Rivolgi tutte le cave verso l’interno, a '+fmt(g.offset)+' mm dal retro. ':''}Controlla la profondità del corpo di ${fmt(m.D)} mm.`,['F1','F2','B1','C1'],joints(j=>[j.edge,j.face].some(id=>['F1','F2'].includes(id))&&[j.edge,j.face].some(id=>['B1','C1'].includes(id))))
-  if(dividers.length)step('Prova i divisori',`Accosta i divisori a B1 e C1, a filo del fronte. Misura dal lato esterno sinistro del mobile alla faccia sinistra di ciascun divisorio. ${dividers.map((id,i)=>id+' a '+fmt(m.openings[i+1].x-p.t)+' mm').join(' · ')}. Le luci da sinistra sono ${m.openings.map(o=>fmt(o.width)).join(' / ')} mm.`,dividers,joints(j=>dividers.includes(j.edge)))
   function shelves(){
     m.openings.forEach(({ys,width},i)=>{
       if(!ys.length)return
@@ -47,21 +53,31 @@ export function montaggio(p,m){
       step(`${p.fixed?'Prova':'Monta'} i ripiani · vano ${i+1}`,`${place} ${walls[i]} e ${walls[i+1]} (luce ${fmt(width)} mm). Controlla gli arretramenti dei ripiani sul disegno del vano. Misura dalla faccia superiore di B1 al lato inferiore di ogni ripiano. ${panels.map((id,k)=>id+' a '+fmt(ys[k])+' mm').join(' · ')}.${p.fixed?'':' Le forature dipendono dai reggipiani e vanno definite a parte.'}`,panels,joints(j=>panels.includes(j.edge)))
     })
   }
-  if(p.fixed)shelves()
-  if(g)step('Inserisci la schiena',`Prima di chiudere l’ultimo pannello, inserisci S1 nelle cave dei pannelli già accostati. Dimensioni L × H × s di ${dim(g.backW,g.backH,p.back)} mm. Centra la schiena con ${fmt(g.play)} mm di gioco totale su ciascuna dimensione. Verifica l’innesto sul quarto lato e il distacco di ${fmt(g.relief)} mm dai ripiani e dai divisori.`,['S1'])
+  const rearJoints=dominoMode(p.backMode)
+  if(rearJoints){
+    for(const s of caseSteps(p,m))step(s.title,s.text,s.ids,s.joints.map(i=>'G'+(i+1)))
+  }else{
+    const fit=(mode,id)=>m.parts.find(o=>o.id===id)?.mitres?.length?'segue le coste indicate in tavola':mode==='cover'?'copre i fianchi':'entra tra i fianchi'
+    step('Orienta il corpo',`Disponi F1 a sinistra e F2 a destra. Il fondo B1 ${fit(bottomMount(p),'B1')} e il cielo C1 ${fit(p.topFit,'C1')}. ${g?'Rivolgi tutte le cave verso l’interno, a '+fmt(g.offset)+' mm dal retro. ':''}Controlla la profondità del corpo di ${fmt(m.D)} mm.`,['F1','F2','B1','C1'],joints(j=>[j.edge,j.face].some(id=>['F1','F2'].includes(id))&&[j.edge,j.face].some(id=>['B1','C1'].includes(id))))
+    if(p.rows){
+      for(const s of rowSteps(p,m))step(s.title,s.text,s.ids,joints(j=>s.ids.includes(j.edge)))
+    }else if(dividers.length)step('Prova i divisori',`Accosta i divisori a B1 e C1, a filo del fronte. Misura dal lato esterno sinistro del mobile alla faccia sinistra di ciascun divisorio. ${dividers.map((id,i)=>id+' a '+fmt(m.openings[i].x+m.openings[i].width)+' mm').join(' · ')}. Le luci da sinistra sono ${m.openings.map(o=>fmt(o.width)).join(' / ')} mm.`,dividers,joints(j=>dividers.includes(j.edge)))
+    if(p.fixed)shelves()
+    if(g)step('Inserisci la schiena',`Prima di chiudere l’ultimo pannello, inserisci S1 nelle cave dei pannelli già accostati. Dimensioni L × H × s di ${dim(g.backW,g.backH,p.back)} mm. ${backSeats(g)} Gioco totale di ${fmt(g.play)} mm per dimensione. Verifica l’innesto sul quarto lato e il distacco di ${fmt(g.relief)} mm dai ripiani e dai divisori.`,['S1'])
+  }
   step('Controlla lo squadro',`Completa la prova a secco. Verifica l’allineamento dei fronti, le luci dei vani e le due diagonali del corpo senza zoccolo. Devono coincidere, con misura nominale di ${fmt(Math.round(Math.hypot(p.w,p.h-p.base)*10)/10)} mm su ${dim(p.w,p.h-p.base)} mm. Annota l’ordine di chiusura verificato.`,frame)
   if(p.estimate.sanding)steps.push({title:'Prepara le superfici',sanding:true,parts:[],links:[],
     text:'Dopo la prova a secco separa i pezzi. Controlla le superfici e completa la levigatura prevista per il materiale scelto. Conserva sigle e riferimenti degli incastri.'})
-  step('Chiudi il corpo',`Ripeti la sequenza provata con il sistema di giunzione scelto. ${g?'Inserisci di nuovo S1 prima della chiusura. ':''}Controlla lo squadro e il corretto accostamento dei pannelli. Per fissaggi ed eventuale incollaggio segui le indicazioni dei prodotti scelti.`,frame)
-  if(p.back&&!g)step('Applica la schiena',`A corpo in squadra allinea S1 al retro, da B1 a C1. Controlla l’ingombro di ${dim(p.w,p.h-p.base,p.back)} mm e verifica nuovamente le diagonali prima del fissaggio. Il progetto non specifica il sistema di fissaggio.`,['S1'])
-  if(base.length){
+  step('Chiudi il corpo',`Ripeti la sequenza provata con il sistema di giunzione scelto. ${m.smart?'Riposiziona le schiene prima della chiusura. ':g||p.backMode==='dominoInner'?'Inserisci di nuovo S1 prima della chiusura. ':p.backMode==='dominoOuter'?'Accosta S1 dal retro a cassa in squadra. ':''}Controlla lo squadro e il corretto accostamento dei pannelli. Per fissaggi ed eventuale incollaggio segui le indicazioni dei prodotti scelti.`,frame)
+  if(p.back&&!g&&!rearJoints)step('Applica la schiena',`A corpo in squadra allinea S1 al retro, da B1 a C1. Controlla l’ingombro di ${dim(p.w,p.h-p.base,p.back)} mm e verifica nuovamente le diagonali prima del fissaggio. Il progetto non specifica il sistema di fissaggio.`,['S1'])
+  if(base.length&&!rearJoints){
     const through=floorSides(p),supports=m.parts.filter(o=>o.support)
-    const sides=through?'tra F1 e F2, prolungati fino al pavimento':'con Z3 a sinistra e Z4 a destra, arretrati di 20 mm dai lati'
+    const sides=through?'tra F1 e F2':'con Z3 a sinistra e Z4 a destra'
     const centers=supports.map(o=>o.id+' a '+fmt(round(o.xyz[0]+o.size[0]/2))+' mm')
     const joined=m.joints.some(j=>j.family==='plinth'&&j.face==='B1')
-    const fastening=joined?' Verifica i DOMINO tra le fasce Z1 e Z2 e la faccia inferiore di B1.':' Verifica l’appoggio e il fissaggio scelto.'
+    const fastening=joined?' Verifica i DOMINO fra '+(p.plinth?.rails===1?'Z1':'Z1 e Z2')+' e la faccia inferiore di B1.':' Verifica l’appoggio e il fissaggio scelto.'
     const marks=centers.length?' Centri dei supporti interni dal lato esterno sinistro del mobile · '+centers.join(' · ')+'.':''
-    step('Monta lo zoccolo',`Posiziona Z1 davanti e Z2 dietro ${sides}. Altezza ${fmt(p.base)} mm, rientro di 40 mm dal fronte e di 20 mm dal retro del corpo.${marks}${fastening}`,through?[...base,'F1','F2']:base,joints(j=>j.family==='plinth'))
+    step('Monta lo zoccolo',`${p.plinth?.rails===1?'Centra Z1':'Posiziona Z1 davanti e Z2 dietro'} ${sides}. ${plinthSummary(p)}${marks}${fastening}`,through?[...base,'F1','F2']:base,joints(j=>j.family==='plinth'))
   }
   if(m.mount){
     const wood=m.mount.mode==='cleat'
@@ -73,9 +89,16 @@ export function montaggio(p,m){
   for(const d of m.drawers){
     const concealed=p.bays[d.bay].drawers.concealed
     const detail=concealed?'Verifica gli scassi, i ganci e la quota del fondo rialzato con le guide a scomparsa.':'Verifica l’interasse dei fori delle guide laterali sulle sponde e nel vano.'
-    step('Cassetto '+d.code+' · vano '+(d.bay+1),detail+' Abbina i pezzi della cassa al frontale '+d.face+'. Controlla scorrimento, allineamento e fughe con la ferramenta scelta.',m.parts.filter(o=>o.drawer===d.code).map(o=>o.id))
+    const link=d.coveredBy?' Cassetto interno dietro '+d.coveredBy+'. Verifica la presa sul fronte '+d.inner+'.':
+      d.coverCount?' Fissa il frontale alto '+d.face+' solo a questa cassa. Lascia '+fmt(d.innerGap)+' mm di gioco davanti agli interni. Apri prima il portante, poi un interno alla volta.':
+      ' Abbina i pezzi della cassa al frontale '+d.face+'.'
+    step('Cassetto '+d.code+' · '+(p.rows?bayTitle(p,d.bay):'vano '+(d.bay+1))+(d.space?' · '+spaceName(d.space,p.bays[d.bay].n):''),drawerAssembly(p.bays[d.bay].drawers)+' '+detail+link+' Controlla scorrimento, allineamento e fughe con la ferramenta scelta.',m.parts.filter(o=>o.drawer===d.code).map(o=>o.id))
   }
-  if(doors.length)step('Allinea le ante',`Abbina le ante ai vani da sinistra a destra. Verifica cerniere e forature con la ferramenta scelta. Regola allineamento e apertura. ${frontSummary(p)}.`,doors)
+  if(p.sliding)step('Prova le ante scorrevoli',m.sliding.text+' '+trackAssembly(m.sliding)+' Prova le ante interne per prime, poi le esterne, i pattini, i fermi e il sistema antisgancio.',[...ids('track'),...doors])
+  else if(doors.length){
+    step('Allinea le ante',handSummary(m)+' Verifica cerniere e forature con la ferramenta scelta. Regola allineamento e apertura. '+frontSummary(p)+'.',doors)
+  }
+  for(const row of handleList(m))step('Monta le maniglie',row.name+' · '+row.ids.length+' pz. Controlla posizione e apertura sui frontali '+row.ids.join(', ')+'. '+handleNote,row.ids)
   step('Verifica finale',`Controlla l’ingombro L × H × P di ${dim(p.w,p.h,p.d)} mm, l’appoggio e la stabilità. ${doors.length?'Controlla la corsa di ogni anta. ':''}Verifica separatamente fissaggi, ancoraggi e portata prima dell’uso.`)
   return steps
 }

@@ -38,6 +38,7 @@ export function setHanging(p,key,value){
   }else a[key]=value
   if(key==='mode'&&isHanging(p)&&p.backMode!=='groove'){
     p.backMode='groove'
+    delete p.smartBack
     p.back||=6
     if(p.groove.bit>p.back+p.groove.clearance)p.groove.bit=p.back
     if(p.groove.depth>=p.t)p.groove.depth=round(p.t/2)

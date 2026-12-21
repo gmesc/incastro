@@ -59,7 +59,7 @@ export function programDialog(api,ctx,page){
     ([k,label])=>num('estimate.'+k,label,e[k],k==='rate'?'CHF/h':'min'))+
     (f.ks==='ks60'?num('fleet.time60','KS 60 · taglio',f.time60,'min'):num('mitreTime','KS 120 · taglio',opt.mitreTime,'min'))+
     num('fleet.xlTime','DF 700 · mortasa',f.xlTime,'min')+
-    join(Object.entries({planeTime:'EHL · costa',curve:'PSC · scasso',route:'OF · rifilo',drill:'Foratura'}),([k,label])=>num(k,label,opt[k],'min')),4)
+    join(Object.entries({planeTime:'EHL · costa',curve:'PSC · scasso',route:'OF · rifilo',gripTime:'Presa · per fresa e pezzo',drill:'Foratura'}),([k,label])=>num(k,label,opt[k],'min')),4)
   const jobs=check('machine','Raggruppa le lavorazioni per macchina e regolazione',opt.machine)+
     '<div data-comparison></div><details data-compare><summary>Confronta macchine e configurazioni</summary><div data-strategies></div></details>'+
     '<div data-locks></div><div data-blanks></div>'+

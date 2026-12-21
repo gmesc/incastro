@@ -1,8 +1,10 @@
+import {routeLabel,discardCorrections} from './cave.js'
 import {fleetDefaults} from './parco.js'
 import {cutSize,bandNote} from './bordi.js'
 import {connectorRows,connectorWarning,cutTitles,connectorNotice,modelNote} from './connettori.js'
 import {materials,supplyHeaders} from './consumi.js'
-import {families,gallery,createFamily,changeFamily,familyFields,edgeFields,edgeDialog} from './progetti-ui.js'
+import {chooseMobile} from './avvio.js'
+import {changeFamily,familyFields,edgeFields,edgeDialog} from './progetti-ui.js'
 import {mitreOptions,mitreLabel,cutDescription} from './coste.js'
 import {familyCaption,movementText} from './famiglie.js'
 import {fieldEnter} from './runtime/input.js'
@@ -24,21 +26,38 @@ import {cucina} from './modulorapido.js'
 import {laboratorio} from './laboratorio.js'
 import {tavole} from './insieme.js'
 import {editHardware} from './frontali.js'
-import {hasFront,faceLabel,hardwareRows,hardwareWork,panelFeatures,hingeDefaults,copyHardware} from './ferramenta.js'
-import {newProject,hardwareExample,concealedExample,insetExample,dominoExample,fromTemplate,readProject,validate,templates,design,fmt,levelsOf,stockOf,mats,widthsOf,round} from './mobile.js'
+import {groupedHardware} from './scelta-ferramenta-ui.js'
+import {drawerMotion} from './selezione-frontali.js'
+import {hasFront,faceLabel,hardwareRows,hardwareWork,panelFeatures,ensureHinge} from './ferramenta.js'
+import {moveBoard,rowLevels,netWidth,localThickness,resizeRows,resizeBand,bayFrame,spreadWidth,aboveShelf} from './struttura.js'
+import {loadBays} from './misure.js'
+import {newProject,hardwareExample,concealedExample,insetExample,dominoExample,fromTemplate,readProject,validate,design,fmt,levelsOf,stockOf,mats,round,resizeWidths,resizeBays,resizeShelves} from './mobile.js'
 import {reference} from './riferimento.js'
 import {dominoFields,dominoPage,ruleText,mortiseRows,correctionOptions} from './scheda.js'
 import {createInspector} from './giunto3d.js'
 import {exportOBJ,encodeCSV} from './scambio.js'
 import {compare} from './assistente.js'
 import {assistantPage,assistantFields,assistantDetails,comparisonRows,comparisonMethod} from './confronto.js'
-import {supportFields,setSupport} from './rinforzi.js'
+import {basePage,baseFields,baseName} from './base-ui.js'
+import {supportFields,setSupport,setPlinth,plinthFields,toggleHeight} from './rinforzi.js'
 import {hangingFields,setHanging} from './sospensioni.js'
+import {sideboardExample,backComparison,frontExample} from './esempi-schiena.js'
+import {chooseBack} from './configuratore.js'
+import {projectPath} from './progetto.js'
+import {landscapeTools} from './finestre-percorso.js'
+import {measureList,depthBudget} from './ingombri.js'
+import {setBackMode,dominoMode} from './schiena.js'
+import {mixedExample,changeHand} from './scelta-spazi.js'
+import {handText,hinged,zoneAt} from './spazi.js'
+import {handleList,handleOptions,handleNote} from './maniglie.js'
 import {construction,plinthControl,backType,grooveFields,checkFields,analysisPage,groovePage} from './officina.js'
 import {plan} from './tagli.js'
 import {kerfText,passText,sawWork} from './seghe.js'
 import {drawing} from './tavola.js'
 import {workTools} from './strumenti.js'
+import {gripCells,gripHead,gripNote} from './prese.js'
+import {slidingDialog,slideButton} from './scorrevoli-ui.js'
+import {gripButton,gripDialog} from './prese-ui.js'
 import {kitchenController} from './moduli.js'
 import {drawingController} from './schedetecniche.js'
 import {book} from './stampa.js'
@@ -58,10 +77,14 @@ const iconAct=(action,label,symbol,cls='',attr='',hint=label)=>act(action,'',sym
   'aria-label="'+esc(label)+'" title="'+esc(hint)+'" '+attr)
 const warn=text=>'<div class="warn">'+icon('warning')+'<div>'+text+'</div></div>'
 const key='incastro.progetto.v1'
-const closed=new Set(['model-Costruzione'])
+const closed=new Set(['model-Costruzione','model-Spessori singoli'])
 let kitchenSelected=false
-let panelMode='settings',labStart='',optimizeKitchen=false
-const inKitchen=()=>tab==='kitchen'||(tab==='optimize'&&optimizeKitchen)
+let panelMode='settings',labStart='',optimizeKitchen=false,plinthKitchen=false
+const inKitchen=()=>tab==='kitchen'||(tab==='optimize'&&optimizeKitchen)||(tab==='plinth'&&plinthKitchen)
+function baseView(render){
+  const k=inKitchen()?kitchen.baseUnit():null
+  return render(k?.q||p,k?.model||m,ui,k)
+}
 let simpleScene
 let p=newProject(),m,layout,area,storeOK=false,tab='model',bay=0,sheet=0,cut=-1,joint=0,sel='',scene,toastTimer
 let expanded=new Set(),past=[],future=[],flags={dims:true,explode:false,open:false,xray:false}
@@ -92,7 +115,11 @@ measureGutter()
 window.addEventListener('resize',measureGutter)
 $('dialog').addEventListener('close',()=>{
   const dialog=$('dialog')
-  if(!dialog.open)dialog.classList.remove('view-tool','view-full')
+  if(!dialog.open){
+    dialog.classList.remove('view-tool','view-full','pathOverlay')
+    // Il selettore di posa può essere riaperto subito dentro Progetto.
+    if(dialog.querySelector('#fittingChoice'))dialog.replaceChildren()
+  }
 })
 watchProjects(notify)
 const ui={act,iconAct,printTools,count,field,select,toggle,section,heading,table,cell,multi,dims,warn}
@@ -119,19 +146,21 @@ function adopt(id){
     notify(row.status==='review'?'Soluzione applicata con avvisi. '+row.cautions.join(' '):'Soluzione applicata. Distinta, tagli e lavorazioni aggiornati. Annulla con ⌘ Z.')
   }
 }
-p=openProject(key,readProject)??p
+const lastProject=openProject(key,readProject)
+p=lastProject??p
 function autosave(){
   storeOK=keepProject(key,p)
 }
 function update(next,reset=false){
-  try{validate(next)}catch(e){notify(e.message);fields();return false}
+  try{next=validate(next)}catch(e){notify(e.message);fields();return false}
   $('toast').hidden=true
-  if(reset)kitchenSelected=!!next.builtin
+  if(reset){kitchenSelected=!!next.builtin;setSpace(0,-1)}
   if(JSON.stringify(next)===JSON.stringify(p)){
     fields()
     if(reset)navigate('model')
     return true
   }
+  const changed=!reset&&p.corrections&&!next.corrections
   past.push(p);if(past.length>80)past.shift();future=[]
   p=next
   if(reset){
@@ -140,6 +169,7 @@ function update(next,reset=false){
   }
   recalc()
   if(reset)cam('iso')
+  if(changed)notify('Giunti e cave ricalcolati senza le precedenti correzioni locali.')
   return true
 }
 function undo(redo){
@@ -191,19 +221,32 @@ function hardwareLinks(b){
   const info=m.hardwareIssues.length?'<p class="note hw-error">Forature sospese · '+m.hardwareIssues[0]+'</p>':
     items.length?'<div class="hw-row">'+act('drawing',(items.length-cuts)+' fori'+(cuts?' · '+cuts+' scassi':'')+' · Tavole','ruler','link','data-id="'+items[0].part+'" data-hole="'+items[0].id+'"')+
     act('hardwareCSV',m.notches.length?'CSV ferramenta':'CSV fori','download','link')+'</div>':''
-  return info+
-    (hasFront(p)&&scene?'<div class="hw-row"><label class="hw-slide">Apertura<input id="hwSlide" type="range" min="0" max="100" value="'+(flags.aperture||0)+'"><span>'+(flags.aperture||0)+'%</span></label></div>':'')
+  const drawers=m.drawers.filter(d=>d.bay===bay)
+  const itemsMenu=scene&&drawerMotion(drawers,chose(flags.movePart)?.drawer||flags.movePart)
+  const demo=itemsMenu?'<label class="hw-demo">Prova l’apertura'+itemsMenu+'</label>':''
+  const range=hasFront(p)&&scene?'<div class="hw-row"><label class="hw-slide">'+(demo?'Corsa':'Apertura')+
+    '<input id="hwSlide" type="range" min="0" max="100" value="'+(flags.aperture||0)+'"><span>'+(flags.aperture||0)+'%</span></label></div>':''
+  return demo?demo+range+info:info+range
 }
 function hardware(b,source=p,notes=[]){
   const i=Number(b.dataset.bay??bay)
-  editHardware(source,i,modal,(next,hole)=>{
-    bay=i
+  const start=b.dataset.createDrawer==='1'
+  delete b.dataset.createDrawer
+  const space=b.dataset.space===undefined?undefined:Number(b.dataset.space)
+  editHardware(source,i,modal,(next,hole,index,chosen)=>{
+    bay=index
+    setSpace(index,chosen)
     if(!update(next))return
     $('dialog').close()
+    if(hole&&$('projectPath').open)$('projectPath').close()
     if(hole?.mount&&!hole.part){drawings.setScope('mount');navigate('draw')}
     else if(hole){sel=hole.part;drawings.select(p,m,sel,undefined,hole.id);navigate('draw')}
-    else{navigate('model');if(m.hardwareIssues.length)notify('Forature sospese. '+m.hardwareIssues[0])}
-  },null,b.dataset.pensile?'wall':'edit')
+    else{
+      if(tab==='model'&&$('workspace').dataset.tool==='shelves')syncBench()
+      else navigate('model')
+      if(m.hardwareIssues.length)notify('Forature sospese. '+m.hardwareIssues[0])
+    }
+  },null,b.dataset.pensile?'wall':'edit',space,start,()=>store.articles())
   if(notes.length)$('hardware').querySelector('.hw-nav').insertAdjacentHTML('afterend','<p class="sh-attention"><b>Bozza dallo Shop.</b> Restano i dati del profilo per le quote mancanti. '+esc(notes.join(' '))+'</p>')
 }
 function progress(value){
@@ -220,7 +263,7 @@ function progress(value){
 function setOpening(value,animate=false){
   const reset=flags.explode||flags.section||flags.open||flags.xray||flags.single
   const part=chose(sel)
-  const only=part?.drawer||part?.role==='door'?sel:''
+  const only=part?.drawer||part?.role==='door'?sel:$('hwDrawerMotion')?.value||''
   Object.assign(flags,{aperture:value,movePart:only,open:false,explode:false,section:false,xray:false,single:'',focus:''})
   if(reset){flags.aperture=0;modelView();flags.aperture=value}
   sceneButtons()
@@ -245,6 +288,7 @@ function inspectMount(row,key=''){
   hint()
 }
 function pickModel(hit){
+  if(hit?.space!=null)return pickBay(hit.bay,hit.space)
   if(hit?.kit)return actions.kitView({dataset:{kit:hit.kit,component:hit.id}})
   if(hit?.article)return inspectMount(hit.article,hit.group)
   if(flags.install)return
@@ -258,12 +302,16 @@ function props(){
   if($('workspace').dataset.tool!=='build')return opening+toolFields()
   if(p.family)return familyFields(p,ui)+section('',edgeFields(p,ui))
   if(b?.kind==='dishwasher')return opening+section('Montaggio',construction(p,ui)+field('base','Altezza zoccolo',p.base)+field('gap','Fuga frontale',p.gap))
-  return opening+section('Costruzione',(b?'':select('fixed','Ripiani',+p.fixed,[[1,'Fissi'],[0,'Mobili']]))+
-    (hasFront(p)?field('gap','Fuga frontali',p.gap):'')+
-    backType(p,select)+(p.back?field('back','Spessore schiena',p.back):'')+field('base','Zoccolo',p.base)+
-    plinthControl(p,toggle)+supportFields(p,ui)+(openCase(b)?'':hangingFields(p,ui)+
-    act('toGroove','Scanalature OF 1400','groove','link')))+
-    section('Montaggio',construction(p,ui)+edgeFields(p,ui))
+  return opening+section('Costruzione',
+    '<div class="sideMeasures">'+measureList(p,m)+depthBudget(p,m)+'</div>'+
+    field('base','Zoccolo',p.base)+plinthControl(p,toggle)+plinthFields(p,ui)+supportFields(p,ui)+
+    construction(p,ui)+backType(p,ui,m)+
+    (openCase(b)?'':hangingFields(p,ui)+act('toGroove','Scanalature OF 1400','groove','link'))+
+    edgeFields(p,ui))+
+    section('Montaggio',(b?'':p.rows||p.smartBack?'<p class="note">I ripiani di questa struttura sono fissi.</p>':select('fixed','Ripiani',+p.fixed,[[1,'Fissi'],[0,'Mobili']]))+
+      select('handle','Applicate',p.handle||'none',handleOptions)+gripButton(p,act)+slideButton(p,act)+
+      (m.sliding?'<p class="note">'+esc(m.sliding.text)+'</p>':'')+
+      (m.recessIssues?.length?warn(esc(m.recessIssues[0])):'')+(hasFront(p)?field('gap','Fuga frontali',p.gap):''))
 }
 function shop(){
   const s=stock()
@@ -308,7 +356,7 @@ function reconcile(old,node){
     old.querySelectorAll('select').forEach(el=>{el.value=el.querySelector('option[selected]').value})
     return
   }
-  if(old!==$('settings')&&(old.tagName!==node.tagName||['LABEL','BUTTON','SVG','SELECT'].includes(old.tagName)||old.namespaceURI!==node.namespaceURI||old.className!==node.className)){
+  if(old!==$('settings')&&(old.tagName!==node.tagName||['LABEL','BUTTON','SVG','SELECT'].includes(old.tagName)||old.namespaceURI!==node.namespaceURI||old.className!==node.className||old.matches('.depthBudget,.backDetail'))){
     old.replaceWith(node);return
   }
   if(old.childNodes.length!==node.childNodes.length){old.replaceChildren(...node.childNodes);return}
@@ -325,53 +373,56 @@ function settingsHead(name){
 function fields(){
   if(tab==='optimize')return
   const panel=$('settings'),top=panel.scrollTop
-  const name={kitchen:'Modulo',cut:'Impostazioni',joint:'Giunzioni',groove:'Fresatura',analysis:'Simulazione',assist:'Confronto'}[tab]
+  const name={plinth:'Impostazioni',kitchen:'Modulo',cut:'Impostazioni',joint:'Giunzioni',groove:'Fresatura',analysis:'Simulazione',assist:'Confronto'}[tab]
   const fresh=document.createElement('div')
   fresh.innerHTML=tab==='model'?props():name?settingsHead(name)+
-    (tab==='kitchen'?kitchen.fields():tab==='cut'?shop():tab==='groove'?grooveFields(p,ui):tab==='analysis'?checkFields(p,ui):tab==='assist'?assistantFields(p,ui):jointProps()):''
+    (tab==='kitchen'?kitchen.fields():tab==='plinth'?baseView((q,_,ui,k)=>baseFields(q,ui,k)):tab==='cut'?shop():tab==='groove'?grooveFields(p,ui,m):tab==='analysis'?checkFields(p,ui):tab==='assist'?assistantFields(p,ui):jointProps()):''
   reconcile(panel,fresh)
   panel.scrollTop=top
 }
 function change(field,value){
   const next=structuredClone(p)
+  discardCorrections(next,field)
   const b=next.bays[bay]
   switch(field){
+    case 'handle':next.handle=value;if(value!=='none')delete next.recess;break
+    case 'hasBase':next.base=toggleHeight(next,value);break
     case 'fleet.xlTime':next.fleet??=fleetDefaults();next.fleet.xlTime=value;break
     case 'domino.machine':switchDomino(next.domino,value);break
     case 'mitresEnabled':next.mitres=value?mitreOptions(next).map(o=>o.key):[];break
     case 'bays':
-      next.widths=[]
-      if(value>next.bays.length)next.bays.push({n:b.n,doors:b.doors,levels:[...b.levels],...copyHardware(b)})
-      else next.bays.pop()
+      if(next.rows){
+        const {row,start,column}=bayFrame(p,bay)
+        resizeBand(next,row,value)
+        if(update(next))pickRow(start+Math.min(column,value-1))
+        return
+      }
+      resizeBays(next,value,b)
       break
     case 'mat':next.mat=value;next.grain=mats[value][2];break
-    case 'backMode':
-      next.backMode=value==='groove'?'groove':'applied'
-      next.back=value==='none'?0:p.back||6
-      break
-    case 'back':next.back=value;if(!value)next.backMode='applied';break
+    case 'backMode':setBackMode(next,value);break
+    case 'back':next.back=value;if(!value)setBackMode(next,'none');break
     case 'fixed':next.fixed=!!Number(value);break
-    case 'n':
-      b.n=value;b.levels=[]
-      if(b.loads){
-        b.loads=b.loads.slice(0,value)
-        if(!b.loads.some(v=>v!=null))delete b.loads
-      }
+    case 'n':if(next.rows)resizeRows(next,value);else resizeShelves(next,b,value);break
+    case 'doors':
+      b.doors=value
+      if(value)ensureHinge(b)
       break
-    case 'doors':b.doors=value;if(value&&!b.hinge)b.hinge=hingeDefaults();break
     default:if(field.startsWith('volume.')||field.startsWith('table.'))changeFamily(next,field,value)
+      else if(field.startsWith('thickness.'))localThickness(next,field.slice(10),value)
+      else if(field.startsWith('plinth.'))setPlinth(next,field.slice(7),value)
       else if(field.startsWith('supports.'))setSupport(next,field.slice(9),value)
       else if(field.startsWith('hanging.'))setHanging(next,field.slice(8),value)
       else if(field.includes('.')){const [group,key]=field.split('.');next[group][key]=value}
       else next[field]=value
   }
-  if(next.mitres?.length&&['base','floorSides','volume.faces','volume.opening','volume.lid','table.legs'].includes(field)){
+  if(next.mitres?.length&&['base','hasBase','floorSides','volume.faces','volume.opening','volume.lid','table.legs'].includes(field)){
     const available=new Set(mitreOptions(next).map(o=>o.key))
     next.mitres=next.mitres.filter(k=>available.has(k))
   }
   if(!update(next)&&field==='backMode'&&value==='groove'&&tab==='model')navigate('groove')
 }
-const groups={side:'Fianchi',cap:'Cielo e fondo',divider:'Divisori',shelf:'Ripiani',door:'Ante',drawer:'Cassetti',back:'Schiena',base:'Zoccolo',cleat:'Sospensione',wall:'Fronte e retro',lid:'Coperchio',leg:'Gambe',foot:'Pattini',apron:'Fasce',tabletop:'Piano del tavolo'}
+const groups={track:'Piste scorrevoli',side:'Fianchi',cap:'Cielo e fondo',divider:'Divisori',shelf:'Ripiani',door:'Ante',drawer:'Cassetti',back:'Schiena',base:'Zoccolo',cleat:'Sospensione',wall:'Fronte e retro',lid:'Coperchio',leg:'Gambe',foot:'Pattini',apron:'Fasce',tabletop:'Piano del tavolo'}
 const roleOf=o=>o.drawer?'drawer':['top','bottom'].includes(o.role)?'cap':o.role
 function thumb(k){
   const box=(x,y,w,h,q)=>'<g transform="translate('+x+' '+y+')" stroke="#333" stroke-width=".8" stroke-linejoin="round"><path d="M0 0l'+q+' '+(-q*.55)+'h'+w+'l-'+q+' '+(q*.55)+'z" fill="#fff"/><path d="M0 0v'+h+'h'+w+'v-'+h+'Z" fill="#eee"/><path d="M'+w+' 0l'+q+' '+(-q*.55)+'v'+h+'l-'+q+' '+(q*.55)+'Z" fill="#ccc"/></g>'
@@ -395,6 +446,8 @@ function components(){
     act('toCut','Piano di taglio','next','primary wide')+'</div>'
   el.querySelector('.tree').scrollTop=top
 }
+const canFlip=o=>o?.slide?p.sliding.count===1||p.sliding.count===3&&o.slide.track===1:
+  hinged(o)&&(p.builtin?.kind==='fridge'||p.bays[o.bay]&&zoneAt(p.bays[o.bay],o.space??0)?.doors===1)
 function highlight(id,keep=false){
   if(tab==='model'&&flags.single&&id!==flags.single){
     if(id&&chose(id))return isolate(id)
@@ -403,12 +456,17 @@ function highlight(id,keep=false){
   if(flags.install&&id&&!keep){leaveMount();modelView();cam('iso')}
   sel=keep||id!==sel?id:''
   const o=chose(sel)
+  const above=o?.role==='shelf'?aboveShelf(p,o.id):null
+  const demo=$('hwDrawerMotion')
+  if(demo&&o)demo.value=m.drawers.find(d=>d.code===o.drawer&&d.bay===bay)?.face||''
   if(o)expanded.add(roleOf(o))
   scene?.select(sel)
   simpleScene?.select(sel)
   $('selected').innerHTML=o&&!flags.single&&!flags.section?'<b>'+o.id+' · '+o.name+'</b><span>'+dims(o.a,o.b,o.t)+' mm</span>'+
-    (o.bay!=null?iconAct('hardware','Ante e cassetti','edit','','data-bay="'+o.bay+'"'):'')+
-    iconAct('finish','Materiale del pannello','layers')+
+    (canFlip(o)?iconAct('flipDoor',o.slide?'Inverti scorrimento':'Inverti apertura · cerniere ora a '+handText(o),'flipDoor'):'')+
+    (o.slide?iconAct('sliding','Apertura delle ante scorrevoli','edit'):above?iconAct('hardware','Attrezza sopra il ripiano','edit','','data-bay="'+above.bay+'" data-space="'+above.space+'"'):
+      o.bay!=null?iconAct('hardware','Ante e cassetti','edit','','data-bay="'+o.bay+'" data-space="'+(o.space??-1)+'"'):'')+
+    iconAct('finish','Materiale del pannello','material')+
     (scene?iconAct('isolate','Isola il pannello','box'):'')+iconAct('drawing','Tavola del pannello','ruler')+
     iconAct('locate','Mostra nel foglio di taglio','cut')+iconAct('unpick','Deseleziona','close'):''
   if(tab==='model'){if($('workspace').dataset.tool==='material')fields();components();syncBench()}
@@ -430,18 +488,12 @@ function cam(view){
   setActiveView(view)
   hint()
 }
-function movePart({o,shelf,i,j,value,from}){
+function movePart({o,i,value}){
   const q=structuredClone(p)
-  if(shelf){
-    q.bays[i].levels=levelsOf(p,p.bays[i])
-    q.bays[i].levels[j]=value
-  }else{
-    const widths=widthsOf(p)
-    widths[i]=value
-    widths[i+1]=round(widths[i+1]+from-value)
-    q.widths=widths.slice(0,-1)
-  }
-  bay=i;sel=o.id;update(q)
+  discardCorrections(q,'board')
+  moveBoard(q,o.id,value)
+  if(!p.rows||o.role==='divider')bay=i
+  sel=o.id;update(q)
 }
 function isolate(id,side,hole){
   leaveMount()
@@ -565,31 +617,37 @@ function settingsButton(){
   return iconAct('settings','Impostazioni','settings','outline mobileOnly','type="button" aria-controls="side"')
 }
 function heading(label,subtitle,csv=''){
-  const shop=tab==='cut'||tab==='joint'||tab==='groove'
-  const actions=(shop?settingsButton()+act('toLab','Laboratorio','lab','outline'):'')+printTools(csv)
+  const shop=tab==='cut'||tab==='joint'||tab==='groove'||tab==='plinth'
+  const actions=(shop?settingsButton()+(inKitchen()?'':act('toLab','Laboratorio','lab','outline')):'')+(inKitchen()?'':printTools(csv))
   return '<div class="head"><div><h1>'+label+'</h1><p>'+subtitle+'</p></div><div>'+actions+'</div></div>'
 }
 const incomplete=()=>layout.unplaced.length?warn('<b>Piano incompleto.</b> '+layout.unplaced.join(', ')+' · '+(m.parts.some(o=>o.stockIssue)?esc(m.parts.map(o=>o.stockIssue).filter(Boolean).join(' '))+' Controlla le assegnazioni in Distinta. ':'')+'Verifica formato, spessore, rifilo e vena. La stampa è sospesa.'):''
 const projectSupplies=()=>p.fleet||p.order?materials(p,m):[]
 function partsPage(){
-  const supplies=projectSupplies(),band=m.parts.some(o=>o.blank)
+  const supplies=projectSupplies(),band=m.parts.some(o=>o.blank),handles=handleList(m)
   return heading('Distinta pannelli',m.parts.length+' pezzi · '+area+' m² · '+status(),act('csv','CSV','download','outline','title="Scarica distinta CSV"'))+
     incomplete()+'<div class="card partsTable">'+table(['Codice','Pannello',band?'Taglio A':'Lato A',band?'Taglio B':'Lato B','Spessore','Materiale','Foglio',''],multi(m.parts,o=>{
       const i=sheetIdx(o.id)
-      return '<tr class="'+(sel===o.id?'current':'')+'">'+cell('<b>'+o.id+'</b>')+cell(act('showPart',o.name,'','link','data-id="'+o.id+'"')+(o.mitres?.length?'<small class="edgeLabel">'+esc(mitreLabel(o))+'</small>':'')+(o.blank?'<small class="edgeLabel">Finito '+dims(o.a,o.b)+' · '+o.blank.name+' '+fmt(o.blank.thickness)+' mm</small>':o.bandIssue?'<small class="edgeLabel">'+esc(o.bandIssue)+'</small>':''))+cell(fmt(cutSize(o).a))+cell(fmt(cutSize(o).b))+cell(fmt(o.t))+cell(finishButton(o,p))+
+      return '<tr class="'+(sel===o.id?'current':'')+'">'+cell('<b>'+o.id+'</b>')+cell(act('showPart',o.name,'','link','data-id="'+o.id+'"')+
+        (hinged(o)?'<small class="edgeLabel">Cerniere a '+handText(o)+'</small>':'')+
+        (o.mitres?.length?'<small class="edgeLabel">'+esc(mitreLabel(o))+'</small>':'')+(o.blank?'<small class="edgeLabel">Finito '+dims(o.a,o.b)+' · '+o.blank.name+' '+fmt(o.blank.thickness)+' mm</small>':o.bandIssue?'<small class="edgeLabel">'+esc(o.bandIssue)+'</small>':''))+cell(fmt(cutSize(o).a))+cell(fmt(cutSize(o).b))+cell(fmt(o.t))+cell(finishButton(o,p))+
         cell(i<0?'Fuori formato':act('sheetPart','<span>N.</span><span>Foglio</span>'+(i+1),'','link','data-id="'+o.id+'" title="Mostra '+o.id+' sul foglio '+(i+1)+'" aria-label="Foglio '+(i+1)+' · '+o.id+'"'))+cell('<span class="tp-pair">'+iconAct('drawing','Tavola '+o.id,'ruler','','data-id="'+o.id+'"')+iconAct('showPart','Vedi '+o.id+' nel modello','eye','','data-id="'+o.id+'"')+'</span>')+'</tr>'
     }))+'</div>'+(p.mitres?.length?'<p class="note spaced"><b>Coste a 45°</b> · A e B sono le misure sulle punte lunghe. Le tavole dei pannelli riportano le sezioni e le misure interne.</p>':'')+
     (supplies.length?'<div class="card tableBOM"><h2>Materiali di consumo</h2>'+table(supplyHeaders,multi(supplies,r=>'<tr>'+multi(r,v=>cell(esc(v)))+'</tr>'))+'</div>':'')+
+    (p.recess?'<div class="card tableBOM"><h2>Prese fresate</h2>'+table(['Pezzo','Lavorazione e centro dal basso a sinistra'],multi(m.parts.filter(o=>o.recess||o.recessIssue),o=>'<tr>'+cell(o.id)+cell(esc(o.recess?gripNote(o.recess)+(o.recessNote?' · '+o.recessNote:''):o.recessIssue))+'</tr>'))+'</div>':'')+
+    (handles.length?'<div class="card tableBOM"><h2>Maniglie</h2>'+table(['Tipo','Quantità','Sporgenza','Frontali'],multi(handles,r=>'<tr>'+cell(r.name)+cell(r.ids.length)+cell(fmt(r.projection)+' mm')+cell(r.ids.join(' · '))+'</tr>'))+'<p class="note">'+handleNote+'</p></div>':'')+
     (m.tableHardware?'<div class="card tableBOM"><h2>Ferramenta del tavolo</h2>'+table(['Componente','Pezzi previsti','Controllo'],multi(m.tableHardware,r=>'<tr>'+cell(esc(r.name))+cell(r.qty)+cell(esc(r.note))+'</tr>'))+
       '<p class="note">'+esc(movementText(p))+'</p>'+act('tableShop','Apri la ferramenta nello Shop','fittings','link')+'</div>':'')+
-    '<div class="note spaced">Quote nette in mm. '+(m.parts.every(o=>o.grain)?'Il lato A segue la vena, lungo il lato maggiore della schiena.':m.parts.some(o=>o.grain)?'Il lato A segue la vena sui pezzi vincolati. Gli altri pezzi possono ruotare.':'Vena libera. Rotazione di 90° consentita sul foglio.')+' '+(p.family?familyCaption(p)+'.':p.fixed?'Ripiani fissi tra i montanti.':'Ripiani mobili con 1 mm di gioco su ciascun lato.')+' '+(band?'Taglio al netto dei bordi indicati. Misura i centri sul pannello bordato e rifilato.':'Nessuna bordatura applicata.')+'</div>'
+    '<div class="note spaced">Quote nette in mm. '+(m.parts.every(o=>o.grain)?'Il lato A segue la vena, lungo il lato maggiore della schiena.':m.parts.some(o=>o.grain)?'Il lato A segue la vena sui pezzi vincolati. Gli altri pezzi possono ruotare.':'Vena libera. Rotazione di 90° consentita sul foglio.')+' '+(p.family?familyCaption(p)+'.':p.rows?'Ripiani passanti con divisori per fila.':p.fixed?'Ripiani fissi tra i montanti.':'Ripiani mobili con 1 mm di gioco su ciascun lato.')+' '+(band?'Taglio al netto dei bordi indicati. Misura i centri sul pannello bordato e rifilato.':'Nessuna bordatura applicata.')+'</div>'
 }
 function cutPage(){
   const s=active()
   let html=heading('Piano di taglio',status()+' · '+m.parts.length+' pannelli · '+area+' m²',act('csv','CSV','download','outline','title="Scarica distinta CSV"'))+incomplete()
   if(!s)return html
   html+='<div class="sheetbar segments" role="group" aria-label="Fogli di taglio">'+multi(layout.sheets,(f,i)=>act('sheet','Foglio '+(i+1)+'<small>'+fmt(f.t)+' mm</small>','','','data-index="'+i+'" aria-pressed="'+(sheet===i)+'"'))+'</div>'
-  const milled=s.items.filter(o=>chose(o.id)?.groove).map(o=>o.id)
+  const grips=s.items.filter(o=>chose(o.id)?.recess).map(o=>o.id)
+  if(grips.length)html+='<div class="routing"><span>Prese da fresare · <b>'+grips.join(', ')+'</b></span>'+act('toGroove','Profili e utensili','groove','link')+'</div>'
+  const milled=s.items.filter(o=>chose(o.id)?.groove||chose(o.id)?.routes?.length).map(o=>o.id)
   if(milled.length)html+='<div class="routing"><span>Da scanalare dopo il taglio · <b>'+milled.join(', ')+'</b></span>'+act('toGroove','Quote OF 1400','groove','link')+'</div>'
   const detail=s.items.find(o=>o.id===sel)
   const ofs=s.offcuts.filter(r=>Math.min(r.w,r.h)>=p.estimate.offcut).sort((a,b)=>b.w*b.h-a.w*a.h)
@@ -639,9 +697,10 @@ function renderWork(refresh=false){
     return
   }
   if(tab==='lab'){
-    if(layout.unplaced.length||m.issues.length||m.hardwareIssues.length){
+    if(layout.unplaced.length||m.issues.length||m.hardwareIssues.length||m.recessIssues?.length){
       el.innerHTML='<div class="page"><h1>Laboratorio</h1><p>Completa il progetto prima di generare il fascicolo.</p>'+
         (layout.unplaced.length?warn('Pezzi fuori formato · '+layout.unplaced.join(', '))+act('toCut','Rivedi il piano di taglio','cut','outline'):'')+
+        (m.recessIssues?.length?warn(esc(m.recessIssues.join(' ')))+act('grip','Controlla le prese','edit','outline'):'')+
         (m.hardwareIssues.length?warn(esc(m.hardwareIssues.join(' ')))+act('hardware','Controlla la ferramenta','edit','outline'):'')+
         (m.issues.length?warn(esc(m.issues.join(' ')))+act('toJoint','Rivedi i giunti DOMINO','joint','outline'):'')+'</div>'
       return
@@ -656,7 +715,7 @@ function renderWork(refresh=false){
   }
   const previous=document.activeElement
   const refocus=el.contains(previous)&&previous.closest('.segments,.dfTabs,.passnav')
-  el.innerHTML=tab==='model'?'':'<div class="page">'+({board:()=>tavole(p,m,ui),kitchen:kitchen.page,parts:partsPage,draw:()=>drawings.page(p,m,sel,!!scene,layout.unplaced.length),cut:cutPage,joint:jointPage,groove:()=>groovePage(p,m,ui),analysis:()=>analysisPage(p,m,layout,ui),assist:()=>assistantPage(p,report(),filter,ui)}[tab])()+'</div>'
+  el.innerHTML=tab==='model'?'':'<div class="page">'+({board:()=>tavole(p,m,ui),plinth:()=>baseView(basePage),kitchen:kitchen.page,parts:partsPage,draw:()=>drawings.page(p,m,sel,!!scene,layout.unplaced.length),cut:cutPage,joint:jointPage,groove:()=>groovePage(p,m,ui),analysis:()=>analysisPage(p,m,layout,ui),assist:()=>assistantPage(p,report(),filter,ui)}[tab])()+'</div>'
   if(tab==='analysis'&&!p.family)mountBending(el,p,m)
   if(tab==='joint')inspectJoint()
   if(tab==='kitchen')kitchen.render()
@@ -678,13 +737,16 @@ function renderWork(refresh=false){
 function paint(){
   $('app').dataset.tab=tab
   $('app').dataset.family=p.family||'cabinet'
+  $('shopMenu').querySelector('[data-tab=plinth]').lastChild.textContent=baseName(inKitchen()?kitchen.baseUnit().q:p)
   $('testMenu').querySelector('[data-tab=analysis]').lastChild.textContent=p.table?'Analisi del tavolo':p.volume?'Analisi del volume':'Analisi dei ripiani'
   if(tab==='kitchen')$('file').setAttribute('aria-current','page')
   else $('file').removeAttribute('aria-current')
-  for(const b of $$('#tools [data-tool=bays],#tools [data-tool=shelves]'))b.hidden=!!p.family
-  if(p.family&&['bays','shelves'].includes($('workspace').dataset.tool))closeSide()
+  for(const b of $$('#tools [data-tool=bays],#tools [data-tool=shelves]'))b.hidden=!!(p.family||p.builtin)
+  if((p.family||p.builtin)&&['bays','shelves'].includes($('workspace').dataset.tool))closeSide()
   const ks=inKitchen()?kitchen.status():null
-  $('projectName').textContent=$('projectName').title=ks?.name||p.name
+  $('projectName').textContent=ks?.name||p.name
+  $('projectName').title=(ks?.name||p.name)+' · Progetto'
+  $('projectName').setAttribute('aria-label',$('projectName').title)
   document.title=(ks?.name||p.name)+' · Incastro Spazio'
   $('undo').disabled=ks?!ks.undo:!past.length;$('redo').disabled=ks?!ks.redo:!future.length
   $$('[data-tab]').filter(b=>b.tagName==='BUTTON').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===tab))
@@ -710,7 +772,7 @@ function hint(){
   if(tab==='shop'){$('hint').textContent='Prezzi in CHF · Catalogo sul dispositivo';return}
   if(tab==='model'&&flags.install){$('hint').textContent=flags.mountKey?'Trascina per ruotare · Esc per tornare al mobile':'Ferramenta · Scegli una posizione o fai clic sul componente per avvicinarti';return}
   if(tab==='model'&&flags.single){$('hint').textContent='Ruota il pezzo o scegli una lavorazione da vedere da vicino';return}
-  if(tab==='model'&&flags.aperture&&!flags.section){$('hint').textContent='Apertura indicativa · Regola la corsa in Ripiani e ante';return}
+  if(tab==='model'&&flags.aperture&&!flags.section){$('hint').textContent='Apertura indicativa · Regola la corsa in Ripiani e frontali';return}
   if(tab==='model'&&flags.section){$('hint').textContent='Verde · tasselli   /   Azzurro · schiena   /   Legno · sezione del pannello';return}
   if(tab==='model'&&m.connectors?.groups.length&&(flags.xray||flags.explode)){
     $('hint').textContent=flags.emptyLocks?'Sedi K vuote · Disattiva Sedi vuote per vedere i componenti':'Seleziona un connettore o apri Kit K per vedere il montaggio'
@@ -753,7 +815,8 @@ function expand(on){
 }
 function navigate(to,locate=false){
   if(to==='kitchen')kitchenSelected=true
-  if(to==='optimize'&&tab!=='optimize')optimizeKitchen=tab==='kitchen'
+  if(to==='optimize'&&tab!=='optimize')optimizeKitchen=inKitchen()
+  if(to==='plinth'&&tab!=='plinth')plinthKitchen=inKitchen()
   closeSide()
   if(to!=='model')leaveMount()
   if(to!=='model'&&(flags.single||flags.section)){
@@ -765,7 +828,7 @@ function navigate(to,locate=false){
     expand(false)
   }
   if(to==='lab')labStart=({cut:'sheet-'+sheet,joint:m.joints.length?'G'+(joint+1):m.connectors?.groups[0]?.id||(m.connectors?.missing.length?'K-missing':'no-domino'),
-    groove:m.groove?'groove-F1':'no-groove'})[tab]||''
+    groove:m.parts.some(o=>o.recess)?'grip-'+(chose(sel)?.recess?sel:m.parts.find(o=>o.recess).id):m.groove?'groove-F1':m.parts.some(o=>o.routes?.length)?'groove-'+m.parts.find(o=>o.routes?.length).id:'no-groove'})[tab]||''
   tab=to
   if(locate){
     const idx=sheetIdx(sel);cut=-1
@@ -783,9 +846,11 @@ function csv(){
   const rows=[['Codice','Nome','A mm','B mm','Spessore mm','Materiale','Vena su A','Foglio','Posa X mm','Posa Y mm','Rotazione 90°','Origine X mm','Origine Y mm','Cava su faccia','Lunghezza cava mm','Lembo retro mm','Larghezza cava mm','Profondità cava mm',...(m.notches.length?['Fori ferramenta','Scassi passanti']:[])]]
   for(const o of m.parts){
     const i=sheetIdx(o.id),q=layout.sheets[i]?.items.find(x=>x.id===o.id)
-    const groove=o.groove?[o.groove.face,...[o.groove.length,m.groove.offset,m.groove.width,m.groove.depth].map(fmt)]:['','','','','']
+    const groove=o.groove?[o.groove.face,...[o.groove.length,m.groove.offset,m.groove.width,(o.channel||m.groove).depth].map(fmt)]:['','','','','']
     rows.push([o.id,o.name,fmt(cutSize(o).a),fmt(cutSize(o).b),fmt(o.t),o.material,o.grain?'Sì':'Libera',...(q?[i+1,fmt(q.w),fmt(q.h),q.rotated?'Sì':'No',fmt(q.x),fmt(q.y)]:['Fuori formato','','','','','']),...groove,...(m.notches.length?[m.holesByPart[o.id]?.length||0,o.notches?.length||0]:[])])
   }
+  if(m.parts.some(o=>o.routes?.length))rows.forEach((row,i)=>row.push(i?(m.parts[i-1].routes||[]).map(routeLabel).join(' | '):'Fresature locali · da sinistra o dal basso'))
+  if(m.parts.some(o=>o.recess||o.recessIssue))rows.forEach((row,i)=>row.push(...(i?[...gripCells(m.parts[i-1].recess),m.parts[i-1].recessIssue||m.parts[i-1].recessNote||'']:[...gripHead,'Verifica presa'])))
   if(m.parts.some(o=>o.cutouts?.length))rows.forEach((row,i)=>row.push(...(i?[m.parts[i-1].cutouts?.length||0,m.parts[i-1].cutouts?.some(c=>!c.checked)?'Da verificare':m.parts[i-1].cutouts?.length?'Sì':'']:['Scassi in pianta','Conferma dime'])))
   if(m.parts.some(o=>o.sequence))rows.forEach((row,i)=>row.push(i?m.parts[i-1].sequence||'':'Gruppo vena'))
   if(p.mitres?.length)rows.forEach((row,i)=>row.push(i?cutDescription(m.parts[i-1]):'Coste a 45° · punte lunghe e corte'))
@@ -793,6 +858,12 @@ function csv(){
     rows[0][2]='Taglio A mm';rows[0][3]='Taglio B mm'
     rows.forEach((row,i)=>{const o=m.parts[i-1];row.push(...(i?[fmt(o.a),fmt(o.b),bandNote(o)]:['A finito mm','B finito mm','Bordatura']))})
   }
+  const handles=handleList(m)
+  if(m.parts.some(hinged))rows.forEach((row,i)=>{
+    const o=m.parts[i-1]
+    row.push(i?hinged(o)?handText(o):'':'Lato cerniere dal fronte')
+  })
+  if(handles.length)rows.push([],['Maniglie','Quantità','Sporgenza mm','Frontali'],...handles.map(r=>[r.name,r.ids.length,fmt(r.projection),r.ids.join(' · ')]),[handleNote])
   if(m.tableHardware)rows.push([],['Ferramenta del tavolo','Quantità','Controllo'],...m.tableHardware.map(r=>[r.name,r.qty,r.note]),[movementText(p)])
   const supplies=projectSupplies()
   if(supplies.length)rows.push([],supplyHeaders,...supplies)
@@ -809,91 +880,115 @@ function sizeButton(dialog){
 }
 function modal(name,content){
   const dialog=$('dialog')
+  const keepSeats=dialog.open&&!!dialog.querySelector('#ixIsland .pathSeats[open]')
+  const pane=dialog.open&&dialog.querySelector('form[data-pane]')
   dialog.innerHTML='<div class="modalhead"><h2>'+name+'</h2>'+iconAct('close','Chiudi','close')+'</div><div class="modalbody">'+content+'</div>'
-  const tool=dialog.querySelector('.ix,#studio,.sh-form')
+  const tool=dialog.querySelector('.ix,#studio,.sh-form'),overPath=$('projectPath').open
+  const landscape=overPath||!!dialog.querySelector('#chooseBack,#fittingEditor,#fittingChoice')
+  dialog.classList.toggle('pathOverlay',landscape)
+  if(landscape)landscapeTools(dialog,keepSeats,pane?[pane.id,pane.dataset.pane]:null)
   dialog.classList.toggle('view-tool',!!tool)
-  dialog.classList.toggle('view-full',!!dialog.querySelector('#ixAssembly,#ixMotion,#studio,#ixPlan,#ixGrain,#ixTolerance,#ixSwap,#ixRoom,#ixGlue,#ixMates,#ixCompare,#ixOrder,#shPurchases'))
-  if(tool)dialog.querySelector('.modalhead button').insertAdjacentHTML('beforebegin',sizeButton(dialog))
+  dialog.classList.toggle('view-full',!overPath&&!!dialog.querySelector('#ixAssembly,#ixMotion,#studio,#ixPlan,#ixGrain,#ixTolerance,#ixSwap,#ixRoom,#ixGlue,#ixMates,#ixCompare,#ixOrder,#shPurchases'))
+  if(tool&&!overPath)dialog.querySelector('.modalhead button').insertAdjacentHTML('beforebegin',sizeButton(dialog))
   dialog.scrollTop=0
   dialog.setAttribute('aria-label',name)
   if(!dialog.open)dialog.showModal()
 }
-function preview(k){
-  const [,w,h,,base,counts,doors]=templates[k]
-  const r=Math.min(85/w,67/h),W=w*r,H=h*r,L=W/counts.length,F=H-base*r
-  const frame='<rect width="'+W+'" height="'+F+'" fill="#fff"/>'
-  const plinth=base?'<rect x="2" y="'+F+'" width="'+(W-4)+'" height="'+base*r+'" fill="#ddd"/>':''
-  const bays=multi(counts,(n,i)=>{
-    const x=i*L
-    const lines=i?'<path d="M'+x+' 0v'+F+'"/>':''
-    if(!doors[i])return lines+multi(Array.from({length:n}),(_,j)=>'<path d="M'+x+' '+F*(j+1)/(n+1)+'h'+L+'"/>')
-    const double=doors[i]===2
-    const handle=x+(double?L/2:L)-3
-    return lines+'<rect x="'+x+'" width="'+L+'" height="'+F+'" fill="#efefef"/>'+
-      (double?'<path d="M'+(x+L/2)+' 0v'+F+'"/>':'')+
-      '<path d="M'+handle+' '+(F*.42)+'v4'+(double?'m6 -4v4':'')+'"/>'
-  })
-  return '<svg aria-hidden="true" viewBox="0 0 96 76"><g stroke="currentColor" stroke-width="1.2" transform="translate('+(96-W)/2+' '+(76-H)/2+')">'+plinth+frame+bays+'</g></svg>'
+function launchModel(file,save=false,index=0){
+  if(file.format==='incastro-cucina'){
+    kitchen.load(file,index)
+    closeSide()
+    if(save)kitchen.save()
+  }else{
+    if(!update(readProject(file),true))throw Error('Verifica le misure del progetto.')
+    navigate('model')
+    closeSide()
+    if(save)saveFile('.incastro.json',JSON.stringify(p,null,2),'application/json')
+  }
 }
-function menu(category){
+function menu(){
+  if($('dialog').open)$('dialog').close()
+  chooseMobile({
+    current:p,currentName:inKitchen()?kitchen.status().name:p.name,
+    family:inKitchen()||p.builtin?'kitchen':p.family||'cabinet',
+    load:()=>actions.open(),manage:fileTools,adapt:file=>launchModel(file),
+    design:(file,back)=>openProjectPath({file,back,fresh:true})
+  })
+}
+function fileTools(){
   const current=inKitchen()
-  const selected=typeof category==='string'?category:current?'kitchen':p.family||'cabinet'
-  const buttons=families(selected,ui)
-  if(current&&selected==='kitchen')return kitchen.menu(buttons+(tab==='optimize'?act('toKitchen','Torna alla composizione','kitchen','outline'):''))
-  const cabinet=selected==='cabinet'
-  const options=cabinet?multi(templates,([name,w,h,d],i)=>act('new',preview(i)+'<b>'+name+'</b><small>'+dims(w,h,d)+' mm</small>','','template','data-index="'+i+'"')):gallery(p,selected,ui)
-  const title=current?kitchen.status().name:p.name
-  modal('Progetto','<div class="projectTools"><form id="'+(current?'kRename':'rename')+'"><label>Nome del progetto<input aria-label="Nome progetto" name="name" maxlength="72" required value="'+esc(title)+'"></label>'+
+  if(current)return kitchen.menu(act('file','Scegli mobile','layers','link')+(tab==='kitchen'?'':act('toKitchen','Riprendi composizione','kitchen','outline')))
+  const title=current?kitchen.status().name:p.name,handles=handleList(m).length
+  const withCuts=m.parts.some(o=>o.recess||o.routes?.length)||m.joints.length||m.holes.length||m.notches.length||m.connectors?.cuts.length
+  modal('File e cronologia','<div class="projectCurrent"><div class="projectTools"><form id="'+(current?'kRename':'rename')+'"><label>Progetto aperto<input aria-label="Nome progetto" name="name" maxlength="72" required value="'+esc(title)+'"></label>'+
     '<button class="primary iconButton" aria-label="Rinomina progetto" title="Rinomina progetto">'+icon('check')+'</button></form>'+
     '<div class="fileTools" role="group" aria-label="File">'+iconAct('open','Apri progetto o importa un modello 3D','folder','outline')+iconAct('save','Salva una copia del progetto','save','outline')+'</div></div>'+
-    '<div class="examples projectAccess">'+(!p.family&&!current?act('hardware','Editor ferramenta','edit','outline'):'')+
-    act(current?'kHistory':'history',current?'Cronologia della cucina':'Cronologia del progetto','undo','link')+'</div>'+
-    '<h3 class="assembly">Nuovo da modello</h3>'+buttons+'<div class="models" data-gallery="'+selected+'">'+options+'</div>'+
-    '<p class="modelsHint">Il nuovo modello mantiene le impostazioni del laboratorio. Salva una copia per conservare il progetto attuale.</p>'+
-    (cabinet?'<div class="examples"><span>Esempi</span>'+act('dominoExample','Libreria DOMINO','joint','link')+act('ofExample','Libreria OF 1400','groove','link')+'</div>'+
-    '<div class="examples">'+act('hardwareExample','Ante e cassetti','doors','link')+act('concealedExample','Guide a scomparsa','layers','link')+act('insetExample','Madia a filo','box','link')+'</div>':'')+
+    '<div class="examples projectAccess">'+act('projectPath','Progetto','list','outline')+
+    (!p.family&&!current?act('hardware','Frontali e posa','edit','outline'):'')+
+    act(current?'kHistory':'history',current?'Cronologia della cucina':'Cronologia del progetto','undo','link')+'</div></div>'+
+    '<div class="filebuttons">'+act('file','Scegli mobile','layers','outline')+act('toKitchen','Riprendi composizione','kitchen','outline')+act('kPatterns','Composizioni modulari','layers','outline im-open')+'</div>'+
     (current?'':    '<details class="exchange"><summary>Scambio 3D</summary><p>Apri un GLB, OBJ o STL per riconoscere i pannelli. Puoi anche provare il riconoscimento sul mobile attuale.</p>'+
     '<div class="filebuttons">'+act('exportOBJ',m.connectors?.cuts.length?'OBJ senza mortase né fori':'OBJ senza mortase','box','link')+act('tryRecognition','Prova riconoscimento','eye','link')+'</div>'+
     (m.connectors?.cuts.length?'<p>'+m.connectors.groups.length+' kit DOMINO · '+m.connectors.cuts.length+' sedi. L’assemblato e l’esploso includono i connettori come oggetti separati. '+connectorNotice(m.connectors)+'</p>':'')+
     (m.connectors?.missing.map(item=>warn(esc(connectorWarning(item)))).join('')||'')+
-    (m.joints.length||m.holes.length||m.notches.length||m.connectors?.cuts.length?'<div class="filebuttons">'+act('cutOBJ',m.connectors?.cuts.length?'OBJ con sedi vuote':m.notches.length?'OBJ con scassi e fori':m.holes.length?'OBJ con forature':'OBJ con mortase','download','link')+(m.connectors?.groups.length?act('fullOBJ','OBJ assemblato','joint','link')+act('explodedOBJ','OBJ esploso','explode','link'):m.joints.length?act('fullOBJ','OBJ con tasselli','joint','link'):'')+'</div>':'')+
+    (handles?'<p>Le maniglie compaiono nell’assemblato e nell’esploso. '+handleNote+'</p>':'')+
+    (withCuts||handles?'<div class="filebuttons">'+(withCuts?act('cutOBJ',m.connectors?.cuts.length?'OBJ con sedi vuote':m.notches.length?'OBJ con scassi e fori':m.holes.length?'OBJ con forature':'OBJ con mortase','download','link'):'')+
+      (handles||m.connectors?.groups.length?act('fullOBJ','OBJ assemblato','joint','link')+act('explodedOBJ','OBJ esploso','explode','link'):m.joints.length?act('fullOBJ','OBJ con tasselli','joint','link'):'')+'</div>':'')+
     (m.hardwareIssues.length?warn('Forature ferramenta sospese ed escluse dagli OBJ. '+m.hardwareIssues[0]):'')+'</details>'))
 }
 function levels(){
   const b=p.bays[bay]
-  modal('Ripiani del vano '+(bay+1),'<p>Quota del bordo inferiore di ciascun ripiano dalla faccia superiore del fondo. Luce verticale '+fmt(m.H)+' mm.</p><form id="levels">'+
-    multi(levelsOf(p,b),(y,i)=>field('level'+i,'Ripiano '+(i+1),y))+
+  modal(p.rows?'Ripiani passanti':'Ripiani del vano '+(bay+1),'<p>Quota del bordo inferiore di ciascun ripiano dalla faccia superiore del fondo. Luce verticale '+fmt(m.H)+' mm. Per lo spessore usa 0 se deve seguire la scocca.</p><form id="levels">'+
+    multi(p.rows?rowLevels(p):levelsOf(p,b),(y,i)=>'<div class="levelPair">'+field('level'+i,'Ripiano '+(i+1),y)+field('shelfT'+i,'Spessore R'+(p.rows?1:bay+1)+'.'+(i+1),(p.rows||b).shelfT?.[i]||0)+'</div>')+
     '<p id="levelError" role="alert"></p><div class="filebuttons">'+act('uniform','Distribuisci uniformemente',null,'outline','type="button"')+'<button class="primary">Applica</button></div></form>')
 }
 function loads(){
   modal('Carichi dei ripiani','<p>Inserisci il peso utile in kg. I campi vuoti seguono il valore generale di <b>'+fmt(p.load.kg)+' kg</b>. Con 0 resta il solo peso del pannello. I ripiani sono numerati dal basso.</p>'+
-    '<form id="loads">'+multi(p.bays,(b,i)=>!b.n?'':'<fieldset><legend>Vano '+(i+1)+' · luce '+fmt(m.openings[i].width)+' mm</legend>'+
-      multi(m.openings[i].ys,(y,k)=>{
+    '<form id="loads">'+multi(loadBays(p),(b,i)=>!b.n?'':'<fieldset><legend>'+(p.rows?'Ripiani passanti':'Vano '+(i+1))+' · luce '+fmt(p.rows?p.w-2*p.t:m.openings[i].width)+' mm</legend>'+
+      multi(p.rows?rowLevels(p):m.openings[i].ys,(y,k)=>{
         const id='R'+(i+1)+'.'+(k+1),kg=b.loads?.[k]
         return '<label class="line"><span>'+id+' · quota '+fmt(y)+' mm</span><span class="input"><input type="text" inputmode="decimal" autocomplete="off" aria-label="Carico '+id+'" data-load="'+id+'" placeholder="'+fmt(p.load.kg)+'" value="'+(kg==null?'':fmt(kg))+'"><small>kg</small></span></label>'
       })+'</fieldset>')+
     '<div class="dfLoadActions"><p id="levelError" role="alert"></p><div class="filebuttons">'+act('clearLoads','Tutti al valore generale',null,'outline','type="button"')+'<button class="primary">Applica</button></div></div></form>')
 }
+function activeBand(q){
+  return q.rows?q.rows.bands[bayFrame(q,bay).row]:q
+}
+function pickRow(i){
+  bay=i
+  fields()
+  syncBench()
+}
 function widths(){
-  modal('Larghezza dei vani','<p>Inserisci le luci nette da sinistra. L’ultimo vano occupa lo spazio residuo. Nella vista Fronte puoi anche trascinare i divisori.</p><form id="widths">'+
-    multi(widthsOf(p).slice(0,-1),(v,i)=>field('width'+i,'Vano '+(i+1),v))+
+  const band=activeBand(p),count=p.rows?band.count:p.bays.length
+  modal('Larghezza dei vani'+(p.rows?' · fila '+(bayFrame(p,bay).row+1):''),'<p>Inserisci le luci nette da sinistra. L’ultimo vano occupa lo spazio residuo. Nella vista Fronte puoi anche trascinare i divisori.</p><form id="widths">'+
+    multi(spreadWidth(p,count,band).slice(0,-1),(v,i)=>field('width'+i,'Vano '+(i+1),v))+
     '<p id="remain"></p><p id="levelError" role="alert"></p><div class="filebuttons">'+act('equal','Distribuisci uniformemente',null,'outline','type="button"')+'<button class="primary">Applica</button></div></form>')
   const show=()=>{
-    const last=p.w-(p.bays.length+1)*p.t-$$('#widths input').reduce((s,el)=>s+number(el.value),0)
-    $('remain').textContent='Vano '+p.bays.length+' · '+(Number.isFinite(last)?fmt(last)+' mm':'—')
+    const last=netWidth(p,count,band)/10-$$('#widths input').reduce((s,el)=>s+number(el.value),0)
+    $('remain').textContent='Vano '+count+' · '+(Number.isFinite(last)?fmt(last)+' mm':'—')
   }
   $('widths').oninput=show;show()
 }
 function help(){
-  modal('Guida rapida','<p><b>1. Modello.</b> Premi il logo per aprire Progetto. Premi una quota per modificarla. Apri <b>Vani</b> per mostrare i numeri sul modello. Premi un numero per modificare i ripiani di quel vano. Trascina il pannello dal titolo o dalla presa a sei punti. Usa le frecce per spostarlo e Esc per chiuderlo. In Officina trovi le tavole dei pannelli e il fascicolo Laboratorio.</p>'+'<p><b>1. Parti da un mobile.</b> Premi il logo in alto a sinistra per scegliere un esempio o rinominare il progetto. Salva scarica un file JSON riapribile con il pulsante della cartella. Il browser conserva, se disponibile, una copia del mobile e una della composizione cucina.</p>'+
-  '<p><b>2. Modifica i vani.</b> Le dimensioni esterne includono ante, schiena e zoccolo. Ogni vano ha ripiani e ante propri. Scegli la posa sovrapposta o a filo per ante e cassetti nell’Editor ferramenta. Le quote manuali dei ripiani restano fisse finché non ne cambi il numero. Usa Quote ripiani per ridistribuirli.</p>'+
-  '<p><b>3. Disegna sul fronte.</b> Seleziona Fronte e trascina i ripiani o i divisori. Nascondi le ante per vedere dentro. Nelle altre viste trascina per ruotare. Il righello mostra le quote, i tre strati separano i pezzi. Seleziona un pannello per trovarlo sul foglio.</p>'+
-  '<p><b>Ante e cassetti.</b> Scegli il vano in Ripiani e ante e premi il pulsante con i cursori per aprire l’Editor ferramenta. Puoi anche aprirlo da Progetto. Scegli cerniere a tazza e guide laterali o a scomparsa. In Fori delle guide imposta il numero da 0 a 16 per binario, poi seleziona i centri o scrivi le quote. In Catalogo trovi anche i profili a filo. Regola le fughe e verifica la posa prevista per la ferramenta. In Importa PDF l’OCR locale legge anche le scansioni. Isola una vista e controlla le quote prima di trasferirle. Trascina i punti per spostare i fori. In Compatibilità confronta il pezzo e il carico con i limiti del profilo. I prezzi sono in CHF. Puoi avere cassetti sotto il primo ripiano e ante sopra. Apri mostra il movimento indicativo. Seleziona un pezzo per muovere la sola anta o il cassetto corrispondente.</p>'+
+  modal('Guida rapida','<p><b>1. Scegli mobile.</b> Premi il logo. A sinistra assegna il nome e scegli una famiglia. Al centro cerca un modello o un design modulare. A destra ruota l’anteprima, prova Fianchi estesi, Casuale e Apri. Adatta porta subito al modello. Progetta ti accompagna nelle scelte. Per riprendere o salvare il mobile corrente usa File e cronologia.</p>'+
+  '<p><b>Progetto.</b> Premi il nome accanto al logo per modificare il progetto aperto. Procedi con Avanti, torna con Indietro e annulla le modifiche del passo con Ripristina passo. Esci chiude la bozza. Nelle composizioni scegli il modulo in alto. In Riepilogo controlla il mobile e premi Salva e apri modello per confermare.</p>'+
+  '<p><b>2. Scegli la struttura.</b> All’avvio decidi tra divisori verticali interi e ripiani passanti. Nel secondo caso indica i ripiani, poi i vani di ogni fila dal basso. Puoi riservare l’intera fila centrale agli abiti. Cambia le quote e gli spessori quando vuoi. Per cambiare lo schema di partenza crea un nuovo mobile.</p>'+
+  '<p><b>Schiena.</b> B1 è il fondo orizzontale. S1 è la schiena verticale. La schiena esterna copre i quattro bordi della cassa. Quella interna è a filo con rientro 0 oppure arretrata. Per ogni nuova schiena a DOMINO specifica lo spessore. Se i tasselli sporgono scegli il rifilo a filo o la sporgenza. Prevedi chiodini o viti per mantenere l’aderenza.</p>'+
+  '<p><b>Schiene per gruppi.</b> In Schiena scegli Smart e spunta i vani sul prospetto dal fronte. Con Armadio misto parti da una fila bassa a DOMINO e una schiena in scanalatura sopra. Per ogni gruppo scegli un pannello continuo sugli appoggi o uno per vano. Verifica il formato dei fogli e gli appoggi delle giunte. I vani senza gruppo restano aperti sul retro.</p>'+
+  '<p><b>3. Distribuisci i frontali.</b> In Progetto, al passo Frontali e ferramenta, spunta le aperture anche sul prospetto. I ripiani si contano dal basso. Scegli ante separate o un’anta unica per ogni gruppo contiguo. Usa Mantieni e scegli altri spazi per completare il vano. In Costruzione dei cassetti regola spessori, fondo e assemblaggio della cassa.</p>'+
+  '<p><b>Frontale alto.</b> Apri l’esempio Madia con frontale alto. Nel vano 2 il primo cassetto nasconde il secondo e il terzo, mentre il quarto resta indipendente. In Cassetti imposta il numero di casse e scegli il gruppo da coprire. In Prova l’apertura estrai il portante, poi scegli un interno. Controlla il gioco davanti ai cassetti interni e la corsa delle guide.</p>'+
+  '<p><b>Inverti apertura.</b> Seleziona l’anta singola e premi le due frecce nella bolla. Puoi anche premere il lato cerniere in Ripiani oppure sceglierlo in Frontali e posa. Guarda il mobile di fronte. Il tratto blu nell’anteprima indica il lato delle cerniere. Invertire un’anta continua la mantiene intera.</p>'+
+  '<p><b>4. Regola le quote.</b> Le dimensioni esterne includono ante, schiena e zoccolo. Aggiungi l’ingombro di maniglie e DOMINO sporgenti. In Fronte trascina ripiani e divisori. Per i divisori apri Vani e poi Spessori singoli. Per i ripiani scegli Quote e spessori in Ripiani e frontali. Trascina la bolla dal titolo o dalla presa a sei punti. Esc la chiude.</p>'+
+  '<p><b>Zoccolo.</b> Regola il rientro della traversa posteriore Z2 dal retro della cassa, anche con il fronte a filo. Per lo zoccolo a H scegli una sola traversa centrale parallela al fronte. Fianchi estesi porta i fianchi fino a terra. Controlla la pianta e premi il codice del pezzo per aprire la tavola.</p>'+
+  '<p><b>Frontali e posa.</b> Dal modello premi il pulsante con i cursori in Ripiani o la matita sul ripiano o sul frontale. Seleziona il vano e lo spazio anche dal disegno. Profili e posa sono comuni al vano. Le maniglie valgono per tutto il mobile. Applica registra le modifiche insieme.</p>'+
+  '<p><b>Shop → Editor ferramenta.</b> Inserisci prodotto, produttore, codice e prezzo. In Dima e ricalco scrivi le misure o apri un PDF o una scansione. Indica due punti di una quota nota, imposta l’origine e verifica la scala con una seconda quota. Ricalca i fori, la tazza o gli angoli dello scasso. Controlla le profondità dalla scheda. Con Salva nello Shop conservi le quote. In Progetto scegli il prodotto e regoli la posa. Le modifiche all’inventario lasciano intatti i progetti precedenti.</p>'+
+  '<p><b>Forature.</b> Il riconoscimento ottico delle scansioni avviene in locale. Controlla le quote prima di trasferirle e prova la dima su scarto. In Compatibilità confronta il pezzo e il carico con i limiti del profilo. Per le maniglie usa la dima del prodotto scelto.</p>'+
   '<p><b>Ferramenta 3D.</b> Scegli <b>Shop → In uso → Vedi sul mobile</b>. Seleziona una posizione per avvicinarti, poi usa Apri o trascina il cursore. I riferimenti H aprono le tavole. Il righello li nasconde. Le forme sono indicative e le posizioni seguono le lavorazioni del progetto.</p>'+
-  '<p><b>Pensili.</b> Con Zoccolo a 0 apri Attaccaglie e binari in Struttura o scegli Pensili nell’Editor ferramenta. Seleziona Binario metallico. Importa la scheda PDF per i prefori sui fianchi, gli scassi della schiena S1 e i riferimenti sul binario. Controlla le quote, poi trasferiscile e premi Applica. Puoi salvare separatamente i due profili. Verifica le tavole F1, F2, S1 e Posa a parete. Portata e fissaggi a muro richiedono una verifica separata.</p>'+
+  '<p><b>Pensili.</b> Con Zoccolo a 0 apri Attaccaglie e binari in Struttura o scegli Pensili in Frontali e posa. Seleziona Binario metallico. Importa la scheda PDF per i prefori sui fianchi, gli scassi della schiena S1 e i riferimenti sul binario. Controlla le quote, poi trasferiscile e premi Applica. Puoi salvare separatamente i due profili. Verifica le tavole F1, F2, S1 e Posa a parete. Portata e fissaggi a muro richiedono una verifica separata.</p>'+
   '<p><b>Materiali e Shop.</b> In Distinta premi il materiale di un pezzo. Scegli una finitura, una tinta MDF o un articolo dello Shop. Per il multistrato puoi indicare il numero di strati. Nello Shop filtra con In uso o Adatti. Fori e montaggio porta alle quote dichiarate. Verifica la proposta nell’editor prima di applicarla. Il menu con tre punti apre la lista acquisti e l’esportazione del catalogo locale.</p>'+
-  '<p><b>4. Verifica prima del taglio.</b> Indica formato, spessore reale, rifilo e solco misurato. Il piano confronta più disposizioni rettilinee, senza garantire lo sfrido minimo. Stampa progetto include tutti i fogli. Le figure sono fuori scala.</p>'+
-  '<p><b>5. Scegli la schiena.</b> In Fresatura abilita la scanalatura. Imposta la fresa, i giochi e la profondità della cava. In Montaggio scegli se cielo e fondo coprono le spalle. In Struttura attiva Fianchi fino a terra per integrare i lati dello zoccolo. Il fondo resta tra i fianchi.</p>'+
+  '<p><b>5. Verifica prima del taglio.</b> Indica formato, spessore reale, rifilo e solco misurato. Il piano confronta più disposizioni rettilinee, senza garantire lo sfrido minimo. Stampa progetto include tutti i fogli. Le figure sono fuori scala.</p>'+
+  '<p><b>Interferenze.</b> Controlla la sezione della mortasa e della cava. Confronta rientro, asse in costa, tassello, affondi e profondità locale nelle proposte disponibili. Per le scorrevoli verifica le quote della guida scelta. Il controllo verifica gli ingombri geometrici. Prima della produzione verifica la tenuta e prova il nodo su uno scarto.</p>'+
   '<p><b>6. Confronta le alternative.</b> In Assistente modifica i prezzi, i tempi e la priorità. Esamina le differenze prima di applicarle. Analisi stima la flessione dei ripiani con i dati del materiale. Verifica utensile, tenuta, ferramenta, supporti e fissaggi.</p>'+
   '<p><b>Giunti DOMINO.</b> Imposta i diametri che possiedi, lo spessore e il carico utile. Carichi singoli differenzia i ripiani. Seleziona un giunto e un centro per leggere i due affondi. L’icona del giunto nel modello rende visibili i tasselli nel mobile. Nei file precedenti la scelta resta manuale finché non attivi Automatica.</p>'+
   '<p><b>7. Importa un mobile.</b> La cartella apre anche GLB, OBJ e STL. Controlla scala e fronte, seleziona i pannelli e isola gli accostamenti. Il piano dei grezzi usa formato e materiale attuali. Il fissaggio effettivo va verificato.</p>'+
@@ -962,6 +1057,23 @@ function toggleScene(name){
   }
   flags[name]=!flags[name];modelView();hint()
 }
+function projectContext(){
+  return inKitchen()?kitchen.context():{file:p,view:p,model:m,layout,stock:stock(),
+    units:[{q:p,model:m,id:'',index:0,x:0,y:0,top:p.h,end:p.w}],conflicts:[],combined:false,articles:installedMap(store.mounts(p,m))}
+}
+
+function openProjectPath(options={}){
+  if($('dialog').open)$('dialog').close()
+  const k=!options.file&&inKitchen()
+  try{
+    projectPath({
+      file:options.file||projectContext().file,fresh:!!options.fresh,step:options.step,back:options.back,
+      index:k?kitchen.baseUnit().index:0,bay:k||options.file?0:bay,articles:()=>store.articles(),
+      commit:(next,index)=>launchModel(next,true,index)
+    })
+  }catch(e){notify(e.message)}
+}
+
 const actions={
   sizeWindow:b=>{
     $('dialog').classList.toggle('view-full')
@@ -969,20 +1081,14 @@ const actions={
     $('dialog').querySelector('[data-act=sizeWindow]').focus({preventScroll:true})
   },
   ...workTools({modal,notify,saveFile,close:()=>$('dialog').close(),articles:()=>store.articles(),
-    context:()=>inKitchen()?kitchen.context():{file:p,view:p,model:m,layout,stock:stock(),units:[{q:p,model:m,id:'',index:0,x:0,y:0,top:p.h,end:p.w}],conflicts:[],combined:false,articles:installedMap(store.mounts(p,m))},
+    context:projectContext,
     commit:next=>{if(next.format==='incastro-cucina')kitchen.commit(next);else if(!update(readProject(next)))throw Error('Modifica non applicata. Controlla le quote.')}}),
+  sliding:()=>slidingDialog({modal,close:()=>$('dialog').close()},p,q=>update(q)),
+  grip:()=>gripDialog({modal,close:()=>$('dialog').close()},p,updated=>update(updated[0].q)),
   ...kitchen.actions,toKitchen:()=>{$('dialog').close();navigate('kitchen')},
-  file:menu,help,levels,widths,loads,hardware,
-  chooseFamily:b=>{
-    const key=b.dataset.family
-    kitchenSelected=key==='kitchen'
-    menu(key)
-    $('dialog').querySelector('[data-family="'+key+'"]').focus({preventScroll:true})
-  },
-  familyNew:b=>{
-    const next=createFamily(p,b.dataset.groupId,b.dataset.template)
-    if(update(next,true)){$('dialog').close();closeSide();cam('iso');showInspector('build')}
-  },
+  file:menu,projectPath:openProjectPath,help,levels,widths,loads,hardware,
+  groupFronts:()=>groupedHardware(p,bay,+$('shelfSpace').value,{modal,articles:()=>store.articles(),apply:next=>update(next)}),
+  smartBack:()=>openProjectPath({step:'smart'}),
   editEdges:()=>edgeDialog(p,modal,update),
   tableShop:()=>{navigate('shop');store.tableTools?.()},
   soloCuts:()=>saveRows('scassi',cutoutRows(m)),
@@ -997,6 +1103,9 @@ const actions={
   expand:()=>expand(!$('workspace').classList.contains('expanded')),
   toLab:()=>navigate('lab'),
   hardwareCSV:()=>{if(m.holes.length||m.notches.length)saveRows(m.notches.length?'ferramenta':'forature',hardwareRows(m))},
+  mixedExample:()=>{
+    if(update(mixedExample(p),true)){$('dialog').close();setSpace(0,1);showInspector('shelves')}
+  },
   concealedExample:()=>{
     update(concealedExample(p),true);$('dialog').close();closeSide()
     if(scene)setOpening(72)
@@ -1004,6 +1113,9 @@ const actions={
   insetExample:()=>{
     update(insetExample(p),true);$('dialog').close();closeSide()
     if(scene)setOpening(0)
+  },
+  rearClearance:()=>{
+    if(m.rearSuggestion)change('plinth.'+(p.plinth?.mode==='flush'?'flushRear':'rear'),m.rearSuggestion)
   },
   hardwareExample:()=>{
     update(hardwareExample(p),true);$('dialog').close();closeSide()
@@ -1022,11 +1134,12 @@ const actions={
     sel=b.dataset.id||sel
     const idx=$('pocketPicker')?.value
     const focus=flags.single&&idx?panelFeatures(m,sel)[+idx]:null
-    drawings.select(p,m,sel,b.dataset.joint??focus?.joint,b.dataset.hole||(focus?.kit||focus?.round||focus?.kind==='notch'?focus.id:''));navigate('draw')
+    drawings.select(p,m,sel,b.dataset.joint??focus?.joint,b.dataset.hole||(focus?.kit||focus?.round||focus?.kind==='notch'?focus.id:''),!!b.dataset.grip,!!b.dataset.routes);navigate('draw')
   },
   drawingPage:b=>{drawings.setPage(+b.dataset.index);work()},
   prevDrawing:()=>drawingAt(-1),nextDrawing:()=>drawingAt(1),
   strips:b=>{sel=b.dataset.id;drawings.toggleStrips();work()},
+  gripStrips:b=>{sel=b.dataset.id;drawings.toggleStrips('grip',p,m,sel);work()},
   drillStrips:b=>{sel=b.dataset.id;drawings.toggleStrips('drill',p,m,sel);work()},
   insertArticle:b=>{
     const h=m.holes.find(o=>o.id===b.dataset.hole&&o.kind==='threaded')
@@ -1046,6 +1159,16 @@ const actions={
   toModel:()=>navigate('model'),toGroove:()=>navigate('groove'),toAnalysis:()=>navigate('analysis'),
   enableGroove:()=>change('backMode','groove'),
   variant:b=>update({...p,topFit:b.dataset.top,bottomFit:b.dataset.bottom}),
+  frontExample:()=>{
+    if(update(frontExample(),true)){bay=1;setSpace(1,0);openProjectPath()}
+  },
+  sideboardExample:()=>{if(update(sideboardExample(),true))openProjectPath()},
+  backComparison:()=>{kitchen.load(backComparison());closeSide();openProjectPath()},
+  backJoints:()=>{
+    const i=m.joints.findIndex(j=>j.edge==='S1'||j.face==='S1')
+    if(i<0)navigate('joint')
+    else showJoint(i)
+  },
   dominoExample:()=>{update(dominoExample(p),true);$('dialog').close();navigate('joint')},
   ofExample:()=>{update({...fromTemplate(0,p),name:'Libreria OF 1400',backMode:'groove',bottomFit:'cover'},true);$('dialog').close();navigate('groove')},
   seeRear:()=>{Object.assign(flags,{explode:false,single:'',section:false,xray:false,focus:''});navigate('model');cam('rear')},
@@ -1053,6 +1176,7 @@ const actions={
   seeGroove:()=>{sel='B1';flags.explode=true;flags.open=true;flags.aperture=0;flags.movePart='';navigate('model');cam('iso')},
   enable:()=>change('method','domino'),
   autoDomino:()=>change('domino.mode','auto'),
+  resetCorrections:()=>{const q=structuredClone(p);delete q.corrections;update(q)},
   fixJoint:b=>{
     const q=correctionOptions(p,m).find(o=>o.key===b.dataset.fix)?.q
     if(q&&update(q))notify('Tracciatura aggiornata. Annulla con ⌘ Z.')
@@ -1109,6 +1233,21 @@ const actions={
     notify('Vista 3D completa attiva.')
   },
   locate:()=>navigate('cut',true),unpick:()=>highlight(''),
+  flipDoor:()=>{
+    const o=chose(sel)
+    if(!canFlip(o))return
+    try{
+      if(o.slide){
+        const next=structuredClone(p)
+        next.sliding.way=-o.slide.direction
+        next.sliding.active=next.sliding.count===1?0:1
+        if(update(next))notify(m.recessIssues?.[0]||'Scorrimento verso '+(next.sliding.way===1?'destra':'sinistra'))
+        return
+      }
+      const next=changeHand(p,o.bay,o.space??0,o.hand==='dx'?'sx':'dx')
+      if(update(next))notify(m.hardwareIssues[0]||m.recessIssues?.[0]||'Cerniere a '+handText(chose(sel))+' · vista dal fronte')
+    }catch(e){notify(e.message)}
+  },
   sheetPart:b=>{sel=b.dataset.id;navigate('cut',true)},
   showPart:b=>{sel=b.dataset.id;if(chose(sel)?.role==='door')flags.open=false;navigate('model')},
   sheet:b=>{sheet=+b.dataset.index;cut=-1;sel='';work()},
@@ -1116,15 +1255,16 @@ const actions={
   prevCut:()=>showPass(cut-1),nextCut:()=>showPass(cut+1),endCut:()=>showPass(-1),
   settings:()=>tab==='model'?showInspector('sizes'):showPanel('settings'),
   components:()=>showInspector('parts'),closeSide,
-  bay:b=>pickBay(b),
-  uniform:()=>{const next=structuredClone(p);next.bays[bay].levels=[];update(next);$('dialog').close()},
-  equal:()=>{update({...p,widths:[]});$('dialog').close()},
-  new:b=>{update(fromTemplate(+b.dataset.index,p),true);$('dialog').close();closeSide()},
+  bay:b=>pickBay(+b.dataset.index),
+  row:b=>pickRow(+b.dataset.index),
+  uniform:()=>{const next=structuredClone(p);discardCorrections(next,'uniformHeight');(next.rows||next.bays[bay]).levels=[];update(next);$('dialog').close()},
+  equal:()=>{const q=structuredClone(p);discardCorrections(q,'uniformWidth');activeBand(q).widths=[];update(q);$('dialog').close()},
   dec:b=>increment(b,-1),inc:b=>increment(b,1)
 }
 function increment(b,step){
   const k=b.dataset.key
-  change(k,(k==='bays'?p.bays.length:k==='n'?p.bays[bay].n:p.count)+step)
+  const bays=p.rows?activeBand(p).count:p.bays.length,shelves=p.rows?p.rows.bands.length-1:p.bays[bay]?.n
+  change(k,(k==='bays'?bays:k==='n'?shelves:p.count)+step)
 }
 function number(str){return str.trim().match(/^(?:\d+(?:[.,]\d*)?|[.,]\d+)$/)?Number(str.trim().replace(',','.')):NaN}
 document.addEventListener('input',e=>{
@@ -1134,6 +1274,11 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{
   const el=e.target,field=el.dataset.field
   if(el.id==='hwSlide'||el.id==='mtRange'){setOpening(+el.value);return}
+  if(el.id==='hwDrawerMotion'){
+    if(sel)highlight('')
+    setOpening(100,true)
+    return
+  }
   if(el.id==='mtArticle'){inspectMount(mounted[+el.value]);$('mtArticle').focus();return}
   if(el.id==='mtPlace'){inspectMount(flags.install,el.value);$('mtPlace').focus();return}
   if(el.id==='mtDrawing'){
@@ -1157,7 +1302,7 @@ document.addEventListener('change',e=>{
       scene?.focusPocket(+el.value);setActiveView()
       const slot=panelFeatures(m,flags.single)[+el.value]
       if(slot.kit)$('kitView').dataset.kit=slot.kit
-      $('hint').textContent=slot.kit?slot.id+' · '+slot.job+' · Ø '+fmt(slot.d)+(slot.round?'':' × '+fmt(slot.width))+' · '+(modelNote(slot)||(slot.through?'passante':'prof. '+fmt(slot.depth)+' mm')):slot.kind==='notch'?'Scasso passante · '+slot.group+' · '+dims(slot.w,slot.h,slot.depth)+' mm':slot.round?slot.label+' · '+slot.group+' · Ø '+fmt(slot.d)+' · Prof. '+fmt(slot.depth)+' mm':'G'+(slot.joint+1)+' · Ø '+fmt(slot.d)+' · Apertura '+fmt(slot.width)+' · Prof. '+fmt(slot.depth)+' · Battuta '+fmt(slot.stop)+' mm'
+      $('hint').textContent=slot.kit?slot.id+' · '+slot.job+' · Ø '+fmt(slot.d)+(slot.round?'':' × '+fmt(slot.width))+' · '+(modelNote(slot)||(slot.through?'passante':'prof. '+fmt(slot.depth)+' mm')):slot.kind==='notch'?'Scasso passante · '+slot.group+' · '+dims(slot.w,slot.h,slot.depth)+' mm':slot.round?slot.label+' · '+slot.group+' · Ø '+fmt(slot.d)+' · Prof. '+fmt(slot.depth)+' mm':'G'+(slot.joint+1)+' · Ø '+fmt(slot.d)+' · Apertura '+fmt(slot.width)+' · Prof. '+fmt(slot.depth)+(slot.through?' · S1 passante':' · Battuta '+fmt(slot.stop)+' mm')
     }
     return
   }
@@ -1168,6 +1313,23 @@ document.addEventListener('change',e=>{
   const raw=field.endsWith('supports.centers')||field.endsWith('hanging.railPoints')||field.endsWith('hanging.cleatPoints')
   const val=raw?el.value:el.type==='checkbox'?el.checked:el.tagName==='SELECT'&&!['doors','fixed','volume.faces'].includes(field)?el.value:number(el.value)
   if(Number.isNaN(val)){notify('Inserisci un numero valido.');fields();return}
+  if(field==='baseModule'){kitchen.pick(Number(val));return}
+  if((field==='backMode'||field==='k.backMode')&&val==='smart'){
+    fields()
+    openProjectPath({step:'smart'})
+    return
+  }
+  if((field==='backMode'||field==='k.backMode')&&dominoMode(val)){
+    const unit=field==='k.backMode'?kitchen.baseUnit():null
+    fields()
+    chooseBack(unit?unit.q:p,val,modal,next=>{
+      if(!unit)return update(next)
+      const file=structuredClone(kitchen.context().file)
+      file.modules[unit.index].q=next
+      kitchen.commit(file)
+    })
+    return
+  }
   if(field.startsWith('k.'))kitchen.change(field.slice(2),val)
   else change(field,val)
 })
@@ -1229,7 +1391,7 @@ document.addEventListener('submit',e=>{
   }
   if(e.target.id==='loads'){
     const q=structuredClone(p)
-    for(const b of q.bays)delete b.loads
+    for(const b of q.rows?[q.rows]:q.bays)delete b.loads
     for(const el of $$('#loads input')){
       if(!el.value.trim())continue
       const id=el.dataset.load,kg=number(el.value)
@@ -1238,8 +1400,8 @@ document.addEventListener('submit',e=>{
         el.focus();return
       }
       const [i,k]=id.slice(1).split('.').map(v=>Number(v)-1)
-      const b=q.bays[i]
-      b.loads??=Array(b.n).fill(null)
+      const b=q.rows||q.bays[i]
+      b.loads??=Array(q.rows?q.rows.bands.length-1:b.n).fill(null)
       b.loads[k]=kg
     }
     if(update(q))$('dialog').close()
@@ -1247,8 +1409,15 @@ document.addEventListener('submit',e=>{
   }
   if(e.target.id==='levels'||e.target.id==='widths'){
     const q=structuredClone(p)
-    if(e.target.id==='levels')q.bays[bay].levels=$$('#levels input').map(el=>number(el.value))
-    else q.widths=$$('#widths input').map(el=>number(el.value))
+    discardCorrections(q,'board')
+    if(e.target.id==='levels'){
+      const owner=q.rows||q.bays[bay]
+      owner.levels=$$('#levels [data-field^=level]').map(el=>number(el.value))
+      const ts=$$('#levels [data-field^=shelfT]').map(el=>number(el.value))
+      if(ts.some(n=>n!==0))owner.shelfT=ts
+      else delete owner.shelfT
+    }
+    else activeBand(q).widths=$$('#widths input').map(el=>number(el.value))
     try{validate(q);update(q);$('dialog').close()}catch(e){$('levelError').textContent=e.message}
   }
 })
@@ -1317,7 +1486,7 @@ document.addEventListener('click',e=>{
   }
 })
 document.addEventListener('keydown',e=>{
-  if($('dialog').open)return
+  if($('dialog').open||$('projectPath').open||$('chooseMobile').open)return
   if(e.key==='Escape'&&document.querySelector('.drop[aria-expanded=true],#moreViews[aria-expanded=true]')){closeMenus(true);return}
   if(e.key==='Escape'&&$('workspace').dataset.tool){
     if(e.target.matches('input,select'))fields()
@@ -1345,10 +1514,10 @@ document.addEventListener('keydown',e=>{
     }
   }
 })
-const {work,syncBench,alignMenu,syncNavigation,setActiveView,hideInspector,showInspector,toolFields,pickBay,referenceHighlight}=
+renderIcons()
+const {work,syncBench,alignMenu,syncNavigation,setActiveView,hideInspector,showInspector,toolFields,pickBay,setSpace,referenceHighlight}=
   spazio({$, $$,ui,state:()=>({p,m,bay,sel,scene}),setBay:i=>{bay=i},fields,components,closed,hardwareLinks,smallScreen,
     closeSide,showPanel,highlight,modelView,renderWork,change,update,notify,number,expand})
-renderIcons()
 function initScene(){
   try{
     scene=scene3D($('host'),pickModel,()=>{setActiveView();hint()},movePart)
@@ -1358,3 +1527,4 @@ function initScene(){
 }
 initScene()
 recalc()
+if(!lastProject)menu()

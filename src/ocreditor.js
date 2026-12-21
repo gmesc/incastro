@@ -70,7 +70,7 @@ export function ocrEditor(panel,refresh){
     el('tools').hidden=false
     el('turn').value='0'
     el('layout').value='11'
-    if(needsOCR(next.sheet))start()
+    if(!next.manual&&needsOCR(next.sheet))start()
     else status('OCR locale disponibile per scansioni o dettagli privi di testo.')
   }
   function detail(row,line){

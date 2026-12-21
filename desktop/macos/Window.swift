@@ -67,7 +67,8 @@ final class Window: NSObject, WKUIDelegate, WKNavigationDelegate, WKDownloadDele
                   completionHandler: @escaping (URL?) -> Void) {
         #if QA
         let temp = URL(fileURLWithPath:ProcessInfo.processInfo.environment["INCASTRO_QA_PROFILE"]!)
-        completionHandler(temp.appendingPathComponent("Export.png"))
+        let name = suggestedFilename.hasSuffix(".json") ? "Progetto.incastro.json" : "Export.png"
+        completionHandler(temp.appendingPathComponent(name))
         #else
         let save = NSSavePanel()
         save.nameFieldStringValue = (suggestedFilename as NSString).lastPathComponent

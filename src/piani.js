@@ -7,7 +7,7 @@ const ensure=(ok,text)=>{if(!ok)throw Error(text)}
 const dec=n=>Math.round(n*10)/10
 const near=(a,b)=>Math.abs(a-b)<.001
 export const workTypes=['sink','tap','hob','custom','circle']
-export const cutLabels={...deviceNames,custom:'Apertura libera',circle:'Foro passante'}
+export const cutLabels={...deviceNames,custom:'Apertura libera',circle:'Foro passante / passacavi'}
 export function worktopFor(units,active=0){
   const seed=units[active],bay=seed?.y===0&&seed.top<1350?seed:units.find(u=>!u.y&&u.top<1350)
   const {top:y=840,x=0,end=600,q}=bay||{}
@@ -25,6 +25,27 @@ export function cutFor(kind,top,x=top.w/2,article){
   const [w,d,r]=({sink:[440,380,10],tap:[35,35,17.5],hob:[560,490,5],circle:[60,60,30],custom:[200,100,0]})[kind]
   const cut={kind,x:dec(x),y:dec(kind==='tap'?top.d-65:top.d/2+(kind==='hob'?30:0)),w,d,r,checked:false}
   return article?applyTemplate(cut,article):cut
+}
+export function cutCenter(top,unit){
+  const x=unit.x+unit.q.w/2-top.x
+  return x>0&&x<top.w?round(x):top.w/2
+}
+export const circularCut=c=>c.kind==='tap'||c.kind==='circle'
+export function cutForUnit(kind,top,unit,linked,article){
+  const c=cutFor(kind,top,cutCenter(top,unit),article)
+  if(linked&&kind!=='tap')c.y=round(top.wall+top.d-(unit.z||0)-unit.q.d/2+(kind==='hob'?30:0))
+  const sink=kind==='tap'&&top.cuts.find(q=>q.kind==='sink'&&q.x===c.x)
+  if(sink){
+    const start=sink.y+sink.d/2
+    if(top.d-start>c.d)c.y=round((start+top.d)/2)
+    else c.x=Math.min(top.w-c.w/2-15,sink.x+sink.w/2+c.w/2+32)
+  }
+  return c
+}
+export function modifyCut(c,key,value){
+  c[key]=value
+  if(key==='w'&&circularCut(c)){c.d=value;c.r=value/2}
+  if(key!=='checked')c.checked=false
 }
 export function applyTemplate(source,item){
   const cut={...source,checked:false}
@@ -80,8 +101,8 @@ const extent=(o,j)=>o.xyz[j]+o.size[j]
 const overlap=(o,q)=>o.xyz.every((v,i)=>Math.min(extent(q,i),extent(o,i))-Math.max(v,q.xyz[i])>.001)
 
 export function supportFor(a,c,units){
-  const x=round(a.x+c.x)
-  return units.find(u=>near(u.top,a.y)&&x>=u.x&&x<u.end)
+  const x=round(a.x+c.x),z=round((a.wall||0)+a.d-c.y)
+  return units.find(u=>near(u.top,a.y)&&x>=u.x&&x<u.end&&(u.z===undefined||z>=u.z&&z<=u.z+u.q.d))
 }
 export function addWorktops(tops,units,model,D,conflicts){
   const {parts,devices,fitNotes,fitIssues}=model
@@ -91,9 +112,9 @@ export function addWorktops(tops,units,model,D,conflicts){
       material:mats[a.mat][0],xyz:[a.x,a.y,round(a.wall-D)],size:[a.w,a.t,a.d],cutouts:[]}
     const intersected=parts.filter(q=>overlap(o,q))
     if(intersected.length)conflicts.push(id+' attraversa '+intersected.map(q=>q.id).join(', ')+'. Verifica quota e lunghezza del piano.')
-    const supports=units.filter(u=>near(u.top,a.y)&&u.end>a.x&&u.x<a.x+a.w&&u.q.builtin?.kind!=='dishwasher')
+    const supports=units.filter(u=>near(u.top,a.y)&&u.end>a.x&&u.x<a.x+a.w&&(u.z||0)<a.wall+a.d&&(u.z||0)+u.q.d>a.wall&&u.q.builtin?.kind!=='dishwasher')
     if(!supports.length)fitNotes.push(id+' · Nessun appoggio riconosciuto alla quota inferiore.')
-    if(supports.some(u=>a.d+a.wall<u.q.d))fitNotes.push(id+' · Il piano arretra rispetto ai frontali di almeno un modulo.')
+    if(supports.some(u=>a.d+a.wall<round((u.z||0)+u.q.d)||a.wall>(u.z||0)))fitNotes.push(id+' · Il piano arretra rispetto ai frontali di almeno un modulo.')
     for(const [j,c] of a.cuts.entries()){
       const tag=id+'-S'+(j+1),label=cutLabels[c.kind]
       const cx=round(a.x+c.x),cz=round(extent(o,2)-c.y),ty=round(a.y+a.t)

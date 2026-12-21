@@ -1,0 +1,172 @@
+/* Due superfici a tutto schermo. Nome, selezione e comandi restano visibili
+   mentre la sola lista dei modelli scorre. */
+#chooseMobile[open],#projectPath.projectFlow[open]{
+  --launch-pad:clamp(18px,2.3vw,50px);--launch-gap:clamp(14px,1.5vw,28px);
+  position:fixed;inset:0;box-sizing:border-box;width:100vw;height:100dvh;max-width:none;max-height:none;
+  margin:0;padding:0;border:0;border-radius:0;box-shadow:none;overflow:hidden;isolation:isolate;
+  display:grid;grid-template-rows:auto minmax(0,1fr);color:var(--ink);background:var(--panel-bg)
+}
+:is(#chooseMobile,#projectPath.projectFlow) :is(h1,h2,h3,p){margin:0;padding:0;letter-spacing:normal;text-transform:none;white-space:normal}
+:is(#chooseMobile,#projectPath.projectFlow) button{
+  min-width:0;line-height:1.25;font-size:15px;font-weight:550;text-transform:none;letter-spacing:normal;border-radius:9px
+}
+:is(#chooseMobile,#projectPath.projectFlow) button:not(.launchPrimary):not(:disabled):hover{background:var(--hover);color:var(--on-active)}
+:is(#chooseMobile,#projectPath.projectFlow) :is(button,select,input):focus-visible{outline:2px solid var(--accento);outline-offset:-2px}
+:is(#chooseMobile,#projectPath.projectFlow) button:disabled{opacity:.45}
+.launchHead,.launchIdentity,.launchTools,.chooseControls,.chooseCaption,.chooseActions,.flowTools,.flowNav{display:flex;align-items:center;gap:10px;min-width:0}
+.launchHead{justify-content:space-between;padding:clamp(12px,2.15vh,24px) var(--launch-pad);border-bottom:1px solid var(--line);background:white}
+.launchIdentity{gap:14px}
+.launchIdentity>svg{width:34px;height:34px;flex:none}
+:is(#chooseMobile,#projectPath.projectFlow) .launchIdentity h1{font-weight:660;letter-spacing:-.03em;font-size:clamp(22px,1.9vw,32px);line-height:1.16;white-space:nowrap}
+.launchHead .launchTools{gap:6px}
+.launchHead .launchTools>button{color:var(--sub)}
+:is(#chooseMobile,#projectPath.projectFlow) button.launchIcon{width:38px;height:38px;padding:0;flex:none}
+.launchTools button:last-of-type{margin-left:12px}
+:is(#chooseMobile,#projectPath.projectFlow) button.launchPrimary,:is(#chooseMobile,#projectPath.projectFlow) button.launchOutline{
+  display:flex;align-items:center;justify-content:center;gap:14px;height:50px;padding:0 22px;font-size:17px;font-weight:620
+}
+:is(#chooseMobile,#projectPath.projectFlow) button.launchPrimary{background:#076d9e;border:1px solid #076d9e;color:white}
+:is(#chooseMobile,#projectPath.projectFlow) button.launchPrimary:hover:enabled{background:#08577d}
+:is(#chooseMobile,#projectPath.projectFlow) button.launchPrimary:focus-visible{outline-color:white;outline-offset:-4px}
+:is(#chooseMobile,#projectPath.projectFlow) button.launchOutline{border:1px solid var(--rule);color:var(--ink);background:white}
+.chooseBody{min-height:0;display:grid;grid-template-columns:clamp(250px,22vw,428px) clamp(276px,25vw,476px) minmax(0,1fr)}
+.chooseBody>div{min-height:0;min-width:0}
+.chooseName,.chooseItems{background:white;border-right:1px solid var(--line);padding:var(--launch-pad) var(--launch-gap);display:flex;flex-direction:column}
+.chooseName{overflow:auto;overscroll-behavior:contain;padding-left:var(--launch-pad)}
+#chooseMobile .chooseName label,#chooseMobile .chooseName h2{
+  font-weight:620;color:var(--ink);font-size:17px;letter-spacing:-.01em;line-height:1.3;margin:0 0 10px
+}
+#chooseMobile .chooseName input,#chooseMobile .chooseFilter input{
+  padding:0 13px;width:100%;height:44px;border-radius:9px;font-size:16px;flex:none
+}
+#chooseMobile .chooseName input{margin-bottom:clamp(22px,5vh,48px);font-weight:510}
+#chooseMobile .chooseFilter input{height:39px;font-size:15px;background:var(--bg);border:1px solid var(--line);font-weight:430}
+#chooseMobile .chooseFilter input:focus{background:white}
+.chooseFamily{display:grid;gap:6px}
+#chooseMobile :is(.chooseFamily,#startItems) button{display:flex;justify-content:flex-start;width:100%;min-height:40px;height:auto;text-align:left;padding:9px 12px;gap:10px;white-space:normal}
+#chooseMobile .chooseFamily button{min-height:54px;font-size:clamp(15px,1.13vw,18px);border:1px solid var(--line)}
+#chooseMobile :is(.chooseFamily,#startItems) button svg{flex:none;color:var(--sub)}
+#chooseMobile :is(.chooseFamily,#startItems) button svg:last-child{margin-left:auto}
+#chooseMobile :is(.chooseFamily,#startItems) button[aria-pressed=true]{background:#e0f3fc;color:#07597f;font-weight:635;border-color:#96d2ed}
+#chooseMobile :is(.chooseFamily,#startItems) button[aria-pressed=true] svg{color:#0576a8}
+#chooseMobile #startItems button[aria-pressed=false] svg{visibility:hidden}
+.chooseResume{padding-top:34px;margin-top:auto;min-width:0}
+.chooseResume span{display:block;font-size:13px;color:var(--sub)}
+#chooseMobile .chooseResume button{display:flex;gap:6px;padding:0 8px 0 0;max-width:100%;color:var(--accento)}
+.chooseResume button b{font-weight:590;min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.chooseResume button svg{flex:none}
+.chooseItems{padding:0}
+.chooseFilter{padding:var(--launch-pad) var(--launch-gap) 12px}
+#startItems{padding:0 var(--launch-gap) var(--launch-pad);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#chooseMobile #startItems h2{font-size:14px;letter-spacing:.015em;font-weight:615;color:var(--sub);margin:16px 0 6px 10px}
+#chooseMobile #startItems h2:first-child{margin-top:9px}
+#chooseMobile #startItems h2:not(:first-child){border-top:1px solid var(--line);padding-top:15px}
+#chooseMobile #startItems button{min-height:38px;padding:9px 10px;font-weight:480;font-size:clamp(15px,1.1vw,17px)}
+#chooseMobile #startItems p{color:var(--sub);font-size:15px;margin-top:12px}
+.chooseStage,.flowStage{background:linear-gradient(145deg,#f7fafc,#edf3f6);position:relative;display:grid;min-height:0;min-width:0}
+.chooseStage{grid-template-rows:auto minmax(0,1fr) auto auto}
+.chooseControls{justify-content:center;padding:var(--launch-pad) var(--launch-gap) 0;gap:8px}
+#chooseMobile .chooseControls button,.flowTools button{background:#fff;border:1px solid var(--line);box-shadow:0 2px 3px #12314506;height:39px;padding:0 13px;white-space:nowrap}
+#chooseMobile .chooseControls [data-start=open]{min-width:96px}
+#chooseMobile .chooseControls [aria-pressed=true],#chooseMobile .chooseControls [aria-checked=true]{background:#ddf3ff;border-color:#a9d5e9;color:#025c82}
+#chooseMobile [data-start=extend] i{display:flex;align-items:center;width:30px;height:18px;border-radius:18px;background:#8498a6;padding:3px}
+#chooseMobile [data-start=extend] i:before{content:"";width:12px;height:12px;border-radius:50%;background:white;transition:transform .15s ease}
+#chooseMobile [data-start=extend][aria-checked=true] i{background:var(--accento)}
+#chooseMobile [data-start=extend][aria-checked=true] i:before{transform:translateX(12px)}
+.furniturePreview{min-width:0;min-height:0;position:relative;isolation:isolate;overflow:hidden}
+.furniturePreview canvas{display:block;width:100%;height:100%;cursor:grab;position:absolute;inset:0;touch-action:none}
+.furniturePreview canvas:active{cursor:grabbing}
+.chooseCaption{padding:0 var(--launch-pad) clamp(18px,3.4vh,52px);justify-content:space-between;flex-wrap:wrap;gap:8px}
+#chooseMobile .chooseCaption h2{font-size:clamp(19px,1.7vw,28px);letter-spacing:-.025em;font-weight:630;line-height:1.15;margin-bottom:6px}
+#itemDetails,#startSize{color:var(--sub);font-size:15px}
+#startSize{font-weight:570;color:var(--ink);white-space:nowrap}
+.chooseFoot{background:white;padding:clamp(14px,2.6vh,34px) var(--launch-pad);border-top:1px solid var(--line);display:grid;gap:12px}
+#chooseMobile .chooseFoot p{font-size:15px;line-height:1.3;color:var(--sub)}
+#chooseMobile #startMessage[data-error]{color:#962f19}
+.chooseActions>button{flex:1}
+@media(max-width:1120px){
+ .chooseBody{grid-template-columns:226px 244px minmax(0,1fr)}
+ #chooseMobile .chooseFamily button{padding:9px;gap:6px}
+ #chooseMobile .chooseControls button{font-size:14px;padding:0 9px;gap:6px}
+ .chooseControls{gap:5px}
+ #chooseMobile .chooseControls [data-start=open]{min-width:82px}
+}
+@media(max-height:740px){
+ #chooseMobile[open],#projectPath.projectFlow[open]{--launch-pad:18px}
+ #chooseMobile #startItems button{min-height:34px;padding-block:6px}
+ #chooseMobile .chooseFamily button{min-height:45px}
+ #chooseMobile .chooseName input{margin-bottom:22px}
+ .chooseFoot{padding-block:15px;gap:9px}
+ .chooseCaption{padding-bottom:17px}
+}
+@media(max-width:950px){
+ .chooseBody{grid-template-columns:205px 220px minmax(0,1fr)}
+ #chooseMobile .chooseControls{flex-wrap:wrap}
+ #chooseMobile .chooseFamily button svg:last-child{display:none}
+ .chooseActions>button{padding:0 12px!important}
+}
+@media(max-width:815px){
+ .chooseBody{grid-template-columns:minmax(0,45fr) minmax(0,55fr);grid-template-rows:minmax(190px,37%) minmax(0,1fr)}
+ .chooseStage{grid-column:1/-1;border-top:1px solid var(--line)}
+ #chooseMobile .chooseFamily{gap:2px}
+ #chooseMobile .chooseFamily button{min-height:32px;font-size:14px;padding:5px 6px;border-color:transparent}
+ #chooseMobile .chooseFamily button svg{width:18px;height:18px}
+ .chooseName,.chooseFilter{padding:10px}
+ .chooseName .chooseResume,#chooseMobile .chooseName h2{display:none}
+ #chooseMobile .chooseName label{margin-bottom:4px;font-size:14px}
+ #chooseMobile .chooseName input,#chooseMobile .chooseFilter input{height:34px;margin-bottom:5px;font-size:15px}
+ #chooseMobile .launchTools button:not(.launchIcon){width:34px;overflow:hidden;display:flex;justify-content:center;align-items:center;gap:0;line-height:0;height:36px;padding:0;font-size:0}
+ #chooseMobile .launchTools{gap:2px}
+ .chooseFoot,.chooseCaption{padding:8px 12px}
+ .chooseControls{padding:9px 6px 0}
+ #chooseMobile .chooseControls button{font-size:13px;padding:0 8px;height:33px}
+ #chooseMobile .chooseControls button svg{width:16px}
+ .chooseStage .chooseCaption h2{font-size:17px!important;margin-bottom:1px!important}
+ #itemDetails,#startSize,#chooseMobile .chooseFoot p{font-size:13px}
+ .chooseFoot{gap:6px}
+ #chooseMobile .chooseFoot button{height:40px;font-size:15px}
+ #chooseMobile .launchIdentity{gap:7px}
+ #chooseMobile .launchIdentity svg{width:27px;height:27px}
+ #chooseMobile .launchHead{padding:10px 12px}
+ #chooseMobile #startItems button{padding:7px 8px;font-size:14px}
+ .chooseFilter{padding-bottom:3px}
+}
+@media(max-width:815px) and (max-height:690px){
+ #chooseMobile .chooseFoot p:not([data-error]),#itemDetails{display:none}
+ .chooseBody{grid-template-rows:148px minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){#chooseMobile *{transition:none!important}}
+
+#app[data-tab=model] #side .blocktitle:has([data-section="model-Spessori singoli"]){display:block;margin:0;padding:0 var(--pad)}
+#levels .levelPair{display:flex;gap:14px;flex-wrap:wrap}
+#levels .levelPair label{flex:1 1 190px}
+@media(max-width:815px){
+  #chooseMobile .chooseFamily button{min-height:36px!important;padding:4px 5px;gap:6px}
+  #chooseMobile .chooseFoot .chooseActions button{min-height:38px;height:40px;font-size:15px;gap:5px}
+  #chooseMobile .chooseFoot .chooseActions{gap:6px}
+  #chooseMobile .launchHead .launchTools button{min-height:34px;height:34px;padding:0}
+  #chooseMobile .launchHead .launchTools button.launchIcon{margin-left:2px}
+  #chooseMobile .chooseControls{gap:5px;padding-inline:5px;flex-wrap:wrap}
+  #chooseMobile .chooseControls button{padding:0 6px;font-size:13px;min-height:32px;height:32px;gap:5px}
+  #chooseMobile .chooseControls [data-start=open]{min-width:0}
+}
+@media(max-width:415px){
+  #chooseMobile .launchIdentity h1{font-size:18px}
+  #chooseMobile .launchIdentity svg{width:23px;height:23px}
+  #chooseMobile .launchHead{padding:7px 9px}
+  #chooseMobile .chooseName,#chooseMobile .chooseFilter{padding:8px}
+  #chooseMobile .chooseName .chooseFamily button{font-size:13px}
+  #chooseMobile .chooseFamily button svg{display:none}
+  #chooseMobile #startItems{padding:0 7px 8px}
+  #chooseMobile .chooseStage .chooseControls button:not(.launchIcon) svg{display:none}
+  #chooseMobile .chooseStage .chooseControls .launchIcon{width:31px}
+  #chooseMobile .chooseFoot .chooseActions button{padding:0 8px!important}
+  #chooseMobile .chooseCaption{display:grid;gap:3px}
+  #chooseMobile .chooseName input,#chooseMobile .chooseFilter input{padding-inline:7px}
+}
+@media(max-width:815px) and (max-height:690px){
+  #chooseMobile .chooseBody{grid-template-rows:minmax(128px,min(214px,45%)) minmax(0,1fr)}
+  #chooseMobile .chooseFamily button{min-height:30px!important}
+  #chooseMobile .chooseName label{font-size:13px}
+  #chooseMobile .chooseName input,#chooseMobile .chooseFilter input{margin-bottom:4px}
+}

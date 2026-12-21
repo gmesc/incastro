@@ -1,3 +1,4 @@
+import {pickModel} from './avvio-ui.mjs'
 import {checkPDF} from './importazione.mjs'
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
@@ -50,8 +51,7 @@ try{
       kb:Math.ceil([performance.getEntriesByType('navigation')[0],...performance.getEntriesByType('resource')].reduce((n,e)=>n+e.encodedBodySize,0)/1000)
     }))
     console.log(edition,perf,requested.map(n=>n.split('.')[0]).join(' '))
-    await page.locator('#file').click()
-    await page.locator('#dialog [data-act=insetExample]').click()
+    await pickModel(page,'flush')
     await checkPDF(page,edition==='lite')
     if(edition==='web'){
       assert.ok(requested.some(path=>path.includes('ocr-ita.')))
@@ -72,8 +72,7 @@ try{
     if(name==='kernel'){
       await page.waitForSelector('html[data-ready=true][data-engine=js]')
       await page.locator('#host canvas').first().waitFor()
-      await page.click('#file')
-      await page.click('[data-act=hardwareExample]')
+      await pickModel(page,'hardware')
       await page.waitForFunction(()=>JSON.parse(localStorage.getItem('incastro.progetto.v1')).name.includes('Madia'))
       assert.match(await page.locator('html').getAttribute('data-engine'),/^js$/)
     }else{

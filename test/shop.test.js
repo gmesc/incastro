@@ -196,6 +196,14 @@ test('Shop · cerniere sovrapposte e interne, interassi, limiti, passaggio rever
   assert.equal(design(q).hardwareIssues.length,0)
   assert.throws(()=>hardwareDraft(p,m,itemOf(hinge({dimensioni:{diametro_scodellino_mm:'Ø 35?'}})),1))
 })
+test('Shop · la prima cerniera scelta per una porta con apertura a destra mantiene il lato',()=>{
+  const p=newProject(3)
+  p.bays[0].hand='dx'
+  const {q}=hardwareDraft(p,design(p),itemOf(hinge()),0)
+  assert.equal(q.bays[0].hinge.hand,'dx')
+  assert.deepEqual(design(q).hinges.map(h=>h.wall),['F2','F2'])
+  assert.equal(p.bays[0].hinge,undefined)
+})
 test('Shop · guide, quota anteriore e nessun centro per deduzione dal sistema 32',()=>{
   const p=concealedExample(newProject()),a=itemOf(guide())
   const {q,notes}=hardwareDraft(p,design(p),a,0)

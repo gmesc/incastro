@@ -17,7 +17,29 @@ Rettangolo di partenza per il taglio, misurato sulle punte lunghe. Le battute in
 Accoppiamento tra due pezzi tramite uno o più tasselli. A ogni tassello corrispondono due mortase con gli imbocchi coincidenti.
 
 **Zoccolo**  
-Gruppo di elementi sotto il fondo. I traversi collegano le fasce anteriore e posteriore. Se i fianchi arrivano a terra, sostituiscono i traversi laterali.
+Gruppo di elementi sotto il fondo. Le fasce lunghe comprendono fronte e retro ed eventuali fasce interne. I traversi corti collegano due fasce adiacenti. Se i fianchi arrivano a terra, sostituiscono i traversi laterali.
+
+**Struttura a montanti interi**
+
+I divisori vanno dal fondo al cielo. Ogni vano è una colonna e può avere i propri ripiani. Uno spazio è la luce tra due piani di quella colonna.
+
+**Struttura a ripiani passanti**
+
+Ogni ripiano fisso va da fianco a fianco. Il vano è una delle aperture di una fila delimitata da due piani. I divisori corti occupano solo l’altezza di quella fila.
+
+**Fila**
+
+Fascia del mobile compresa fra il fondo e il primo ripiano passante, fra due ripiani passanti o fra l’ultimo e il cielo. Le file e i ripiani si contano dal basso, i vani da sinistra.
+
+**Frontale alto**
+
+Pannello fissato al cassetto più basso di un gruppo consecutivo. Copre gli interni del gruppo, ognuno con la propria coppia di guide.
+
+**Anta continua**
+
+Un’anta può coprire più spazi consecutivi dello stesso vano. Un gruppo di cassetti occupa uno spazio e ha la propria quantità e le proprie altezze.
+
+Il lato cerniere si legge guardando il fronte. Appartiene al singolo battente, anche quando il profilo di foratura è condiviso o assente. Una coppia di ante ha sempre le cerniere sui fianchi esterni.
 
 **Solco della lama**  
 Larghezza di materiale asportata durante il taglio. Va verificata per la lama e la macchina effettivamente usate.
@@ -33,6 +55,30 @@ Le distanze dei centri partono dal riferimento indicato sul singolo pezzo. Se du
 
 **Zoccolo indipendente**  
 Telaio di appoggio della cassa. Z1 e Z2 sono le fasce anteriore e posteriore. Z3 e Z4 sono i traversi laterali. Il collegamento al fondo è una scelta separata.
+
+**Zoccolo a H**
+
+Una traversa centrale Z1 parallela al fronte unisce i due lati dello zoccolo. Con i fianchi estesi fino a terra, questi sostituiscono i due lati.
+
+**Rientro della traversa posteriore**
+
+Distanza dal bordo posteriore della cassa alla faccia posteriore della traversa Z2, misurata verso il fronte. La schiena esterna è esclusa dalla misura.
+
+**Fondo e schiena**
+
+B1 è il fondo orizzontale della scocca. S1, S2 e i pannelli successivi sono schiene verticali sul retro. Il rientro si misura dal bordo posteriore della cassa. Il fondo di ciascun cassetto è un pezzo della sua cassa.
+
+**Gruppo di vani**
+
+In una schiena per gruppi, ogni apertura appartiene al massimo a un gruppo. Ogni gruppo ha uno spessore, una posa e una regola di suddivisione. Un pannello continuo può coprire più vani contigui e ricevere i DOMINO delle coste intermedie. Ogni giunta fra pannelli richiede un appoggio reale.
+
+**Lembo posteriore**
+
+Materiale compreso fra il bordo posteriore del pezzo e il primo bordo della cava. È indipendente dalla profondità dello scavo nella faccia.
+
+**Correzione locale**
+
+Modifica accettata per un singolo giunto fra due pezzi o per la cava di un pannello su una faccia specifica. La distanza in sezione indica il materiale nominale fra gli scavi. La verifica della tenuta richiede una prova distinta.
 
 **Corsa utile**  
 Escursione effettivamente disponibile sul pezzo o sul fissaggio. Per confrontarla con il movimento previsto del massello, usare lo stesso riferimento e la stessa direzione.

@@ -21,7 +21,7 @@ export function jointSample(m,index,mark){
   ]
   const local=piece=>({...piece,point:[0,0,0],axis:0,run:2})
   const pockets=pair.map((v,i)=>({...local(v),sign:i?1:-1}))
-  const peg={...local(o),sign:1,center:[(j.profile.faceDepth-j.profile.edgeDepth)/2,0,0]}
+  const peg={...local(o),sign:1,center:[o.length/2-j.profile.edgeDepth,0,0]}
   return {parts,pockets,peg}
 }
 

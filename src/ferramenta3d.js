@@ -12,20 +12,57 @@ export function openings(m,fraction,selected=''){
   const picked=new Set(ids)
   const drawers=new Set(m.parts.filter(o=>picked.has(o.id)&&o.drawer).map(o=>o.drawer))
   const pose=new Map()
-  for(const box of m.drawers||[])pose.set(box.face,picked.size&&!drawers.has(box.code)?0:fraction)
-  for(const door of movingDoors(m))pose.set(door.id,picked.size&&!picked.has(door.id)?0:fraction)
+  const boxes=m.drawers||[]
+  for(const box of boxes)pose.set(box.face,box.coveredBy||picked.size&&!drawers.has(box.code)?0:fraction)
+  // Un interno non può uscire attraverso il frontale alto. La prima
+  // metà della corsa apre il portante, la seconda il solo interno scelto.
+  for(const box of boxes)if(box.coveredBy&&drawers.has(box.code)){
+    pose.set(box.coveredBy,Math.min(1,fraction*2))
+    pose.set(box.face,Math.max(0,fraction*2-1))
+  }
+  for(const door of movingDoors(m))pose.set(door.id,(picked.size?!picked.has(door.id):door.slide&&!door.slide.active)?0:fraction)
   return pose
+}
+export function interpolateOpenings(m,start,final,t){
+  const values=new Map()
+  for(const [k,v] of final)values.set(k,start.get(k)+(v-start.get(k))*t)
+  for(const d of m.drawers||[])if(d.coveredBy){
+    const a=start.get(d.coveredBy),b=final.get(d.coveredBy)
+    const x=start.get(d.face),y=final.get(d.face)
+    if(a===b){
+      // Passando da un interno all'altro, fai rientrare prima quello in uso.
+      if(x!==y&&m.drawers.some(other=>other.coveredBy===d.coveredBy&&
+        (start.get(other.face)-final.get(other.face))*(x-y)<0))
+        values.set(d.face,x>y?x+(y-x)*Math.min(t*2,1):x+(y-x)*Math.max(0,t*2-1))
+      continue
+    }
+    if(x===y)continue
+    const delta=(Math.abs(a-b)+Math.abs(x-y))*t
+    if(b>a){
+      values.set(d.coveredBy,Math.min(b,a+delta))
+      values.set(d.face,Math.max(x,x+delta-(b-a)))
+    }else{
+      values.set(d.face,Math.max(y,x-delta))
+      values.set(d.coveredBy,Math.min(a,a-delta+(x-y)))
+    }
+  }
+  return values
 }
 export function motions(m,fraction,selected=''){
   const pose=fraction instanceof Map?fraction:openings(m,fraction,selected)
   const moves=new Map()
   for(const item of m.drawers||[]){
     const value=pose.get(item.face)||0
-    const move=new T.Matrix4().makeTranslation(0,0,item.travel*value)
+    const move=new T.Matrix4().makeTranslation(0,0,item.travel*value*(item.turned?-1:1))
     for(const key of ['face','left','right','inner','back','floor'])moves.set(item[key],move)
   }
   for(const door of movingDoors(m)){
     const value=pose.get(door.id)||0
+    if(door.slide){
+      const x=door.slide.direction*door.slide.travel*value*(door.turned?-1:1)
+      moves.set(door.id,new T.Matrix4().makeTranslation(x,0,0))
+      continue
+    }
     if(door.drive?.type==='drop'){
       const [,y,z]=door.xyz,angle=T.MathUtils.degToRad(door.angle||90)*value
       const shift=door.drive.travel*slideFactor(angle,true)
@@ -34,7 +71,7 @@ export function motions(m,fraction,selected=''){
       continue
     }
     const angle=T.MathUtils.degToRad(door.angle||90)*(door.hand==='dx'?1:-1)*value
-    const x=door.pivot??door.xyz[0],z=door.xyz[2]+(door.inset?door.size[2]:0)
+    const x=door.pivot??door.xyz[0],z=door.xyz[2]+(!!door.inset!==!!door.turned?door.size[2]:0)
     const transform=new T.Matrix4().makeTranslation(x,0,z)
       .multiply(new T.Matrix4().makeRotationY(angle)).multiply(new T.Matrix4().makeTranslation(-x,0,-z))
     moves.set(door.id,transform)
@@ -68,6 +105,20 @@ export function finish(article){
 // e, se presente, l'identificatore della lavorazione riportata in tavola.
 export function hardwareMeshes(root,m,moves,technical=false,articles=new Map(),inspect=null,focus=''){
   if(m.hardwareIssues?.length)return
+  if(m.rearHardware?.length){
+    const rear=new Set(m.parts.filter(o=>o.turned).map(o=>o.id))
+    const forward={parts:m.parts,holes:m.holes.filter(o=>!rear.has(o.part)),hinges:m.hinges.filter(o=>!rear.has(o.door)),slides:m.slides.filter(o=>!rear.has(o.board))}
+    const poses=[hardwareMeshes(root,forward,moves,technical,articles,inspect,focus)]
+    for(const {c,group} of m.rearHardware){
+      if(!group.holes.length)continue
+      const frame=new T.Group()
+      frame.position.set(...c);frame.rotation.y=Math.PI;frame.updateMatrix();root.add(frame)
+      const local=pose=>new Map([...pose].filter(([id])=>rear.has(id)).map(([id,t])=>[id,frame.matrix.clone().multiply(t).multiply(frame.matrix)]))
+      const apply=hardwareMeshes(frame,group,local(moves),technical,articles,inspect,focus)
+      poses.push(pose=>apply(local(pose)))
+    }
+    return pose=>poses.forEach(apply=>apply(pose))
+  }
   const bars=[],pins=[],joints=[],bushes=new Map()
   const byGroup=new Map(),parts=new Map(m.parts.map(o=>[o.id,o]))
   for(const h of m.holes||[]){

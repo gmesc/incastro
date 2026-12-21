@@ -83,7 +83,8 @@ export function chooseBuiltin(old,item){
 export function hoodRevision(p){
   const b=p.builtin
   return JSON.stringify([p.w,p.h,p.d,p.t,p.back,p.backMode,p.topFit,p.bottomFit,p.groove?.offset,p.groove?.clearance,
-    p.hanging?.recess,b.ref?.id,b.w,b.h,b.d,b.cutW,b.cutD,b.front,b.r,b.vent,b.ventX,b.ventY])
+    p.hanging?.recess,b.ref?.id,b.w,b.h,b.d,b.cutW,b.cutD,b.front,b.r,b.vent,b.ventX,b.ventY,
+    ...(p.backMode==='dominoInner'?[p.backInset??0]:[])])
 }
 export function readBuiltin(p){
   const b=p.builtin

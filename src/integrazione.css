@@ -63,3 +63,82 @@
 #app[data-tab=model] #side .hw-row{display:flex;justify-content:space-between;gap:5px}
 .hw-slide{display:flex;gap:6px;font-size:13px;width:100%;align-items:center}
 #app[data-tab=model] #side .hw-row .link{font-size:12px}
+
+/* La selezione resta accanto ai comandi anche con la bolla in basso. */
+#bayDock [hidden],#bayList:not([hidden])~*{display:none!important}
+#bayDock #spaceChoice{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;min-width:0;grid-column:1/-1;font-size:13px;font-weight:560}
+#spaceChoice select{width:100%;min-width:0;font-size:13px;text-overflow:ellipsis}
+#spaceQuantity{display:flex;gap:8px;align-items:center;font-size:14px;grid-column:1/-1}
+#spaceQuantity select{flex:1;min-width:0}
+#spaceQuantity small,#spaceHint{color:var(--sub);font-size:12px;line-height:1.4;grid-column:1/-1}
+#spaceHint{white-space:normal}
+#bayDock #spaceHand{display:flex;align-items:center;justify-content:center;gap:8px;height:38px;min-height:0;grid-column:1/-1;white-space:nowrap;font-size:14px}
+#spaceHand [data-i]{display:flex}
+#spaceHand svg{width:18px;height:18px}
+#app #bayDock #fronts>div{gap:2px}
+@media(max-width:1120px){#bayDock #fronts>span{display:none}#bayDock #fronts{justify-content:center}}
+@media(max-width:820px) and (min-height:560px),(max-width:519px){
+  #workspace[data-tool=parts] #stage #selected:not(:empty){
+    visibility:visible;top:calc(var(--edge) + 50px);bottom:auto;flex-wrap:nowrap;
+    padding:3px 4px 3px 10px;gap:0
+  }
+  #workspace[data-tool=parts] #selected b{min-width:0;margin-right:4px}
+  #bayDock #fronts,#bayDock #shelfActions{grid-row:3}
+  #bayDock #spaceChoice{grid-row:2;grid-template-columns:auto minmax(0,1fr);align-items:center}
+  #bayDock #spaceChoice select{height:33px}
+  #bayDock:has(:is(#spaceQuantity,#spaceHand):not([hidden])) #spaceChoice{grid-column:1;display:block;font-size:0}
+  #bayDock #spaceHand{grid-row:2;grid-column:2;height:33px;padding:0 4px;gap:4px;font-size:12px}
+  #bayDock #spaceQuantity{grid-row:2;grid-column:2;gap:4px;font-size:12px}
+  #bayDock #spaceQuantity select{height:33px;padding-left:7px}
+  #app #workspace[data-tool=shelves] #toolbox[data-low] #bayDock{row-gap:3px;padding-block:2px}
+  #app #workspace[data-tool=shelves] #toolbox[data-low] #spaceChoice select{height:32px}
+}
+#bayDock #groupFronts{justify-self:start;min-height:28px;white-space:normal;text-align:left;max-width:100%;gap:6px;color:var(--on-active);font-size:14px}
+#bayDock #groupFronts svg{width:18px;height:18px}
+#bayDock #groupFronts span:last-child{display:none}
+/* Se il vano non ha ripiani bastano il comando di gruppo e la posa.
+   Lascia subito sotto lo spazio per provare l'estrazione degli interni. */
+@media(min-width:821px){
+  #app #workspace[data-tool=shelves] #bayDock:has(#shelfSpace[hidden]){
+    display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center
+  }
+  #bayDock:has(#shelfSpace[hidden])>:is(#bayPick,#bayList,#shelving,#fronts,#spaceHand,#spaceQuantity,#spaceHint){grid-column:1/-1}
+  #bayDock:has(#shelfSpace[hidden]) #spaceChoice{grid-column:1;grid-row:3}
+  #bayDock:has(#shelfSpace[hidden]) #shelfActions{grid-column:2;grid-row:3}
+  #bayDock:has(#shelfSpace[hidden]) #setLevels{display:none}
+  #app[data-tab=model] #workspace[data-tool=shelves] #side #settings:has(.hw-demo){padding-top:2px}
+}
+@media(min-width:821px) and (max-width:1180px){
+  #bayDock:has(#shelfSpace[hidden]) #groupFronts span:first-of-type{display:none}
+  #bayDock:has(#shelfSpace[hidden]) #groupFronts span:last-child{display:inline}
+}
+@media(max-width:820px) and (min-height:560px),(max-width:519px){
+  #bayDock #spaceChoice,#bayDock:has(:is(#spaceQuantity,#spaceHand):not([hidden])) #spaceChoice{
+    display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center
+  }
+  #bayDock #spaceChoice:has(#groupFronts[hidden]){grid-template-columns:minmax(0,1fr)}
+  #bayDock #groupFronts{height:32px;min-width:32px;font-size:13px}
+  #bayDock #groupFronts span:first-of-type{display:none}
+  #bayDock #groupFronts span:last-child{display:inline}
+}
+@media(max-width:820px) and (max-height:559px){
+  #bayDock #groupFronts span:first-of-type{display:none}
+  #bayDock #groupFronts span:last-child{display:inline}
+}
+@media(max-width:519px){
+  #bayDock:has(:is(#spaceQuantity,#spaceHand):not([hidden])):not(:has(#shelfSpace[hidden])) #groupFronts span{display:none}
+}
+@media(min-width:821px) and (max-height:900px){
+  #app #workspace[data-tool=shelves] #bayDock{gap:7px;padding-bottom:6px}
+  #app #workspace[data-tool=shelves] #bayPick{height:44px;min-height:0}
+  #app[data-tab=model] #workspace[data-tool=shelves] #settings .block{padding-bottom:9px}
+  #app #workspace[data-tool=shelves] #settings .hw-row .link{min-height:28px}
+}
+@media(max-width:420px),(min-width:520px) and (max-width:662px) and (max-height:490px){
+  #app[data-tab=model] #stage #selected:not(:empty){gap:0;padding-inline:7px 3px;flex-wrap:nowrap}
+  #app[data-tab=model] #stage #selected .iconButton{width:34px;min-width:0;padding-inline:0}
+  #stage #selected b{margin-right:4px;min-width:0}
+}
+@media(min-width:520px) and (max-width:662px) and (max-height:490px){
+  #app[data-tab=model] #stage #selected:not(:empty){max-width:calc(100% - 234px)}
+}

@@ -39,6 +39,10 @@ export function checkedProfile(raw){
     const owner=pre==='c'?c:pre==='r'?r:h
     owner[k]=k.endsWith('Holes')?parsePattern(s):readNum(s)
   }
+  for(const [owner,prefix] of [[r,'case'],[r,'box'],[c,'clip']]){
+    const list=owner[prefix+'Holes']
+    if(list.length)owner[prefix+'N']=list.length
+  }
   if(hidden)r.concealed=c
   const owner=type==='hinge'?h:r
   owner.spec=spec
@@ -160,17 +164,17 @@ function save(list){
   a.href=url;a.download=(list.length===1?'Profilo':'Catalogo')+'.ferramenta.json'
   a.click();setTimeout(()=>URL.revokeObjectURL(url),2500)
 }
+export function savedProfiles(){
+  const saved=JSON.parse(disk.getItem(storage)||'[]')
+  if(!Array.isArray(saved)||saved.length>500)fail('Archivio dei profili non valido.')
+  return saved.map(checkedProfile)
+}
 export function profileLibrary(form,preview,i,switchView,activate){
   const catalog=form.querySelector('#hw-catalog'),field=k=>form.elements.namedItem(k)
   const find=s=>catalog.querySelector(s),brand=find('[data-maker]'),familyPick=find('[data-family]'),query=find('[type=search]')
   const groups=[...form.querySelectorAll('[data-library]')]
   const message=(s,where=find('[data-msg]'),err=false)=>{where.textContent=s;where.classList.toggle('hw-error',err)}
   let list=[],storageOK=true
-  const read=()=>{
-    const saved=JSON.parse(disk.getItem(storage)||'[]')
-    if(!Array.isArray(saved)||saved.length>500)fail('Archivio non valido.')
-    return saved.map(checkedProfile)
-  }
   function render(){
     const filter=query.value.toLowerCase().trim()
     const results=list.map((q,i)=>({q,i})).filter(({q})=>
@@ -221,7 +225,7 @@ export function profileLibrary(form,preview,i,switchView,activate){
     write(result.list)
     message('Profili aggiunti '+result.added+' · duplicati ignorati '+result.duplicates+'.')
   }
-  try{list=read()}catch{storageOK=false;message('Archivio non disponibile o non valido. I profili esistenti restano invariati.',undefined,true)}
+  try{list=savedProfiles()}catch{storageOK=false;message('Archivio non disponibile o non valido. I profili esistenti restano invariati.',undefined,true)}
   fill()
   catalog.addEventListener('input',e=>{e.stopPropagation();if(e.target!==find('[data-json]'))render()})
   catalog.addEventListener('click',e=>{

@@ -1,3 +1,5 @@
+import {handleParts} from './maniglie.js'
+import {projectingPins} from './schiena.js'
 import {engine} from './engine/kernel.js'
 import {Vector3 as V} from 'three'
 import {round} from './misure.js'
@@ -62,8 +64,10 @@ function near(a,b,limit){
   return true
 }
 export function motionOptions(m){
-  const options=movingDoors(m).map(o=>({id:o.id,name:o.name,measure:o.angle||90,unit:'°'}))
-  for(const d of m.drawers||[])options.push({id:d.face,name:'Cassetto '+d.code,measure:d.travel,unit:'mm'})
+  const options=movingDoors(m).map(o=>({id:o.id,name:o.name,measure:o.slide?.travel??(o.angle||90),unit:o.slide?'mm':'°'}))
+  for(const d of m.drawers||[])options.push({id:d.face,name:'Cassetto '+d.code+
+    (d.coveredBy?' interno · dopo '+d.coveredBy:d.coverCount?' · frontale alto':''),
+    measure:d.travel,unit:'mm',...(d.coveredBy?{coveredBy:d.coveredBy}:{})})
   return options
 }
 // Volumi di ingombro degli apparecchi. Le cornici, la vasca e il collo del
@@ -72,6 +76,7 @@ export function collisionDevices(m){
   return (m.devices||[]).flatMap(a=>{
     const [x,y,z]=a.xyz,[w,h,d]=a.size
     const item=(xyz,size,tag='')=>({...a,id:a.id+tag,name:a.name,role:'device',xyz,size})
+    if(a.toe&&a.kind==='dishwasher')return [item([x,y+a.toeH,z],[w,h-a.toeH,d]),item(a.xyz,[w,a.toeH,d-a.toe],'-P')]
     if(a.kind==='tap')return [item(a.xyz,a.size),item([x,y+h*.68,z],[w,h*.32,d+a.reach],'-B')]
     if(a.kind==='sink'||a.kind==='hob'){
       const [W,D]=a.cut
@@ -89,10 +94,10 @@ export function collisionDevices(m){
   })
 }
 function entries(m,room){
-  const boxes=m.parts.concat(movingDoors(m).filter(o=>o.id.endsWith('-SPORT')),collisionDevices(m))
+  const boxes=m.parts.concat(m.parts.flatMap(handleParts),movingDoors(m).filter(o=>o.id.endsWith('-SPORT')),collisionDevices(m),projectingPins(m))
   const fronts=new Map()
   for(const d of m.drawers||[])for(const key of ['face','left','right','inner','back','floor'])fronts.set(d[key],d.face)
-  const members=boxes.map(o=>({o,group:fronts.get(o.id)||(o.role==='door'?o.id:''),home:obb(o)}))
+  const members=boxes.map(o=>({o,group:o.owner||fronts.get(o.id)||(o.role==='door'?o.id:''),home:obb(o)}))
   return {members,obstacles:roomBoxes(m,room).map(o=>obb(o)),planes:roomPlanes(m,room)}
 }
 export function roomCheck(m,room){
@@ -112,7 +117,26 @@ export function roomCheck(m,room){
   }
   return [...out,...worst.values()]
 }
+function hitsParentOnly(hit,active,id){
+  return !active.some(q=>q.group===id&&(q.o.id===hit.a||q.o.id===hit.b))
+}
 export function compileMotion(m,room,selected='',margin=0,individual=false){
+  // Il collaudo degli interni include il movimento obbligato del portante.
+  // Nella prova di tutti gli altri frontali gli interni restano chiusi.
+  const nested=individual&&!selected?(m.drawers||[]).filter(d=>d.coveredBy):[]
+  if(nested.length){
+    const outside=compileMotion(m,room,motionOptions(m).filter(o=>!o.coveredBy).map(o=>o.id),margin,true)
+    const inside=nested.map(d=>({id:d.face,check:compileMotion(m,room,d.face,margin)}))
+    const active=outside.active.concat(inside.flatMap(({id,check})=>check.active.filter(q=>q.group===id)))
+    return {active,at(t){
+      const rows=outside.at(t)
+      for(const {id,check} of inside)for(const hit of check.at(t)){
+        if(!hit.a||hitsParentOnly(hit,check.active,id))continue
+        rows.push({...hit,front:id,key:id+' · '+hit.key})
+      }
+      return rows
+    }}
+  }
   const {members,obstacles,planes}=entries(m,room)
   const pose=openings(m,1,selected),active=members.filter(q=>pose.get(q.group))
   const rest=members.filter(q=>!pose.get(q.group)).map(q=>q.home).concat(obstacles)
@@ -135,7 +159,7 @@ export function compileMotion(m,room,selected='',margin=0,individual=false){
   const batch=engine()?.contacts(active,rest,margin,individual)
   function at(t){
     const tr=motions(m,t,selected),list=[]
-    const moved=active.map(q=>({group:q.group,box:obb(q.o,tr.get(q.o.id))}))
+    const moved=active.map(q=>({group:q.group,box:obb(q.o,tr.get(q.o.owner||q.o.id))}))
     function record(a,b,space){
       const key=a.id+'/'+b.id,previous=baseline.get(key)
       if(space>=margin-stable||previous!=null&&space>=previous-stable)return

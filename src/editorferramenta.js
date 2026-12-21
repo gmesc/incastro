@@ -1,5 +1,6 @@
 import {wallProfile,wallFields} from './profilipensili.js'
 import {specDefaults,wallType} from './compatibilita.js'
+import {floorD} from './cassa-cassetto.js'
 import {fmt,round} from './misure.js'
 import {hingePoints,guideCenters,drawerDefaults,hingeDefaults,concealedDefaults} from './ferramenta.js'
 
@@ -94,7 +95,7 @@ function hingeEditor(form,key,preview){
 function diagram(key,list,drawer,r,index){
   const clip=key==='clip',c=r.concealed||r
   const width=clip?(drawer.boxW/2-r.sideT):drawer.boxD
-  const height=clip?drawer.boxD-2*r.sideT:c.railH
+  const height=clip?floorD(r,drawer.boxD):c.railH
   const len=clip?width:Math.max(width,r.setback+drawer.length)
   const x=u=>round(12+u/len*376)
   const span=clip?Math.min(height,Math.max(65,...list.map(q=>q[1]+10))):height

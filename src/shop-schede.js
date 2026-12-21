@@ -1,3 +1,5 @@
+import {fittingTypes,fittingName} from './inventario-ferramenta.js'
+import {jigFor,templatesFor} from './dime-ferramenta.js'
 import {connectorKind,fastenerInfo,family,useFor,panelTrials,trialLabel} from './fissaggi.js'
 import {toneName} from './finiture.js'
 import {fmt} from './misure.js'
@@ -51,9 +53,17 @@ function sketch(a){
 export function specs(a){
   const main=['lavorazioni_montaggio','incasso','dimensioni','dimensioni_pannello_intero_mm','info_aggiuntive','specifiche_tecniche','estensione_o_apertura','prezzo_al_m2','prezzo']
   const trials=panelTrials(a)
-  const basic=Object.fromEntries(Object.entries(a.raw).filter(([k])=>!main.includes(k)&&(!trials.length||k!=='prove_su_pannello')))
+  const basic=Object.fromEntries(Object.entries(a.raw).filter(([k])=>!main.includes(k)&&!['profilo_incastro','profilo_da_verificare','note_ferramenta'].includes(k)&&(!trials.length||k!=='prove_su_pannello')))
   const section=(title,html,open=false)=>`<details class="sh-specs" ${open?'open':''}><summary>${esc(title)}</summary>${html}</details>`
-  return join(main.filter(k=>Object.hasOwn(a.raw,k)),k=>section(human(k),(k==='lavorazioni_montaggio'?sketch(a):'')+value(a.raw[k],k),['lavorazioni_montaggio','dimensioni','dimensioni_pannello_intero_mm','info_aggiuntive'].includes(k)))+
+  const profile=a.raw.profilo_incastro
+  const jigs=profile?templatesFor(profile).map(k=>{
+    const d=jigFor(profile,k)
+    const t=d.cut?(d.cut.w?fmt(d.cut.w)+' × '+fmt(d.cut.h)+' mm · X '+fmt(d.cut.x)+' · Y '+fmt(d.cut.y):'Assente'):
+      ('Ø '+fmt(d.diameter)+(d.depth?' × '+fmt(d.depth):'')+' mm · '+(d.points.length?d.points.map(pt=>pt.map(fmt).join('/')).join(' · '):d.auto?d.quantity+' automatici':'Nessun centro'))
+    return '<p><b>'+esc(d.title)+'</b> · '+esc(t)+'</p>'
+  }).join(''):''
+  return (profile?section('Dime dello Shop · '+fittingName(profile),jigs+(a.raw.note_ferramenta?'<p>'+esc(a.raw.note_ferramenta)+'</p>':''),true):'')+
+    join(main.filter(k=>Object.hasOwn(a.raw,k)),k=>section((profile&&['lavorazioni_montaggio','dimensioni','specifiche_tecniche'].includes(k)?'Scheda di origine · ':'')+human(k),(k==='lavorazioni_montaggio'?sketch(a):'')+value(a.raw[k],k),['lavorazioni_montaggio','dimensioni','dimensioni_pannello_intero_mm','info_aggiuntive'].includes(k)))+
     (trials.length?section('Prove del produttore sul pannello',join(trials,v=>'<p>'+esc(trialLabel(v))+(webAddress(v.fonte)?' · <a href="'+esc(webAddress(v.fonte))+'" target="_blank" rel="noopener noreferrer">Fonte</a>':'')+'</p>')+'<p>Risultati indicativi. Non sostituiscono la dima e la prova sul materiale effettivo.</p>'):'' )+
     section('Identificazione e fornitore',dict(basic),a.kind==='board')+(Object.keys(a.meta).length?section('Fonte e informazioni del catalogo',dict(a.meta)):'')
 }
@@ -91,7 +101,7 @@ const orderFields=(a,p,m,bay,chosen)=>{
     </div>
     ${board?'':`<p>${esc(a.unit)} <strong id="shSubtotal"></strong></p>
       <p>Aggiungi l’articolo agli acquisti. Il 3D usa le sedi già previste nel modello. Per cambiare le lavorazioni usa l’editor.</p>
-      ${canDraft(a,p,i)?button('editor','Proponi quote nell’editor','edit','link'):['hinge','guide','rail','hanger'].includes(a.kind)?button('configure','Apri editor ferramenta','edit','link'):''}`}
+      ${canDraft(a,p,i)?button('editor','Proponi la posa nel modello','edit','link'):['hinge','guide','rail','hanger'].includes(a.kind)?button('configure','Configura la posa','edit','link'):''}`}
     </div>`
 }
 function mounting(a){
@@ -111,6 +121,7 @@ export function detail(a,{m,p,bay,kitchenSelected},chosen){
   return `<div class="sh-info"><div class="sh-kicker">${esc(groups[a.kind])} · ${esc(a.maker)}</div>
     <h2 tabindex="-1">${esc(a.name)}</h2>
     <div class="sh-code">${a.code?esc(a.code):''}${a.seller?' · '+esc(a.seller):''}${href?` <a href="${esc(href)}" target="_blank" rel="noopener noreferrer">Prodotto ${icon('diagonal',14)}</a>`:''}${a.raw.lavorazioni_montaggio?button('holes','Fori e montaggio','down','link'):''}</div>
+    ${editable&&Object.hasOwn(fittingTypes,a.kind)?'<div class="sh-tech">'+button('fittingEdit','Editor ferramenta','edit')+'<span>'+(a.raw.profilo_incastro?(a.raw.profilo_da_verificare?'Dima da verificare':'Dima controllata'):'Completa la dima di foratura')+'</span></div>':''}
     <div class="sh-figure"><div id="sh3d"></div>
       <div class="sh-orbit">${button('spinLeft','↶','','','aria-label="Ruota a sinistra"')+button('spinRight','↷','','','aria-label="Ruota a destra"')+button('reset3d','','reset','','aria-label="Ripristina vista"')}</div>
       <small><span data-variant>${board?'Campione indicativo':'Forma semplificata'}</span> · trascina per ruotare</small></div>
@@ -122,7 +133,7 @@ export function detail(a,{m,p,bay,kitchenSelected},chosen){
     ${editable&&!(p.family&&['hinge','guide','flap','rail','hanger'].includes(a.kind))&&(!a.raw.categoria_incastro||!['appliance','sink','tap','hood'].includes(a.kind))?orderFields(a,p,m,bay,chosen):''}
     ${useSection(a,m)}
     ${editable?specs(a):a.missing?'<p>I dati di acquisto del progetto rimangono disponibili. Per rivedere la scheda completa, reimporta l’articolo.</p>':''}
-    ${editable?'<div class="sh-actions">'+button('edit','Modifica scheda','edit','link')+button('remove','Rimuovi dallo Shop','minus','link sh-delete')+'</div>':''}
+    ${editable?'<div class="sh-actions">'+button('edit',Object.hasOwn(fittingTypes,a.kind)?'Scheda JSON':'Modifica scheda','edit','link')+button('remove','Rimuovi dallo Shop','minus','link sh-delete')+'</div>':''}
     </div>`
 }
 

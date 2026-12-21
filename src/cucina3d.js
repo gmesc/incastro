@@ -60,10 +60,12 @@ export function applianceMeshes(root,m,flags={}){
       }
     }else if(a.kind==='fridge'||a.kind==='dishwasher'){
       const fridge=a.kind==='fridge',body=fridge?white:steel,trim=Math.min(24,d*.15,w*.08),gross=d-trim
-      box(c,y+h/2,z+trim/2,w,h,trim,body)
+      const foot=a.toeH||0
+      if(foot)box(c,y+foot/2,z+(d-a.toe)/2,w,foot,d-a.toe,strip)
+      box(c,y+(h+foot)/2,z+trim/2,w,h-foot,trim,body)
       for(const dir of [-1,1]){
-        box(c+dir*(w-trim)/2,y+h/2,z+gross/2,trim,h,gross,body)
-        box(c,y+h/2+dir*(h-trim)/2,z+gross/2,w,trim,gross,body)
+        box(c+dir*(w-trim)/2,y+(h+foot)/2,z+gross/2,trim,h-foot,gross,body)
+        box(c,y+(h+foot)/2+dir*(h-foot-trim)/2,z+gross/2,w,trim,gross,body)
       }
       for(let i=1;i<(fridge?6:3);i++){
         const Y=y+h*i/(fridge?6:3)

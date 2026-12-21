@@ -1,0 +1,336 @@
+/* La scelta del progetto e la scheda dello Shop condividono unità e comandi.
+   La prima non espone mai i campi del profilo. */
+:is(#fittingChoice,#fittingEditor){margin:0;min-width:0}
+:is(#fittingChoice,#fittingEditor) [hidden]{display:none!important}
+:is(#fittingChoice,#fittingEditor) :is(p,small){color:var(--sub);line-height:1.45;overflow-wrap:anywhere}
+:is(#fittingChoice,#fittingEditor) p{font-size:14px;margin:0}
+:is(#fittingChoice,#fittingEditor) small{font-size:13px}
+:is(#fittingChoice,#fittingEditor) label{display:grid;min-width:0;gap:5px;font-size:13px;line-height:1.3;color:var(--sub)}
+:is(#fittingChoice,#fittingEditor) :is(input:not([type=checkbox],[type=radio],[type=file]),textarea,select){
+  min-width:0;width:100%;max-width:100%;height:38px;margin:0;box-sizing:border-box;font-family:inherit;font-size:15px;line-height:1.3;
+  padding:6px 10px;color:var(--ink);background-color:var(--panel-bg);font-weight:510;text-overflow:ellipsis;font-variant-numeric:tabular-nums
+}
+:is(#fittingChoice,#fittingEditor) select{padding-right:26px}
+:is(#fittingChoice,#fittingEditor) :is(select:disabled,input:disabled){color:var(--sub);background-color:var(--paper)}
+:is(#fittingChoice,#fittingEditor) label.pickCheck{display:flex;align-items:center;gap:8px}
+.pickCheck input[type=checkbox]{flex:none;width:17px;height:17px;margin:0;accent-color:var(--accento)}
+:is(#fittingChoice,#fittingEditor) .pathActions>*{flex-shrink:0}
+:is(#fittingChoice,#fittingEditor) .pathActions [role=status]{flex:1;min-width:0;overflow-wrap:anywhere}
+.pickLayout{display:grid;grid-template-columns:1fr 1fr 1.06fr;gap:clamp(16px,2vw,32px);align-items:start;margin-bottom:16px}
+.pickLayout>*,.pickWhich [data-family],.pickedArticle{display:grid;gap:16px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.pickWhere,.pickWhich{padding-top:4px}
+.pickLayout :is(.pickFronts,.pickGrid){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pickFronts button{font-weight:530;min-width:0;padding:5px 6px;height:38px;border:1px solid var(--line);border-radius:8px;text-align:center;justify-content:center;font-size:14px}
+.pickFronts button:hover{background:var(--hover)}
+.pickFronts button[aria-pressed=true]{border-color:var(--active);color:var(--on-active);background:var(--active);font-weight:640}
+.pickPositions{margin:0;border-block:1px solid var(--line);padding-bottom:4px}
+.pickPositions summary{cursor:pointer;color:var(--ink);font-size:14px;font-weight:590;padding:10px 0}
+.pickPositions .pickGrid{grid-template-columns:repeat(3,minmax(0,1fr));align-items:end}
+.pickPositions>label,.pickPositions>p{margin-block:8px!important}
+.pickStudy{background:var(--paper);border-radius:12px;padding:16px}
+.pickStudy h3{font-size:16px;margin:0 0 4px;text-transform:none;letter-spacing:0;color:var(--ink)}
+.pickStudy svg{display:block;width:100%;height:clamp(108px,20dvh,198px);margin:6px auto}
+.pickStudy .hw-data{display:grid;gap:5px;font-size:13px;line-height:1.3;border-top:1px solid var(--line);padding-top:12px;overflow-wrap:anywhere}
+.pickStudy .hw-data b{font-variant-numeric:tabular-nums;flex-shrink:0}
+.pickedArticle{gap:5px;overflow-wrap:anywhere;line-height:1.35}
+.pickWhich [data-family]{gap:12px}
+.pickWhich>p:last-child{border-top:1px solid var(--line);padding-top:12px}
+#fittingChoice .pickWarning{color:#884707}
+@media(max-height:780px),(max-width:1130px){
+  .pickLayout{margin-bottom:10px}
+  .pickLayout>*,.pickWhich [data-family]{gap:10px}
+  .pickStudy{padding:12px}
+  .pickStudy svg{height:clamp(96px,17dvh,140px)}
+  .pickStudy .hw-data{gap:3px;font-size:12.5px;padding-top:8px}
+  #fittingChoice p{font-size:13px;line-height:1.35}
+  .pickPositions summary{padding:8px 0}
+  #fittingChoice :is(input:not([type=checkbox],[type=radio]),select,.pickFronts button){height:34px;font-size:14px}
+}
+@media(max-width:979px){
+  .pickLayout{display:block}
+  #fittingChoice:not([data-pane=fields],[data-pane=position]) .pickWhere,
+  #fittingChoice:not([data-pane=profiles],[data-pane=position]) .pickWhich,
+  #fittingChoice:not([data-pane=preview]) .pickStudy{display:none}
+  #fittingChoice[data-pane=fields] .pickWhere:has(.openingBoxes)>:not(.openingBoxes,.pickFronts),
+  #fittingChoice[data-pane=position] .openingBoxes,
+  #fittingChoice[data-pane=position] .pickWhich>:not([data-stack],[data-scope]),
+  #fittingChoice[data-pane=position]:not([data-kind=""],[data-kind=open]) :is(.pickFronts,[data-scope]),
+  #fittingChoice[data-pane=profiles] [data-stack]{display:none}
+  #fittingChoice[data-pane=position] .pickWhich:has([data-stack]:not([hidden])){margin-top:6px}
+  #fittingChoice .pickLayout .pickFronts{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .pickFronts button{height:34px}
+  .pickStudy .hw-data{grid-template-columns:repeat(auto-fit,minmax(min(256px,100%),1fr));column-gap:16px}
+}
+@media(max-width:600px){
+  #dialog.pathOverlay:has(#fittingChoice) .pathViews{gap:2px;padding-inline:8px}
+  #dialog.pathOverlay:has(#fittingChoice) .pathViews button{font-size:12.5px;padding-inline:3px}
+  #fittingChoice .pickLayout .pickFronts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  :is(#fittingChoice,#fittingEditor) .pathActions{gap:6px;padding-block:6px}
+  :is(#fittingChoice,#fittingEditor) .pathActions button{padding:4px 9px;font-size:13px;min-height:32px;height:auto}
+  :is(#fittingChoice,#fittingEditor) .pathActions [role=status]{max-height:2.7em;overflow:auto;font-size:12px}
+  .pickLayout>*,.pickWhich [data-family],.pickLayout :is(.pickGrid,.pickFronts){gap:6px}
+  .pickLayout label{gap:2px}
+  .pickLayout{margin-bottom:6px}
+}
+
+/* Scheda tecnica indipendente dal mobile aperto. */
+.sh-tech{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-block:12px}
+.sh-tech span{font-size:13px;color:var(--sub)}
+#fittingEditor{--fit-gap:16px;--fit-h:clamp(350px,calc(var(--detail-h) - 222px),624px)}
+#fittingEditor button{white-space:normal;line-height:1.25}
+#fittingEditor :is(.fitTabs,.traceTools,.fitUndo,.fitGroups,[data-steps]) button{
+  height:36px;border-radius:8px;padding:4px 12px;min-width:0;font-size:14px;font-weight:540;justify-content:center;text-align:center
+}
+#fittingEditor button[aria-pressed=true]{background:var(--active);color:var(--on-active);font-weight:630}
+#fittingEditor :is(button:disabled){opacity:.52}
+#fittingEditor .pathActions [role=status]{font-size:13px;color:var(--sub)}
+#fittingEditor .pathActions [role=status].bad{color:#9c4111;font-weight:580}
+#fittingEditor .pathActions>.pickCheck{font-size:14px;color:var(--ink);padding-right:16px;margin-right:4px;border-right:1px solid var(--line)}
+.fitDiscard{display:flex;justify-content:flex-end;align-items:center;gap:12px;position:sticky;bottom:0;padding-block:10px;background:var(--panel-bg);border-top:1px solid var(--line)}
+.fitDiscard b{margin-right:auto;font-size:14px;color:#923e10}
+.fitHeader{display:flex;align-items:center;gap:var(--fit-gap);margin-bottom:var(--fit-gap)}
+#fittingEditor .fitHeader>select{flex:1;min-width:100px}
+.fitTabs,.fitUndo,.traceToolbar,.traceTools,.traceIndex,.traceSave,.traceFoot,.traceFlags,.fitGroups,[data-steps]{display:flex;gap:4px;align-items:center}
+.fitTabs,.fitUndo{flex:none}
+#fittingEditor .fitShort,#fittingEditor [data-fit-tab=points]{display:none}
+#fittingEditor :is(.fitUndo,.traceTools) button,.traceIndex button{padding-inline:8px;height:32px;min-width:32px}
+#fittingEditor [data-fit-pane]{margin-bottom:var(--fit-gap);min-width:0}
+#fittingEditor .fitProduct,.traceLayout,.readColumns{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(16px,2vw,32px)}
+.fitProduct{align-items:stretch}
+.fitProduct>*{min-width:0}
+.fitProduct>.fitGrid{grid-template-columns:repeat(2,minmax(0,1fr));padding-block:4px}
+.fitGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--fit-gap);align-items:end;align-content:start}
+.fitLong{grid-column:1/-1}
+#fittingEditor textarea{resize:vertical;height:76px;min-height:58px;max-height:132px;line-height:1.5;border:1px solid var(--field);border-radius:8px}
+.fitStart{display:flex;flex-direction:column;gap:var(--fit-gap);padding:20px;border-radius:12px;background:var(--paper)}
+.fitStart h3{font-weight:625;letter-spacing:0;text-transform:none;font-size:19px;margin:0 0 4px;line-height:1.25}
+#fittingEditor .fitDrop{display:flex;flex-direction:column;align-items:center;text-align:center;justify-content:center;gap:7px;flex:1 0 auto;min-height:120px;border-radius:10px;border:1px dashed var(--rule);padding:12px;color:var(--accento);background:var(--panel-bg)}
+#fittingEditor .fitDrop:hover{background:var(--hover)}
+.fitDrop span{font-size:13px;color:var(--sub)}
+.fitStart button.outline{justify-content:center;gap:9px;width:100%;height:auto;min-height:38px}
+#fittingEditor [data-fit-pane=specs]{display:grid;grid-template-columns:minmax(176px,20%) minmax(0,1fr);gap:24px}
+.fitGroups{flex-direction:column;align-items:stretch;border-right:1px solid var(--line);padding-right:16px}
+#fittingEditor .fitGroups button{height:auto;min-height:38px;justify-content:flex-start;text-align:left}
+#fittingEditor .fitSpecs p{margin-top:var(--fit-gap);max-width:80ch}
+.fitSpecs,.fitSpecs>*{min-width:0}
+.traceLayout{grid-template-columns:minmax(0,1fr) clamp(324px,31%,396px);align-items:stretch}
+.tracePaper{min-width:0;display:grid;grid-template-rows:max-content minmax(0,1fr) auto;gap:8px;height:var(--fit-h);min-height:100%}
+.traceToolbar,.traceFoot{justify-content:space-between;gap:8px;min-width:0}
+.traceTools{margin-left:auto;flex-shrink:0}
+#fittingEditor .traceToolbar button{font-size:13px;height:34px}
+#fittingEditor .traceToolbar>select{width:144px;min-width:80px;height:34px;font-size:13px}
+#fittingEditor .traceToolbar [data-tool=fit]{min-width:58px;font-variant-numeric:tabular-nums}
+.tracePaper [data-drawing]{display:block;background:#fff;box-shadow:0 0 0 1px var(--line);border-radius:10px;touch-action:none;cursor:crosshair;
+  min-width:0;min-height:0;max-width:100%;max-height:100%;width:100%;height:100%}
+.tracePaper [data-mode=pan]{cursor:grab}
+.tracePaper [data-mode=pan]:active{cursor:grabbing}
+.traceFoot{min-height:22px}
+.traceFoot [data-cursor]{font-variant-numeric:tabular-nums;white-space:nowrap}
+.traceControls,.traceControls [data-context],.traceControls [data-command-box]{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:12px}
+.traceControls [data-context]{gap:4px}
+.traceControls [data-context] b{font-weight:590;font-size:14px}
+.traceControls [data-steps]{gap:2px}
+#fittingEditor [data-steps] button{font-size:13px;flex:1;padding:4px 5px;height:32px}
+.traceNumbers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.traceScale{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:12px;align-items:end}
+.traceSave,.traceFlags{justify-content:space-between;gap:8px;flex-wrap:wrap}
+.traceControls :is(button.link,button.outline){font-size:14px;padding-inline:10px;min-height:32px;height:36px}
+.traceControls [data-drawing-state]{border-top:1px solid var(--line);padding-top:8px;color:var(--sub);font-size:13px;font-variant-numeric:tabular-nums}
+.traceControls [data-drawing-state].different{color:#954312;font-weight:580}
+#fittingEditor .traceControls p{font-size:13px}
+.traceIndex{gap:8px}
+.traceIndex>select{flex:1}
+.readColumns{grid-template-columns:repeat(2,minmax(0,1fr));min-width:0;align-items:start}
+.readColumns>div{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:10px}
+.readColumns [data-scan] canvas{width:100%;max-height:calc(var(--fit-h) - 214px);object-fit:contain;display:block;background:var(--paper);border-radius:8px}
+.readColumns details{font-size:13px}
+.readColumns summary{cursor:pointer;font-weight:580}
+.readColumns pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:110px;overflow:auto}
+.readColumns [data-proposals]{max-height:calc(var(--fit-h) - 236px);overflow:auto;padding-right:4px;scroll-padding:4px}
+.readColumns [data-proposals]:empty{display:none}
+.readColumns .ocr-source{grid-column:1/-1;justify-self:start;height:auto}
+#fittingEditor .fitReading .ocr-tools{margin-block:0 12px}
+#fittingEditor .fitReading .pdf-field label{color:var(--ink);font-weight:550}
+#fittingEditor .fitReading .pdf-field small{font-size:12px}
+@media(max-height:810px),(max-width:1100px){
+  #fittingEditor{--fit-gap:12px;--fit-h:clamp(336px,calc(var(--detail-h) - 194px),530px)}
+  #fittingEditor :is(input:not([type=checkbox],[type=radio],[type=file]),select){height:34px;font-size:14px}
+  #fittingEditor label{gap:4px}
+  #fittingEditor :is(.fitTabs,.fitGroups) button{padding:4px 9px;height:34px;font-size:13px}
+  #fittingEditor .traceControls,#fittingEditor .traceControls [data-command-box]{gap:8px}
+  #fittingEditor .traceControls :is(small,p),#fittingEditor .traceFoot small{font-size:12.5px;line-height:1.35}
+  #fittingEditor .traceNumbers{gap:8px}
+  #fittingEditor .fitStart{padding:14px}
+  #fittingEditor .fitProduct p{font-size:13px}
+  #fittingEditor .fitDrop{min-height:104px}
+  .fitProduct>.fitGrid{padding-block:0}
+}
+@media(max-height:680px) and (min-width:601px){
+  #fittingEditor{--fit-gap:8px;--fit-h:clamp(312px,calc(var(--detail-h) - 174px),410px)}
+  #fittingEditor .traceControls,#fittingEditor .traceControls [data-command-box],#fittingEditor .fitGrid{gap:6px 10px}
+  #fittingEditor .traceControls :is(input:not([type=checkbox],[type=radio]),select){height:30px}
+  #fittingEditor .traceControls :is(button.link,button.outline){height:32px}
+  #fittingEditor :is(.traceControls label,.traceControls [data-drawing-state]){font-size:12px}
+  #fittingEditor .traceControls [data-drawing-state]{padding-top:4px}
+}
+@media(max-width:979px){
+  #fittingEditor{--fit-gap:9px;--fit-h:clamp(160px,calc(var(--detail-h) - 192px),510px)}
+  #fittingEditor .fitProduct{grid-template-columns:1.2fr 1fr}
+  .traceLayout{grid-template-columns:minmax(0,1fr) 280px;gap:12px}
+  .traceToolbar{flex-wrap:wrap;gap:4px}
+  .traceTools{gap:0}
+  #fittingEditor .traceToolbar>select{width:114px;min-width:74px;flex:1}
+  #fittingEditor [data-steps] button{font-size:12px}
+  .traceFoot{flex-wrap:wrap}
+  #fittingEditor [data-fit-pane=specs]{grid-template-columns:minmax(0,1fr);gap:10px}
+  .fitGroups{flex-direction:row;border:0;padding:0}
+  #fittingEditor .fitGroups button{flex:1;height:auto;min-height:34px;text-align:center;justify-content:center}
+  #fittingEditor .pathActions{flex-wrap:wrap;gap:8px}
+  #fittingEditor .pathActions [role=status]{font-size:12px}
+}
+@media(max-width:820px){
+  #fittingEditor .fitFull{display:none}
+  #fittingEditor .fitShort{display:inline}
+  #fittingEditor .fitTabs button{padding-inline:7px}
+}
+@media(min-width:601px) and (max-width:760px), (min-width:601px) and (max-height:540px){
+  #fittingEditor{--fit-gap:7px;--fit-h:max(158px,calc(var(--detail-h) - 174px))}
+  #fittingEditor .fitGrid{gap:6px 10px}
+  #fittingEditor .fitStart{padding:10px}
+  #fittingEditor .fitStart h3{font-size:16px}
+  #fittingEditor .fitDrop{padding:6px;min-height:86px}
+  #fittingEditor .pathActions{padding-block:6px}
+  #fittingEditor .pathActions button{min-height:32px;height:32px}
+  #fittingEditor .pathActions>.pickCheck{padding-right:6px;font-size:13px}
+  #fittingEditor .pathActions [role=status]:not(:empty){flex:1;font-size:12px}
+  #fittingEditor .traceControls{max-height:var(--fit-h);overflow:auto;padding-right:5px}
+  #fittingEditor .traceFoot small{font-size:12px}
+  #fittingEditor .traceToolbar{gap:4px}
+  #fittingEditor .traceToolbar button{padding:4px 6px;min-height:32px;height:32px}
+}
+@media(max-width:600px){
+  #fittingEditor{--fit-gap:6px;--fit-h:max(142px,calc(var(--detail-h) - 149px))}
+  .fitHeader{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+  #fittingEditor:not([data-view=product]) .fitHeader>select{display:none}
+  .fitTabs{grid-row:1;gap:2px}
+  .fitTabs button{flex:1 1 auto}
+  #fittingEditor [data-fit-tab=points]{display:inline-flex}
+  #dialog:has(#fittingEditor) .modalhead h2{padding-right:72px}
+  #fittingEditor .fitUndo{position:absolute;top:8px;right:56px;z-index:2}
+  #fittingEditor .fitGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #fittingEditor .fitProduct,.traceLayout,.readColumns{grid-template-columns:minmax(0,1fr);gap:12px}
+  #fittingEditor :is(.fitTabs,.fitGroups) button{min-height:32px;height:auto;font-size:12px;padding:3px}
+  #fittingEditor[data-view=drawing] .traceControls,#fittingEditor[data-view=points] .tracePaper{display:none}
+  #fittingEditor .tracePaper{gap:4px;min-height:0}
+  #fittingEditor .traceToolbar button{min-height:30px;height:30px;padding:3px 6px}
+  #fittingEditor .traceFoot{min-height:0}
+  #fittingEditor .traceFoot [data-cursor]{display:none}
+  #fittingEditor .traceFoot small{font-size:12px}
+  #fittingEditor .traceControls>label:first-child{display:flex;align-items:center;gap:10px}
+  #fittingEditor .traceControls [data-command-box]{gap:6px}
+  #fittingEditor .traceNumbers{gap:5px 9px}
+  #fittingEditor .pathActions>.pickCheck{padding:0;border:none;font-size:12px}
+  #fittingEditor .pathActions [role=status]{order:3;flex:1 0 100%}
+  #fittingEditor[data-view=drawing] .pathActions [role=status]:not(.bad){display:none}
+  #fittingEditor .pathActions [role=status]:empty{display:none}
+  #fittingEditor .pathActions button{padding-inline:6px}
+  .fitDiscard{flex-wrap:wrap;gap:4px}
+  .fitDiscard b{flex:1 0 100%;font-size:13px}
+  .readColumns [data-scan] canvas,.readColumns [data-proposals]{max-height:180px}
+  #fittingEditor .fitReading .ocr-tools{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* Gli spazi seguono il prospetto. La griglia rimane visibile mentre
+   cambiano solo i controlli necessari per il gruppo scelto. */
+#fittingChoice fieldset{min-width:0;margin:0;padding:0;border:0}
+#fittingChoice legend{padding:0 0 6px;color:var(--ink);font-size:14px;line-height:1.25;font-weight:640}
+#fittingChoice .openingBoxes{container-type:inline-size}
+#fittingChoice .openingBoxes label{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:0 8px;cursor:pointer;
+  color:var(--ink);padding:6px 8px;font-size:14px;border-bottom:1px solid var(--line);min-height:40px;line-height:1.24}
+#fittingChoice .openingBoxes label:hover{background:var(--hover)}
+#fittingChoice .openingBoxes label:has(input:checked){background:var(--soft)}
+#fittingChoice .openingBoxes label.allBoxes{border-top:1px solid var(--line);min-height:34px}
+#fittingChoice .openingBoxes :is(small,[data-counter-spaces]){font-size:13px;color:var(--sub);line-height:1.28;text-align:right}
+#fittingChoice .openingBoxes input{width:17px;height:17px;margin:0;accent-color:var(--accento)}
+#fittingChoice .openingRows{max-height:clamp(140px,calc(var(--detail-h) - 464px),265px);overflow:auto;overscroll-behavior:contain}
+#fittingChoice .frontGrouping>div,.coverRow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#fittingChoice .frontGrouping label{display:block;position:relative;cursor:pointer}
+#fittingChoice .frontGrouping input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+#fittingChoice .frontGrouping span{display:flex;align-items:center;justify-content:center;gap:9px;border:1px solid var(--line);
+  font-weight:540;min-height:50px;height:100%;padding:6px;border-radius:8px;color:var(--ink);font-size:14px}
+#fittingChoice .frontGrouping svg{flex-shrink:0}
+#fittingChoice .frontGrouping label:hover span{background:var(--hover)}
+#fittingChoice .frontGrouping input:checked+span{background:var(--active);color:var(--on-active);box-shadow:inset 0 0 0 1px var(--active-border);border-color:var(--active-border);font-weight:670}
+#fittingChoice .frontGrouping input:focus-visible+span{outline:2px solid var(--accento);outline-offset:2px}
+#fittingChoice [data-stack]{display:grid;gap:8px;border-bottom:1px solid var(--line);padding-bottom:12px}
+#fittingChoice [data-stack] button{justify-self:start;min-height:30px}
+#fittingChoice [data-stack] .coverRow:has(button){grid-template-columns:1fr 1fr auto;align-items:end}
+#fittingChoice [data-keep]{border:1px solid var(--line);border-radius:8px}
+#fittingChoice .pickGrid:has(>label[hidden]):not(:has(>label:not([hidden]))){display:none}
+#fittingChoice [data-scope]:empty{display:none}
+@container (width < 346px){
+  #fittingChoice .openingRows label{grid-template-columns:auto 1fr;padding:4px 8px;min-height:44px}
+  #fittingChoice .openingRows input{grid-row:span 2}
+  #fittingChoice .openingRows small{text-align:left}
+}
+@media(max-height:780px),(max-width:1130px){
+  #fittingChoice .openingBoxes label{min-height:35px;font-size:13.5px;padding-block:4px}
+  #fittingChoice .frontGrouping span{min-height:44px;font-size:13px;gap:6px}
+  #fittingChoice .pickFronts button{min-height:34px}
+  #fittingChoice .pickedArticle{gap:3px;font-size:14px}
+  #fittingChoice .pickPositions>p{margin-bottom:2px!important}
+}
+@media(max-height:670px),(max-width:979px){
+  #fittingChoice .pickWhere{gap:8px}
+  #fittingChoice .openingRows{max-height:134px}
+  #fittingChoice [data-stack]{gap:5px;padding-bottom:5px}
+}
+@media(max-width:600px){
+  #fittingChoice .pickWhere{gap:6px}
+  #fittingChoice .pickFronts button{min-height:32px}
+  #fittingChoice .frontGrouping span{padding:3px;min-height:38px}
+  #fittingChoice .frontGrouping svg{height:26px}
+  #fittingChoice[data-pane=position] .pickWhere{padding-top:0}
+  #fittingChoice[data-pane=position] .pickLayout{margin-bottom:3px}
+  #fittingChoice[data-pane=position] .frontGrouping legend{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+  #fittingChoice[data-pane=position] .pickWhich{padding-top:0}
+  #fittingChoice [data-stack]{padding:0;border:0}
+  #fittingChoice label:has(select){gap:2px}
+  #fittingChoice [data-stack] p{font-size:12.5px}
+  #fittingChoice .openingRows{max-height:clamp(72px,calc(var(--detail-h) - 270px),168px)}
+}
+@media(max-height:480px) and (min-width:601px) and (max-width:979px){
+  #fittingChoice .pickLayout>div{padding-top:0}
+  #fittingChoice .pickWhich{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #fittingChoice .pickWhich .pickPositions{grid-row:span 3;align-self:start}
+  #fittingChoice .pickWhich :is([data-stack],[data-scope]){grid-column:1/-1}
+  #fittingChoice .pickWhich:has(.pickPositions[open]) [data-scope]{grid-column:1}
+  #fittingChoice .pathActions{padding-block:4px}
+  #fittingChoice .pathActions button{min-height:32px;height:32px}
+  #fittingChoice .pickLayout{margin-bottom:4px}
+  #fittingChoice [data-stack]{padding:0;border:0}
+}
+
+
+#hardware #hw-groups:not([hidden]){display:inline-flex;margin-top:4px;color:var(--on-active)}
+#app #settings .hw-demo{display:grid;grid-template-columns:minmax(0,1fr);width:100%;gap:5px;font-size:13px;margin-top:6px}
+#app #hwDrawerMotion{height:35px;font-size:13px;max-width:100%;text-overflow:ellipsis}
+
+
+:is(#fittingChoice,#flowPlan) #hw-preview:has(.frontSketch){display:flex;flex-direction:column;max-height:calc(var(--detail-h) - 208px)}
+:is(#fittingChoice,#flowPlan) #hw-preview:has(.frontSketch)>:not(.frontSketch){flex:none}
+:is(#fittingChoice,#flowPlan) .frontSketch{display:flex;gap:8px;justify-content:center;align-items:stretch;flex:1 1 280px;min-height:112px;padding-block:6px 9px}
+:is(#fittingChoice,#flowPlan) .frontSketch>div{display:flex;flex-direction:column;align-items:center;flex:1;min-width:0}
+:is(#fittingChoice,#flowPlan) .frontSketch svg{min-height:0;flex:1;height:100%;width:100%;margin:0;display:block}
+:is(#fittingChoice,#flowPlan) .frontSketch small{font-size:13px;line-height:1.15;text-align:center}
+@media(max-height:780px),(max-width:1130px){
+  :is(#fittingChoice,#flowPlan) #hw-preview:has(.frontSketch){max-height:calc(var(--detail-h) - 168px)}
+}
+@media(max-width:979px),(max-height:649px){
+  :is(#fittingChoice,#flowPlan) #hw-preview:has(.frontSketch){max-height:none;height:auto}
+  :is(#fittingChoice,#flowPlan) .frontSketch{flex:0 0 clamp(120px,25dvh,190px)}
+}
+
+
+#app #kDrawerMotion{max-width:min(285px,100%);height:36px;font-size:14px;text-overflow:ellipsis}
+@media(max-width:720px){#app #kDrawerMotion{flex-basis:100%}}

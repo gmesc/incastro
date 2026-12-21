@@ -1,3 +1,5 @@
+import {rowLevels,shelfT} from './struttura.js'
+import {attachHandle} from './maniglie3d.js'
 import {studioCamera} from './render/camera.js'
 import {finishMaps,studioLighting} from './render/look.js'
 import {roomOverlay,markOverlap,previewStep,trialTenons,stepBounds,entryDistance} from './verifica3d.js'
@@ -316,7 +318,7 @@ export function scene3D(host,pick,onOrbit,onMove){
       if(piece?o!==piece:(o.role==='door'||o.drawer)&&flags.open&&!flags.section)return
       const detail=!!piece||flags.assembly||flags.explode||flags.xray||flags.section
       const cuts=detail||flags.install||m.holesByPart?.[o.id]||m.connectors?.byPart?.[o.id]?allPockets(m,o.id):[]
-      const milled=cuts.length||o.notches?.length||o.cutouts?.length?cuts:null
+      const milled=cuts.length||o.recess||o.notches?.length||o.cutouts?.length?cuts:null
       const {geo,edges}=panels.panel(p,m,o,i,detail||!!o.drawer||o.role==='door',milled,flags.realistic)
       const material=o.mat||p.mat
       const mat=flags.realistic?new T.MeshStandardMaterial({color:0xffffff,roughness:.6}):new T.MeshBasicMaterial({vertexColors:true,color:mats[material][1],transparent:!!ghost,opacity:flags.install?.067:flags.xray?.13:1,depthWrite:!ghost})
@@ -329,6 +331,7 @@ export function scene3D(host,pick,onOrbit,onMove){
       if(o.drawer||o.role==='door')mobile.push(mesh)
       if(flags.explode)mesh.position.add(offsets.panels.get(o.id))
       mesh.add(new T.LineSegments(edges,new T.LineBasicMaterial({transparent:true,depthWrite:false})))
+      if(o.handle&&!piece&&!flags.section&&!flags.install)attachHandle(mesh,o)
       if(o.bevel==='top')wallMarkers(mesh,o,m)
       root.add(mesh)
     })
@@ -397,6 +400,8 @@ export function scene3D(host,pick,onOrbit,onMove){
   function hit(e){
     const rect=canvas.getBoundingClientRect()
     ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/width*2-1,1-(e.clientY-rect.top)/height*2),cam)
+    const space=overlay?.spaceAt(ray.ray)
+    if(space)return space
     if(kitGroup){
       const hit=ray.intersectObjects(kitGroup.children,false)[0]
       return hit?.object.userData.kitPart||{kit:activeKit.id,id:''}
@@ -448,10 +453,10 @@ export function scene3D(host,pick,onOrbit,onMove){
     e.stopImmediatePropagation()
     canvas.setPointerCapture(e.pointerId)
     const [i,j]=o.id.slice(1).split('.').map(v=>Number(v)-1)
-    const shelf=o.role==='shelf',v=m.openings[i],ys=v.ys
+    const shelf=o.role==='shelf',v=m.openings[i],ys=p.rows?rowLevels(p):v.ys
     const from=shelf?ys[j]:v.width
-    const min=shelf?(j===0?40:ys[j-1]+p.t+40):100
-    const max=shelf?((ys[j+1]??m.H)-p.t-40):(v.width+m.openings[i+1].width-100)
+    const min=shelf?(j===0?40:ys[j-1]+shelfT(p,p.rows||p.bays[i],j-1)+40):100
+    const max=shelf?((ys[j+1]??m.H)-o.t-40):(v.width+m.openings[i+1].width-100)
     drag={o,i,j,shelf,from,min:round(min),max:round(max),key:e.pointerId}
     controls.enabled=false
   },true)
@@ -527,6 +532,7 @@ export function scene3D(host,pick,onOrbit,onMove){
     flags.slice=value;cut.update(m,value,sel,flags.frame);draw()
   }
   return {update,fit,select,resize,slice,focusPocket,opening,focusFitting,
+    refreshOutline(){if(m)overlay?.projectBays(true)},
     lighting(preset){studio?.set(preset,closedBox,root,flags.wall);draw()},
     snapshot(){
       cam.updateMatrixWorld(true);root.updateMatrixWorld(true)

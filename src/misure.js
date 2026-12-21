@@ -9,20 +9,21 @@ export const reaction=(piece,load)=>(load.kg+massOf(piece,load))*gravity/2
 // è esplicito e lascia solo il peso proprio. Gli indici seguono il vano.
 export function shelfLoad(p,id){
   const [bay,index]=id.slice(1).split('.').map(v=>Number(v)-1)
-  const kg=p.bays[bay].loads?.[index]
+  const kg=(p.rows||p.bays[bay]).loads?.[index]
   return kg==null?p.load:{...p.load,kg}
 }
-export const loadNotes=p=>p.bays.flatMap((b,i)=>(b.loads||[]).flatMap((kg,k)=>kg==null?[]:
+export const loadBays=p=>p.rows?[{n:p.rows.bands.length-1,loads:p.rows.loads}]:p.bays
+export const loadNotes=p=>loadBays(p).flatMap((b,i)=>(b.loads||[]).flatMap((kg,k)=>kg==null?[]:
   ['R'+(i+1)+'.'+(k+1)+' '+fmt(kg)+' kg']))
 export function loadCaption(p){
-  const kg=p.bays.flatMap(b=>Array.from({length:b.n},(_,k)=>b.loads?.[k]??p.load.kg))
+  const kg=loadBays(p).flatMap(b=>Array.from({length:b.n},(_,k)=>b.loads?.[k]??p.load.kg))
   if(!kg.length)return 'Senza ripiani'
   const min=Math.min(...kg),max=Math.max(...kg)
   return (min===max?fmt(min):fmt(min)+'–'+fmt(max))+' kg per ripiano'
 }
 export function loadAction(p,act){
   const n=loadNotes(p).length
-  return p.bays.some(b=>b.n)?act('loads','Carichi singoli'+(n?' · '+n:''),'edit','link'):''
+  return loadBays(p).some(b=>b.n)?act('loads','Carichi singoli'+(n?' · '+n:''),'edit','link'):''
 }
 
 const chf=new Intl.NumberFormat('it-IT',{style:'currency',currency:'CHF',currencyDisplay:'code'})

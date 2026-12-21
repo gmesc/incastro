@@ -1,6 +1,7 @@
 import {viewer} from './anteprima.js'
 import {describeJoin,relationName} from './riconoscimento.js'
 import {panelRows,jointRows,cutRows,panelList,jointList,cutView,stockPlan,selectedText} from './importazione.js'
+import {backName} from './schiena.js'
 import {newProject,design,fmt,mats} from './mobile.js'
 import {drawing} from './tavola.js'
 import {cutBook} from './rapporti.js'
@@ -92,11 +93,11 @@ export async function reference(file,dialog,apply,config={}){
     applyButton.className='ref-apply '+(accepted?'outline':'primary')
     let html=''
     if(accepted){
-      const {bays,backMode,back}=project
+      const {bays,back}=project
       const shelves=bays.reduce((s,b)=>s+b.n,0)
       html='<b>'+icon('check',16)+' Mobile ricostruibile · '+panels.length+' pezzi</b>'+
         '<p>'+bays.length+(bays.length===1?' vano':' vani')+' · '+shelves+(shelves===1?' ripiano · ':' ripiani · ')+
-        (back?'schiena '+(backMode==='groove'?'in cava':'applicata'):'senza schiena')+' · '+fmt(project.t)+' mm. '+
+        (back?'schiena '+backName(project):'senza schiena')+' · '+fmt(project.t)+' mm. '+
         'Materiale e vena dal progetto attuale.</p>'+
         '<label class="ref-flag"><input type="checkbox" class="ref-domino" '+(useDomino?'checked':'')+'>Proponi nuovi giunti DOMINO DF 500</label>'+
         (detached?'<p class="above">Per ricostruire tutti i pezzi con la stessa regola di vena, <button class="ref-defaults link">ripristina le scelte</button>.</p>':'')

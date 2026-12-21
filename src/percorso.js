@@ -1,3 +1,8 @@
+import {trackAssembly} from './scorrevoli.js'
+import {drawerAssembly} from './cassa-cassetto.js'
+import {caseSteps,rowSteps} from './montaggio-schiena.js'
+import {dominoMode} from './schiena.js'
+import {plinthSummary} from './rinforzi.js'
 import {readyKits,kitLabel,kitInstructions} from './kit-domino.js'
 import {connectorNote} from './consumi.js'
 import {familySteps} from './montaggio-famiglie.js'
@@ -14,7 +19,7 @@ export function assemblyGuide(ctx){
     const joints=m.joints.flatMap((j,i)=>group.has(j.edge)&&seen.has(j.face)||group.has(j.face)&&seen.has(j.edge)||group.has(j.face)&&group.has(j.edge)?[i]:[])
     const pegs=m.tenons.filter(t=>joints.includes(t.joint))
     const holes=ids.flatMap(id=>m.holesByPart[id]||[])
-    const sizes=[...new Set(pegs.map(t=>t.d+' × '+t.length))]
+    const sizes=[...new Set(pegs.map(t=>t.d+' × '+(t.stockLength||t.length)))]
     const fits=joints.map(i=>'G'+(i+1)+' · '+m.joints[i].edge+' ↔ '+m.joints[i].face+' · '+m.joints[i].marks.length+' da '+m.joints[i].profile.label)
     const kits=readyKits(m.connectors,ids,seen)
     for(const k of kits)fits.push(kitLabel(k))
@@ -22,6 +27,8 @@ export function assemblyGuide(ctx){
     const cuts=items.filter(o=>o.mitres?.length).map(o=>o.id+' · '+mitreLabel(o))
     if(cuts.length&&!text.includes('45°'))text+=' Verifica le coste a 45°. '+cuts.join('. ')+'.'
     const instructions=kits.map(k=>k.id+' · '+kitInstructions(k).join(' '))
+    if(items.some(o=>o.turned))dir=dir.map((n,k)=>k===1?n:-n)
+    if(items.some(o=>o.recess))text+=' Prova le prese raccordate su un campione e controlla le tavole prima della posa.'
     steps.push({unit,title,text,ids,joints,dir,note,fits,kits,instructions,...extra})
     ids.forEach(k=>seen.add(k))
   }
@@ -35,37 +42,53 @@ export function assemblyGuide(ctx){
       for(const s of familySteps(q,local))add(id,parts.filter(o=>s.ids.includes(name(o))),s.title,s.text,s.dir)
       continue
     }
-    if(!q.floorSides){
-      take(o=>name(o)==='Z1','Prepara lo zoccolo','Identifica il fronte. Verifica il rientro e i riferimenti dal basso.',front)
-      take(o=>o.role==='base'&&o.kind==='T','Traversi dello zoccolo','Allinea i traversi e gli eventuali rinforzi alle sedi della fascia anteriore.',back)
-      take(o=>name(o)==='Z2','Chiudi lo zoccolo','Prova la fascia posteriore e verifica le diagonali del telaio.',back)
+    if(dominoMode(q.backMode)){
+      for(const s of caseSteps(q,local))add(id,parts.filter(o=>s.ids.includes(name(o))),s.title,s.text,s.dir)
+    }else{
+      if(!q.floorSides){
+        take(o=>name(o)==='Z1','Prepara lo zoccolo','Identifica il fronte. '+plinthSummary(q),front)
+        take(o=>o.role==='base'&&(o.kind==='T'||o.innerRail),'Traversi dello zoccolo',q.plinth?.rails===1?'Accosta i lati alle estremità della traversa centrale.':'Allinea i traversi e gli eventuali rinforzi alle sedi delle fasce lunghe.',back)
+        take(o=>name(o)==='Z2','Chiudi lo zoccolo','Prova la fascia posteriore e verifica le diagonali del telaio.',back)
+      }
+      take(role('bottom'),'Posiziona il fondo',q.floorSides?'Il fondo entra tra i fianchi a quota '+fmt(q.base)+' mm.':
+        local.joints.some(j=>j.family==='plinth'&&j.face==='B1')?'Verifica le mortase sotto B1 in corrispondenza dei DOMINO di '+(q.plinth?.rails===1?'Z1.':'Z1 e Z2.'):'Rispetta la faccia interna e il riferimento frontale.',[0,-1,0])
+      take(o=>name(o)==='F1','Fianco di riferimento','Verifica il verso della cava e prova gli accoppiamenti del fondo.',[-1,0,0])
+      if(q.floorSides)take(role('base'),'Zoccolo tra i fianchi','Posa le fasce a partire dal fianco di riferimento e abbina i rinforzi prima di chiudere il secondo fianco. '+plinthSummary(q),right)
+      if(q.rows){
+        for(const step of rowSteps(q,local))take(o=>step.ids.includes(name(o)),step.title,step.text,step.dir)
+      }else for(let i=0;i<q.bays.length;i++){
+        if(q.fixed)take(o=>o.role==='shelf'&&name(o).startsWith('R'+(i+1)+'.'),'Ripiani fissi · vano '+(i+1),'Controlla quote e riferimenti sul lato già posato. Lascia accesso al successivo divisorio.',right)
+        take(o=>name(o)==='D'+(i+1),'Divisorio '+(i+1),'Allinea le due facce. Prova insieme ripiani e fondo prima di serrare.',up)
+      }
+      take(o=>o.role==='brace'||o.role==='support','Appoggi e traverse','Controlla ingombri, squadro e aperture per impianti e apparecchi.',up)
+      if(q.topFit==='between')take(role('top'),'Cielo interno','Verifica l’allineamento con il fondo e l’appoggio sui divisori.',up)
+      if(local.groove)take(role('back'),'Inserisci la schiena in cava','Prima di chiudere la cassa prova la presa su tutti i lati e misura le diagonali.',right)
+      take(o=>name(o)==='F2','Chiudi il secondo fianco','Prova simultaneamente tutti gli incastri. Verifica la chiusura senza forzare.',right)
+      take(role('top'),'Appoggia il cielo','Controlla i centri sui due fianchi e verifica il filo esterno.',up)
+      take(role('back'),'Schiena applicata','Misura le diagonali prima di fissare il retro.',back)
     }
-    take(role('bottom'),'Posiziona il fondo',q.floorSides?'Il fondo entra tra i fianchi a quota '+fmt(q.base)+' mm.':
-      local.joints.some(j=>j.family==='plinth'&&j.face==='B1')?'Verifica le mortase sotto B1 in corrispondenza dei DOMINO di Z1 e Z2.':'Rispetta la faccia interna e il riferimento frontale.',[0,-1,0])
-    take(o=>name(o)==='F1','Fianco di riferimento','Verifica il verso della cava e prova gli accoppiamenti del fondo.',[-1,0,0])
-    if(q.floorSides)take(role('base'),'Zoccolo tra i fianchi','Posa le fasce a partire dal fianco di riferimento e abbina i rinforzi prima di chiudere il secondo fianco.',right)
-    for(let i=0;i<q.bays.length;i++){
-      if(q.fixed)take(o=>o.role==='shelf'&&name(o).startsWith('R'+(i+1)+'.'),'Ripiani fissi · vano '+(i+1),'Controlla quote e riferimenti sul lato già posato. Lascia accesso al successivo divisorio.',right)
-      take(o=>name(o)==='D'+(i+1),'Divisorio '+(i+1),'Allinea le due facce. Prova insieme ripiani e fondo prima di serrare.',up)
-    }
-    take(o=>o.role==='brace'||o.role==='support','Appoggi e traverse','Controlla ingombri, squadro e aperture per impianti e apparecchi.',up)
-    if(q.topFit==='between')take(role('top'),'Cielo interno','Verifica l’allineamento con il fondo e l’appoggio sui divisori.',up)
-    if(local.groove)take(role('back'),'Inserisci la schiena in cava','Prima di chiudere la cassa prova la presa su tutti i lati e misura le diagonali.',right)
-    take(o=>name(o)==='F2','Chiudi il secondo fianco','Prova simultaneamente tutti gli incastri. Verifica la chiusura senza forzare.',right)
-    take(role('top'),'Appoggia il cielo','Controlla i centri sui due fianchi e verifica il filo esterno.',up)
-    take(role('back'),'Schiena applicata','Misura le diagonali prima di fissare il retro.',back)
     take(role('cleat'),'Listelli di sospensione','Verifica orientamento, spazio di aggancio e riscontri. Gli ancoraggi richiedono una verifica separata.',back)
     if(local.mount?.mode==='rail')add(id,[],'Attaccaglie e binario','Controlla le quote sui fianchi e sulla parete con la tavola del pensile. Verifica i fissaggi per il supporto reale.',back,{purpose:'rail'})
     if(!q.fixed)take(role('shelf'),'Ripiani mobili','Verifica il gioco sui reggipiani e la battuta anteriore.',front)
     if(local.devices?.length)add(id,[],'Prova dell’incasso','Confronta nicchia, accesso agli impianti e dima con '+local.devices[0].name+'.',front,{purpose:'device',module:index})
+    const drawerCode=d=>(id?id+'-':'')+d.code
     for(const d of local.drawers){
-      const code=(id?id+'-':'')+d.code
-      take(o=>o.drawer===code&&o.role!=='drawerFace','Cassa cassetto '+d.code,'Controlla fondo, ganci e guide. Verifica la corsa prima di fissare il frontale.',front)
-      take(o=>o.drawer===code,'Frontale '+d.code,'Allinea il frontale e misura le fughe.',front)
+      const code=drawerCode(d)
+      take(o=>o.drawer===code&&o.role!=='drawerFace',(d.coveredBy?'Cassetto interno ':'Cassa cassetto ')+d.code,
+        drawerAssembly(q.bays[d.bay].drawers)+' '+(d.coveredBy?'Verifica la presa sul fronte interno e la corsa sulle sue guide prima di montare '+(id?id+'-':'')+d.coveredBy+'.':
+          'Controlla fondo, ganci e guide. Verifica la corsa prima di fissare il frontale.'),front)
+      if(!d.coveredBy&&!d.coverCount)take(o=>o.drawer===code,'Frontale '+d.code,'Allinea il frontale e misura le fughe.',front)
     }
-    for(const o of parts.filter(role('door')))add(id,[o],o.name,o.drive?'Verifica slitte e attacchi del frontale sulla dima originale.':'Verifica lato cerniere, apertura, giochi e corrispondenza delle basette.',front)
+    for(const d of local.drawers.filter(b=>b.coverCount))take(o=>o.drawer===drawerCode(d),'Frontale alto '+d.code,
+      'Fissalo al solo cassetto '+d.code+'. Verifica '+fmt(d.innerGap)+' mm di gioco davanti agli interni. Estrai prima il portante, poi ciascun interno. Richiudi in ordine inverso.',front)
+    if(q.sliding&&!local.sliding.routed)take(o=>o.track,'Prepara le piste',trackAssembly(local.sliding),front)
+    for(const o of parts.filter(role('door')).sort((a,b)=>(b.slide?.track||0)-(a.slide?.track||0)))add(id,[o],o.name,o.slide?(local.sliding.routed?trackAssembly(local.sliding)+' ':'')+'Posa sulla pista '+o.slide.track+'. Prova la corsa, poi blocca le guide e verifica l’antisgancio.':o.drive?'Verifica slitte e attacchi del frontale sulla dima originale.':'Verifica lato cerniere, apertura, giochi e corrispondenza delle basette.',front)
     take(o=>!seen.has(o.id),'Altri componenti','Controlla i pezzi accessori nelle tavole.',front)
   }
+  const shared=m.parts.filter(o=>!seen.has(o.id))
+  for(const o of shared.filter(o=>o.role==='base'))add('',[o],o.name,'Prova le clip sui telai. Verifica il pavimento, gli angoli e la corsa delle ante prima di fissare la fascia.',o.id==='CZ4'?back:o.kind==='T'?right:front)
+  for(const o of shared.filter(o=>o.role==='worktop'))add('',[o],o.name,'Controlla appoggi, sbalzi, fissaggio e dime prima di posare il piano.',up,{purpose:'top'})
+  for(const o of shared.filter(o=>o.role==='level').sort((a,b)=>a.xyz[1]-b.xyz[1]))add('',[o],o.name,'Prova il rialzo a secco sulla superficie finita e verifica la stabilità degli appoggi e i fissaggi.',up)
   for(const o of m.parts)if(!seen.has(o.id))add('',[o],o.name,'Posa di prova. Controlla la battuta e lo spazio per gli scassi.',up,{purpose:'top'})
   const final=m.connectors?.groups.length?'Controlla lo squadro, verifica le aperture e il serraggio di ogni kit. Lascia accessibili le viti delle unioni smontabili.':
     'Controlla la squadra, verifica tutte le aperture e completa la lista prima di incollare.'

@@ -1,4 +1,5 @@
 import {tableKinds} from './famiglie.js'
+import {frontZones} from './spazi.js'
 import {readInserts} from './inserti.js'
 import {fmt} from './misure.js'
 
@@ -57,6 +58,30 @@ function cleanFinish(a){
 
 // I file di progetto portano le specifiche di acquisto utilizzate, anche
 // quando un articolo scompare dal catalogo del dispositivo.
+// Le righe manuali possono comprendere ricambi. Solo le righe create
+// scegliendo un profilo seguono la quantità di ante o di casse del vano.
+export function syncProfileOrders(p){
+  if(!p.fittings?.some(a=>a.byProfile===true))return p
+  const fittings=[]
+  let changed=false
+  for(const row of p.fittings){
+    if(row.byProfile!==true){fittings.push(row);continue}
+    const {kind,target}=row
+    const b=/^vano[1-9]\d?$/.test(target)?p.bays[+target.slice(4)-1]:null
+    let qty=0
+    if(kind==='hinge'&&b?.hinge&&!p.sliding)
+      qty=frontZones(b).reduce((n,z)=>n+(z.doors||0)*b.hinge.count,0)
+    if(kind==='guide'&&b?.drawers)
+      qty=frontZones(b).reduce((n,z)=>n+(z.count||0),0)
+    if(['hanger','rail'].includes(kind)&&target==='mobile'&&p.hanging?.mode==='rail')qty=row.qty
+    if(qty!==row.qty)changed=true
+    if(qty)fittings.push(qty===row.qty?row:{...row,qty})
+  }
+  if(!changed)return p
+  const q={...p,fittings}
+  if(!fittings.length)delete q.fittings
+  return q
+}
 export function readFinishes(p){
   const data={}
   if(p.mdfTint!==undefined){
@@ -76,8 +101,10 @@ export function readFinishes(p){
     data.fittings=p.fittings.map(a=>{
       const b=common(a),{kind,unit,qty,target}=a
       if(!materialKinds.includes(kind)||!text(unit,110)||!Number.isInteger(qty)||!number(qty,1,100000)||
-        !text(target,32)||!(validPart(target)||/^(mobile|vano[1-6])$/.test(target)))fail()
+        !text(target,32)||!(validPart(target)||target==='mobile'||/^vano[1-6]$/.test(target)||p.rows&&/^vano[1-9]\d?$/.test(target)&&+target.slice(4)<=p.bays.length))fail()
       const row={...b,kind,unit,qty,target}
+      if(a.byProfile===true&&['guide','hinge','hanger','rail'].includes(kind))row.byProfile=true
+      if(row.byProfile&&a.provisional===true)row.provisional=true
       if(a.inserts!==undefined){
         if(kind!=='connector'||target!=='mobile')fail()
         row.inserts=readInserts(a.inserts)
@@ -100,7 +127,7 @@ export function readFinishes(p){
 }
 
 export function finishPart(p,o){
-  const f=p.finishes?.[o.id]
+  const f=p.finishes?.[o.id]??(o.role==='back'&&p.smartBack&&p.finishes?.S1?.offer?.t===o.t?p.finishes.S1:null)
   if(f){
     o.mat=f.mat
     o.grain=f.grain

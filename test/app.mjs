@@ -1,3 +1,4 @@
+import {pickModel,workbench} from './avvio-ui.mjs'
 // Esecuzione dell'applicazione già impacchettata, senza il debugger Node.
 import {chromium} from 'playwright'
 import {spawn} from 'node:child_process'
@@ -29,9 +30,9 @@ try{
   const page=ctx.pages()[0]??await ctx.waitForEvent('page',{timeout:10000})
   page.setDefaultTimeout(12000)
   await page.waitForSelector('html[data-ready=true][data-edition=desktop][data-engine=cpp]',{state:'attached'})
+  await workbench(page)
   assert.equal(page.url(),'incastro://app/index.html')
-  await page.click('#file')
-  await page.click('[data-act=hardwareExample]')
+  await pickModel(page,'hardware')
   await page.click('[aria-controls=shopMenu]')
   await page.click('#shopMenu [data-act=studio]')
   await page.locator('#studio .studio-host canvas').waitFor()

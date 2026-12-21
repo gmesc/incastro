@@ -1,3 +1,5 @@
+import {backName} from './schiena.js'
+import {planView,sharedSummary} from './viste-composizione.js'
 import {cutSize} from './bordi.js'
 import {shopFloorPages} from './allegati.js'
 import {projectRows,comparisonFoot} from './verifiche-famiglie.js'
@@ -19,7 +21,7 @@ import {franchi} from './misure.js'
 const area=v=>fmt(v)+' m²'
 const minute=n=>fmt(Math.round(n*10)/10)+' min'
 const state={ready:'Confrontabile',review:'Da verificare',excluded:'Esclusa'}
-const back=q=>!q.back?'Assente':(q.backMode==='groove'?'In cava':'Applicata')+' · '+fmt(q.back)
+const back=q=>!q.back?'Assente':backName(q)+' · '+fmt(q.back)
 const valid=o=>o?.status&&o.status!=='excluded'
 const sag=o=>o.sag==null?'Senza ripiani':fmt(o.sag)+' mm'
 export function comparisonBook(p,report,selected){
@@ -108,16 +110,25 @@ export function kitchenBook(result){
   for(let i=0;i<units.length;i+=14){
     const group=units.slice(i,i+14)
     const floor=group.filter(u=>floorSides(u.q)).map(u=>u.id)
-    blocks.push('<div class="sp-title"><h2>Composizione · '+size(view)+'</h2><span>'+units.length+' moduli · '+model.parts.length+' pannelli · '+layout.sheets.length+' fogli</span></div>'+
-      '<p>Bordi posteriori dei moduli allineati alla parete. Ingombro comprensivo di frontali, schiene, zoccoli e piani presenti. X da sinistra, Y dal pavimento. Esclusi staffe e accessori sporgenti.</p>'+
+    blocks.push('<div class="sp-title"><h2>Composizione · '+size(model.coverExcess?{...view,...model.coverExcess}:view)+'</h2><span>'+units.length+' moduli · '+model.parts.length+' pannelli · '+layout.sheets.length+' fogli</span></div>'+
+      '<p>Ingombro comprensivo di frontali, schiene, zoccoli e piani presenti. X da sinistra, Y dal pavimento, Z dal retro. Le file posteriori sono ruotate di 180°. Esclusi staffe e accessori sporgenti.</p>'+
+      (model.coverExcess?'<p>'+esc(model.coverExcess.text)+' Quote riferite all’origine dei moduli e dei piani.</p>':'')+
       (floor.length?'<p>Fianchi a pavimento, fondo interno · '+esc(floor.join(', '))+'</p>':'')+
-      table(['Modulo','Ingombro L × H × P','X','Y','Pezzi','DOMINO','Cave','Fori',...(result.model.notches.length?['Scassi']:[])],group.map(u=>[u.id,size(u.q),fmt(u.x),fmt(u.y),u.model.parts.length,u.model.issues.length?'Sospesi':u.model.tenons.length,u.model.parts.filter(p=>p.groove).length,u.model.hardwareIssues.length?'Sospesi':u.model.holes.length,...(result.model.notches.length?[u.model.hardwareIssues.length?'Sospesi':u.model.notches.length]:[])]))+
+      table(['Modulo','Ingombro L × H × P','X','Y','Z','Pezzi','DOMINO','Cave','Fori',...(result.model.notches.length?['Scassi']:[])],group.map(u=>[u.id+(u.side==='rear'?' retro':''),size(u.q),fmt(u.x),fmt(u.y),fmt(u.z||0),u.model.parts.length,u.model.issues.length?'Sospesi':u.model.tenons.length,u.model.parts.filter(p=>p.groove).length,u.model.hardwareIssues.length?'Sospesi':u.model.holes.length,...(result.model.notches.length?[u.model.hardwareIssues.length?'Sospesi':u.model.notches.length]:[])]))+
       '<p>Il prefisso del pezzo identifica il modulo. Il numero della fila DOMINO è locale al modulo. Controlla ancoraggi, interferenze e giochi prima di lavorare.</p>'+
       '<p>Tasselli previsti · '+esc(inventoryText(model.inventory)||'Nessuno')+'</p>'+
       (pending.length?'<p class="sp-alert">Scassi provvisori · '+pending.length+' dime da verificare prima del taglio. Vedi le schede degli scassi.</p>':'')+
       (model.fitIssues?.length?'<p class="sp-alert">Controlli di posa · '+model.fitIssues.length+' criticità da risolvere prima del taglio.</p>':'')+
       (model.hardwareIssues.length?'<p class="sp-alert">Forature sospese. '+esc(model.hardwareIssues[0])+'</p>':'')+
       (issues.length?'<p class="sp-alert">Ci sono giunzioni sospese. Apri i moduli segnalati prima di lavorare.</p>':''))
+  }
+  if(result.covers?.length||result.levels?.length||result.seats){
+    const boards=[...result.covers,...result.levels]
+    blocks.push('<div class="sp-title"><h2>Pezzi comuni e quote di posa</h2><span>Vista in pianta · mm</span></div>'+
+      '<p>'+esc(sharedSummary(result))+'</p>'+planView(result)+
+      (result.covers.length?'<h3>Coprizoccolo e telai</h3>'+planView(result,true):'')+
+      (boards.length?table(['Pezzo','Descrizione','A × B × s','X','Y','Z'],boards.map(o=>[o.id,o.name,[o.a,o.b,o.t].map(fmt).join(' × '),fmt(o.xyz[0]),fmt(o.xyz[1]),fmt(o.xyz[2]+model.D)])):'')+
+      '<p>Controlla rientri, clip, ante, portata e appoggi. La pianta mostra gli ingombri a frontali chiusi. Verifica passaggi e spazio per le sedute sul posto.</p>')
   }
   blocks.push(...shopFloorPages(model,layout,result.worktops))
   const wall=units.filter(u=>u.model.mount)
@@ -139,7 +150,7 @@ export function kitchenBook(result){
       return [u.id,braces.length,braces.map(o=>o.id+' · '+fmt(o.centerX)).join(' / ')]
     })
     blocks.push('<div class="sp-title"><h2>Supporti interni dello zoccolo</h2><span>Quote locali · mm</span></div>'+
-      '<p>Parti dal bordo esterno sinistro di ogni mobile. I supporti collegano Z1 e Z2 sotto il fondo B1.</p>'+
+      '<p>Parti dal bordo esterno sinistro di ogni mobile. I supporti collegano le fasce lunghe sotto il fondo B1.</p>'+
       table(['Modulo','Pezzi','Assi da sinistra'],rows))
   }
   const sheets=new Map()
@@ -168,6 +179,7 @@ export function kitchenSheets(result){
     .sp-title{margin:4mm 0 1.5mm}
     h2,h3{margin:0;color:#153043;line-height:1.2;break-after:avoid}h2{font-size:13pt}h3{font-size:10.5pt;margin:3mm 0 1mm}
     p{margin:1mm 0}.sp-alert{border-left:1mm solid #ad4c1a;background:#fff1df;padding:2mm}.sp-small{color:#476071;font-size:8pt}
+    svg.im-plan{width:90%;height:auto;max-height:68mm;display:block;margin:2mm auto}
     table{width:100%;border-collapse:collapse;margin:1mm 0 2mm;font-size:8.4pt;line-height:1.14}
     tr{break-inside:avoid}th,td{padding:.8mm 1.2mm;text-align:left;border-bottom:.18mm solid #ccd7db}
     th{white-space:nowrap;background:#edf5f4;font-weight:600;border-color:#91a5ae}

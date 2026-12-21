@@ -1,3 +1,5 @@
+import {gripJobs} from './prese.js'
+import {processDefaults} from './opzioni.js'
 import {connectorWarning} from './connettori.js'
 import {fleetDefaults} from './parco.js'
 import {isHanging,railCost} from './sospensioni.js'
@@ -8,6 +10,7 @@ import {shelfCheck,observations} from './verifiche.js'
 import {sawNames,sawWork} from './seghe.js'
 import {openCase} from './incasso.js'
 import {loadPath} from './appoggi.js'
+import {setDoorHand} from './spazi.js'
 
 export const priorities={balance:'Equilibrio',stiff:'Rigidezza',cost:'Costo',waste:'Meno sfrido',easy:'Facilità'}
 export const fitName={between:'Tra i fianchi',cover:'Intero'}
@@ -40,12 +43,13 @@ function splitBay(q){
   const widths=widthsOf(q)
   let i=-1
   for(const [k,b] of q.bays.entries())
-    if(!b.drawers&&b.n&&b.doors!==1&&widths[k]>=200+q.t&&(i<0||widths[k]>widths[i]))i=k
+    if(!b.zones&&!b.drawers&&b.n&&b.doors!==1&&widths[k]>=200+q.t&&(i<0||widths[k]>widths[i]))i=k
   if(i<0)throw Error('Serve un vano con ripiani senza cassetti, due luci da almeno 100 mm e nessuna anta singola.')
   const b=q.bays[i],width=round(widths[i]-q.t),left=scale(width/2)
   const newBay=()=>({...structuredClone(b),doors:b.doors/2})
   const a=newBay(),c=newBay()
-  if(a.hinge&&a.doors){a.hinge.hand='sx';c.hinge.hand='dx'}
+  if(a.doors){setDoorHand(a,0,'sx');setDoorHand(c,0,'dx')}
+  if(q.dividerT&&i<q.dividerT.length)q.dividerT.splice(i,0,0)
   q.bays.splice(i,1,a,c)
   widths.splice(i,1,left,round(width-left))
   q.widths=widths.slice(0,-1)
@@ -111,8 +115,8 @@ export function evaluate(o,cache){
   const dowels=m.tenons.length,mortises=m.mortises.length
   const hardware=m.inventory.map(item=>({...item,unit:e['price'+item.key]||e.dowelPrice}))
   const cutterChanges=Math.max(0,new Set(hardware.map(item=>item.d)).size-1)
-  const routes=m.parts.filter(r=>r.groove),channels=routes.length
-  const channelLength=sum(routes,r=>r.groove.length)/1000
+  const routes=m.parts.flatMap(r=>[...(r.groove?[r.groove]:[]),...r.routes||[]]),channels=routes.length
+  const channelLength=sum(routes,r=>r.length)/1000
   const material=materialBalance(layout,s,e.offcut)
   const tools=[]
   for(const [key,count] of Object.entries(runs))
@@ -127,6 +131,9 @@ export function evaluate(o,cache){
   if(bevels)tools.push({name:'Coste a 45°',count:bevels,unit:'tagli inclinati',minutes:bevels*e.tsc})
   if(mortises)tools.push({name:p.domino.machine==='xl'?'DF 700 XL':'DF 500',count:mortises,unit:'mortase',minutes:mortises*(p.domino.machine==='xl'?(p.fleet?.xlTime??fleetDefaults().xlTime):e.mortise)})
   if(channels)tools.push({name:'OF 1400',count:channels,unit:'cave',minutes:channels*e.channel})
+  const grips=new Map()
+  for(const part of m.parts)if(part.recess)for(const {setup} of gripJobs(part.recess))grips.set(setup,(grips.get(setup)||0)+1)
+  for(const [name,count] of grips)tools.push({name,count,unit:'pezzi',minutes:count*(p.process?.gripTime??processDefaults().gripTime)})
   if(m.notches.length)tools.push({name:m.parts.some(o=>o.role==='back'&&o.notches)?'Scassi ferramenta':'Scassi guide',count:m.notches.length,unit:'scassi',minutes:m.notches.length*e.notch})
   if(bores)tools.push({name:'Foratura ferramenta',count:bores,unit:'fori',minutes:bores*e.drill})
   if(e.sanding)tools.push({name:'ETS 125',count:m.parts.length,unit:'pezzi',minutes:m.parts.length*e.sanding})
@@ -137,7 +144,7 @@ export function evaluate(o,cache){
     hinges:money(sum(m.hinges,h=>p.bays[h.bay].hinge.spec?.price||e.hingePrice)),
     slides:money(sum(m.drawers,d=>p.bays[d.bay].drawers.spec?.price||e.slidePrice)),
     labour:money(minutes*e.rate/60),dowels:money(sum(hardware,q=>q.n*q.unit)),
-    fixing:p.back&&!m.groove?e.backFix:0,extras:money(e.extras+(m.mount?.mode==='rail'?railCost(p.hanging):0))}
+    fixing:p.back&&p.backMode==='applied'?e.backFix:0,extras:money(e.extras+(m.mount?.mode==='rail'?railCost(p.hanging):0))}
   const cost=money(sum(Object.values(prices),v=>v))
   const notes=observations(p,m,layout,rows)
   const blocks=[],cautions=[]
@@ -146,6 +153,8 @@ export function evaluate(o,cache){
   if(m.issues.length)blocks.push(...m.issues)
   for(const item of m.connectors?.missing||[])blocks.push(connectorWarning(item))
   if(m.hardwareIssues.length)blocks.push('Forature sospese. '+m.hardwareIssues[0])
+  if(grips.size&&p.fleet?.router===false)cautions.push('Fresatrice per le prese non disponibile. Verifica la dotazione.')
+  for(const part of m.parts)if(part.recessNote)cautions.push(part.recessNote)
   if(m.hardwareWarnings.length)cautions.push(m.hardwareWarnings[0])
   if(m.alerts.length)cautions.push('Controlla il profilo DOMINO manuale rispetto alla proposta.')
   if(worst?.high)cautions.push('Freccia oltre l’obiettivo di '+fmt(p.load.limit)+' mm.')

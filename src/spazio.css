@@ -1,4 +1,4 @@
-/* Testata. Il nome è testo del progetto, il pulsante è il marchio. */
+/* Testata. Il marchio apre i file, il nome apre il percorso corrente. */
 header{padding-inline:var(--edge);border-color:var(--line);gap:var(--edge);justify-content:flex-start}
 .titlebar{gap:clamp(12px,1.4vw,22px)}
 #file.brand{flex:none;padding:0 4px;margin-left:-5px}
@@ -6,6 +6,9 @@ header{padding-inline:var(--edge);border-color:var(--line);gap:var(--edge);justi
 #file.brand:hover{background:var(--hover)}
 #projectName{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:clamp(140px,16vw,300px);font-size:16px;letter-spacing:-.02em;font-weight:550}
 .titlebar .sep,.actions .sep{height:20px}
+button#projectName{position:relative;text-align:left;padding:0 20px 0 0;height:36px}
+button#projectName::after{content:"";position:absolute;right:5px;top:calc(50% - 5px);width:6px;height:6px;transform:rotate(45deg);border:solid currentColor;border-width:0 1.6px 1.6px 0}
+button#projectName:hover{background:none;color:var(--on-active)}
 nav{justify-content:flex-start;gap:clamp(12px,1.8vw,30px)}
 nav>button,.drop{padding-inline:0}
 nav>button[aria-pressed=true]:after,.currentNav .drop:after{content:none}

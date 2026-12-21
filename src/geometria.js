@@ -37,6 +37,7 @@ export function cleatGeometry(piece){
 // stesse suddivisioni sui bordi comuni per mantenere chiuso il solido.
 const faces={dx:[0,1],sx:[0,-1],sopra:[1,1],sotto:[1,-1]}
 export function grooveGeometry(piece,groove,detail=true){
+  if(piece.turned)return grooveGeometry({...piece,turned:false},groove,detail).rotateY(Math.PI)
   const [across,sign]=faces[piece.groove.face], along=1-across
   const {offset,width,depth}=groove
   const cuts=piece.size.map(length=>[-length/2,length/2])

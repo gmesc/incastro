@@ -1,7 +1,12 @@
-import {meetsMitre,overlap} from './interferenze.js'
+import {shelfT,bayFrame} from './struttura.js'
+import {coverFields,checkCovers} from './frontali-cassetti.js'
+import {copyZones,checkZones,frontZones,frontBounds,doorHand,spaceName} from './spazi.js'
+import {meetsMitre,overlap,meetsChannel} from './interferenze.js'
 import {insertRows} from './inserti.js'
 import {checkSpec,specDefaults,checkCompatibility,checkNote} from './compatibilita.js'
 import {fmt,round} from './misure.js'
+import {openingDepth} from './schiene-smart.js'
+import {innerT,rearT,floorD,insideFloor,rise,boxOptions,checkBox} from './cassa-cassetto.js'
 import {frontThickness,frontDefaults,frontPlan,checkFronts} from './posa.js'
 export {frontThickness,hasFront} from './posa.js'
 
@@ -13,6 +18,11 @@ export const hingeDefaults=()=>({
   cup:35,cupDepth:12,rim:4,fixHoles:[],plateHoles:[],fixPitch:45,fixOffset:9.5,fixD:2.5,fixDepth:8,
   plateSetback:37,platePitch:32,plateShift:0,plateD:2.5,plateDepth:8,envelope:50
 })
+export function ensureHinge(b){
+  b.hinge??={...hingeDefaults(),hand:doorHand(b)}
+  delete b.hand
+  return b.hinge
+}
 export const drawerDefaults=()=>({
   count:3,heights:[],depth:0,height:0,sideT:15,floorT:6,under:12,over:20,rear:10,
   gap:12.7,length:0,setback:0,railH:45,axis:40,travel:0,
@@ -31,9 +41,10 @@ const specCopy=(o,type)=>({
   ...(o.spec?{spec:known(o.spec,specDefaults(type))}:{}),...(o.extraKg!==undefined?{extraKg:o.extraKg}:{})
 })
 export const copyHardware=b=>({
+  ...copyZones(b),
   ...(b.fronts?{fronts:known(b.fronts,frontDefaults())}:{}),
   ...(b.hinge?{hinge:{...known(b.hinge,hingeDefaults()),...specCopy(b.hinge,'hinge')}}:{}),
-  ...(b.drawers?{drawers:{...known(b.drawers,drawerDefaults()),...specCopy(b.drawers,'guide'),
+  ...(b.drawers?{drawers:{...known(b.drawers,drawerDefaults()),...boxOptions(b.drawers),...coverFields(b.drawers),...specCopy(b.drawers,'guide'),
     ...(b.drawers.concealed?{concealed:known(b.drawers.concealed,concealedDefaults())}:{})}}:{})
 })
 function check(ok,text){if(!ok)throw Error(text)}
@@ -47,6 +58,7 @@ function checkPattern(list,range,negative=false,clip=false){
 }
 export function checkHardware(b,range){
   checkFronts(b,range)
+  checkZones(b,range)
   const h=b.hinge,r=b.drawers
   if(h!==undefined){
     check(h&&typeof h==='object'&&!Array.isArray(h)&&['sx','dx'].includes(h.hand),'Controlla il profilo delle cerniere.')
@@ -69,8 +81,10 @@ export function checkHardware(b,range){
   if(r!==undefined){
     check(r&&typeof r==='object'&&!Array.isArray(r),'Controlla il profilo dei cassetti.')
     check(b.n||!b.doors,'Con cassetti e ante nello stesso vano serve almeno un ripiano di separazione.')
+    checkCovers(r)
     checkSpec(r,'guide',range)
-    range(r.count,1,8,'Cassetti per vano',1)
+    checkBox(r,range)
+    range(r.count,1,8,'Cassetti per spazio',1)
     for(const [key,lo,hi,label] of [
       ['depth',0,1800,'Profondità cassetto'],['height',0,4000,'Altezza sponde'],
       ['sideT',4,50,'Spessore sponde'],['floorT',2,50,'Spessore fondo cassetto'],
@@ -102,27 +116,40 @@ export function checkHardware(b,range){
   }
 }
 
-// L'intero vano, o la zona sotto il primo ripiano, contiene una pila di
-// cassetti. L'eventuale anta superiore e il primo frontale si dividono la
-// copertura del ripiano come due ante su un montante condiviso.
+// Il profilo di guide e cerniere è comune al vano. Le luci e le altezze
+// dei frontali si calcolano invece su ciascuno spazio assegnato.
 export function bayLayout(p,i,width,levels,innerD){
-  const {base,h,t,gap}=p,b=p.bays[i],r=b.drawers
-  const f=frontPlan(p,b),y0=round(base+t)
-  const stop=levels.length?round(y0+levels[0]):round(h-t)
-  const shared=round(stop+(t+gap)/2)
-  const doorBase=f.door?round((r?stop+t:y0)+f.bottom):r&&levels.length?shared:round(base+gap)
-  const doorHeight=round(h-(f.door?t+f.top:gap)-doorBase)
-  const result={doorBase,doorHeight,stack:[]}
-  const fail=msg=>'Vano '+(i+1)+' · '+msg
-  if(b.doors)check(doorHeight>0,fail('Fughe troppo ampie per l’altezza dell’anta.'))
-  if(!r)return result
-  innerD=round(innerD+f.drawerZ)
-  const low=round(f.drawer?y0+f.bottom:base+gap)
+  const b=p.bays[i],f=frontPlan(p,b),stack=[],leaves=[]
+  for(const z of frontZones(b)){
+    const {low,high,from,end}=frontBounds(p,levels,z,f,i)
+    const label='Vano '+(i+1)+(b.zones?' · '+spaceName(z.first,b.n):'')+' · '
+    // Dieci codici per piano. Una modifica sotto non rinumera i pezzi sopra.
+    const offset=b.zones?10*z.first:0
+    if(z.doors){
+      check(end>from,label+'Fughe troppo ampie per l’altezza dell’anta.')
+      leaves.push({first:z.first,last:z.last,offset,doors:z.doors,hand:doorHand(b,z),y:from,height:round(end-from)})
+    }else{
+      const r={...b.drawers,count:z.count,heights:z.heights,covers:z.covers}
+      const boxes=drawerStack(p,r,width,openingDepth(p,i,z.first,innerD),f,low,high,from,end,msg=>label+msg)
+      const code=k=>(i+1)+'.'+(offset+k+1)
+      boxes.forEach((box,k)=>stack.push({...box,bay:i,space:z.first,code:code(k),
+        ...(box.ownerIndex!=null?{coveredBy:'CF'+code(box.ownerIndex)}:{})}))
+    }
+  }
+  return {stack,leaves}
+}
+
+export function drawerStack(p,r,width,innerD,f,y0,stop,low,end,fail){
+  const stack=[]
+  checkCovers(r)
+  // Una serie conserva le stesse casse e guide. Dietro al frontale
+  // comune si lascia la fuga di progetto per evitare lo sfregamento.
+  const clearance=r.covers?.length?(f.drawer?f.between:p.gap):0
+  innerD=round(innerD+f.drawerZ-clearance)
   const boxW=round(width-2*(r.concealed||r).gap),boxD=r.depth||round(innerD-r.rear)
   check(boxW>2*r.sideT,fail('Luce insufficiente per sponde e guide. Riduci giochi o spessori.'))
-  check(boxD>2*r.sideT&&round(boxD+r.rear)<=innerD,fail('Controlla la profondità del cassetto. Sono disponibili '+fmt(innerD)+' mm compreso il gioco posteriore.'))
-  const end=round(f.drawer?stop-f.top:levels.length?shared-gap:h-gap)
-  const between=f.drawer?f.between:gap
+  check(floorD(r,boxD)>0&&round(boxD+r.rear)<=innerD,fail('Controlla la profondità del cassetto. Sono disponibili '+fmt(innerD)+' mm compreso il gioco posteriore.'))
+  const between=f.drawer?f.between:p.gap
   const n=r.count,remaining=round(end-low-(n-1)*between-r.heights.reduce((a,b)=>a+b,0))
   const step=remaining/(n-r.heights.length)
   let from=low
@@ -130,37 +157,53 @@ export function bayLayout(p,i,width,levels,innerD){
     const j=k-r.heights.length
     const faceH=k===n-1?round(end-from):r.heights[k]??round((Math.round((j+1)*step*10)-Math.round(j*step*10))/10)
     const y=round(Math.max(from,y0)+r.under)
-    const room=round(Math.min(stop,from+faceH)-y-r.over-(r.concealed?0:r.floorT))
+    const room=round(Math.min(stop,from+faceH)-y-r.over-(insideFloor(r)?0:r.floorT))
     const sideH=r.height||room
-    check(sideH>=10&&sideH<=room,fail('Spazio insufficiente per il cassetto '+(k+1)+'. Riduci numero, altezze o giochi, oppure alza il primo ripiano.'))
-    if(r.concealed)check(round(r.concealed.rise+r.floorT)<sideH,fail('Il fondo rialzato raggiunge la sommità delle sponde del cassetto '+(k+1)+'.'))
-    result.stack.push({index:k,bay:i,code:(i+1)+'.'+(k+1),from,faceH,y,sideH,boxW,boxD,frontZ:f.drawerZ})
+    check(sideH>=10&&sideH<=room,fail('Spazio insufficiente per il cassetto '+(k+1)+'. Riduci numero, altezze o giochi, oppure aumenta la luce tra i ripiani.'))
+    if(insideFloor(r))check(round(rise(r)+r.floorT)<sideH,fail('Il fondo rialzato raggiunge la sommità delle sponde del cassetto '+(k+1)+'.'))
+    stack.push({index:k,from,faceH,y,sideH,boxW,boxD,frontZ:f.drawerZ})
     from=round(from+faceH+between)
   }
-  return result
+  for(const [first,last] of r.covers||[]){
+    const owner=stack[first],top=stack[last]
+    owner.coverCount=last-first+1
+    owner.innerGap=clearance
+    owner.faceH=round(top.from+top.faceH-owner.from)
+    for(let i=first+1;i<=last;i++){
+      const item=stack[i]
+      item.ownerIndex=first
+      item.faceH=0
+      item.frontZ=round(f.drawerZ-clearance)
+    }
+  }
+  return stack
 }
 
 export function addDrawers(p,layout,x,start,stop,add){
   for(const drawer of layout.stack){
     const {bay,code,from,faceH,y,sideH,boxW,boxD}=drawer
     const r=p.bays[bay].drawers,{sideT:t,floorT:f,concealed:c}=r
-    const left=x+(c||r).gap,base=c?y:y+f
+    const left=x+(c||r).gap,base=insideFloor(r)?y:y+f
     const piece=(id,name,role,...a)=>{
       a[2]=round(a[2]+drawer.frontZ)
       const part=add(id+code,name+' '+code,'drawer'+role,...a)
       if(role==='Face'&&drawer.frontZ)part.inset=true
-      if(c&&['Inner','Side'].includes(role))part.raised={rise:c.rise,t:f}
+      if(insideFloor(r)&&['Inner','Side'].includes(role))part.raised={rise:rise(r),t:f}
       part.drawer=code
+      part.space=drawer.space
       part.bay=bay
       return part.id
     }
-    drawer.face=piece('CF','Frontale','Face',start,from,0,stop-start,faceH,frontThickness(p),'P')
-    drawer.floor=c?piece('CB','Fondo rialzato','Bottom',left+t,y+c.rise,-boxD+t,boxW-2*t,f,boxD-2*t,'H'):
+    if(!drawer.coveredBy)drawer.face=piece('CF',drawer.coverCount?'Frontale alto':'Frontale','Face',start,from,0,stop-start,faceH,frontThickness(p,'drawer'),'P')
+    drawer.floor=insideFloor(r)?piece('CB',rise(r)?'Fondo rialzato':'Fondo interno','Bottom',left+t,y+rise(r),-boxD+rearT(r),boxW-2*t,f,floorD(r,boxD),'H'):
       piece('CB','Fondo cassetto','Bottom',left,y,-boxD,boxW,f,boxD,'H')
     drawer.left=piece('CS','Sponda sinistra','Side',left,base,-boxD,t,sideH,boxD,'T')
     drawer.right=piece('CD','Sponda destra','Side',left+boxW-t,base,-boxD,t,sideH,boxD,'T')
-    drawer.inner=piece('CI','Controfrontale','Inner',left+t,base,-t,boxW-2*t,sideH,t,'P')
-    drawer.back=piece('CR','Retro cassetto','Back',left+t,base,-boxD,boxW-2*t,sideH,t,'P')
+    drawer.inner=piece('CI',drawer.coveredBy?'Fronte cassetto interno':'Controfrontale','Inner',left+t,base,-innerT(r),boxW-2*t,sideH,innerT(r),'P')
+    // Il controfrontale è il pezzo da afferrare e l'identificativo del
+    // movimento indipendente. Non viene creato un secondo pannello CF.
+    if(drawer.coveredBy)drawer.face=drawer.inner
+    drawer.back=piece('CR','Retro cassetto','Back',left+t,base,-boxD,boxW-2*t,sideH,rearT(r),'P')
   }
 }
 
@@ -237,6 +280,40 @@ export function guideCenters(profile,key,length){
   return Array.from({length:n},(_,i)=>[Math.round(100*(profile.setback+(n===1?length/2:margin+i*(length-2*margin)/(n-1))))/100,0])
 }
 
+// La disponibilità di un numero di cassetti e le verifiche di officina
+// devono concordare anche sui profili di guida personalizzati.
+export function guideClearance(r,{boxD,boxW,sideH,frontZ},innerD){
+  const c=r.concealed,issues=[],length=r.length||round(boxD-r.setback)
+  const innerW=round(boxW-2*r.sideT)
+  const end=round(r.setback+length)
+  const clipCenters=c?guideCenters(c,'clip',innerW):[]
+  if(c){
+    // Il corpo del binario passa sotto CB e attraversa CR. La staffa
+    // sul montante può prolungarsi fino al fronte del mobile.
+    if(length<=0||end<boxD||end>round(innerD+frontZ)||r.setback>=boxD-rearT(r))
+      issues.push('La guida deve raggiungere il retro del cassetto e rientrare nel vano. Controlla profondità, lunghezza e arretramento.')
+    if(round(c.railH-c.rise)>r.under||c.axis>c.railH)
+      issues.push('Spazio sotto il fondo insufficiente per il binario o asse esterno alla guida. Controlla rialzo e gioco sotto.')
+    if(round(2*(c.notchW+c.notchOffset))>=innerW||c.notchH>=sideH)
+      issues.push('Scassi troppo grandi. Deve restare legno tra i due scassi e sopra di essi.')
+    if(c.notchOffset>c.railOffset||round(c.notchW+c.notchOffset)<round(c.railW+c.railOffset)||c.notchH<c.rise)
+      issues.push('Lo scasso sul retro non lascia passare il binario. Controlla rientro, larghezza e altezza.')
+    if(c.hookD&&round(c.hookX+c.hookD/2)>=innerW/2)issues.push('Il gancio deve rimanere nella propria metà del retro.')
+    if(c.hookD&&round(c.hookY+c.hookD/2)>=sideH)issues.push('Il gancio raggiunge il bordo superiore del retro. Aumenta l’altezza della sponda.')
+    if(c.clipD)for(const [at,v] of clipCenters){
+      if(round(at+c.clipD/2)>=innerW/2)issues.push('Una clip supera la metà del fondo. Controlla i centri.')
+      if(at+c.clipD/2>=c.railOffset&&at-c.clipD/2<=c.railOffset+c.railW&&innerT(r)+v+c.clipD/2>=r.setback)
+        issues.push('Un preforo della clip incontra il binario sotto il fondo.')
+    }
+  }else{
+    if(length<=0||end>Math.min(boxD,round(innerD+frontZ)))
+      issues.push('Guida e arretramento devono rientrare nella sponda da '+fmt(boxD)+' mm.')
+    if(round(r.axis-r.railH/2)<0||round(r.axis+r.railH/2)>round((insideFloor(r)?0:r.floorT)+sideH))
+      issues.push('La guida supera l’altezza del cassetto. Modifica asse o altezza della guida.')
+  }
+  return {issues,length,end,clipCenters}
+}
+
 export function planHardware(p,m,walls,drawers){
   const pieces=new Map(m.parts.map(o=>[o.id,o])),holes=[],holesByPart={},hinges=[],slides=[],notches=[]
   const faults=new Set(),warnings=new Set()
@@ -255,12 +332,7 @@ export function planHardware(p,m,walls,drawers){
     const check=envelope(hole),r=check.d/2
     if(round(Math.min(u,v,width-u,height-v)-r)<=0)issue(ref,'Foro sul bordo o fuori pannello. Controlla centro e diametro.')
     if(meetsMitre(piece,check))issue(ref,'Il foro raggiunge la costa a 45°. Allontana il centro dallo spigolo.')
-    if(piece.groove){
-      const g=m.groove,end=piece.size[2]-g.offset,at=axis===1?v:u
-      const face=side==='upper'?'sopra':side==='under'?'sotto':side
-      if(at+r>=end-g.width-1e-6&&at-r<=end+1e-6&&(piece.groove.face===face||depth+g.depth>=piece.t))
-        issue(ref,'Interferenza con la scanalatura della schiena.')
-    }
+    if(meetsChannel(piece,check,m.groove))issue(ref,piece.routes?'Interferenza con una sede fresata sul pannello.':'Interferenza con la scanalatura della schiena.')
     if(axis===1)for(const cut of piece.cutouts||[]){
       const dx=Math.abs(u-cut.x)-cut.w/2+cut.r,dz=Math.abs(v-cut.y)-cut.d/2+cut.r
       if(Math.hypot(Math.max(0,dx),Math.max(0,dz))<=r+cut.r)issue(ref,'Interferenza con lo scasso '+cut.id+'.')
@@ -279,7 +351,7 @@ export function planHardware(p,m,walls,drawers){
   // Vista dal fronte. A sinistra del vano si lavora la faccia destra
   // del montante e la faccia sinistra della sponda, e viceversa.
   const wallInfo=(i,left)=>{
-    const wall=walls[i+(left?0:1)],side=left?'dx':'sx',x=round(wall.xyz[0]+(left?wall.size[0]:0))
+    const wall=p.rows?pieces.get(m.openings[i][left?'left':'right']):walls[i+(left?0:1)],side=left?'dx':'sx',x=round(wall.xyz[0]+(left?wall.size[0]:0))
     return {wall,side,x,dir:left?1:-1}
   }
   if(m.mount?.mode==='rail')for(const left of [true,false]){
@@ -302,6 +374,7 @@ export function planHardware(p,m,walls,drawers){
     }
   }
   for(const door of m.parts.filter(o=>o.role==='door')){
+    if(door.slide)continue
     const i=door.bay,b=p.bays[i],h=b.hinge,z=door.xyz[2]
     const left=door.hand==='sx',{wall,side,x,dir}=wallInfo(i,left)
     const edge=round(door.xyz[0]+(left?0:door.size[0]))
@@ -309,6 +382,7 @@ export function planHardware(p,m,walls,drawers){
     door.angle=door.drive?door.angle:h?.angle??90
     if(!h)continue
     const cupX=round(edge+dir*(h.rim+h.cup/2))
+    const frame=bayFrame(p,i)
     const plateFront=door.inset?h.spec?.plateFront||12:12
     const plateU=round(h.plateSetback-z+(door.inset?h.spec?.insetShift||0:0))
     const fix=hingePoints(h,'fix'),plate=hingePoints(h,'plate')
@@ -319,8 +393,8 @@ export function planHardware(p,m,walls,drawers){
       const bandLow=Math.min(y,mountY)-h.envelope/2,bandHigh=Math.max(y,mountY)+h.envelope/2
       if(k&&at<=axes[k-1])issue(group,'I centri devono crescere dal basso verso l’alto.')
       if(k&&at-axes[k-1]<h.envelope+Math.abs(h.plateShift))issue(group,'Ingombri verticali delle cerniere sovrapposti. Allontana i centri.')
-      if(bandLow<p.base+p.t||bandHigh>p.h-p.t)issue(group,'La cerniera invade il fondo o il cielo. Sposta il centro.')
-      if(m.openings[i].ys.some(level=>bandLow<p.base+2*p.t+level&&bandHigh>p.base+p.t+level))
+      if(bandLow<frame.low||bandHigh>frame.high)issue(group,p.rows?'La cerniera invade il piano adiacente. Sposta il centro.':'La cerniera invade il fondo o il cielo. Sposta il centro.')
+      if(m.openings[i].ys.some((level,j)=>bandLow<frame.low+shelfT(p,b,j)+level&&bandHigh>frame.low+level))
         issue(group,'La cerniera incontra un ripiano. Sposta il centro o il ripiano.')
       if(plateU>=m.innerD||plateU<0)issue(group,'La basetta oltrepassa la profondità utile del vano.')
       if(door.inset&&round(plateU-plateFront)< -z)issue(group,'La basetta invade lo spazio dell’anta a filo. Verifica l’arretramento e il profilo.')
@@ -331,8 +405,8 @@ export function planHardware(p,m,walls,drawers){
       for(const [du,dv] of plate){
         const at=mountY+dv
         if(door.inset&&h.plateD&&plateU+du-h.plateD/2 < -z)issue(group,'Il preforo della basetta ricade nello spessore dell’anta interna.')
-        if(h.plateD&&(at-h.plateD/2<=p.base+p.t||at+h.plateD/2>=p.h-p.t||
-          m.openings[i].ys.some(v=>at+h.plateD/2>=p.base+p.t+v&&at-h.plateD/2<=p.base+2*p.t+v)))
+        if(h.plateD&&(at-h.plateD/2<=frame.low||at+h.plateD/2>=frame.high||
+          m.openings[i].ys.some((v,j)=>at+h.plateD/2>=frame.low+v&&at-h.plateD/2<=frame.low+shelfT(p,b,j)+v)))
           issue(group,'Un foro della basetta cade dietro un ripiano, il fondo o il cielo.')
         drill(wall,side,[x,at,-plateU-du],h.plateD,h.plateDepth,'plate','Basetta',group,door.id,i)
       }
@@ -341,7 +415,7 @@ export function planHardware(p,m,walls,drawers){
   // Per le guide a scomparsa cerca uno schema unico per tutto il vano.
   // Le quote di catalogo inserite dall'utente non si spostano mai.
   const byBay=new Map()
-  function fixedPattern(r,i,length,frontZ){
+  function fixedPattern(r,i,length){
     const points=guideCenters(r,'case',length),c=r.concealed,d=r.caseD
     if(!c||r.caseHoles.length||!d)return {points}
     const fixtures=[]
@@ -351,7 +425,7 @@ export function planHardware(p,m,walls,drawers){
         const y=round(box.y+c.rise-c.axis)
         for(const cut of m.byPart[wall.id]||[]){
           const candidate={axis:0,point:[x,y,cut.point[2]],sign:-dir,depth:r.caseDepth,d:d+2,width:d+2}
-          if(overlap(candidate,cut))fixtures.push({candidate,cut})
+          if(overlap(candidate,cut))fixtures.push({candidate,cut,z:box.frontZ})
         }
       }
     }
@@ -361,8 +435,8 @@ export function planHardware(p,m,walls,drawers){
     for(const [index,[at]] of points.entries()){
       const min=Math.max(r.setback+d/2+1,(chosen.at(-1)?.[0]??-Infinity)+d+1)
       const max=Math.min(r.setback+length-d/2-1,(points[index+1]?.[0]??Infinity)-d-1)
-      const clear=u=>u>=min&&u<=max&&fixtures.every(({candidate,cut})=>{
-        candidate.point[2]=frontZ-u
+      const clear=u=>u>=min&&u<=max&&fixtures.every(({candidate,cut,z})=>{
+        candidate.point[2]=z-u
         return !overlap(candidate,cut)
       })
       let u=at
@@ -378,39 +452,17 @@ export function planHardware(p,m,walls,drawers){
     return {points:chosen,adjusted}
   }
   for(const box of drawers){
-    const {bay:i,code,boxD,sideH,frontZ}=box,r=p.bays[i].drawers
-    const c=r.concealed,guide=c||r,length=r.length||round(boxD-r.setback)
+    const {bay:i,code,boxD,frontZ}=box,r=p.bays[i].drawers
+    const c=r.concealed,guide=c||r
+    const {issues,length,end,clipCenters}=guideClearance(r,box,openingDepth(p,i,box.space,m.innerD))
     const y=round(box.y+(c?c.rise-c.axis:r.axis))
     const travel=r.travel||round(Math.max(0,length)*.82)
-    if(!byBay.has(i))byBay.set(i,fixedPattern(r,i,length,frontZ))
-    const {points:caseCenters,adjusted}=byBay.get(i)
+    const series=i+'/'+length
+    if(!byBay.has(series))byBay.set(series,fixedPattern(r,i,length))
+    const {points:caseCenters,adjusted}=byBay.get(series)
     Object.assign(box,{length,travel,axis:y,caseCenters,caseAdjusted:!!adjusted})
     const ref='Cassetto '+code,back=pieces.get(box.back),floor=pieces.get(box.floor)
-    const end=round(r.setback+length)
-    const clipCenters=c?guideCenters(c,'clip',floor.a):[]
-    if(c){
-      // Il corpo del binario passa sotto CB e attraversa CR. La staffa
-      // sul montante può prolungarsi fino al fronte del mobile.
-      if(length<=0||end<boxD||end>round(m.innerD+frontZ)||r.setback>=boxD-r.sideT)
-        issue(ref,'La guida deve raggiungere il retro del cassetto e rientrare nel vano. Controlla profondità, lunghezza e arretramento.')
-      if(round(c.railH-c.rise)>r.under||c.axis>c.railH)
-        issue(ref,'Spazio sotto il fondo insufficiente per il binario o asse esterno alla guida. Controlla rialzo e gioco sotto.')
-      if(round(2*(c.notchW+c.notchOffset))>=back.a||c.notchH>=sideH)
-        issue(ref,'Scassi troppo grandi. Deve restare legno tra i due scassi e sopra di essi.')
-      if(c.notchOffset>c.railOffset||round(c.notchW+c.notchOffset)<round(c.railW+c.railOffset)||c.notchH<c.rise)
-        issue(ref,'Lo scasso sul retro non lascia passare il binario. Controlla rientro, larghezza e altezza.')
-      if(c.hookD&&round(c.hookX+c.hookD/2)>=back.a/2)issue(ref,'Il gancio deve rimanere nella propria metà del retro.')
-      if(c.clipD)for(const [at,v] of clipCenters){
-        if(round(at+c.clipD/2)>=floor.a/2)issue(ref,'Una clip supera la metà del fondo. Controlla i centri.')
-        if(at+c.clipD/2>=c.railOffset&&at-c.clipD/2<=c.railOffset+c.railW&&r.sideT+v+c.clipD/2>=r.setback)
-          issue(ref,'Un preforo della clip incontra il binario sotto il fondo.')
-      }
-    }else{
-      if(length<=0||end>Math.min(boxD,round(m.innerD+frontZ)))
-        issue(ref,'Guida e arretramento devono rientrare nella sponda da '+fmt(boxD)+' mm.')
-      if(round(r.axis-r.railH/2)<0||round(r.axis+r.railH/2)>r.floorT+sideH)
-        issue(ref,'La guida supera l’altezza del cassetto. Modifica asse o altezza della guida.')
-    }
+    for(const text of issues)issue(ref,text)
     if(travel>length)warnings.add(ref+' · Corsa oltre la lunghezza della guida. Verifica la sovraestrazione sul modello scelto.')
     if(length<=0)continue
     for(const left of [true,false]){
@@ -424,7 +476,7 @@ export function planHardware(p,m,walls,drawers){
         notches.push({id:'S'+(notches.length+1),kind:'notch',part:back.id,other:wall.id,group,bay:i,side:'rear',hand,
           u,v:0,w:c.notchW,h:c.notchH,depth:back.t,from:'Lato sinistro del cassetto',label:'Scasso passante'})
         const hook=[round(edge+dir*c.hookX),round(box.y+c.hookY),round(frontZ-boxD)]
-        const clips=clipCenters.map(([at,v])=>[round(edge+dir*at),floor.xyz[1],round(frontZ-r.sideT-v)])
+        const clips=clipCenters.map(([at,v])=>[round(edge+dir*at),floor.xyz[1],round(frontZ-innerT(r)-v)])
         slide.hidden={...c,sideT:r.sideT,depth:boxD,hook,clips:c.clipD?clips:[]}
         drill(back,'rear',hook,c.hookD,c.hookDepth,'hook','Gancio',group,wall.id,i)
         for(const point of clips)drill(floor,'under',point,c.clipD,c.clipDepth,'clip','Clip',group,wall.id,i)

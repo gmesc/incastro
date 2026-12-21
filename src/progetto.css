@@ -1,0 +1,314 @@
+/* Il progetto procede su una sola superficie. La colonna destra ospita
+   sempre il modello, la mappa dei vani o il prospetto selezionabile. */
+#projectPath.projectFlow{
+  --flow-gap:clamp(14px,2.3vh,24px);--flow-x:clamp(26px,4vw,88px);
+  --flow-top:clamp(20px,4.8vh,65px);--flow-foot:clamp(72px,10vh,96px);
+  --flow-side:50%;--detail-h:77dvh;font-variant-numeric:tabular-nums
+}
+#projectPath.projectFlow [hidden]{display:none!important}
+#projectPath.projectFlow :is(input,select){font:inherit;font-weight:510;letter-spacing:normal;max-width:100%;min-width:0;color:var(--ink)}
+#projectPath.projectFlow #flowName{font-size:17px;color:var(--sub);padding-left:18px;border-left:1px solid var(--line);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.55;max-width:45vw}
+#projectPath #flowModule .decisionField{display:flex;flex-direction:row;gap:10px;align-items:center;font-size:14px}
+#projectPath #flowModule select{width:clamp(210px,22vw,360px);height:38px;font-size:15px}
+#projectPath .launchTools button[data-do=cancel]{display:flex;flex-direction:row-reverse;gap:8px;padding:0 6px 0 12px;background:transparent;color:var(--sub);border:none}
+#projectPath .flowScreen{position:relative;display:grid;grid-template-columns:minmax(0,1fr) var(--flow-side);grid-template-rows:minmax(0,1fr) auto;min-height:0}
+#projectPath .flowProgress{height:3px;position:absolute;z-index:2;left:0;right:0;top:-1px;pointer-events:none}
+#projectPath .flowProgress i{display:block;height:100%;background:#169bce;transition:width .22s ease}
+#projectPath .flowMain{min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;padding:var(--flow-top) var(--flow-x) var(--launch-pad);background:#fff;border-right:1px solid var(--line)}
+#projectPath .flowHeading,#projectPath #flowFields{max-width:830px;margin-inline:auto}
+#projectPath #flowStep{font-size:14px;font-weight:620;line-height:1.3;color:var(--accento);margin-bottom:9px}
+#projectPath.projectFlow #flowTitle{font-size:clamp(27px,2.36vw,42px);line-height:1.15;letter-spacing:-.034em;font-weight:650;outline:none;text-wrap:balance}
+#projectPath .flowHeading{margin-bottom:clamp(21px,3.7vh,44px)}
+#projectPath #flowFields{display:flex;flex-direction:column;gap:var(--flow-gap);min-width:0;font-size:16px;line-height:1.38}
+#projectPath .flowStage{grid-template-rows:auto minmax(0,1fr) auto auto;position:static}
+#projectPath .flowTools{padding:clamp(14px,2.8vh,36px) var(--launch-pad) 6px;min-width:0;justify-content:space-between}
+#projectPath .flowViews{display:flex;align-items:center;padding:3px;border:1px solid var(--line);border-radius:11px;background:#ffffffab;min-width:0}
+#projectPath .flowTools button{height:35px;padding:0 clamp(9px,1.3vw,22px);gap:6px;font-size:14px;color:var(--sub);border:1px solid transparent}
+#projectPath .flowTools button[aria-pressed=true]{background:#def0fa;color:#035579}
+#projectPath .flowTools>[data-do=open]{background:white;border-color:var(--line);color:var(--ink);min-width:98px}
+.flowStudio{position:relative;min-height:0;min-width:0}
+#flowCanvas,#flowMap{position:absolute;inset:0}
+#flowMap:empty{display:none}
+#flowMap{padding:var(--flow-gap) var(--launch-pad);overflow:auto}
+#flowMap .cutPlan{display:grid;gap:16px;grid-template-rows:auto minmax(110px,1fr) auto;min-height:190px;height:100%;text-align:center}
+#flowMap .cutPlan .ix-map{display:block;align-self:center;width:100%;height:100%;max-height:100%}
+#flowMap .cutPlan [data-move]{cursor:pointer}
+#projectPath[data-editor=plan] .flowStage{min-height:350px}
+#projectPath:not([data-editor=""]) #flowCanvas{visibility:hidden;pointer-events:none}
+#flowCaption{display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px;color:var(--sub);padding:var(--flow-gap) var(--launch-pad)}
+#flowCaption b{color:var(--ink);font-weight:620;font-size:16px}
+#flowContext{margin:0 var(--launch-pad);max-height:25dvh;overflow:auto}
+.flowJointStats .decisionFacts{display:flex;gap:20px;justify-content:center}
+#projectPath .flowJointStats .decisionFacts>div{flex-direction:column;align-items:center;gap:4px;border:0}
+#projectPath .flowJointStats dd{font-size:21px}
+.flowPlinth{max-width:440px;margin:auto;text-align:center}
+.flowPlinth svg{max-height:17vh}
+#projectPath .flowNav{grid-column:1/-1;min-height:var(--flow-foot);border-top:1px solid var(--line);background:#fff;justify-content:space-between;gap:16px;padding:12px var(--launch-pad)}
+#projectPath .flowNav>button{display:flex;align-items:center;gap:9px;flex:none}
+#projectPath .flowNav>button[data-do=prev]{height:44px;padding:0 14px 0 6px;font-size:16px}
+#projectPath .flowNav .launchPrimary{min-width:150px}
+.flowFeedback{min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:16px;flex:1}
+#flowFeedback{line-height:1.36;overflow-wrap:anywhere;font-size:14px;max-height:4.1em;overflow:auto}
+.flowError{color:#9d3a1b;font-weight:570}
+.flowNotice{color:#87500c}
+#projectPath .decisionCmd{padding:7px 12px;display:inline-flex;align-items:center;gap:7px;height:auto;min-height:36px;font-size:14px;background:#fff;color:var(--accento);border:1px solid var(--line);width:fit-content;flex:none;max-width:100%;white-space:normal}
+#projectPath .decisionCmd[aria-pressed=true]{background:var(--hover);border-color:var(--active-border);color:var(--on-active)}
+#projectPath .flowFeedback .decisionCmd{color:var(--sub);font-size:13px;border:none}
+.decisionGrid{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:var(--flow-gap) clamp(12px,1.25vw,26px);align-items:end}
+.decisionGrid>:is(p,svg){grid-column:1/-1}
+#projectPath .decisionGrid>svg{max-height:145px}
+#projectPath.projectFlow #flowFields :is(.decisionNote,p.note),#projectPath.projectFlow .flowStage .decisionNote{font-size:14px;font-weight:430;text-align:left;color:var(--sub);line-height:1.48;overflow-wrap:anywhere;text-wrap:pretty}
+.decisionField,.decisionUnit,.decisionGroup{display:flex;flex-direction:column;align-items:stretch;min-width:0}
+#projectPath .decisionField{margin:0;gap:6px;font-size:14px;line-height:1.3;font-weight:550;color:var(--sub)}
+#projectPath .decisionField :is(select,input){display:block;height:45px;padding:0 12px;width:100%;border:1px solid var(--field);border-radius:8px;background-color:var(--panel-bg);font-size:16px;line-height:1.35;text-overflow:ellipsis;box-sizing:border-box;margin:0}
+#projectPath .decisionField :is(select,input):disabled{background:var(--paper);border-color:var(--line);color:var(--sub);opacity:1}
+#projectPath .decisionField input::placeholder{color:#617784;font-weight:430}
+#projectPath .decisionField select{padding-right:28px}
+#projectPath .decisionField .decisionUnit{position:relative}
+#projectPath .decisionUnit:has(small) input{padding-right:45px}
+.decisionUnit small{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:13px;font-weight:450;color:var(--sub);pointer-events:none}
+#projectPath .decisionToggle{display:flex;flex-direction:row;align-items:center;gap:10px;color:var(--ink);font-size:15px;font-weight:510;cursor:pointer;min-height:40px;margin:0}
+#projectPath .decisionToggle input{appearance:auto;width:18px;height:18px;flex:none;margin:0;padding:0;accent-color:var(--accento)}
+.decisionBits{display:flex;flex-wrap:wrap;gap:6px 18px}
+.decisionGroup,.conceptChoices,.backResult{gap:14px}
+.decisionGroup{margin:0;padding:0;border:none}
+#projectPath.projectFlow .decisionGroup>h3,#projectPath.projectFlow #flowFields>h3{font-size:17px;line-height:1.25;font-weight:620}
+#projectPath .decisionExtra{border-top:1px solid var(--line);padding:0;margin:0;min-width:0}
+#projectPath .decisionExtra>summary{font-size:15px;color:var(--on-active);font-weight:570;padding:13px 0;cursor:pointer;line-height:1.4;overflow-wrap:anywhere}
+#projectPath .decisionExtra[open]>:not(summary)+*{margin-top:12px}
+#projectPath button.decisionOption{white-space:normal;display:flex;align-items:center;gap:clamp(12px,1.3vw,24px);text-align:left;width:100%;height:auto;background:var(--panel-bg);border:1px solid var(--line);padding:clamp(14px,2.6vh,28px) clamp(14px,1.4vw,24px);border-radius:14px;color:var(--ink)}
+#projectPath button.decisionOption[aria-pressed=true]{background:#edf8fe;border-color:#1486b9;box-shadow:inset 0 0 0 .6px #1486b9;color:#075476}
+#projectPath button.decisionOption>span{display:grid;gap:7px;flex:auto}
+#projectPath button.decisionOption b{font-size:clamp(16px,1.26vw,21px);font-weight:620;line-height:1.28}
+#projectPath button.decisionOption small{font-weight:420;display:block;font-size:14px;line-height:1.42;color:var(--sub)}
+.decisionOption>i{width:21px;height:21px;flex:none;display:grid;place-items:center;border:1px solid var(--rule);border-radius:50%;background:white}
+.decisionOption>i svg{visibility:hidden}
+.decisionOption[aria-pressed=true]>i{background:var(--accento);border-color:var(--accento);color:white}
+.decisionOption[aria-pressed=true]>i svg{visibility:visible}
+.conceptChoices{display:grid}
+#projectPath button.decisionOption>svg{height:auto;width:clamp(62px,6vw,108px);flex:none}
+#projectPath button[data-do=pass]{flex-wrap:wrap;position:relative}
+#projectPath button[data-do=pass]>i{position:absolute;right:12px;top:12px}
+#projectPath button[data-do=pass]>svg{width:62%}
+#projectPath button[data-do=pass] b{font-size:16px}
+.boardList,.columnBands{display:grid;gap:12px;min-width:0}
+.boardRow,.columnBand,.backChoice,.moduleLine{display:grid;align-items:end;gap:12px;min-width:0}
+.boardRow{grid-template-columns:56px repeat(3,minmax(0,1fr))}
+.boardRow.widths{grid-template-columns:80px repeat(2,minmax(0,1fr))}
+.boardRow>strong{font-size:15px;font-weight:580;display:flex;height:45px;align-items:center}
+.columnBand{grid-template-columns:1.3fr 1fr auto;gap:16px}
+.columnBand>div{display:grid;gap:5px;color:var(--sub);font-size:13px}
+.columnBand>div b{height:45px;display:flex;align-items:center;color:var(--ink);font-size:16px;font-weight:560}
+#projectPath .columnBand button{height:45px}
+.moduleLine{grid-template-columns:minmax(0,1fr) auto auto auto;font-size:14px;align-items:center}
+.backChoice{grid-template-columns:minmax(0,1fr) auto}
+#projectPath .backChoice button{height:45px}
+.backGroups,.backTools,.backLevel,.backMapHead{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+#projectPath .backGroups button[aria-pressed]{border-left:5px solid var(--group);font-size:14px;color:var(--ink);font-weight:520}
+#projectPath .backGroups button[aria-pressed=true]{border-color:var(--group);color:var(--group);background:color-mix(in srgb,var(--group) 8%,white)}
+#projectPath .backTools button{font-size:14px;color:var(--sub)}
+#projectPath .backResult{display:grid;gap:5px;font-size:14px}
+.backMap{display:grid;gap:10px;grid-template-rows:auto minmax(170px,1fr) auto auto;height:100%;max-width:790px;margin:auto}
+.backMapHead strong{margin-right:auto;font-weight:620;font-size:16px}
+#projectPath .backLevel{justify-content:center;font-size:14px;color:var(--sub)}
+#projectPath .backLevel button{min-height:30px;padding:5px 10px}
+.backMapFrame{display:grid;place-items:center;container-type:size;min-width:0;min-height:0}
+.backMapGrid{position:relative;width:min(100cqw,max(calc(var(--columns)*55px),calc(100cqh * var(--ratio))));
+  height:min(100cqh,max(calc(var(--rows)*38px),calc(100cqw / var(--ratio))));background:#d3e0e7;border-radius:5px;outline:1px solid #becfd8}
+#projectPath .backMapGrid button{position:absolute;display:flex;align-items:center;justify-content:center;gap:5px;padding:0;min-height:0;overflow:hidden;background:#fff;border:1px solid #b7c9d3;color:var(--sub);font-size:14px;border-radius:3px}
+#projectPath .backMapGrid button[data-owned=true]{background:color-mix(in srgb,var(--group) 11%,white);color:var(--group);border-color:var(--group)}
+#projectPath .backMapGrid button[aria-checked=true]{color:#fff;background:var(--group);border-color:var(--group)}
+#projectPath .backMapGrid button:enabled:hover{outline:2px solid #0b74a7;outline-offset:0}
+@container(max-width:430px){#projectPath .backMapGrid button{font-size:12px;gap:1px}#projectPath .backMapGrid button svg{width:12px}}
+#projectPath .backMapGrid button span{min-width:0}
+#projectPath .backMapGrid button:focus-visible{outline:3px solid #123951;outline-offset:1px}
+#projectPath .backMapGrid button[aria-checked=true]:focus-visible{box-shadow:inset 0 0 0 2px white}
+#projectPath .decisionFacts{padding:0;margin:0}
+#projectPath .decisionFacts>div{display:flex;gap:12px;align-items:baseline;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);line-height:1.35;font-size:15px}
+#projectPath .decisionFacts dt{color:var(--sub);min-width:90px;font-size:inherit}
+#projectPath .decisionFacts dd{margin:0;font-weight:580;text-align:right;white-space:normal;overflow-wrap:anywhere}
+#projectPath .decisionAlert,#projectPath .decisionApplied,#projectPath .reviewWarnings{font-size:15px;line-height:1.42;border-radius:10px;background:#fff4e6;color:#874409;padding:13px 16px}
+#projectPath .decisionApplied{display:flex;align-items:center;gap:10px;background:#e6f6ed;color:#125e44}
+#projectPath .reviewWarnings>.decisionExtra{border:none}
+#projectPath .reviewWarnings>.decisionExtra summary{color:inherit;padding:0}
+#projectPath .reviewWarnings strong{display:block;margin-top:12px;font-size:14px}
+#projectPath #flowFields .reviewWarnings .decisionNote{margin-top:4px;color:#733e18}
+
+#projectPath #flowPlan{display:none;overflow:auto;position:absolute;inset:0;padding:var(--flow-gap) var(--launch-pad) 0}
+#projectPath[data-editor=fit] #flowPlan{display:block}
+#projectPath #flowPlan .pickStudy{background:none;padding:0;min-width:0;height:100%;display:block}
+#projectPath #flowPlan #hw-preview{height:100%;max-height:none}
+#projectPath #flowPlan #hw-preview h3{font-size:18px;font-weight:610;margin-bottom:5px}
+#projectPath #flowPlan #hw-preview small{font-size:14px;color:var(--sub)}
+#projectPath #flowPlan .hw-data{font-size:14px;gap:6px}
+#projectPath #flowPlan .frontSketch{flex:1 1 auto;min-height:135px;padding-block:16px}
+#projectPath #flowPlan .frontSketch svg{width:100%;height:100%;min-height:0;flex:1 1 1px}
+#projectPath #flowPlan #hw-preview>svg{height:50%;min-height:120px}
+#projectPath.projectFlow:is([data-step=hardware],[data-step=wall]){--flow-side:43%;--flow-x:var(--launch-pad);--flow-top:clamp(16px,3.2vh,42px);--flow-gap:14px}
+#projectPath:is([data-step=hardware],[data-step=wall]) .flowHeading{margin-bottom:18px}
+#projectPath #fittingChoice .pickLayout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:22px;margin:0}
+#projectPath #fittingChoice .pickWhere,#projectPath #fittingChoice .pickWhich{display:grid;gap:12px}
+#projectPath #fittingChoice .pickWhere>[hidden],#projectPath #fittingChoice .pickWhich>[hidden]{display:none}
+#projectPath #fittingChoice .pathActions{position:static;display:flex;flex-wrap:wrap;gap:8px;border:none;background:transparent;padding:10px 0 0}
+#projectPath #fittingChoice .pathActions [role=status]:empty{display:none}
+#projectPath #fittingChoice [data-keep]{white-space:normal;height:auto;padding:8px 11px;color:var(--accento);font-size:14px}
+#projectPath #fittingChoice .pickLayout .pickFronts{grid-template-columns:repeat(2,minmax(0,1fr))}
+#projectPath #fittingChoice .pickFronts button{font-size:14px;padding:6px;min-height:35px;white-space:normal}
+#projectPath #fittingChoice [data-stack]:empty{display:none}
+#projectPath #fittingChoice select{height:36px}
+#projectPath #fittingChoice .openingRows{max-height:clamp(130px,24dvh,240px)}
+#projectPath #fittingChoice .pickGrid:empty{display:none}
+#projectPath #fittingChoice .pickedArticle{gap:6px}
+#projectPath #fittingChoice .pickWhich [data-family]{gap:10px}
+#projectPath #fittingChoice .pickWhich p{font-size:13.5px}
+#projectPath #fittingChoice [data-stack] button{font-size:14px;white-space:normal}
+#projectPath[data-step=summary] .decisionFacts>div{padding:7px 0}
+#projectPath[data-step=summary] #flowFields{gap:10px}
+#projectPath:is([data-step=summary],[data-step=columns],[data-step=plinth],[data-step=smart]){--flow-gap:14px;--flow-top:clamp(16px,3.2vh,42px)}
+#projectPath:is([data-step=summary],[data-step=columns],[data-step=plinth],[data-step=smart]) .flowHeading{margin-bottom:18px}
+#projectPath .columnBands{gap:6px}
+#projectPath .boardRow .decisionField :is(input,select),#projectPath .columnBand :is(.decisionField select,button,div b){height:38px}
+#projectPath .boardRow>strong{height:38px}
+#projectPath .decisionExtra:not([open]) summary{padding-block:10px}
+@media(min-width:1500px){
+  #projectPath.projectFlow{--flow-side:52%;--flow-x:clamp(50px,5vw,115px)}
+  #projectPath #fittingChoice .pickLayout{gap:32px}
+  #projectPath .flowStage{font-size:16px}
+}
+@media(max-height:820px),(max-width:1199px){
+  #projectPath.projectFlow{--flow-x:clamp(18px,2.5vw,42px);--flow-top:22px;--flow-gap:13px;--flow-foot:70px}
+  #projectPath.projectFlow .flowHeading{margin-bottom:16px}
+  #projectPath.projectFlow .decisionField :is(select,input),#projectPath .backChoice button{height:38px;font-size:15px}
+  #projectPath .decisionField{gap:4px;font-size:13.5px}
+  #projectPath .flowNav{padding-block:9px}
+  #projectPath .flowNav button.launchPrimary{height:44px;font-size:16px}
+  #projectPath .decisionGroup{gap:10px}
+  #projectPath .flowTools{padding-top:14px}
+  #projectPath .flowTools button{height:33px}
+  #projectPath .flowHeading #flowStep{margin-bottom:5px}
+  #projectPath #flowFields .decisionGrid{gap:12px}
+  #projectPath #flowFields .boardList{gap:7px}
+  #projectPath:is([data-step=columns],[data-step=summary],[data-step=plinth]) .flowMain{padding-block:16px}
+  #projectPath[data-step=summary] .decisionFacts>div{padding:5px 0;font-size:14px}
+  #projectPath[data-step=summary] #flowFields{gap:6px}
+  #projectPath #fittingChoice .pickWhere,#projectPath #fittingChoice .pickWhich{gap:8px}
+  #projectPath #fittingChoice .pickLayout{gap:15px}
+  #projectPath .columnBands .columnBand .decisionField{display:grid;grid-template-columns:1fr minmax(94px,1fr);align-items:center;gap:8px}
+  #projectPath .columnBands .columnBand{grid-template-columns:1.6fr minmax(87px,.8fr) auto}
+  #projectPath .columnBand>div span{display:none}
+  #projectPath .columnBand>div b::before{content:"H ";margin-right:6px;color:var(--sub);font-size:13px}
+  #projectPath .backMap{gap:7px}
+  #projectPath #flowPlan .frontSketch{padding-block:10px}
+}
+@media(min-width:980px) and (max-height:790px){
+  #projectPath:is([data-step=summary],[data-step=builtin],[data-step=hardware],[data-step=shelves]) .flowHeading{display:flex;flex-direction:row-reverse;align-items:center;justify-content:space-between;gap:15px}
+  #projectPath:is([data-step=summary],[data-step=builtin],[data-step=hardware],[data-step=shelves]) #flowStep{margin:0;white-space:nowrap}
+  #projectPath[data-step=hardware] #flowFields>.decisionField{display:flex;flex-direction:row;gap:12px;align-items:center}
+  #projectPath[data-step=hardware] #flowFields>.decisionField select{flex:1;width:auto}
+  #projectPath[data-step=summary] .flowMain{padding-block:13px}
+  #projectPath[data-step=summary] .decisionFacts>div{padding:4px 0}
+  #projectPath:is([data-step=smart],[data-step=hardware],[data-step=joints],[data-step=builtin],[data-step=shelves]) .flowMain{padding-block:14px}
+  #projectPath:is([data-step=smart],[data-step=hardware],[data-step=joints],[data-step=builtin],[data-step=shelves]) .flowHeading{margin-bottom:12px}
+  #projectPath:is([data-step=smart],[data-step=hardware],[data-step=joints],[data-step=builtin]) #flowFields{gap:9px}
+  #projectPath button[data-do=pass]{padding:10px 14px;gap:6px}
+  #projectPath button[data-do=pass]>svg{width:min(60%,116px)}
+  #projectPath button[data-do=pass]>span{gap:4px}
+  #projectPath #fittingChoice .pickWhere,#projectPath #fittingChoice .pickWhich{gap:7px}
+  #projectPath #fittingChoice .openingRows{max-height:140px}
+  #projectPath #fittingChoice .frontGrouping span{min-height:40px;padding:3px}
+  #projectPath #fittingChoice .frontGrouping svg{height:28px}
+  #projectPath #fittingChoice label:has(select){gap:3px}
+  #projectPath #fittingChoice .pickFronts button,#projectPath #fittingChoice select{min-height:33px;height:33px}
+  #projectPath #fittingChoice .pathActions{padding-top:6px}
+  #projectPath #fittingChoice .pathActions:empty{display:none}
+  #projectPath[data-step=summary] .decisionExtra:not([open]) summary{padding-block:8px}
+}
+@media(max-width:1060px){
+  #projectPath.projectFlow{--flow-side:45%;--flow-x:18px;--launch-pad:18px}
+  #projectPath .flowTools{gap:4px}
+  #projectPath .flowTools button{padding-inline:8px;font-size:13px}
+  #projectPath .flowTools>[data-do=open]{min-width:65px}
+  #projectPath .backMapHead{gap:4px}
+  #projectPath .backMapHead strong{font-size:14px}
+  #projectPath .backMapHead button{font-size:13px;padding-inline:7px}
+  #projectPath #fittingChoice .pickLayout{grid-template-columns:minmax(0,1fr)}
+  #projectPath #fittingChoice .pickLayout .pickFronts{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #projectPath #fittingChoice .pickWhere,#projectPath #fittingChoice .pickWhich{display:grid}
+  #projectPath #fittingChoice .pickWhere .pickGrid{grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}
+  #projectPath .flowJointStats .decisionFacts{gap:8px}
+  #projectPath .flowJointStats .decisionFacts dt{min-width:0}
+  #projectPath .decisionOption>svg{width:52px}
+  #projectPath .columnBands .columnBand{gap:7px}
+}
+@media(max-width:760px){
+  #projectPath.projectFlow{--launch-pad:14px;--flow-top:16px;--flow-gap:12px;--flow-foot:58px;--flow-x:14px}
+  #projectPath.projectFlow .launchHead{padding:9px 12px;gap:8px}
+  #projectPath.projectFlow .launchIdentity{gap:8px}
+  #projectPath.projectFlow .launchIdentity>svg{width:24px;height:24px}
+  #projectPath.projectFlow .launchIdentity h1{font-size:19px}
+  #projectPath.projectFlow #flowName{display:none}
+  #projectPath.projectFlow .launchTools{gap:0;min-width:0}
+  #projectPath .launchTools button[data-do=cancel]{font-size:0;gap:0;margin:0;padding-inline:9px}
+  #projectPath #flowModule .decisionField span{position:absolute;clip-path:inset(50%)}
+  #projectPath #flowModule select{width:min(44vw,220px);height:34px;font-size:13px}
+  #projectPath .flowScreen{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;overflow:auto;display:flex;flex-direction:column}
+  #projectPath .flowMain{flex:none;overflow:visible;border:none;padding:16px 14px 22px}
+  #projectPath .flowStage{min-height:clamp(300px,43dvh,500px);flex:1 0 auto}
+  #projectPath[data-editor=map] .flowStage{min-height:520px}
+  #projectPath[data-editor=fit] .flowStage{min-height:440px}
+  #projectPath #flowContext{max-height:none}
+  #projectPath .flowProgress{position:sticky;top:0;flex:none}
+  #projectPath .flowNav{position:sticky;bottom:0;z-index:3;padding:7px 12px max(7px,env(safe-area-inset-bottom));gap:5px 10px;flex-wrap:wrap;flex:none}
+  #projectPath .flowFeedback{order:-1;flex:1 0 100%;justify-content:space-between;gap:4px}
+  #projectPath .flowFeedback:has(#flowFeedback:empty):has([hidden]){display:none}
+  #projectPath .flowFeedback:has(#flowFeedback:empty){flex:1 0 0;order:0}
+  #projectPath .flowFeedback .decisionCmd{font-size:0;padding-inline:6px}
+  #projectPath #flowFeedback{font-size:12.5px}
+  #projectPath .flowNav>button[data-do=prev]{padding:0;font-size:14px}
+  #projectPath .flowNav>button.launchPrimary{font-size:15px;gap:7px;min-width:110px;padding-inline:13px}
+  #projectPath .flowHeading{margin-bottom:14px}
+  #projectPath.projectFlow #flowTitle{font-size:24px}
+  #projectPath .flowTools{padding-top:10px}
+  #projectPath .flowTools button{padding-inline:7px}
+  #projectPath .flowTools button[data-do=iso] svg{display:none}
+  #projectPath #flowCaption{padding:10px 14px;font-size:13px}
+  #projectPath #flowCaption b{font-size:14px}
+  #projectPath .flowTools button[data-do=open]{gap:5px}
+  #projectPath .boardRow{gap:7px;grid-template-columns:44px repeat(3,minmax(0,1fr))}
+  #projectPath .boardRow.widths{grid-template-columns:65px repeat(2,minmax(0,1fr))}
+  #projectPath .decisionUnit small{right:7px;font-size:12px}
+  #projectPath .decisionUnit:has(small) input{padding:0 30px 0 8px}
+  #projectPath .decisionGrid{grid-template-columns:repeat(min(var(--cols),2),minmax(0,1fr))}
+  #projectPath .columnBands .columnBand{grid-template-columns:minmax(0,1fr) 55px 93px}
+  #projectPath .columnBand button{padding-inline:7px;font-size:13px}
+  #projectPath .columnBand button svg{display:none}
+  #projectPath .columnBands .columnBand .decisionField{display:flex}
+  #projectPath .columnBand>div b{font-size:13px}
+  #projectPath .moduleLine{grid-template-columns:1fr 1fr}
+  #projectPath #fittingChoice .pickLayout .pickFronts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #projectPath .conceptChoices .decisionOption{gap:10px;padding:14px 10px}
+  #projectPath .backChoice button{padding-inline:8px}
+}
+@media(prefers-reduced-motion:reduce){#projectPath .flowProgress i{transition:none}}
+
+
+/* Sezione comune di mortasa e cava. Stessa inquadratura prima e dopo. */
+.nodeReview{max-width:680px;min-height:365px;height:100%;margin:auto;display:flex;flex-direction:column;gap:10px}
+.nodeTools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:36px}
+.nodeTools b{margin-right:auto;font-size:17px;font-weight:610}
+#projectPath .nodeTools button[aria-pressed=true]{background:#e1f4ff;border-color:var(--accento);color:var(--on-active)}
+.nodePicture{display:flex;flex:1;min-height:178px;justify-content:center;align-items:center}
+.nodeDiagram{height:100%;max-height:380px;max-width:100%;width:100%}
+#projectPath .nodeReview .decisionFacts>div{padding:6px 0}
+.nodeGap{font-size:15px;font-weight:600;text-align:center;color:#9a371b}
+.nodeGap[data-clear=true]{color:#0d6958}
+.nodeReview dt{display:flex;align-items:center;gap:6px}
+.nodeReview .decisionFacts>div:nth-child(-n+2) dt:before{content:"";height:10px;width:10px;flex:none;background:#bce9da;border:1px solid #18735c;border-radius:3px}
+.nodeReview .decisionFacts>div:nth-child(2) dt:before{background:#b9e2fb;border-color:#006da1}
+@media(max-width:760px){
+  #projectPath[data-editor=node] .flowStage{min-height:576px}
+  #projectPath .nodeReview .decisionFacts>div{font-size:13px}
+  .nodeTools b{font-size:15px}
+}
+
+#projectPath [aria-invalid=true]{border-color:#bb442b;background:#fff7f3}

@@ -1,3 +1,4 @@
+import {pickModel} from './avvio-ui.mjs'
 // node test/fascicolo.mjs [fascicolo.html]
 // Le copie, le spunte e gli appunti di prova restano in un profilo temporaneo.
 import {createRequire} from 'node:module'
@@ -21,8 +22,7 @@ try{
   if(process.argv[2])await writeFile(files[0],await readFile(resolve(process.argv[2])))
   else{
     await page.goto(new URL('../Incastro.html',import.meta.url).href)
-    await page.locator('#file').click()
-    await page.locator('#dialog [data-act=insetExample]').click()
+    await pickModel(page,'flush')
     await page.locator('#toBench').click()
     const lab=page.frameLocator('#lab')
     const save=lab.locator('#save')

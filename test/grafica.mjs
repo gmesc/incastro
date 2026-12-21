@@ -1,3 +1,4 @@
+import {workbench} from './avvio-ui.mjs'
 import {chromium} from 'playwright'
 import {pathToFileURL} from 'node:url'
 import assert from 'node:assert/strict'
@@ -50,6 +51,7 @@ try{
   })
   await page.goto(pathToFileURL('Incastro.html').href)
   await page.waitForSelector('html[data-ready=true]')
+  await workbench(page)
   await frame()
   assert.ok(await page.locator('#cam').isVisible(),'Bolla delle viste assente')
   assert.ok(await page.locator('#zoom').isVisible())

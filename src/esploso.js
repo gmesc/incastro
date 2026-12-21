@@ -13,7 +13,7 @@ export function explodedOffsets(m,p){
     const sx=o.xyz[0]+o.size[0]/2<width/2?-1:1
     const sz=o.xyz[2]+o.size[2]/2< -m.D/2?-1:1
     const f=o.bevel?mountOffset(o):{
-      side:[id==='F1'?-1:1,0,0],top:[0,1,0],worktop:[0,1.6,0],brace:[0,1,0],support:[0,0,1],
+      side:[id==='F1'?-1:1,0,0],top:[0,1,0],worktop:[0,1.6,0],level:[0,o.kind==='H'?3:2.2,0],brace:[0,1,0],support:[0,0,1],
       bottom:[0,-1,0],divider:[0,.32,0],shelf:[0,(y/height-.5)*spread/(height*.003+1)/120,1.5],
       door:[0,0,3.6],drawerFace:[0,0,5.5],drawerInner:[0,0,4.2],drawerBack:[0,0,2.5],drawerBottom:[0,-.65,3.3],
       drawerSide:[id.startsWith('CS')?-.85:.85,0,3.3],back:[0,0,-1.45],base:[0,-2,o.kind==='P'?id==='Z1'?1:-1:0],
@@ -22,6 +22,8 @@ export function explodedOffsets(m,p){
       tabletop:[0,1.6,0]
     }[o.role]||[0,0,0]
     const move=new Vector3(...f).multiplyScalar(spread)
+    if(o.turned){move.x*=-1;move.z*=-1}
+    if(id.startsWith('CZ'))move.set(o.kind==='T'?sx*1.6:0,-1.5,o.kind==='T'?0:sz*1.7).multiplyScalar(spread)
     if(o.role==='tabletop')move.z+=((boards.length-1)/2-boards.indexOf(o))*Math.max(127,spread)
     positions.set(o.id,move)
   }

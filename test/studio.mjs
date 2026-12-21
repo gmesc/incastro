@@ -1,3 +1,4 @@
+import {pickModel,workbench} from './avvio-ui.mjs'
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 import {pathToFileURL} from 'node:url'
@@ -17,6 +18,7 @@ try{
   const el=s=>page.locator(s).first(),click=s=>el(s).click()
   await page.goto(pathToFileURL(resolve(file)).href)
   await page.waitForSelector('html[data-ready=true]')
+  await workbench(page)
   async function studio(){
     await click('[aria-controls=shopMenu]')
     await click('#shopMenu [data-act=studio]')
@@ -49,8 +51,7 @@ try{
   await page.screenshot({path:'.build/anteprima-studio.png'})
   await trace('libreria','16')
   await page.keyboard.press('Escape')
-  await click('#file')
-  await click('[data-act=hardwareExample]')
+  await pickModel(page,'hardware')
   await studio()
   await el('.studio-range input').fill('50')
   await click('#studio label:has(.sw-1)')

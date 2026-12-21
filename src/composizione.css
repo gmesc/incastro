@@ -1,0 +1,67 @@
+/* Composizioni, piani e prese. Gli strumenti condividono i campi ix. */
+.im-tone{display:flex;align-items:center;gap:9px;overflow-wrap:anywhere;font-size:13px}
+.im-tone i{width:34px;height:20px;border:1px solid #2342;border-radius:4px;flex:none}
+.im-toolbar,.im-facts{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.im-toolbar{margin:0 0 14px}
+#work .im-toolbar button,.im-toolbar button.hw-launch{width:auto;max-width:100%;margin:0;font-size:13px;padding:7px 10px;white-space:normal;min-height:35px;height:auto}
+#dialog .im-open{justify-content:center}
+.im-common{font-size:13px;line-height:1.5;padding:10px 13px;margin:0 0 13px;background:var(--paper,#fff);border:1px solid var(--line);border-radius:9px}
+.im-common summary{cursor:pointer;font-weight:550;color:var(--ink);overflow-wrap:anywhere}
+.im-plan,.im-sketch,.im-axon{width:100%;display:block;height:auto;max-width:100%}
+.im-plan{max-height:240px;margin:8px auto}
+.im-common .im-plan{max-width:49%;display:inline-block;vertical-align:middle}
+.im-sketch{max-height:255px;background:#fff;border-radius:9px;margin-block:8px}
+.im-main{background:#f6f4ef;border-radius:9px;overflow:hidden;margin:8px 0}
+.im-main .im-axon{max-height:250px}
+.im-pair,.im-layout,.im-extract{display:grid;gap:13px;align-items:center;grid-template-columns:repeat(2,minmax(0,1fr));min-width:0}
+.im-pair{text-align:center}
+.im-pair>*{min-width:0;max-width:100%}
+.im-pair .im-axon{max-height:180px}
+.im-extract{grid-template-columns:minmax(0,1fr) auto;align-items:end;margin-top:10px}
+.im-layout{grid-template-columns:minmax(220px, .8fr) minmax(0,1.2fr);gap:20px;align-items:start}
+.im-picker{display:grid;gap:7px;max-height:61dvh;overflow-y:auto;padding:2px}
+#dialog .ix button.im-choice{border-radius:10px;border:1px solid var(--line);background:#fff;display:grid;grid-template-columns:34% minmax(0,1fr);text-align:left;justify-items:stretch;line-height:1.3;gap:10px;padding:7px;min-height:80px;align-items:center;color:var(--ink)}
+#dialog .ix button.im-choice:is([aria-pressed=true],:hover){background:#eef6f9;border-color:#0c7197;color:#0c4761}
+#dialog .ix .im-choice b,#dialog .ix .im-choice small{display:block}
+#dialog .ix .im-choice small{font-size:12px;margin-top:5px;color:#4d626d}
+#dialog .ix .im-choice b{font-weight:610;font-size:14px}
+#dialog .ix .im-detail{display:grid;gap:5px}
+.im-detail .ix-row{justify-content:space-between}
+.im-facts{justify-content:space-between;line-height:1.5;padding:8px 10px;background:#ecf4f0;color:#154739;border-radius:7px}
+.im-cutters{font-size:13px;line-height:1.6;margin:8px 0}
+.im-cutters a{color:#09547a;text-decoration:underline}
+#dialog .ix [data-preview],#ixGrip [data-live]{display:grid;gap:7px;min-width:0;grid-template-columns:minmax(0,1fr)}
+@media(max-width:690px){
+  .im-layout,.im-pair,.im-extract{grid-template-columns:minmax(0,1fr)}
+  .im-layout{gap:12px}
+  .im-picker{display:flex;overflow-x:auto;max-height:none}
+  #dialog .ix button.im-choice{flex:0 0 155px;grid-template-columns:minmax(0,1fr);gap:5px;align-content:start}
+  #dialog .im-choice .im-axon{height:70px}
+  .im-pair .im-axon,.im-main .im-axon{max-height:150px}
+  .im-common .im-plan{max-width:100%}
+  .im-toolbar{display:grid;grid-template-columns:1fr 1fr}
+  #work .im-toolbar button{font-size:12px;line-height:1.25}
+  .im-common{overflow-x:auto}
+  #ixGrip .im-sketch{max-height:none}
+  #ixGrip .ix-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  #ixGrip .ix-grid label:has(select){grid-column:1 / -1}
+}
+
+.im-island,.im-controls,.im-study{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;min-width:0;gap:10px}
+.im-island{gap:18px}
+@media(min-width:960px){
+  #dialog[open]:has(#ixIsland):not(.view-full){width:min(1220px,96vw);display:flex;flex-direction:column;overflow:hidden}
+  #dialog:has(#ixIsland) .modalhead{flex:none}
+  #dialog:has(#ixIsland) .modalbody{min-height:0;overflow:auto;scroll-padding-bottom:70px}
+  #ixIsland .im-extract{margin-top:0;grid-template-columns:minmax(132px,1fr) auto}
+  #dialog #ixIsland .im-extract button{min-height:36px}
+  #ixIsland .im-island{grid-template-columns:minmax(0,1.36fr) minmax(0,1fr);gap:22px}
+  #ixIsland .im-study{position:sticky;top:0}
+  #ixIsland .im-study .im-pair{grid-template-columns:minmax(0,1fr);gap:6px;background:#f8f6f2;border:1px solid var(--line);border-radius:9px}
+  #ixIsland .im-study .im-plan{max-height:clamp(130px,20dvh,230px)}
+  #ixIsland .im-study .im-axon{max-height:clamp(105px,19dvh,216px)}
+  #ixIsland .im-controls .ix-grid{column-gap:10px}
+  #ixIsland .ix-bar{position:sticky;bottom:-18px;z-index:2;background:#fff;padding:10px 0 15px}
+  #ixIsland .im-study .ix-table{max-height:164px}
+  #ixIsland .im-study .ix-table :is(td,th){padding:5px 6px}
+}

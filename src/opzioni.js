@@ -34,7 +34,7 @@ export function readRoom(v){
   return room
 }
 export const toleranceDefaults=()=>({saw:.3,bore:.25,router:.15,stock:.2,edge:0,paint:0,square:1,runout:.2,travel:1,wall:10,web:25})
-export const processDefaults=()=>({machine:true,ksKerf:0,sand:true,plane:false,mitre:false,cutout:true,planeTime:2,mitreMax:0,mitreDepth:0,mitreTime:1,curve:4,route:5,drill:.5})
+export const processDefaults=()=>({machine:true,ksKerf:0,sand:true,plane:false,mitre:false,cutout:true,planeTime:2,mitreMax:0,mitreDepth:0,mitreTime:1,curve:4,route:5,gripTime:5,drill:.5})
 export const glueDefaults=()=>({diag1:0,diag2:0,span:0,clamps:0,needed:2,minutes:0,available:0})
 export function readOptions(p){
   const data={}

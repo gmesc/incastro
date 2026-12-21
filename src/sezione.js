@@ -1,3 +1,5 @@
+import {routeBox} from './cave.js'
+import {recessCenter,recessSections} from './sezione-prese.js'
 import {round} from './misure.js'
 import {sectionBevels} from './coste.js'
 import {allPockets} from './ferramenta.js'
@@ -18,7 +20,7 @@ export function removeRect(box,hole){
 // Intersezione esatta con una sezione verticale. Per le facce orizzontali
 // approssima solo i raggi raccordati, come per i fori della ferramenta.
 export function apertureSections(part,axis,c){
-  const [x,y,z]=part.xyz,[,t,d]=part.size,rows=[]
+  const [x,y,z]=part.xyz,[,t,d]=part.size,rows=part.recess?recessSections(part,axis,c):[]
   for(const cut of part.cutouts||[]){
     const X=x+cut.x,Z=z+d-cut.y,a=cut.w/2,b=cut.d/2,r=cut.r
     const inset=u=>r-Math.sqrt(Math.max(0,r*r-Math.max(0,u+r)**2))
@@ -114,13 +116,18 @@ export function sectionAt(m,depth){
       outline[3]=y+hi
     }
     const groove=part.channel||m.groove
-    if(part.groove&&inside(-depth,z+groove.offset,z+groove.offset+groove.width)){
-      const [axis,sign]=sideInfo[part.groove.face]
-      outline[axis+(sign>0?2:0)]-=sign*groove.depth
+    if(part.groove){
+      const start=z+(part.turned?l-groove.offset-groove.width:groove.offset)
+      const [axis,normal]=sideInfo[part.groove.face],sign=part.turned&&axis===0?-normal:normal
+      if(inside(-depth,start,start+groove.width))outline[axis+(sign>0?2:0)]-=sign*groove.depth
     }
     let patches=[outline]
+    for(const r of part.routes||[]){
+      const {lo,hi}=routeBox(part,r)
+      if(inside(-depth,lo[2],hi[2]))patches=patches.flatMap(box=>removeRect(box,[lo[0],lo[1],hi[0],hi[1]]))
+    }
     for(const hole of apertureSections(part,2,-depth))patches=patches.flatMap(box=>removeRect(box,hole))
-    for(const n of part.notches||[])patches=patches.flatMap(box=>removeRect(box,rect(x+n.u,y+n.v,n.w,n.h)))
+    for(const n of part.notches||[])patches=patches.flatMap(box=>removeRect(box,rect(x+(part.turned?w-n.u-n.w:n.u),y+n.v,n.w,n.h)))
     for(const feature of allPockets(m,part.id))
       for(const cut of cutFeature(feature,front,-depth))patches=patches.flatMap(box=>removeRect(box,cut))
     pieces.push({part,patches,outline,...sectionBevels(part,patches,outline,front,-depth)})
@@ -134,6 +141,11 @@ export function sectionAt(m,depth){
 }
 export function sectionStops(m){
   const all=new Map()
+  for(const o of m.parts)if(o.recess){
+    const z=round(-recessCenter(o)[2])
+    if(!all.has(z))all.set(z,new Set())
+    all.get(z).add('Presa '+o.id)
+  }
   for(const peg of m.tenons){
     const z=round(-peg.center[2]),key='G'+(peg.joint+1)
     if(!all.has(z))all.set(z,new Set())
@@ -158,6 +170,12 @@ export function sectionStops(m){
     const z=round(-h.point[2]-(h.axis===2?h.sign*h.depth/2:0))
     if(!all.has(z))all.set(z,new Set())
     all.get(z).add(h.label)
+  }
+  for(const o of m.parts)for(const r of o.routes||[]){
+    const {lo,hi}=routeBox(o,r)
+    const z=round(-(lo[2]+hi[2])/2)
+    if(!all.has(z))all.set(z,new Set())
+    all.get(z).add((r.type==='track'?'Pista ':'Cava ')+r.source)
   }
   if(m.groove){
     const z=round(m.D-m.groove.offset-m.groove.width/2)

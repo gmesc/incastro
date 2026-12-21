@@ -1,7 +1,9 @@
+import {gripNote,gripLabel,toolsOf} from './prese.js'
 import {cutDescription} from './coste.js'
 import {movementText} from './famiglie.js'
 import {materialSummary,grainSummary} from './finiture.js'
 import {fmt,stockOf} from './mobile.js'
+import {dominoMode,passNote,backName,backHint} from './schiena.js'
 import {inventoryText} from './domino.js'
 import {sawText,passText,kerfText,sawNames,sawWork} from './seghe.js'
 import {mountPage} from './tavola-sospensione.js'
@@ -78,6 +80,8 @@ function panels(p,m,layout){
     const links=go('sheet-'+n,'Foglio '+(n+1)+(pos.rotated?' · 90°':''))+
       (mount&&['side','cleat','back'].includes(o.role)?go('mount','Posa del pensile'):'')+
       (o.groove?go('groove-'+o.id,'Cava S1'):'')+
+      (o.routes?.length?go((o.groove?'routes-':'groove-')+o.id,'Fresature locali'):'')+
+      (o.recess?go('grip-'+o.id,'Presa fresata'):'')+
       each(rows,r=>go(r.code,r.code+' · '+r.other))
     return entry('part-'+o.id,o.id,o.name,o.id+' · '+o.name,
       `${o.blank?'Taglio '+dim(o.blank.a,o.blank.b)+' mm · Finito ':''}A × B × s · ${dim(o.a,o.b,o.t)} mm · ${esc(o.material)} · ${o.grain?'Vena su A':'Vena libera'}`,
@@ -89,14 +93,38 @@ function panels(p,m,layout){
   }),...suspension]
 }
 
+function grips(p,m){
+  return m.parts.filter(o=>o.recess).map(o=>{
+    const r=o.recess,pair=o.drawer&&m.parts.find(a=>a!==o&&a.recess&&a.drawer===o.drawer)
+    const page=panelPages(p,m,o).find(a=>a.grip)
+    return entry('grip-'+o.id,o.id,gripLabel(r),o.id+' · '+gripLabel(r),
+      esc(gripNote(r)),(o.recessNote?note(esc(o.recessNote)):'')+
+      specs([['Riferimento',esc(toolsOf(r).map(t=>t.title).join(' + '))],['Spessore del pezzo',fmt(o.t)+' mm'],
+        ['Lavorazione',r.through?'Passante':'Residuo '+fmt(o.t-r.depth)+' mm']])+
+      '<div class="links">'+piece(o.id)+(pair?go('grip-'+pair.id,'In coppia con '+pair.id):'')+'</div>'+
+      check('trial-'+o.id,'Verificati sul provino profilo, accesso delle dita e materiale residuo')+
+      check('route-grip-'+o.id,pair?'Controllato il passaggio attraverso i due frontali montati':'Controllati lato di presa, fughe e ingombri della ferramenta')+
+      zoom('Profilo finito · '+o.id,pageSVG(page)))
+  })
+}
 function grooves(p,m){
   const g=m.groove
+  const local=m.parts.filter(o=>o.routes?.length).map(o=>entry((o.groove?'routes-':'groove-')+o.id,o.id,o.name+' · Sedi locali',o.id+' · Sedi locali',
+    'Da sinistra sui ripiani o dal basso sui montanti · Quote in mm',
+    each(panelPages(p,m,o).filter(page=>page.routes),page=>zoom(page.face.label,pageSVG(page)))+
+    check('routes-'+o.id,'Verifica arresti, profondità e inserimento su scarto.')+go('part-'+o.id,'Tavola '+o.id)))
+  if(!g&&local.length)return local
+  if(m.smart)return [entry('no-groove','S','Schiene smart','Schiene per gruppi',
+    backName(p),'Controlla gli appoggi di ogni pannello prima di chiudere la cassa.')]
   if(p.family)return [entry('no-groove','—','Lavorazioni','Fresatura dei pannelli','Nessuna cava per la schiena.',
     '<p>Controlla le eventuali mortase nella fase DOMINO e le coste a 45° nelle schede dei pannelli.</p>'+
     (p.table?'<p>Verifica sulle schede della ferramenta le quote per sedi, clip e fissaggi prima di fresare.</p>':''))]
+  if(dominoMode(p.backMode))return [entry('no-groove','S1','Giunti DOMINO','Schiena S1 · '+backName(p),
+    backHint(p.backMode),'<p>'+passNote(p,m.joints.find(j=>j.face==='S1')?.profile)+'</p>'+go('part-S1','Tavola S1'))]
   if(!g)return [entry('no-groove','—','Nessuna cava',p.back?'Schiena applicata':'Schiena assente',
     'Il progetto non prevede fresature per la schiena.',`<p>Per aggiungerle modifica la schiena in Officina → Fresatura e genera di nuovo l’HTML.</p>`)]
-  return m.parts.filter(o=>o.groove).map(o=>{
+  return local.concat(m.parts.filter(o=>o.groove).map(o=>{
+    const g=o.channel||m.groove
     const face=side[o.groove.face],end=g.offset+g.width
     return entry('groove-'+o.id,o.id,o.name,o.id+' · '+o.name,
       `OF 1400 · Faccia ${face} · Cava passante su tutta A · Quote in mm`,
@@ -107,7 +135,7 @@ function grooves(p,m){
        ${check('route-'+o.id,`<strong>${o.id} · Cava sulla faccia ${face} verificata</strong>`)}
        ${zoom('Sezione di riferimento · fondo B1',grooveSection(p,m))}
        <div class="links">${go('part-'+o.id,'Tavola '+o.id)}${go('part-S1','Schiena S1')}</div>`)
-  })
+  }))
 }
 
 function lockPages(m,drawings){
@@ -139,7 +167,7 @@ function domino(p,m){
     const {part,face,at,from,depth,stop,centers,label}=row
     const axis=fmt(at)+(from==='basso'?' dal basso':from==='fronte'?' dal fronte':' da sinistra')
     return `<section class="surface"><h3>${piece(part.id)} ${label}</h3><p>${part.name} · ${dim(part.a,part.b,part.t)}</p>
-      ${specs([[face?(row.swap?'Asse B':'Asse A'):'Asse C',axis],['Scavo',fmt(depth)],['Battuta',fmt(stop)]])}
+      ${specs([[face?(row.swap?'Asse B':'Asse A'):'Asse C',axis],['Scavo',fmt(depth)],['Battuta',row.through?'Passante':fmt(stop)]])}
       <div class="markhead"><span>${row.swap?'A':'B'} · ${row.start}</span><span>Apertura</span></div>
       ${each(centers,c=>check('pocket-'+part.id+'-'+c.id,`<b>${fmt(c.z)}</b><span>${fmt(c.width)}</span>`))}
     </section>`
@@ -150,11 +178,12 @@ function domino(p,m){
     return entry(code,code,j.edge+' / '+j.face,code+' · '+j.edge+' ↔ '+j.face,
       `DOMINO ${j.profile.machine==='xl'?'DF 700 XL':'DF 500'} · ${j.marks.length} tasselli da ${j.profile.label} · Fresa Ø ${j.profile.d} · Quote in mm`,
       each(m.alerts,t=>note(esc(t)))+
+      (j.profile.through?note(passNote(p,j.profile)):'')+
       (j.paired?note(`File opposte sfalsate su ${j.face}. Segui i centri di ${code} per questa coppia.`):'')+
       `<div class="pair">${each(rows,surface)}</div>
        <p>Impronta su ${j.face} da ${fmt(j.lo)} a ${fmt(j.hi)} mm ${rows[1].from==='basso'?'dal basso':rows[1].from==='fronte'?'dal fronte':'da sinistra'}. Residuo in faccia ${fmt(j.profile.skin)} mm · Spalla minima in costa ${fmt(j.profile.cheek)} mm.</p>
        <p>Misura ogni centro dall’origine indicata, senza sommare le quote. A e B sono gli assi sulla faccia, C quello sullo spessore della costa. L’apertura è la lunghezza dell’asola.</p>
-       <p><b>Battuta</b> indica la regolazione della macchina. <b>Scavo</b> indica la profondità effettiva. ${j.profile.d===4?'Il progetto prevede la fresa corta D 4-NL 11 per il 4 × 20. ':''}Controlla i riferimenti sul manuale e su uno scarto.</p>
+       <p><b>Battuta</b> indica la regolazione della macchina. <b>Scavo</b> indica la profondità effettiva. ${j.profile.d===4&&!j.profile.through?'Il progetto prevede la fresa corta D 4-NL 11 per il 4 × 20. ':''}Controlla i riferimenti sul manuale e su uno scarto.</p>
        <h3>Totale del progetto</h3><p>${m.joints.length} giunti · ${m.mortises.length} mortase · ${m.tenons.length} tasselli (${inventoryText(m.inventory)})</p>`)
   })
 }
@@ -176,11 +205,11 @@ function revision(p){
   return (n>>>0).toString(36).toUpperCase()
 }
 export function laboratorio(p,m,layout,assets,fonts){
-  if(m.issues.length||layout.unplaced.length||m.hardwareIssues.length)throw Error('Fascicolo incompleto')
+  if(m.issues.length||layout.unplaced.length||m.hardwareIssues.length||m.recessIssues?.length)throw Error('Fascicolo incompleto')
   const drawings=kitDrawings()
   const sections=[
     ['Taglio',sheets(p,layout)],['Pannelli',panels(p,m,layout)],
-    ['Fresatura',grooves(p,m)],['DOMINO',[...domino(p,m),...lockPages(m,drawings)]],['Assemblaggio',assembly(p,m)]
+    ['Fresatura',[...grips(p,m),...grooves(p,m)]],['DOMINO',[...domino(p,m),...lockPages(m,drawings)]],['Assemblaggio',assembly(p,m)]
   ]
   const rev=revision(p)
   return `<!doctype html><html lang="it"><head><meta charset="utf-8">

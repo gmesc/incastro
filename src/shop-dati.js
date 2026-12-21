@@ -1,4 +1,5 @@
 import {family,families,thread} from './fissaggi.js'
+import {checkedProfile} from './catalogo.js'
 import {mats,validTint,plyCount} from './finiture.js'
 
 import {tableKinds} from './famiglie.js'
@@ -74,8 +75,13 @@ export function itemOf(raw,meta={}){
   const cost=typeof price==='number'?price:price?.con_iva_chf??null
   if(cost!==null&&!validNumber(cost,0,1000000))throw Error('Prezzo non valido per '+id+'.')
   const unit=panel?'m²':text(price?.unita_vendita)||'1 pezzo'
-  const code=text(raw.codice_produttore_mpn)||text(raw.numero_catalogo)||id
+  const code=text(raw.codice_produttore_mpn)||text(raw.numero_catalogo)||(raw.profilo_incastro&&id.startsWith('ART-')?'':id)
   const seller=text(raw.nome_rivenditore)
+  if(raw.profilo_incastro!==undefined){
+    const profile=checkedProfile(raw.profilo_incastro)
+    if(profile.type!==kind)throw Error('Profilo non compatibile con la famiglia dell’articolo '+id+'.')
+    raw={...raw,profilo_incastro:profile}
+  }
   const result={id,kind,name,maker:maker(raw),seller,code,cost,unit,meta,raw}
   if(panel){
     const d=raw.dimensioni_pannello_intero_mm,w=d?.lunghezza,h=d?.larghezza,t=raw.spessore_mm

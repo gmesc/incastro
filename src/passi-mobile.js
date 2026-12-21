@@ -1,0 +1,296 @@
+import {mats,floorSides} from './mobile.js'
+import {fmt,round} from './misure.js'
+import {esc} from './shop-dati.js'
+import {icon} from './icons.js'
+import {grid,note,group,extra,select,number,inherit,toggle,input,cmd,choice,kv,field,list,names,alertText,formatCount} from './scelte-ui.js'
+import {familyFields} from './progetti-ui.js'
+import {bayTitle,rowLevels,spreadHeight,spreadWidth,shelfT} from './struttura.js'
+import {mitreOptions} from './coste.js'
+import {plinthDefaults,plinthFields,supportModes,supportDefaults,shortModes,plinthScheme} from './rinforzi.js'
+import {floorMounts,boxJoints} from './cassa-cassetto.js'
+import {slideSystems,trackDefaults} from './scorrevoli.js'
+import {gripChoice,gripOptions} from './scelta-maniglie.js'
+import {drawerBays,hasFaces,canLinkTop} from './decisioni.js'
+import {machineFor,inventoryText,sizesFor,xlDiameters,diameters} from './domino.js'
+import {dominoMode} from './schiena.js'
+import {smartGroups} from './schiene-smart.js'
+import {backEditor,endChoices} from './schiene-ui.js'
+import {cutoutEditor} from './fori-piano.js'
+import {isWall,moduleTypes,moduleCode} from './cucina.js'
+import {coverNames,edgeNames,levelNames,underTop,defaultCover} from './composizione.js'
+import {deviceNames,linkNames} from './incasso.js'
+
+const matOptions=Object.entries(mats).map(([key,[label]])=>[key,label])
+export const bayOptions=(q,selected,only=[])=>select('pickBay',q.rows?'Fila e vano':'Vano',selected,
+  (only.length?only:q.bays.map((_,i)=>i)).map(i=>[i,bayTitle(q,i)]))
+const fit=[['between','Tra i fianchi'],['cover','Copre i fianchi']]
+const switchRow=(n,t,list,disabled=false)=>select(n,t,!!list,[['true','Sì'],['false','No']],disabled)
+const fits=(q,key,name)=>select(key,name,q[key],fit)
+const mm=x=>fmt(x)+' mm'
+function structureArt(horizontal){
+  const edges=horizontal?'M6 22H92M6 54H92M36 5V22M55 54V73':'M34 5V73M68 5V73M6 23H34M34 56H68M68 26H92'
+  return '<svg class="conceptArt" viewBox="0 0 98 78" aria-hidden="true"><path d="M6 5H92V73H6Z" stroke="currentColor" stroke-width="3.5" fill="none"/><path d="'+edges+'" stroke="currentColor" stroke-width="2.7" fill="none"/></svg>'
+}
+function concept(q){
+  return '<div class="conceptChoices">'+choice('concept','columns','Divisori verticali interi',
+    'Scegli i vani da sinistra a destra, poi i ripiani in ogni vano.',!q.rows,structureArt(false))+
+    choice('concept','rows','Ripiani passanti','Scegli prima i ripiani, poi quanti vani ricavare in ogni fila.',!!q.rows,structureArt(true))+'</div>'+
+    note('Puoi provare entrambi gli schemi prima di salvare. Cambiando schema riparti con gli interni liberi. Dopo la conferma puoi ancora regolare vani, quote e spessori.')
+}
+function sizes(q,locked){
+  return grid(number('w','Larghezza',q.w)+number('h','Altezza',q.h,'mm','',locked)+number('d','Profondità',q.d),3)+
+    note(locked?'L’altezza di questo modulo segue il piano comune.':q.family?'Ingombro esterno finito.':'Ingombro totale, inclusi zoccolo, schiena e frontali. Aggiungi lo spazio per maniglie e tasselli sporgenti.')+
+    (!q.family?extra('Carico dei ripiani e materiale',grid(number('load.kg','Carico per ripiano',q.load.kg,'kg')+
+      select('load.mode','Distribuzione',q.load.mode,[['uniform','Uniforme'],['center','Al centro']])+
+      number('load.rho','Densità',q.load.rho,'kg/m³')+number('load.E','Modulo elastico',q.load.E,'MPa')+
+      number('load.limit','Freccia limite',q.load.limit))):'')
+}
+export function stockEditor(q){
+  const s=q.stock
+  return grid(number('stock.w','Lunghezza',s.w)+number('stock.h','Larghezza',s.h)+number('stock.trim','Rifilo per lato',s.trim),3)+
+    grid(select('stock.saw','Taglio',s.saw,[['tsc','Sega a immersione'],['dewalt','Sega da banco'],['mixed','Combinato'],['compact','Banco compatto']])+
+      (s.saw==='dewalt'?'':number('stock.tsc','Solco a immersione',s.tsc))+
+      (['dewalt','mixed'].includes(s.saw)?number('stock.dewalt','Solco al banco',s.dewalt):'')+
+      (s.saw==='compact'?number('stock.csc','Solco al banco',s.csc)+number('stock.cscFence','Guida parallela',s.cscFence)+number('stock.cscCross','Taglio trasversale',s.cscCross):''))+
+    note('Formato utile '+fmt(s.w-2*s.trim)+' × '+fmt(s.h-2*s.trim)+' mm. Le schiene smart si dividono solo sugli appoggi. Un formato specifico assegnato al pezzo ha la precedenza.')
+}
+function caseEditor(q){
+  return grid(fits(q,'topFit','Cielo')+(floorSides(q)?select('bottomFit','Fondo','between',fit,true):fits(q,'bottomFit','Fondo')))+
+    note(floorSides(q)?'I fianchi estesi racchiudono il fondo. Puoi regolarli al passo Zoccolo e appoggi.':'Il fondo è il pannello orizzontale in basso. La schiena è il pannello verticale sul retro.')+
+    (q.rows?'':grid(switchRow('fixed','Ripiani fissi',q.fixed,!!q.smartBack)))+
+    (q.smartBack?note('Le schiene per gruppi richiedono ripiani fissi.'):'')
+}
+function edgeEditor(q){
+  const pairs=mitreOptions(q)
+  return pairs.length?extra('Coste a 45° · '+(q.mitres?.length||0)+' selezionate',grid(pairs.map(x=>toggle('mitre.'+x.key,x.label,q.mitres?.includes(x.key))).join(''))+
+    note('Le coste a 45° sono escluse dalle mortase a squadra.')):''
+}
+function plinth(q){
+  const z=q.plinth||plinthDefaults(),s=q.supports||supportDefaults()
+  return grid(toggle('baseOn','Con zoccolo',q.base>0)+(q.base?number('base','Altezza zoccolo',q.base):''))+
+    (q.base?grid(toggle('floorSides','Fianchi estesi',q.floorSides)+toggle('baseDomino','DOMINO nello zoccolo',q.baseDomino!==false)+
+      (!q.floorSides&&q.baseDomino!==false?toggle('baseToBottom',z.rails===1?'Unisci Z1 al fondo':'Unisci Z1 e Z2 al fondo',q.baseToBottom):''))+
+      grid(plinthFields(q,{select,field}))+
+      (z.rails!==1?extra('Traversi corti e appoggi',grid(select('supports.mode','Appoggi interni',s.mode,supportModes)+
+        (s.mode==='uniform'?number('supports.count','Quantità',s.count,'pz'):'')+
+        (s.mode==='manual'?input('supports.centers','Centri da sinistra in mm',s.centers.map(fmt).join(' ')):'')+
+        (z.rails>2?select('plinth.short','Posizione',z.short,shortModes):''))):''):
+      note('Il mobile appoggia direttamente a terra o può essere sospeso.'))
+}
+function shelfEditor(q,i){
+  const owner=q.rows||q.bays[i],n=q.rows?q.rows.bands.length-1:owner.n,levels=q.rows?rowLevels(q):spreadHeight(q,owner)
+  const single=q.rows||q.bays.length===1
+  const field=q.rows?'rows':'shelves.'+i
+  return grid((single?'':bayOptions(q,i))+select(field,'Numero di ripiani',n,list(0,12)))+
+    (n?'<div class="boardList">'+levels.map((h,j)=>{
+      const code='R'+(q.rows?1:i+1)+'.'+(j+1)
+      return '<div class="boardRow"><strong>'+code+'</strong>'+number('board.'+code,'Quota dal fondo',h)+
+        inherit('thickness.'+code,'Spessore',owner.shelfT?.[j],q.t)+
+        number('shelfLoad.'+(q.rows?0:i)+'.'+j,'Carico',owner.loads?.[j],'kg',fmt(q.load.kg))+'</div>'
+    }).join('')+'</div>'+
+      (owner.levels.length?cmd('equalHeights','Distribuisci in modo uniforme','data-value="'+i+'"','reset'):'')+
+      note('Le quote vanno dalla faccia superiore del fondo al bordo inferiore del ripiano. I campi vuoti seguono lo spessore e il carico generali.'):
+      note(q.rows?'Una fila alta quanto il mobile.':'Il vano è libero per tutta l’altezza.'))+
+    (single?'':note('Seleziona un altro vano qui sopra per regolarne i ripiani.'))
+}
+function widths(q,row){
+  const band=q.rows?q.rows.bands[row]:q,count=q.rows?band.count:q.bays.length
+  const start=q.rows?q.rows.bands.slice(0,row).reduce((s,b)=>s+b.count,0):0
+  const widths=spreadWidth(q,count,band)
+  return '<div class="boardList">'+widths.map((w,j)=>{
+    const id='D'+(start+j+1),last=j===count-1
+    return '<div class="boardRow widths"><strong>Vano '+(j+1)+'</strong>'+
+      number('board.'+id,last?'Luce residua':'Luce netta',w,'mm','',last)+
+      (!last?inherit('thickness.'+id,id+' · spessore',band.dividerT?.[j],q.t):'<span></span>')+'</div>'
+  }).join('')+'</div>'+
+  (band.widths.length?cmd('equalWidths','Larghezze uniformi','data-value="'+row+'"','reset'):'')+
+  (count>1?note('Da sinistra a destra. La larghezza residua si aggiorna da sola. Lascia vuoto lo spessore per usare quello della scocca.'):'')
+}
+function columns(q,row){
+  const levels=rowLevels(q),count=q.rows.bands.length
+  const rows=q.rows.bands.map((b,i)=>{
+    const h=round((i<count-1?levels[i]:q.h-q.base-2*q.t)-(i?levels[i-1]+shelfT(q,q.rows,i-1):0))
+    return '<div class="columnBand">'+select('band.'+i,'Fila '+(i+1)+(i===0?' · in basso':i===count-1?' · in alto':''),b.count,list(1,6).map(([v])=>[v,formatCount(v,'vano','vani')]))+
+      '<div><span>Altezza utile</span><b>'+mm(h)+'</b></div>'+cmd('pickRow','Larghezze','aria-pressed="'+(i===row)+'" data-value="'+i+'"','ruler')+'</div>'
+  })
+  return note('La fila 1 è in basso. Un solo vano lascia tutta la larghezza libera.')+
+    '<div class="columnBands">'+rows.reverse().join('')+'</div>'+group('Fila '+(row+1)+' · larghezze e divisori',widths(q,row))
+}
+function faces(q){
+  const poses=new Set(q.bays.flatMap(b=>[b.fronts?.door||'overlay',b.fronts?.drawer||'overlay']))
+  const pose=poses.size===1?[...poses][0]:'varied'
+  return choice('mode','individual','Ante, cassetti e vani aperti','Scegli separatamente cosa montare tra i ripiani.',!q.sliding)+
+    choice('mode','sliding','Ante scorrevoli','Con listelli, binari incassati o piste nel legno.',!!q.sliding)+
+    grid(inherit('frontT','Spessore ante',q.frontT,q.t)+number('gap','Fuga frontali',q.gap))+
+    (!q.sliding?select('pose','Posa iniziale di ante e cassetti',pose,[...(pose==='varied'?[['varied','Diversa per vano']]:[]),['overlay','Sovrapposti'],['inset','A filo']]):'')+
+    note(!q.sliding&&hasFaces(q)?'Le scorrevoli sostituiscono le ante e le pile di cassetti nella bozza. Puoi tornare alla scelta iniziale.':'Se lo spessore è vuoto, le ante seguono quello della scocca.')
+}
+function slides(q,m){
+  const r={...trackDefaults(),...q.sliding},routed=r.system!=='strips'
+  return grid(select('sliding.system','Sistema di guida',r.system,slideSystems)+select('sliding.count','Numero di ante',r.count,list(1,3))+
+    (r.count>1?select('sliding.active','Anta da aprire',r.active,list(0,r.count-1).map(([v])=>[v,'Anta '+(v+1)])):'')+
+    (r.count===1||r.count===3&&r.active===1?select('sliding.way','Apertura',r.way,[[1,'A destra'],[-1,'A sinistra']]):''))+
+    grid(number('sliding.depth','Dal fronte',r.depth)+number('sliding.strip',routed?'Spazio tra piste':'Spessore listello',r.strip)+
+      (r.count>1?number('sliding.overlap','Sormonto',r.overlap):'')+
+      (routed?number('sliding.lowCut','Cava sul fondo',r.lowCut)+number('sliding.highCut','Cava sul cielo',r.highCut)+
+        (r.system==='rail'?number('sliding.railW','Larghezza sede',r.railW):''):number('sliding.lip','Altezza listello',r.lip)),3)+
+    extra('Giochi e fermi',grid(number('sliding.play','Gioco in pista',r.play)+number('sliding.stop','Margine al fermo',r.stop)+
+      number('sliding.low','Luce inferiore',r.low)+number('sliding.high','Luce superiore',r.high)))+
+    (m.sliding?note(esc(m.sliding.text)):'')+note(r.system==='rail'?'Le cave definiscono la sede del binario. Verifica il profilo reale e i giochi prima di fresare.':'Verifica pattini, fermi, antisgancio e portata sul sistema scelto.')
+}
+function drawers(q,i){
+  const r=q.bays[i].drawers,k='box.'+i+'.',ids=drawerBays(q)
+  return (ids.length>1?bayOptions(q,i,ids):note(bayTitle(q,i)))+
+    grid(inherit('drawerFrontT','Frontale esterno',q.drawerFrontT,q.frontT||q.t)+number(k+'sideT','Sponde',r.sideT)+
+      inherit(k+'innerT','Controfrontale',r.innerT,r.sideT)+inherit(k+'rearT','Retro',r.rearT,r.sideT)+
+      number(k+'floorT','Fondo cassetto',r.floorT),3)+
+    grid((r.concealed?'':select(k+'floorMount','Posa del fondo',r.floorMount||'applied',floorMounts))+
+      select(k+'boxJoint','Assemblaggio cassa',r.boxJoint||'manual',boxJoints)+
+      (!r.concealed&&r.floorMount==='inside'?number(k+'floorRise','Rialzo del fondo',r.floorRise||0):''))+
+    extra('Ingombri della cassa',grid(number(k+'depth','Profondità cassa',r.depth)+number(k+'height','Altezza sponda',r.height)+
+      number(k+'under','Gioco inferiore',r.under)+number(k+'over','Gioco superiore',r.over)+number(k+'rear','Spazio sul retro',r.rear))+
+      note('Altezza e profondità a zero usano le dimensioni automatiche.'))+
+    (r.concealed?note('La guida a scomparsa richiede il fondo interno rialzato di '+mm(r.concealed.rise)+'.'):'')+
+    note('Il frontale esterno vale per tutti i cassetti. Le altre quote valgono per il vano selezionato. Se vuoti, retro e controfrontale seguono le sponde. L’assemblaggio è annotato senza fori presunti.')
+}
+
+function gripEditor(q,m){
+  const s=q.recess,n=m.parts.filter(o=>o.recess).length
+  let html=grid(select('grip','Maniglie e prese',gripChoice(q),gripOptions(q))+number('gap','Fuga frontali',q.gap))
+  if(!s)return html+note('Verifica la corsa in apertura e lo spazio necessario alle maniglie.')
+  const lip=s.type==='lip'
+  html+=grid(select('recess.scope','Applica a',s.scope,[['all','Tutti i frontali'],['door','Solo ante'],['drawerFace','Solo cassetti']])+
+    select('recess.orient','Orientamento',s.orient,[['auto','Automatico'],['horizontal','Orizzontale'],lip?['bottom','In basso']:['vertical','Verticale']]))+
+    grid((lip||s.type==='round'?'':number('recess.length','Lunghezza',s.length))+
+      number('recess.width',s.type==='round'?'Diametro':'Larghezza',s.width)+
+      (lip?'':number('recess.edge','Dalla costa',s.edge)+number('recess.shift','Spostamento',s.shift)+
+        (['pocket','tray'].includes(s.type)?number('recess.depth','Profondità',s.depth):'')),3)
+  return html+(m.recessIssues?.length?alertText(m.recessIssues[0]):note(formatCount(n,'presa fresata','prese fresate')+' · controlla la corsa in apertura.'))
+}
+function jointEditor(q,m){
+  const d=q.domino,xl=d.machine==='xl',back=q.smartBack?smartGroups(q).some(g=>g.kind==='domino'):dominoMode(q.backMode)
+  const auto=d.mode==='auto'||q.method==='none',on=q.method==='domino'||back
+  return grid(select('method','Giunti della struttura',q.method,[['domino','DOMINO'],['none','Senza DOMINO']])+
+    (on?select('domino.machine','Fresatrice',d.machine,[['domino','DF 500'],['xl','DF 700 XL']]):''))+
+    (back?note('Le schiene a DOMINO mantengono la scelta automatica, anche con la scocca senza tasselli.'):'')+
+    (on?grid((q.method==='none'?'':select('domino.mode','Tasselli scocca',d.mode,[['auto','Automatici'],['manual','Manuali']]))+
+      select('domino.wood','Essenza',d.wood,[['beech','Faggio'],['sipo','Sipo']])+
+      (auto?number('domino.pitch','Interasse obiettivo',d.pitch)+number('domino.step','Fascia di carico',d.step,'kg'):
+        select('domino.size','Tassello',d.size,sizesFor(d).map(o=>[o.key,o.label]))+select('count','Per giunto',q.count,list(2,12))))+
+      extra('Tracciatura e frese disponibili',grid(number('margin','Bordo al centro',q.margin)+
+        select('domino.reference','Asse in costa',d.reference,[['center','Centrato'],['low','10 dal riferimento'],['high','10 dal lato opposto']])+
+        select('domino.fit','Gioco',d.fit,[['tight','Preciso'],['play',xl?'3 mm':'6 mm'],...(!xl?[['wide','10 mm']]:[])]))+
+        '<div class="decisionBits">'+(xl?xlDiameters:diameters).map(a=>toggle('domino.'+(xl?'xl':'bit')+a,'Ø '+a,d[(xl?'xl':'bit')+a])).join('')+'</div>'+
+        note('Mantieni solo le frese disponibili per la '+machineFor(d)+'.'))+
+      (m.inventory?.length?note('Proposta · '+esc(inventoryText(m.inventory))+' mm'):''):'')+
+    endChoices(q,true)+edgeEditor(q)+(q.corrections?cmd('clearCorrections','Rimuovi correzioni locali','','reset'):'')
+}
+function conflicts(q,m,options,applied){
+  const blocked=m.issues||[],local=q.corrections
+  const labels=[...new Set((m.clashes||[]).map(c=>c.edge+' → '+c.face+' · '+(c.route.type==='track'?'pista ':'cava ')+c.route.source+' sulla faccia '+c.route.face))]
+  const message=labels.length?labels:blocked
+  let html=message.length?alertText(message[0])+(message.length>1?extra('Altri controlli · '+(message.length-1),message.slice(1).map(t=>note(esc(t))).join('')):''):
+    note('Nessuna interferenza rilevata con le quote attuali.')
+  if(applied)html+='<div class="decisionApplied">'+icon('check')+esc(applied)+'</div>'+cmd('revertFix','Annulla modifica','','back')+note('La distanza fra gli scavi è una misura geometrica. Controlla tenuta, gioco e accesso dell’utensile con una prova su scarto.')
+  if(local)html+=extra('Quote locali attive',kv([...Object.entries(local.depths||{}).map(([k,v])=>[k,'Profondità '+mm(v)]),
+    ...Object.entries(local.joints||{}).map(([k,v])=>[k,v.size.replace('x',' × ')+' · asse '+mm(v.at)+' · costa '+mm(v.edge)+' · faccia '+mm(v.face)])])+cmd('clearCorrections','Rimuovi correzioni locali','','reset'))
+  if(options.length)html+=group('Scegli una modifica',options.map(o=>choice('fix',o.key,o.label,o.details?.join(' · ')||inventoryText(o.inventory))).join(''))+
+    note('Ogni proposta è verificata sul modello completo. Controlla resistenza, accesso della macchina e accoppiamento su scarto.')
+  else if(blocked.length)html+=note('Nessuna modifica automatica libera tutte le sedi. Rivedi gli spessori, il rientro o il sistema di posa. La tracciatura resta sospesa.')
+  return html
+}
+function moduleEditor(file,index){
+  const a=file.modules[index],wall=isWall(a.type),q=a.q,c=file.cover||defaultCover('none')
+  return grid(number('module.space','Distanza dal precedente',a.space)+
+    (wall?number('common.level','Quota dei pensili',file.level):
+      number('module.out','Distanza dal retro',a.out||0)+
+      (!q.base?number('module.rise','Da terra',a.rise||0):'')+
+      (!q.builtin?select('module.side','Fila',a.side||'front',[['front','Anteriore'],['rear','Posteriore']]):'')))+
+    note('Il selettore in alto cambia il modulo da regolare. Gli altri conservano le loro impostazioni.')+
+    (file.modules.some(a=>a.q.base)?extra('Coprizoccolo comune',grid(select('cover.mode','Posa',c.mode,Object.entries(coverNames))+
+      number('cover.t','Spessore',c.t)+number('cover.clear','Luce da terra',c.clear)+number('cover.toe','Rientro',c.toe)+
+      number('cover.toeH','Altezza rientro',c.toeH))):'')+
+    extra('Moduli della composizione',file.modules.map((a,i)=>'<div class="moduleLine">'+
+      '<b>'+moduleCode(i)+' · '+esc(moduleTypes[a.type].label)+'</b><span>'+[a.q.w,a.q.h,a.q.d].map(fmt).join(' × ')+'</span>'+
+      cmd('duplicate','Duplica','data-value="'+i+'"'+(file.modules.length>=24?' disabled':''))+
+      cmd('removeModule','Rimuovi','data-value="'+i+'"'+(file.modules.length===1?' disabled':''))+'</div>').join('')+
+      grid(select('addType','Tipo di modulo','base',Object.entries(moduleTypes).map(([k,a])=>[k,a.label]))+cmd('addModule','Aggiungi modulo',file.modules.length>=24?'disabled':'','plus')))
+}
+function topEditor(file){
+  const s=file.island
+  const link=canLinkTop(file)?toggle('linkTop',file.tops?.length?'Collega PT1 alle basi a terra':'Aggiungi un piano collegato alle basi',!!s):''
+  const fixed=s?grid(toggle('island.lock','Mantieni la quota finita di PT1',s.finishedHeight!==undefined)+
+      (s.finishedHeight!==undefined?number('island.finishedHeight','Da terra al sopra piano',s.finishedHeight):''))+
+    grid(number('island.left','Sbalzo sinistro',s.left)+number('island.right','Sbalzo destro',s.right)+
+    number('island.front','Sbalzo davanti',s.front)+number('island.back','Sbalzo dietro',s.back),2)+
+    extra('Livello e sedute',grid(select('island.level','Piano',s.level,Object.entries(levelNames))+
+      select('island.edge','Lato',s.edge,Object.entries(edgeNames))+number('island.height','Altezza',s.height)+
+      number('island.depth','Profondità',s.depth)+number('island.thick','Spessore',s.thick)+
+      number('island.offset','Inizio',s.offset)+number('island.length','Lunghezza · 0 per intero',s.length)+
+      number('island.wallT','Parete',s.wallT)+number('island.extension','Sporgenza',s.extension)+select('island.mat','Materiale del rialzo',s.mat,matOptions)+
+      number('island.pitch','Passo sedute',s.pitch)+
+      number('island.knee','Spazio gambe',s.knee)+number('island.seat','Altezza seduta',s.seat))):''
+  return link+(!file.tops?.length?note('Il piano è facoltativo. Le sue dimensioni seguono le basi e gli sbalzi impostati.'):'')+(file.tops||[]).map((top,i)=>{
+    const key='top.'+i+'.'
+    return group('PT'+(i+1),grid(select(key+'mat','Materiale',top.mat,matOptions)+number(key+'t','Spessore',top.t)+
+      (s&&i===0?'':number(key+'w','Larghezza',top.w)+number(key+'d','Profondità',top.d)+number(key+'x','Da sinistra',top.x)+
+        number(key+'y','Da terra',top.y)+number(key+'wall','Dalla parete',top.wall)))+
+      note('Potrai regolare le aperture al passo Fori e scassi del piano.'))
+  }).join('')+fixed
+}
+function builtin(q,articles){
+  const b=q.builtin,items=articles.filter(a=>a.raw?.categoria_incastro===b.kind)
+  const fields={w:'Larghezza',h:'Altezza',d:'Profondità',opening:'Luce',lift:'Rialzo',brace:'Traversa',
+    split:'Divisione frontali',travel:'Corsa',angle:'Angolo',cutW:'Larghezza foro',cutD:'Profondità foro',r:'Raggio',
+    front:'Dal fronte',vent:'Uscita aria',ventX:'Spostamento X',ventY:'Spostamento Y'}
+  return group(deviceNames[b.kind],(items.length?select('device','Prodotto',b.ref?.id||'',[['','Misure del progetto'],...items.map(a=>[a.id,a.name])]):'')+
+    grid((b.link?select('builtin.link','Collegamento',b.link,Object.entries(linkNames)):'')+
+      (b.hand?select('builtin.hand','Cerniere',b.hand,[['sx','A sinistra'],['dx','A destra']]):'')+
+      (b.doors?select('builtin.doors','Ante',b.doors,list(1,2)):'')+
+      Object.entries(fields).filter(([k])=>typeof b[k]==='number').map(([k,n])=>number('builtin.'+k,n,b[k],k==='angle'?'°':'','',!!b.ref&&['w','h','d'].includes(k))).join(''))+
+      note('Verifica la dima e le distanze previste dal produttore. I dati dell’articolo si modificano nello Shop.'))
+}
+export function renderDecision(state){
+  const {file,q,m,index,step,ctx,bay,row,groupIndex,options,applied}=state
+  switch(step){
+    case 'modules':return moduleEditor(file,index)
+    case 'tops':return topEditor(file)
+    case 'cutouts':return cutoutEditor(state)
+    case 'concept':return concept(q)
+    case 'sizes':return sizes(q,!!file.island?.finishedHeight&&underTop(ctx.units[index]))
+    case 'material':return grid(select('mat','Materiale',q.mat,matOptions)+number('t','Spessore struttura',q.t))+
+      toggle('grain','Rispetta il verso della vena',q.grain)+note('Ripiani e divisori seguono lo spessore della struttura finché non assegni una misura al singolo pezzo.')
+    case 'stock':return stockEditor(q)
+    case 'table':case 'tabletop':case 'volume':{
+      let i=0
+      return familyFields(q,{field,select,toggle,act:()=>'',section:(_,content)=>i++===Number(step==='tabletop')?grid(content):''})
+    }
+    case 'case':return caseEditor(q)
+    case 'builtin':return builtin(q,state.articles())
+    case 'plinth':return plinth(q)
+    case 'bands':return shelfEditor(q,0)
+    case 'columns':return columns(q,row)
+    case 'shelves':return shelfEditor(q,bay)
+    case 'bays':return grid(select('bays','Numero di vani',q.bays.length,list(1,6)))+widths(q,0)
+    case 'smart':return backEditor(q,m,groupIndex)
+    case 'faces':return faces(q)
+    case 'sliding':return slides(q,m)
+    case 'hardware':return (q.bays.length>1?bayOptions(q,bay):'')+'<div id="flowFittings"></div>'
+    case 'wall':return '<div id="flowFittings"></div>'
+    case 'drawers':return drawers(q,bay)
+    case 'handles':return gripEditor(q,m)
+    case 'joints':return jointEditor(q,m)
+    case 'clearance':return conflicts(q,m,options,applied)
+  }
+  return ''
+}
+export function contextPanel({m,q,step,ctx}){
+  if(step==='tops'&&ctx.file.island){
+    const t=ctx.file.tops[0]
+    return kv([['PT1',[t.w,t.d,t.t].map(fmt).join(' × ')+' mm'],['Quota finita',mm(round(t.y+t.t))],
+      ...ctx.units.filter(underTop).map(({id,q})=>[id,'Cassa '+mm(round(q.h-q.base))+' · zoccolo '+mm(q.base)])])
+  }
+  if(step==='plinth'&&q.base&&!(q.plinth?.rails===1&&floorSides(q)))return '<div class="flowPlinth">'+plinthScheme(q)+'</div>'
+  if(step==='joints')return '<div class="flowJointStats">'+kv([['Giunti',m.joints.length],['Tasselli',m.tenons.length],['Mortase',m.mortises.length]])+'</div>'
+  return ''
+}

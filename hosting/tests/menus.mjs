@@ -95,7 +95,7 @@ export async function verifyMenus({page,origin,local}){
           await test.setViewportSize({width,height})
           await test.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
           assert.equal(await test.evaluate(()=>innerWidth),width)
-          for(const [name,id,count] of [['officina','shopMenu',10],['verifiche','testMenu',7]]){
+          for(const [name,id,count] of [['officina','shopMenu',11],['verifiche','testMenu',7]]){
             label=name+'-'+width+'x'+height
             const trigger='header .drop[aria-controls='+id+']',panel=test.locator('#'+id)
             const start=await slide(test,trigger,()=>press(trigger))

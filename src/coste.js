@@ -37,7 +37,7 @@ export function mitreOptions(p){
   // I fianchi a terra attraversano il piano del fondo. Non sono due teste.
   const caps=[...(p.builtin?[]:[top]),...(p.base&&p.floorSides||p.builtin?[]:[bottom])]
   const body=caps.flatMap(a=>[joint(a,left),joint(a,right)])
-  if(p.base&&!p.floorSides&&!p.builtin){
+  if(p.base&&!p.floorSides&&!p.builtin&&p.plinth?.rails!==1){
     const plinth=[face('Z1',2,1,'Fronte','base'),face('Z2',2,-1,'Retro','base'),
       face('Z3',0,-1,'Sinistra','base'),face('Z4',0,1,'Destra','base')]
     body.push(...pairs(plinth))
@@ -166,8 +166,10 @@ export function mitreInstruction(parts){
 // sulle singole porzioni residue dopo la sottrazione di gole e mortase.
 export function clipBevels(o,f,c,[x,y,X,Y]){
   let loop=[[x,y],[X,y],[X,Y],[x,Y]]
-  for(const {axis,sign,outer} of o.mitres||[]){
-    const k=axisOf(o)
+  for(const cut of o.mitres||[]){
+    const k=axisOf(o),axis=cut.axis
+    const sign=o.turned&&axis!==1?-cut.sign:cut.sign
+    const outer=o.turned&&k!==1?-cut.outer:cut.outer
     const level=(a,dir)=>o.xyz[a]+(dir>0?o.size[a]:0)
     const at=(q,a)=>a===f.axis?c:q[a===f.u?0:1]
     const distance=q=>sign*(at(q,axis)-level(axis,sign))-outer*(at(q,k)-level(k,outer))

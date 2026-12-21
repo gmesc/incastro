@@ -1,3 +1,4 @@
+import {fileTools} from './avvio-ui.mjs'
 import assert from 'node:assert/strict'
 
 import {chromium} from 'playwright'
@@ -13,7 +14,7 @@ export async function samplePage(){
   }finally{await browser.close()}
 }
 export async function checkPDF(page,lite=false){
-  await page.click('#file')
+  await fileTools(page)
   await page.click('#dialog [data-act=hardware]')
   const pick=page.locator('#dialog [data-hw=pdf]')
   if(lite){

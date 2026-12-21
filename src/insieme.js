@@ -2,6 +2,7 @@ import {clipBevels} from './coste.js'
 import {familyCaption} from './famiglie.js'
 import {materialSummary} from './finiture.js'
 import {fmt} from './mobile.js'
+import {backName} from './schiena.js'
 
 const escapeText=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const number=i=>String(i).padStart(2,'0')
@@ -102,7 +103,7 @@ export function tavole(p,m,ui){
   ]:[
     ['Ingombro L × H × P',ui.dims(p.w,p.h,p.d)],
     ['Spessore pannelli',fmt(p.t)],
-    ['Schiena',p.back?fmt(p.back)+(m.groove?' in cava':' applicata'):'Assente'],
+    ['Schiena',p.back?backName(p)+' · '+fmt(p.back):'Assente'],
     ['Zoccolo',p.base?fmt(p.base):'Assente'],
     ['Profondità utile',fmt(m.innerD)],
     ['Luci da sinistra',m.openings.map(o=>fmt(o.width)).join(' · ')]

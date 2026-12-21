@@ -1,5 +1,8 @@
 #dialog:has(.projectKinds){width:min(840px,96vw);max-height:94dvh}
 .projectKinds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0 18px;align-items:stretch}
+.projectStart{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--line)}
+#dialog .projectStart .assembly{margin:0;padding:0;border:0}
+#dialog .projectStart .im-open{margin:0;width:auto}
 #dialog .projectKinds button{min-width:0;white-space:normal;display:flex;gap:7px;height:auto;padding:11px 7px;border-radius:9px;font-size:14px;font-weight:580;line-height:1.18;border:1px solid var(--line)}
 #dialog .projectKinds [aria-pressed=true]{background:var(--active);color:var(--ink);border-color:var(--accento)}
 #dialog .projectKinds button svg{flex:none;color:var(--accento)}
@@ -64,3 +67,122 @@
 @media(max-width:360px){
   #dialog .projectKinds button svg{display:none}
 }
+
+.basePlan{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(220px,1fr);align-items:center;gap:24px;padding:20px 24px;margin:0 0 18px}
+.basePlan>svg{display:block;width:100%;max-height:42dvh}
+.basePlan h2{font-size:19px;font-weight:620;letter-spacing:0;text-transform:none}
+.basePlan p{margin:10px 0 14px;line-height:1.45;color:var(--sub)}
+.basePlan div:only-child{grid-column:1/-1}
+.baseTable .link{padding-left:0}
+#app[data-tab=plinth] #settings .line select{min-width:0;max-width:52%;text-overflow:ellipsis}
+#app[data-tab=plinth] #settings .line select:is([data-field$="plinth.short"],[data-field$="supports.mode"]){width:58%;max-width:60%}
+#app[data-tab=plinth] #settings .block .block{padding:0;border:0}
+@media(max-width:1060px){
+  .basePlan{grid-template-columns:minmax(0,1fr);gap:12px;padding:15px}
+}
+
+#dialog:has(#projectSetup){width:min(1000px,96vw);max-height:94dvh}
+#dialog:has(#projectSetup) .modalhead{z-index:3}
+@media(min-width:880px){
+  .projectCurrent{display:flex;align-items:flex-end;gap:12px;padding-bottom:12px}
+  .projectCurrent .projectTools{flex:1;min-width:0}
+  .projectCurrent .projectAccess{padding:0;border:0;gap:6px}
+}
+#dialog:has(#projectSetup) .projectKinds{margin-block:8px}
+#dialog:has(#projectSetup) .models .template[aria-pressed=true]{background:var(--active);border-color:var(--accento);box-shadow:inset 0 0 0 1px var(--accento);color:var(--ink)}
+#projectSetup{border-top:1px solid var(--line);margin-top:16px}
+.setupColumns,.setupGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.setupColumns h3{display:flex;align-items:baseline;justify-content:space-between;font-size:17px;letter-spacing:-.02em;font-weight:650;text-transform:none;margin:16px 0 10px}
+.setupColumns small{color:var(--sub);font-size:13px;font-weight:450;letter-spacing:0}
+.setupGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.setupGrid label{display:grid;gap:4px;grid-template-columns:minmax(0,1fr);font-size:13px;font-weight:530;line-height:1.25;color:var(--sub);align-content:end}
+.setupGrid [hidden],#projectSetup [hidden]{display:none}
+.setupSpan2{grid-column:span 2}
+.setupSpan4{grid-column:1/-1}
+#projectSetup :is(input,select){width:100%;min-width:0;margin:0;max-width:none;height:38px;padding:6px 9px;border:1px solid var(--line);border-radius:7px;text-align:left;background-color:white;color:var(--ink);font:inherit;font-size:15px;font-weight:500;text-overflow:ellipsis}
+#projectSetup select{padding-right:23px}
+#projectSetup :is(input,select):focus-visible{outline:2px solid var(--accento);outline-offset:1px}
+#projectSetup p{margin:10px 0 0;font-size:13px;color:var(--sub);line-height:1.4}
+.setupNo{display:inline-block;min-width:30px;font-style:normal;font-size:14px;color:var(--on-active);font-variant-numeric:tabular-nums}
+#projectSetup .setupStudy{min-width:0;align-self:start}
+#projectSetup .setupBays{margin:12px 0 0;border-block:1px solid var(--line);padding:9px 0}
+#projectSetup .setupBays summary{cursor:pointer;font-weight:560;font-size:14px;color:var(--on-active)}
+#projectSetup .setupBays .setupGrid{margin:10px 0 3px}
+.setupPreview{display:grid;gap:12px;margin-top:16px;padding:16px;border-radius:10px;background:var(--paper);min-height:167px}
+.setupFigures{display:flex;align-items:center;gap:10px}
+.setupFigures>div{flex:1;min-width:0}
+.setupPreview svg{display:block;width:100%;height:120px}
+.setupPreview small{width:100%;text-align:center;line-height:1.4}
+.setupLights{padding:0;margin:0;font-size:14px;font-variant-numeric:tabular-nums}
+.setupLights li,.measureList>div{display:flex;gap:8px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+.setupLights li{border-top:1px solid var(--line);padding:6px 0}
+.setupLights li span:last-child{font-weight:560;margin-left:auto}
+.measureList{display:grid;gap:6px;margin:0;font-size:14px;line-height:1.25;font-variant-numeric:tabular-nums}
+.measureList dt{color:var(--sub)}
+.measureList dd{margin:0 0 0 auto;font-weight:580;text-align:right}
+.depthBudget{display:grid;gap:6px}
+.depthBudget>div:first-child{display:flex;gap:1px;overflow:hidden;border-radius:3px;height:7px}
+.depthBudget>div+div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;font-size:12px}
+.depthBudget span{display:flex;gap:5px;align-items:center}
+.depthBudget i{min-width:3px}
+.depthBudget span i{height:8px;width:8px;border-radius:50%}
+.depthBudget .rear{background:#9b6739}
+.depthBudget .inside{background:#087597}
+.depthBudget .front{background:#5e683d}
+.setupActions{position:sticky;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:12px;background:white;padding:12px 0;border-top:1px solid var(--line);margin-top:16px;z-index:2;color:var(--sub);font-size:14px;line-height:1.4}
+.setupActions .setupWarning{color:#913e05}
+.setupActions button{flex:none}
+@media(min-width:751px){
+  #projectSetup .setupStudy{position:sticky;top:68px;max-height:calc(94dvh - 154px);overflow:auto}
+  #dialog:has(#projectSetup) .models{grid-template-columns:repeat(5,minmax(0,1fr))}
+  #dialog:has(#projectSetup) [data-gallery=table]{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #dialog:has(#projectSetup) .models .template{grid-template-rows:50px auto 1fr;padding:8px 5px;gap:2px;align-items:start;font-size:14px}
+  #dialog:has(#projectSetup) .models .template svg{height:48px}
+}
+@media(max-width:860px){
+  .setupColumns{gap:16px}
+  .setupGrid{gap:8px}
+  .setupGrid label{font-size:12px}
+}
+@media(max-width:750px){
+  .setupColumns{grid-template-columns:1fr;gap:0}
+  .setupActions{font-size:13px}
+  .setupPreview svg{height:100px}
+  .setupPreview{min-height:143px}
+  #projectSetup :is(input,select){font-size:16px;height:42px}
+}
+@media(max-width:510px){
+  .setupGrid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:dense}
+  .setupSpan2{grid-column:span 2}
+  #projectSetup .setupBays .setupSpan2{grid-column:span 1}
+  #projectSetup .setupPreview{padding:10px}
+  .setupActions{display:grid;grid-template-columns:1fr;gap:6px;padding-block:8px}
+  .setupActions [role=status]{max-height:5.6em;overflow:auto}
+  .setupActions button{width:100%}
+}
+@media(max-height:460px){
+  #projectSetup .setupStudy{position:static;max-height:none}
+  #projectSetup .setupActions{position:static}
+}
+
+/* Stesse misure in bozza, nel percorso e durante la modifica del modello. */
+.sideMeasures{padding-block:12px;margin-block:10px;border-block:1px solid var(--line)}
+.sideMeasures .measureList{font-size:13px}
+.sideMeasures .depthBudget{margin-top:12px}
+.backDetail{width:100%;max-width:320px;margin:12px auto;padding:8px;border:1px solid var(--line);border-radius:8px;background:#fff;color:#28483f;break-inside:avoid}
+.backDetail svg{width:100%;height:auto;display:block}
+.backDetail figcaption{padding-top:4px;text-align:center;line-height:1.32;font-size:12px;font-variant-numeric:tabular-nums}
+#chooseBack [role=status]:not(.setupWarning){color:var(--sub)}
+#chooseBack .pathSample:has(>p:only-child){align-content:center;min-height:156px}
+.passChoices{border:none;padding:0;margin:10px 0;min-inline-size:0}
+.passChoices legend{padding:0;margin-bottom:8px;font-size:14px;font-weight:580}
+.passChoices>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(147px,100%),1fr));gap:8px}
+#projectSetup .passChoices label,#chooseBack .passChoices label,#pathEdit .passChoices label{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--line);background:white;padding:10px;border-radius:8px;cursor:pointer}
+#projectSetup .passChoices label:has(:checked),#chooseBack .passChoices label:has(:checked),#pathEdit .passChoices label:has(:checked){border-color:#287256;background:#eef8f1}
+#projectSetup .passChoices input,#chooseBack .passChoices input,#pathEdit .passChoices input{width:15px;height:15px;margin:1px 0;accent-color:#287256}
+.passChoices b,.passChoices small{display:block;font-size:14px;color:var(--ink);line-height:1.35}
+.passChoices small{font-size:13px;color:var(--sub);margin-top:4px}
+.passChoices span{flex:1;min-width:0}
+.passChoices svg{display:block;width:100%;height:39px;margin-top:5px}
+#projectSetup .passChoices input[type=radio],#chooseBack .passChoices input[type=radio],#pathEdit .passChoices input[type=radio]{padding:0;flex:none;appearance:auto}
+#chooseBack .passChoices p,#projectSetup .passChoices p{font-size:13px;color:var(--sub);margin-top:10px}

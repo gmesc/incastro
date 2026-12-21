@@ -57,7 +57,7 @@ export async function buildEdition({format='portable',local=false,empty=false,se
   }
   const licenses=await Promise.all([read('fonti/OFL-Atkinson.txt'),read('ocr-notices.txt'),coreFile('LICENSE'),pdfFile('../LICENSE'),readFile(new URL('../LICENSE',import.meta.resolve('three')),'utf8'),read('../Panelizer-LICENSE.txt')])
   const layers=['swiss','comandi','stile','officina','assistente','riferimento','giunti','stampa','tavole','cucina',
-    'comune','spazio-base','spazio','pannelli','frontali','moduli','integrazione','shop','strumenti','runtime/history','engine/bending','render/studio','vista-base','uniforme','progetti']
+    'comune','spazio-base','spazio','pannelli','frontali','moduli','integrazione','shop','strumenti','runtime/history','engine/bending','render/studio','vista-base','uniforme','progetti','composizione','percorso-progetto','ferramenta-ui','avvio','progetto']
   let css=(await Promise.all(layers.map(name=>read(name+'.css')))).join('\n')
   const fontRule=/@font-face\s*\{[^}]*\}/g
   let fonts=css.match(fontRule).join('\n')

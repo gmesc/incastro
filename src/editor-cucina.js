@@ -1,12 +1,13 @@
-import {design} from './mobile.js'
+import {mapHTML} from './pianta-piano.js'
+import {design,innerDepth} from './mobile.js'
 import {mats} from './finiture.js'
 import {fmt,round} from './misure.js'
 import {esc,chf} from './shop-dati.js'
-import {configure,shellOf,generateModule,assemble} from './cucina.js'
+import {configure,shellOf,generateModule,assemble,readKitchen} from './cucina.js'
 import {hingeDefaults} from './ferramenta.js'
 import {deviceNames,isApplianceDoor,chooseBuiltin,isCradle} from './incasso.js'
-import {worktopFor,extendTop,cutFor,applyTemplate,refTemplate,supportFor,workTypes,cutLabels,readTops} from './piani.js'
-import {join,button,press,num,pick,check,grid,row,bar,notice,patch,applyButton,toolDialog} from './strumenti-ui.js'
+import {worktopFor,extendTop,cutForUnit,cutCenter,modifyCut,applyTemplate,refTemplate,supportFor,workTypes,cutLabels,readTops} from './piani.js'
+import {join,button,press,num,pick,check,grid,row,bar,notice,patch,read,applyButton,toolDialog} from './strumenti-ui.js'
 
 const catalog=(api,kind,ref)=>{
   const items=api.articles().filter(a=>a.raw.categoria_incastro===kind)
@@ -40,7 +41,7 @@ function builtinFields(b,hinge){
     num('angle','Angolo aperto',b.angle,'°')+(b.link==='sliding'?num('travel','Corsa slitta',b.travel):''))+
     (fridge?grid(pick('hand','Apertura · cerniere',b.hand,[['sx','A sinistra'],['dx','A destra']])+pick('doors','Numero frontali',b.doors,[[1,'Intero'],[2,'Due sovrapposti']])+
       (b.doors===2?num('split','Asse fuga dalla base',b.split):'')):'')+
-    (fridge&&b.link==='sliding'?check('hinges','Predisponi le cerniere della cassa nell’editor ferramenta',hinge):'')+
+    (fridge&&b.link==='sliding'?check('hinges','Predisponi le cerniere della cassa in Frontali e posa',hinge):'')+
     notice('La corsa visualizzata è una stima. Usa le istruzioni del produttore per gli attacchi, le fughe e il peso dell’anta.')
 }
 export function fitEditor(api,entry,save,item){
@@ -70,7 +71,7 @@ export function fitEditor(api,entry,save,item){
         if(ref.minW)shell.w=step(ref.minW+(dishwasher?0:2*q.t))
         if(ref.minBase)shell.w=Math.max(shell.w,ref.minBase)
         if(ref.base)shell.w=ref.base
-        if(ref.minD)shell.d=step(Math.max(shell.d,ref.minD+(q.back?(q.backMode==='groove'?q.groove.offset+q.groove.clearance+q.groove.relief:0)+q.back:0)))
+        if(ref.minD)shell.d=step(Math.max(shell.d,ref.minD+shellOf(q).d-innerDepth(q)))
         if(ref.minH){
           if(dishwasher)shell.h=step(ref.minH-q.base)
           else if(b.kind==='fridge')shell.h=step(ref.minH+2*q.t)
@@ -106,25 +107,8 @@ export function fitEditor(api,entry,save,item){
   draw()
 }
 
-function mapHTML(a,units,selected){
-  const s=Math.min(672/Math.max(80,a.w),215/Math.max(80,a.d)),w=s*a.w,h=s*a.d
-  const active='#0b7258'
-  return `<svg class="ix-map" role="img" aria-label="Pianta del piano, origine in basso a sinistra sul fronte" viewBox="-20 -22 ${w+40} ${h+48}" data-scale="${s}">
-   <rect width="${w}" height="${h}" fill="white" stroke="#293630" stroke-width="1.2"/>
-   <text x="${w/2}" y="-7" fill="#52605a" text-anchor="middle" font-size="11">Retro</text>
-   <text y="${h+17}" font-size="11">0 · Fronte</text>
-   ${join(units.filter(u=>u.end>a.x&&u.x<a.x+a.w&&!u.y),u=>{
-    const l=Math.max(0,u.x-a.x)*s,r=Math.min(a.w,u.end-a.x)*s
-    return `<path d="M${l},0V${h}M${r},0V${h}" stroke="#82918a" stroke-dasharray="4 4"/><text x="${(l+r)/2}" y="${h-5}" font-size="10" text-anchor="middle" fill="#637069">${u.id}</text>`
-   })}
-   ${join(a.cuts,(c,i)=>{
-    const col=selected===i?active:'#697775'
-    return `<g data-move="${i}" transform="translate(${c.x*s},${(a.d-c.y)*s})"><rect x="${-c.w*s/2}" y="${-c.d*s/2}" width="${Math.max(0,c.w*s)}" height="${Math.max(0,c.d*s)}" rx="${Math.max(0,c.r*s)}" stroke="${col}" stroke-width="1.4" fill="${selected===i?'#d3eee7':'#e7edeb'}"/><circle r="10" fill="${col}"/><text y=".34em" font-size="11" text-anchor="middle" fill="white">${i+1}</text></g>`
-   })}
-  </svg>`
-}
-
 export function topEditor(api,file,result,active,index,save,article=null){
+  const linked=!!file.island&&index===0
   let a=index<0?worktopFor(result.units,active):structuredClone(file.tops[index])
   const unit=result.units[active],built=unit.q.builtin
   let sel=a.cuts.length?0:-1
@@ -136,18 +120,9 @@ export function topEditor(api,file,result,active,index,save,article=null){
     return {id:base.id,index:base.index,ref:references.has(base.index)?references.get(base.index):base.q.builtin.ref}
   }
   const kind=article?.raw.categoria_incastro
-  const position=()=>{
-    const x=unit.x+unit.q.w/2-a.x
-    return x>0&&x<a.w?x:a.w/2
-  }
+  const position=()=>cutCenter(a,unit)
   function add(kind,item){
-    const c=cutFor(kind,a,position(),item)
-    const fit=kind==='tap'&&a.cuts.find(q=>q.kind==='sink'&&q.x===c.x)
-    if(fit){
-      const start=fit.y+fit.d/2
-      if(a.d-start>c.d)c.y=round((start+a.d)/2)
-      else c.x=Math.min(a.w-c.w/2-15,fit.x+fit.w/2+c.w/2+32)
-    }
+    const c=cutForUnit(kind,a,unit,linked,item)
     a.cuts.push(c);sel=a.cuts.length-1
   }
   if(article&&workTypes.includes(kind)){
@@ -169,13 +144,14 @@ export function topEditor(api,file,result,active,index,save,article=null){
       if(ref)built.ref=structuredClone(ref)
       else delete built.ref
     }
-    return draft
+    return linked?readKitchen(draft):draft
   }
   function draw(restore=false){
     const c=a.cuts[sel],circle=['tap','circle'].includes(c?.kind)
-    const html=grid(num('w','Lunghezza',a.w)+num('d','Profondità',a.d)+num('t','Spessore',a.t)+
-      num('x','Origine X da sinistra',a.x)+num('y','Sotto piano da terra',a.y)+num('wall','Distacco dalla parete',a.wall))+
-      row(pick('mat','Materiale',a.mat,Object.entries(mats).map(([k,v])=>[k,v[0]]))+button('extend','Estendi alle basi in quota'))+
+    const html=(linked?notice('PT1 collegato alle basi · '+[a.w,a.d].map(fmt).join(' × ')+' mm. Modifica le dimensioni in Isola e piano.')+
+      (file.island.finishedHeight?notice('Quota finita bloccata a '+fmt(file.island.finishedHeight)+' mm. Se cambi lo spessore, si adeguano le casse delle basi.'):'')+num('t','Spessore',a.t):grid(num('w','Lunghezza',a.w)+num('d','Profondità',a.d)+num('t','Spessore',a.t)+
+      num('x','Origine X da sinistra',a.x)+num('y','Sotto piano da terra',a.y)+num('wall','Distacco dalla parete',a.wall)))+
+      row(pick('mat','Materiale',a.mat,Object.entries(mats).map(([k,v])=>[k,v[0]]))+ (linked?'':button('extend','Estendi alle basi in quota')))+
       '<div data-plot></div>'+notice('X da sinistra e Y dal fronte al centro. Trascina le sagome o modifica le quote. Linee tratteggiate sui confini dei moduli.')+
       row(join(workTypes,t=>button('add-'+t,'+ '+cutLabels[t])))+
       (a.cuts.length?row(join(a.cuts,(o,i)=>press('sel-'+i,(i+1)+' · '+cutLabels[o.kind],i===sel))):'')+
@@ -184,12 +160,13 @@ export function topEditor(api,file,result,active,index,save,article=null){
         grid(num('c.x','Centro X',c.x)+num('c.y','Centro Y',c.y)+num('c.w',circle?'Diametro':'Larghezza',c.w)+
           (circle?'':num('c.d','Profondità',c.d)+num('c.r','Raggio interno',c.r)),circle?3:5)+
         check('c.checked','Ho verificato lo scasso '+(sel+1)+' sulla dima reale',c.checked):'')+
-      '<div data-base></div><div data-live role="status"></div>'+bar((index>=0?button('delete','Elimina piano','link'):'')+button('cancel','Annulla')+applyButton('Applica piano'))
+      '<div data-base></div><div data-live role="status"></div>'+bar((index>=0?button('delete',linked?'Elimina piano e rialzo':'Elimina piano','link'):'')+button('cancel','Annulla')+applyButton('Applica piano'))
     const form=toolDialog(api,'Piano di lavoro','ixTop',html,(cmd,el)=>{
       if(cmd==='save'){save(proposed());api.close();return}
       if(cmd==='cancel'){api.close();return}
       if(cmd==='delete'){
         const draft=structuredClone(file)
+        if(linked)delete draft.island
         draft.tops.splice(index,1);save(draft);api.close();return
       }
       if(cmd==='change'){
@@ -197,15 +174,14 @@ export function topEditor(api,file,result,active,index,save,article=null){
           a.cuts[sel]=applyTemplate(c,byId(api,el.value))
           draw(true);return
         }
-        if(el.name.startsWith('c.'))patch({c},el)
+        if(el.name.startsWith('c.'))modifyCut(c,el.name.slice(2),read(el))
         else{
           patch(a,el)
           // Una quota del grezzo può cambiare l'asse reale della lavorazione.
           for(const slot of a.cuts)slot.checked=false
           if(c)form.elements['c.checked'].checked=false
         }
-        if(circle&&el.name==='c.w'){c.d=c.w;c.r=c.w/2}
-        if(el.name.startsWith('c.')&&el.name!=='c.checked'){c.checked=false;form.elements['c.checked'].checked=false}
+        if(el.name.startsWith('c.')&&el.name!=='c.checked')form.elements['c.checked'].checked=false
         live();return
       }
       if(cmd==='from-base'){
@@ -256,7 +232,8 @@ export function topEditor(api,file,result,active,index,save,article=null){
         const next=assemble(draft)
         const notes=next.model.fitNotes.filter(t=>t.startsWith(target+'-')||t.startsWith(target+' ·'))
         const errors=[...next.conflicts,...next.model.fitIssues].filter(t=>t.startsWith(target+'-')||t.startsWith(target+' '))
-        out.innerHTML=join(errors,s=>notice(s,true))+join(notes,noticeText=>notice(noticeText))+
+        out.innerHTML=(linked?notice('Sotto piano a '+fmt(draft.tops[0].y)+' mm · Quota finita '+fmt(draft.tops[0].y+a.t)+' mm'):'')+
+          join(errors,s=>notice(s,true))+join(notes,noticeText=>notice(noticeText))+
           (c?notice('Distanze ai bordi · Sx '+fmt(c.x-c.w/2)+' · Dx '+fmt(a.w-c.x-c.w/2)+' · Fronte '+fmt(c.y-c.d/2)+' · Retro '+fmt(a.d-c.y-c.d/2)+' mm'):'')
       }catch(e){out.innerHTML=notice(e.message,true)}
     }

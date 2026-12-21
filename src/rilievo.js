@@ -34,7 +34,7 @@ function sketch(r,ctx,selected,hits,elevation=false){
       <title>${esc(label)}</title></g>`)
   }
   for(const u of ctx.units){
-    box(r.x+u.x,elevation?r.y+u.y:r.z,u.q.w,elevation?u.q.h:u.q.d,u.id||'Mobile',u.y?'#8babc0':'#80cec3','mobile')
+    box(r.x+u.x,elevation?r.y+u.y:r.z+(u.z||0),u.q.w,elevation?u.q.h:u.q.d,u.id||'Mobile',u.y?'#8babc0':'#80cec3','mobile')
   }
   // I moduli sono allineati sul dorso. Per piano e apparecchi Z ha
   // invece origine nel modello e va riportata sulla parete rilevata.
@@ -47,7 +47,7 @@ function sketch(r,ctx,selected,hits,elevation=false){
       <rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="none" stroke="${stroke}" stroke-width="1.6" ${dashed?'stroke-dasharray="5 2"':''}/>
       </g>`)
   }
-  for(const top of ctx.worktops||[])outline(top,top.id,'#0a7066',true)
+  for(const top of ctx.common||ctx.worktops||[])outline(top,top.id,'#0a7066',true)
   for(const a of ctx.model.devices||[])if((elevation||a.part)&&a.kind!=='hood')outline(a,a.id,'#7c471e',false)
   for(const [i,b] of r.items.entries()){
     const id='LO'+(i+1)
@@ -65,8 +65,8 @@ export function roomSheet(ctx,room=ctx.file.room){
   const title='Rilievo · '+ctx.file.name
   const cols=['ID','Elemento','X','Y','Z','Larghezza','Altezza','Profondità']
   const line=(id,label,...dims)=>[id,label,...dims.map(fmt)]
-  const data=ctx.units.map(u=>line(u.id||'M',u.q.name,r.x+u.x,r.y+u.y,r.z,u.q.w,u.q.h,u.q.d))
-  for(const o of ctx.worktops||[])data.push(line(o.id,o.name,r.x+o.xyz[0],r.y+o.xyz[1],r.z+ctx.model.D+ctx.model.rear+o.xyz[2],...o.size))
+  const data=ctx.units.map(u=>line(u.id||'M',u.q.name,r.x+u.x,r.y+u.y,r.z+(u.z||0),u.q.w,u.q.h,u.q.d))
+  for(const o of ctx.common||ctx.worktops||[])data.push(line(o.id,o.name,r.x+o.xyz[0],r.y+o.xyz[1],r.z+ctx.model.D+ctx.model.rear+o.xyz[2],...o.size))
   const obstacles=r.items.map((o,i)=>line('LO'+(i+1),o.name,o.x,o.y,o.z,o.w,o.h,o.d))
   const drawing=(elevation)=>'<section aria-label="'+(elevation?'Prospetto':'Pianta')+'">'+sketch(r,ctx,-1,hits,elevation)+'</section>'
   return '<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title>'+

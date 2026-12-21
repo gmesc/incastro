@@ -1,3 +1,4 @@
+import {plinthSummary} from './rinforzi.js'
 import {massOf,gravity,shelfLoad} from './misure.js'
 import {design,stockOf,fmt,floorSides} from './mobile.js'
 import {isCradle,isApplianceDoor} from './incasso.js'
@@ -78,12 +79,12 @@ export function observations(p,m,layout,rows){
   else if(!p.back)add('Corpo aperto','Valuta una schiena fissata o una controventatura per limitare lo sbandamento laterale.','groove',true)
   else add('Squadratura','Confronta le diagonali del corpo. '+(g?'La sola schiena flottante non garantisce il controventamento. Definisci come mantenere in squadra il mobile.':'Progetta il fissaggio della schiena per contribuire alla rigidezza laterale.'))
   if(floorSides(p))add('Fianchi a pavimento','Verifica la planarità del pavimento e il contatto lungo il piede dei fianchi. Controlla l’allineamento degli elementi anteriore e posteriore dello zoccolo sotto il fondo.'+(g?' Le cave passanti dei fianchi proseguono fino al pavimento.':''),'model')
-  else if(p.base)add('Appoggio sullo zoccolo','Lo zoccolo rientra di 20 mm ai lati. '+(p.bottomFit==='between'?'Verifica il trasferimento dei carichi dai fianchi, soprattutto se non appoggiano direttamente sul telaio.':'Verifica come il fondo distribuisce i carichi dai fianchi al telaio.')+' Prevedi appoggi sotto i carichi principali.','model')
+  else if(p.base)add('Appoggio sullo zoccolo',plinthSummary(p)+' '+(p.bottomFit==='between'?'Verifica il trasferimento dei carichi dai fianchi, soprattutto se non appoggiano direttamente sul telaio.':'Verifica come il fondo distribuisce i carichi dai fianchi al telaio.')+' Prevedi appoggi sotto i carichi principali.','model')
   if(m.parts.some(o=>o.support))add('Supporti interni allo zoccolo','Verifica l’appoggio fra pavimento e fondo B1 sotto le zone caricate, oltre al fissaggio fra i supporti e i traversi. La portata del fondo e la ripartizione delle forze tra gli appoggi richiedono una verifica separata.','model')
-  else if(p.base&&p.supports?.mode==='dividers')add('Supporti interni allo zoccolo','Il mobile non ha divisori e lo zoccolo resta senza supporti interni. Scegli supporti equidistanti o indica le posizioni in base ai carichi previsti.','model')
+  else if(p.base&&p.plinth?.rails!==1&&p.supports?.mode==='dividers')add('Supporti interni allo zoccolo','Il mobile non ha divisori e lo zoccolo resta senza supporti interni. Scegli supporti equidistanti o indica le posizioni in base ai carichi previsti.','model')
   if(m.hardwareIssues.length)add('Forature sospese',m.hardwareIssues.slice(0,3).join(' '),'model',true)
   for(const text of m.hardwareWarnings.slice(0,3))add('Verifica ferramenta',text,'model',true)
-  if(m.compatibility?.some(q=>q.state==='unknown'))add('Limiti da compilare','In Editor ferramenta → Compatibilità verifica i dati mancanti del produttore, la portata e il peso previsto.','model')
+  if(m.compatibility?.some(q=>q.state==='unknown'))add('Limiti da compilare','In Frontali e posa → Compatibilità verifica i dati mancanti del produttore, la portata e il peso previsto.','model')
   if(!isApplianceDoor(p.builtin)&&p.bays.some(b=>b.doors))add('Ante e ferramenta',(m.hinges.length?m.hinges.length+' cerniere con basetta. ':'')+
     (p.bays.some(b=>b.doors&&!b.hinge)?'Ci sono ante senza forature configurate. ':'')+
     'Verifica la compatibilità con sormonto, fuga, massa delle ante e apertura. Confronta le quote con la scheda del produttore.','model')

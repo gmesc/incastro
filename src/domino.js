@@ -1,6 +1,7 @@
-import {jointConflicts} from './interferenze.js'
+import {jointConflicts,clearRearChannel,overlap,routeClashes} from './interferenze.js'
 import {round,fmt,massOf,reaction,shelfLoad} from './misure.js'
 import {panelRows} from './giunti-pannelli.js'
+import {dominoMode,isBackJoint} from './schiena.js'
 
 // DF 500 Q. Foro stretto 13 + Ø. Quote di progetto dei fondi ciechi.
 // Per la fresa speciale da 4 la corsa selezionata differisce dallo scavo.
@@ -38,10 +39,13 @@ export function checkDomino(d,range){
 // l'affondo più equilibrato che lascia 3 mm pieni dietro la faccia.
 export const playOf=cfg=>cfg.fit==='wide'?10:cfg.fit==='play'?(cfg.machine==='xl'?3:6):0
 export function edgeReference(p){
-  if(p.domino.reference==='center')return 'a metà spessore, '+fmt(p.t/2)+' mm'
+  if(p.domino.reference==='center')return 'a metà spessore, '+fmt(p.t/2)+' mm'+
+    (p.backMode==='dominoInner'&&p.t!==p.back?' sulla scocca e '+fmt(p.back/2)+' mm su S1':'')
   return 'a 10 mm '+(p.domino.reference==='low'?'dal basso sui piani e da sinistra sui montanti':'dall’alto sui piani e da destra sui montanti')
 }
-export function profiles(t,reference='center',cfg={}){
+// L'asse è riferito alla costa. Il legno residuo sul fondo cieco si
+// calcola invece sullo spessore del pezzo forato in faccia, anche per S1.
+function edgeProfiles(t,reference,cfg){
   const fromLow=reference==='center'?t/2:reference==='low'?10:round(t-10)
   return sizesFor(cfg).flatMap(o=>{
     const {length,d}=o,xl=cfg.machine==='xl'
@@ -49,15 +53,57 @@ export function profiles(t,reference='center',cfg={}){
     if(xl&&(fromLow<10||fromLow>50))return []
     const cheek=round(Math.min(fromLow,t-fromLow)-d/2)
     if(3*d>t||cheek<d)return []
-    const faceDepth=xl?Math.min(length/2,Math.floor((t-3)/5)*5):length===40&&t<23?15:length/2
-    const edgeDepth=length-faceDepth
-    const skin=round(t-faceDepth)
-    if(skin<3||xl&&(faceDepth<15||edgeDepth>70||d===8&&edgeDepth>50))return []
-    return [{...o,...(xl?{machine:'xl'}:{}),...(cfg.wood==='sipo'?{wood:'sipo',label:o.label+' Sipo'}:{}),edgeDepth,faceDepth,skin,cheek,fromLow,
-      edgeStop:d===4?20:edgeDepth,faceStop:d===4?20:faceDepth}]
+    return [{...o,...(xl?{machine:'xl'}:{}),...(cfg.wood==='sipo'?{wood:'sipo',label:o.label+' Sipo'}:{}),cheek,fromLow}]
   })
 }
-export const availableProfiles=p=>profiles(p.t,p.domino.reference,p.domino).filter(o=>p.domino[(p.domino.machine==='xl'?'xl':'bit')+o.d])
+export function profiles(t,reference='center',cfg={},faceT=t){
+  return edgeProfiles(t,reference,cfg).flatMap(o=>{
+    const {length,d}=o,xl=cfg.machine==='xl'
+    if(3*d>faceT)return []
+    const faceDepth=xl?Math.min(length/2,Math.floor((faceT-3)/5)*5):length===40&&faceT<23?15:length/2
+    const edgeDepth=length-faceDepth
+    const skin=round(faceT-faceDepth)
+    if(skin<3||xl&&(faceDepth<15||edgeDepth>70||d===8&&edgeDepth>50))return []
+    return [{...o,edgeDepth,faceDepth,skin,edgeStop:d===4?20:edgeDepth,faceStop:d===4?20:faceDepth}]
+  })
+}
+const enabled=(cfg,o)=>cfg[(cfg.machine==='xl'?'xl':'bit')+o.d]
+export const availableProfiles=(p,edgeT=p.t,faceT=edgeT)=>profiles(edgeT,p.domino.reference,p.domino,faceT).filter(o=>enabled(p.domino,o))
+
+// Battute dei due modelli del laboratorio. La fresa corta da 4 ha
+// un'unica posizione (10+10 effettivi), quella da 5 si ferma a 20.
+// Manuale Festool DOMINO, capitolo 1.4.5.
+export function stopsFor(cfg,d){
+  if(cfg.machine==='xl')return Array.from({length:d===8?8:12},(_,i)=>15+5*i)
+  return d===4?[10]:d===5?[12,15,20]:[12,15,20,25,28]
+}
+export function correctedProfile(p,edgeT,faceT,setting){
+  const {size,at,edge,face}=setting,cfg=p.domino,xl=cfg.machine==='xl'
+  const o=availableProfiles({...p,domino:{...cfg,reference:'center'}},edgeT,faceT).find(o=>o.key===size)
+  if(!o||at<(xl?10:5)||at>(xl?50:30)||o.d===4&&at!==edgeT/2)return
+  const cheek=round(Math.min(at,edgeT-at)-o.d/2),skin=round(faceT-face)
+  const stops=stopsFor(cfg,o.d)
+  if(!stops.includes(edge)||!stops.includes(face)||edge+face!==o.length||edge<face||skin<3||cheek<o.d)return
+  return {...o,custom:true,fromLow:at,cheek,skin,edgeDepth:edge,faceDepth:face,edgeStop:o.d===4?20:edge,faceStop:o.d===4?20:face}
+}
+// Solo la faccia esterna di S1 può essere passante. Prima si cerca un
+// profilo cieco. Altrimenti si mantiene il vincolo sulla costa della cassa
+// e si minimizza l'eccedenza con gli affondi disponibili su quella costa.
+// Lo spessore attraversato non è una battuta da impostare sulla fresatrice.
+export function backPass(p){
+  if(p.backMode!=='dominoOuter'||!(p.back>0)||availableProfiles(p,p.t,p.back).length)return null
+  const proposals=[]
+  for(const o of edgeProfiles(p.t,p.domino.reference,p.domino)){
+    if(!enabled(p.domino,o))continue
+    const stops=stopsFor(p.domino,o.d)
+    const edgeDepth=stops.filter(v=>v>=o.length/2&&v<=o.length-p.back&&!(o.machine==='xl'&&o.d===8&&v>50)).at(-1)
+    if(!edgeDepth)continue
+    const excess=round(o.length-edgeDepth-p.back)
+    proposals.push({...o,through:true,excess,edgeDepth,edgeStop:o.d===4?20:edgeDepth,faceDepth:p.back,faceStop:null,skin:0,
+      proud:p.backEnd==='proud'?excess:0})
+  }
+  return proposals.sort((a,b)=>a.excess-b.excess||b.d-a.d||a.length-b.length)[0]||null
+}
 export function inventory(joints){
   const count=new Map()
   for(const j of joints){
@@ -89,22 +135,26 @@ function proposal(p,parts,connections,groove,D,auto){
   if(!auto&&!selected)return empty('Il '+sizesFor(cfg).find(o=>o.key===cfg.size).label+' non rispetta i limiti di spessore e affondo su '+fmt(p.t)+' mm. Prova il dimensionamento automatico.')
   const relief=playOf(cfg)
   const rows=connections.map(c=>{
-    const a=parts.get(c.edge),shelf=a.role==='shelf'
+    const a=parts.get(c.edge),face=parts.get(c.face),shelf=a.role==='shelf'
+    const local=a.t===p.t&&face.t===p.t?possible:availableProfiles(p,a.t,face.t)
     const load=shelf?shelfLoad(p,a.id):null,kg=load?.kg??null
     const mass=shelf?massOf(a,load):null
     const total=shelf?kg+mass:null
     const force=shelf?reaction(a,load):null
     // Il 4 × 20 resta riservato agli spessori che richiedono il formato
     // sottile. Sotto mezza fascia si scende di un formato ove possibile.
-    const light=shelf&&total<cfg.step/2&&possible.length>=2&&possible.at(-2).d>=5
-    const profile=auto?possible.at(light?-2:-1):selected
+    const light=shelf&&total<cfg.step/2&&local.length>=2&&local.at(-2).d>=5
+    const profile=auto?local.at(light?-2:-1):local.find(o=>o.key===cfg.size)
+    if(!profile)return {error:c.edge+' ↔ '+c.face+' · Nessun DOMINO compatibile con '+fmt(a.t)+' mm in costa e '+fmt(face.t)+' mm in faccia. Controlla spessori, riferimento e frese.'}
     if(cfg.machine==='xl'&&a.size[['sx','dx'].includes(c.end)?0:1]<2*profile.edgeDepth+3)return null
-    const setback=shelf?round(-a.xyz[2]-a.size[2]):0
+    const setback=shelf||a.role==='divider'?round(-a.xyz[2]-a.size[2]):0
     const usable=groove?Math.min(c.length,round(D-groove.offset-groove.width-setback)):c.length
     const byLoad=shelf?1+Math.ceil(total/cfg.step):2
     const pitchMin=Math.max(40,profile.width+relief+2*profile.d)
     return {...c,setback,at:round(c.lo+profile.fromLow),profile,usable,force,kg,mass,total,light,byLoad,pitchMin,relief}
   })
+  const error=rows.find(r=>r?.error)
+  if(error)return empty(error.error)
   if(rows.includes(null))return empty('DF 700 XL · Spazio insufficiente per gli affondi sulle coste opposte.')
   for(const [i,j] of rows.entries()){
     // Controllo di entrambe le facce. La luce minima fra ripiani
@@ -123,7 +173,15 @@ function proposal(p,parts,connections,groove,D,auto){
     // decimi. Arrotondare sempre verso il fronte per rispettare il margine.
     // Le file sui lati del divisorio si sfalsano in coordinate comuni,
     // anche quando un solo ripiano è arretrato dietro un'anta interna.
-    const shared=Math.max(j.setback,other?.setback||0)
+    // Le sedi anteriori in B1 e C1 interessano anche le loro teste.
+    // Il primo centro resta oltre il fondo della pista più arretrata.
+    const floor=row=>{
+      if(!row)return 0
+      const o=parts.get(row.edge)
+      const slots=(o.routes||[]).filter(r=>r.type==='track')
+      return slots.length?Math.max(row.setback,...slots.map(r=>round(-o.xyz[2]-r.offset+minimum-border))):row.setback
+    }
+    const shared=Math.max(floor(j),floor(other))
     const limit=other?Math.min(j.setback+j.usable,other.setback+other.usable):j.setback+j.usable
     const common=round(limit-shared)
     const span=Math.floor(round(common-2*border-shift)*10+.000001)/10
@@ -166,11 +224,12 @@ function solids(parts,joints){
       const point=j.anchor?j.anchor.map((v,n)=>round(v+(n===j.run?z*(n===2?-1:1):0))):
         edge.xyz.map((lo,n)=>n===2?round(-z-j.setback):round(lo+(n===axis?edge.size[n]*(1+sign)/2:j.profile.fromLow)))
       const base={id:'J'+(index+1)+'_'+(k+1),joint:index,index:k,axis,point,d,...(j.profile.machine?{machine:j.profile.machine}:{}),...(j.anchor?{run:j.run}:{})}
-      const center=point.map((v,n)=>n===axis?round(v+sign*(faceDepth-edgeDepth)/2):v)
-      tenons.push({...base,center,width,length,sign})
+      const installed=round(edgeDepth+faceDepth+(j.profile.proud||0))
+      const center=point.map((v,n)=>n===axis?round(v+sign*(installed/2-edgeDepth)):v)
+      tenons.push({...base,center,width,length:installed,sign,...(j.profile.through?{stockLength:length}:{})})
       for(const face of [false,true]){
         const part=face?j.face:j.edge
-        const pocket={...base,part,face,side:face?j.side:j.end,sign:face?sign:-sign,
+        const pocket={...base,part,face,side:face?j.side:j.end,sign:face?sign:-sign,...(face&&j.profile.through?{through:true}:{}),
           width:width+(face&&k?j.relief:0),depth:face?faceDepth:edgeDepth,stop:face?faceStop:edgeStop}
         mortises.push(pocket)
         ;(byPart[part]??=[]).push(pocket)
@@ -180,14 +239,58 @@ function solids(parts,joints){
   return {tenons,mortises,byPart}
 }
 
+// Solo le file automatiche della schiena vengono riposizionate. I fori
+// della cassa e i riferimenti dell'utente restano fermi. Manteniamo i
+// margini esterni e il passo minimo, provando prima verso il centro.
+function staggerBack(parts,rows){
+  const {byPart}=solids(parts,rows.filter(j=>!isBackJoint(j)))
+  for(const j of rows.filter(isBackJoint)){
+    const {mortises}=solids(parts,[j]),marks=[]
+    for(const [i,center] of j.marks.entries()){
+      const pair=mortises.slice(2*i,2*i+2)
+      const min=i?marks[i-1]+j.pitchMin:j.border
+      const max=j.length-j.border-(j.marks.length-1-i)*j.pitchMin
+      const free=v=>{
+        if(v<min-.001||v>max+.001)return false
+        return pair.every(h=>{
+          const point=h.point.slice()
+          point[j.run]=round(point[j.run]+v-center)
+          const candidate={...h,point,width:h.width+2}
+          return !(byPart[h.part]||[]).some(prior=>overlap(candidate,prior))
+        })
+      }
+      let at=center
+      if(!free(center)){
+        const dir=center<j.length/2?1:-1
+        for(let k=1;k<=2*j.pitchMin;k++){
+          if(free(center+dir*k)){at=round(center+dir*k);break}
+          if(free(center-dir*k)){at=round(center-dir*k);break}
+        }
+      }
+      marks.push(at)
+    }
+    if(marks.some((v,i)=>v!==j.marks[i])&&marks.every((v,i)=>!i||v-marks[i-1]>=j.pitchMin-.001)){
+      j.staggered=true
+      j.marks=marks
+      j.border=marks[0]
+      j.frontGap=round(marks[0]-j.profile.width/2)
+      j.rearGap=round(j.length-marks.at(-1)-(j.profile.width+j.relief)/2)
+      j.peakPitch=Math.max(...marks.slice(1).map((v,i)=>round(v-marks[i])))
+    }
+    for(const h of solids(parts,[j]).mortises)(byPart[h.part]??=[]).push(h)
+  }
+}
+
 // Su fondo e cielo lo scasso passante attraversa tutto lo spessore.
 // Una mortasa sulla faccia proietta una capsula in pianta. Una mortasa
 // in costa proietta il rettangolo percorso dalla fresa.
 export function intersectsOpening(piece,cut,h){
   let x=h.point[0]-piece.xyz[0],front=piece.xyz[2]+piece.size[2]-h.point[2]
   const curved=h.axis===1,r=curved?h.d/2:0
-  const w=curved?0:h.depth/2,d=h.width/2-r
-  if(!curved)x+=h.sign*w
+  const extent=axis=>h.axis===axis?h.depth/2:((h.run??2)===axis?h.width:h.d)/2-r
+  const w=extent(0),d=extent(2)
+  if(h.axis===0)x+=h.sign*w
+  if(h.axis===2)front-=h.sign*d
   const dx=Math.abs(x-cut.x)-w-(cut.w/2-cut.r)
   const dz=Math.abs(front-cut.y)-d-(cut.d/2-cut.r)
   return Math.hypot(Math.max(0,dx),Math.max(0,dz))<=r+cut.r+1e-6
@@ -204,39 +307,72 @@ function checkOpenings(parts,plan){
     }
   return plan
 }
-export function planDomino(p,panels,connections,groove,D,pairs=[]){
+export function planDomino(p,panels,connections,groove,D,pairs=[],smartIssues=[]){
   const parts=new Map(panels.map(a=>[a.id,a]))
   const off={joints:[],issues:[]}
-  const disabled=p.method==='none'||!connections.length&&!pairs.length
-  const auto=disabled?off:checkOpenings(parts,proposal(p,parts,connections,groove,D,true))
-  const plan=disabled||p.domino.mode==='auto'?auto:checkOpenings(parts,proposal(p,parts,connections,groove,D,false))
+  const body=p.method==='domino'
+  if(!body){
+    connections=[]
+    pairs=dominoMode(p.backMode)?pairs.filter(([edge,face])=>isBackJoint({edge,face})):[]
+  }
+  const disabled=!connections.length&&!pairs.length&&!smartIssues.length
+  const pass=backPass(p)
+  function prepare(isAuto){
+    if(smartIssues.length)return {joints:[],issues:smartIssues}
+    if(pass?.excess&&!p.backEnd)return {joints:[],issues:['S1 passante · scegli se rifilare i tasselli a filo o lasciarli sporgere di '+fmt(pass.excess)+' mm sul retro.']}
+    const q=body?proposal(p,parts,connections,groove,D,isAuto):{joints:[],issues:[]}
+    if(q.issues.length)return q
+    if(pairs.length){
+      const profilesFor=(a,b)=>{
+        const user=p.corrections?.joints?.[a.id+'-'+b.id]
+        if(user)return [correctedProfile(p,a.t,b.t,user)].filter(Boolean)
+        return pass&&b.id==='S1'?[pass]:availableProfiles(p,a.t,b.t)
+      }
+      const extra=panelRows(p,parts,pairs,profilesFor,isAuto,playOf(p.domino))
+      for(const [a,b] of pairs)if(p.corrections?.joints?.[a+'-'+b]&&!extra.rows.some(j=>j.edge===a&&j.face===b))
+        return {joints:[],issues:[a+' ↔ '+b+' · La correzione salvata non è compatibile con gli spessori, le battute o le frese in uso. Ricalcola il giunto.']}
+      if(p.smartBack){
+        if(extra.rows.filter(isBackJoint).length!==pairs.filter(([edge,face])=>isBackJoint({edge,face})).length)
+          return {joints:[],issues:extra.alerts.length?extra.alerts:['Verifica le giunzioni della schiena smart.']}
+      }else if(dominoMode(p.backMode)&&extra.rows.filter(isBackJoint).length!==4){
+        const reason=extra.alerts.find(s=>s.includes('S1'))
+        return {joints:[],issues:[(reason||'Schiena S1 incompleta.')+' Controlla i quattro lati di S1, gli spessori e le frese. Nessuna fila parziale.']}
+      }
+      q.joints.push(...extra.rows)
+      if(p.smartBack)staggerBack(parts,q.joints)
+      if(extra.alerts.length)q.alerts=extra.alerts
+    }
+    const plan=checkOpenings(parts,q)
+    if(plan.joints.length&&(pairs.length||p.mitres?.length||p.domino.machine==='xl'||panels.some(o=>o.routes))){
+      const {byPart}=solids(parts,plan.joints)
+      const clashes=routeClashes(parts,byPart,plan.joints,groove)
+      const issues=jointConflicts(parts,byPart,groove)
+      if(issues.length){
+        const rearSuggestion=clearRearChannel(parts,byPart,plan.joints,groove)
+        if(rearSuggestion){
+          const note='Prova un rientro di Z2 di '+fmt(rearSuggestion)+' mm dal retro e riverifica i giunti.'
+          return {joints:[],clashes,issues:issues.map(t=>t.includes('scanalatura')?t.split('Rivedi')[0]+note:t),rearSuggestion}
+        }
+        return {joints:[],issues,...(clashes.length?{clashes}:{})}
+      }
+    }
+    return plan
+  }
+  const auto=disabled?off:prepare(true)
+  const plan=disabled||!body||p.domino.mode==='auto'?auto:prepare(false)
   const {joints}=plan
-  const alerts=[]
+  const alerts=[...(plan.alerts||[])]
   if(joints.length&&plan!==auto){
     if(auto.issues.length)alerts.push('La proposta automatica non entra nello spazio disponibile. '+auto.issues[0])
     else{
-      const changed=joints.filter((j,i)=>j.marks.length<auto.joints[i].marks.length||
-        j.profile.d<auto.joints[i].profile.d||j.profile.length<auto.joints[i].profile.length)
+      const suggestions=new Map(auto.joints.map(j=>[j.edge+'|'+j.face,j]))
+      const changed=joints.filter(j=>{
+        const ref=suggestions.get(j.edge+'|'+j.face)
+        return ref&&(j.marks.length<ref.marks.length||j.profile.d<ref.profile.d||j.profile.length<ref.profile.length)
+      })
       if(changed.length)alerts.push('Su '+changed.length+' giunti la scelta manuale riduce misura o numero rispetto alla proposta. Verifica i carichi e le prove sul materiale.')
     }
   }
-  if(p.method==='domino'&&pairs.length){
-    const add=(q,isAuto)=>{
-      if(q.issues.length)return
-      const extra=panelRows(p,parts,pairs,availableProfiles(p),isAuto,playOf(p.domino))
-      q.joints.push(...extra.rows)
-      if(q===plan)alerts.push(...extra.alerts)
-    }
-    add(auto,true)
-    if(plan!==auto)add(plan,false)
-  }
   const output=solids(parts,joints)
-  if(joints.length&&(pairs.length||p.mitres?.length||p.domino.machine==='xl')){
-    const issues=jointConflicts(parts,output.byPart,groove)
-    if(issues.length){
-      const rejected={joints:[],issues}
-      return {...rejected,auto:plan===auto?rejected:auto,alerts,inventory:[],...solids(parts,[])}
-    }
-  }
   return {...plan,auto,alerts,inventory:inventory(joints),...output}
 }

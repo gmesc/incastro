@@ -1,3 +1,4 @@
+
 import {whenClosed} from './runtime/dialog.js'
 import {checkMotion} from './engine/motion.js'
 import {scene3D} from './scena.js'
@@ -70,11 +71,11 @@ export function motionDialog(api,ctx,initial=''){
   const html='<div class="ix-view"><div>'+stageMarkup+
     row(button('play','Simula','primary')+range('move','Percentuale di apertura',0)+'<output data-progress></output>')+
     nav(file.room)+'</div><div class="ix-view-side">'+
-    pick('choice','Frontale da simulare',selected,[['','Tutti insieme'],['individual','Prova ciascuno con gli altri chiusi'],...options.map(o=>[o.id,o.id+' · '+o.name])])+
+    pick('choice','Frontale da simulare',selected,[['',options.some(o=>o.coveredBy)?'Tutti i frontali esterni':'Tutti insieme'],['individual',options.some(o=>o.coveredBy)?'Prova ciascuno, interni inclusi':'Prova ciascuno con gli altri chiusi'],...options.map(o=>[o.id,o.id+' · '+o.name])])+
     check('stop','Ferma al primo urto',true)+
     pick('steps','Campionamento',120,[[60,'Rapido · 60 posizioni'],[120,'Normale · 120 posizioni'],[360,'Fine · 360 posizioni'],[720,'Dettagliato · 720 posizioni']])+
     '<div data-current role="status"></div><div data-report></div></div></div>'+
-    notice('Controllo a campioni di pannelli, ingombri degli apparecchi e ostacoli del rilievo. Il rosso indica interferenze o gioco inferiore a '+fmt(t.travel)+' mm. Sono esclusi maniglie non modellate, elasticità e geometrie interne delle cerniere. Per provare ogni frontale con gli altri chiusi scegli la seconda modalità.')+
+    notice('Controllo a campioni di pannelli, ingombri degli apparecchi e ostacoli del rilievo. Il rosso indica interferenze o gioco inferiore a '+fmt(t.travel)+' mm. Le maniglie selezionate sono rappresentate da ingombri indicativi. Sono escluse elasticità e geometrie interne delle cerniere. Per provare ogni frontale con gli altri chiusi scegli la seconda modalità.')+
     bar(button('survey','Rilievo del locale')+button('export','Esporta CSV')+button('close','Chiudi','primary'))
   const form=toolDialog(api,'Collisioni dinamiche','ixMotion',html,(cmd,el)=>{
     if(orbit(cmd,view))return
@@ -113,7 +114,10 @@ export function motionDialog(api,ctx,initial=''){
     flags.aperture=value*100
     slider.value=flags.aperture
     const item=options.find(o=>o.id===selected)
-    form.querySelector('[data-progress]').textContent=(individual&&selected?selected+' · ':'')+pct(value)+(item?' · '+fmt(round(item.measure*value))+item.unit:'')
+    const inside=item?.coveredBy,portion=inside?Math.max(0,value*2-1):value
+    form.querySelector('[data-progress]').textContent=(individual&&selected?selected+' · ':'')+pct(value)+
+      (inside?' · '+(value<.5?'Apre '+inside:'Interno '+selected+' · '+fmt(round(item.measure*portion))+' mm'):
+        item?' · '+fmt(round(item.measure*portion))+item.unit:'')
     const list=checker.at(value)
     view?.opening(false)
     view?.alarm([...list,...rooms].flatMap(h=>[h.a,h.b]))

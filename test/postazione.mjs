@@ -1,3 +1,4 @@
+import {fileTools,resumeKitchen,workbench} from './avvio-ui.mjs'
 import {readFile} from 'node:fs/promises'
 import {hardwareExample} from '../src/mobile.js'
 import {createRequire} from 'node:module'
@@ -13,7 +14,7 @@ page.on('pageerror',e=>{console.error(e.stack?.slice(0,360));problems.push(e.mes
 page.on('console',e=>{if(e.type()==='error'){problems.push(e.text());console.log(e.text().slice(0,700))}})
 page.on('request',r=>{if(!/^(file|data|blob):/.test(r.url()))problems.push(r.url())})
 page.setDefaultTimeout(10000)
-const goto=async()=>{await page.goto(pathToFileURL(join(process.cwd(),'Incastro.html')).href);await page.evaluate(()=>document.fonts.ready)}
+const goto=async()=>{await page.goto(pathToFileURL(join(process.cwd(),'Incastro.html')).href);await workbench(page);await page.evaluate(()=>document.fonts.ready)}
 await goto()
 const $=s=>page.locator(s)
 const click=s=>$(s).first().click(),resize=(width,height)=>page.setViewportSize({width,height})
@@ -22,10 +23,7 @@ const tick=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>reques
 const esc=()=>page.keyboard.press('Escape')
 const tab=async name=>{
   if(name==='kitchen'){
-    await click('#file')
-    if(!await $('#dialog [data-act=toKitchen]').count()&&!await $('#dialog #kRename').count())await click('#dialog [data-family=kitchen]')
-    if(await $('#dialog [data-act=toKitchen]').count())await click('#dialog [data-act=toKitchen]')
-    else await esc()
+    await resumeKitchen(page)
     return tick()
   }
   const el=$('[data-tab="'+name+'"]').first();if(!await el.isVisible())await click('[aria-controls=shopMenu]');await el.click();await tick()}
@@ -50,7 +48,7 @@ const download=async action=>{
 }
 await page.emulateMedia({reducedMotion:'reduce'})
 await tab('kitchen')
-await click('#file');await b('kEquipped');await tick()
+await fileTools(page);await b('kEquipped');await tick()
 const kitchen=()=>get('cucina')
 assert.equal((await kitchen()).modules.length,6)
 assert.equal((await kitchen()).tops.length,1)
@@ -319,7 +317,7 @@ for(const [key,dialog] of Object.entries({collisions:'Motion',preGlue:'Glue',opt
   if(key==='optimize'){
     await tab('optimize')
     assert.ok(await $('#ixOptimize').evaluate(f=>f.scrollWidth<=f.clientWidth+2))
-    await click('#file');await click('#dialog [data-act=close]')
+    await fileTools(page);await click('#dialog [data-act=close]')
     await tab('model');await tab('kitchen')
     continue
   }

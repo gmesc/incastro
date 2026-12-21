@@ -49,3 +49,27 @@ test('OBJ · senza entrambi i traversi il solo fondo rialzato non basta per rico
   assert.equal(r.project,undefined)
   assert.equal(r.panels.length,m.parts.length)
 })
+
+test('OBJ · zoccolo a filo o asimmetrico con fasce interne e traversi su più file, anche senza i nomi dei pannelli',async()=>{
+  for(const floorSides of [false,true])for(const mode of ['inset','flush'])for(const short of ['all','alternate','front','rear']){
+    const p={...newProject(1),floorSides,t:18.6,d:535,
+      plinth:{mode,front:65.5,rear:17,left:31,right:23.2,rails:4,short},
+      supports:{mode:'manual',count:3,centers:[210.5,625,1380]}}
+    const m=design(p),r=await rebuild(m,{...newProject(),handle:'knob'})
+    assert.ok(r.project,r.reason)
+    assert.equal(r.project.handle,undefined)
+    assert.equal(r.project.plinth.mode,mode)
+    assert.equal(r.project.plinth.short,short)
+    assert.deepEqual(design(r.project).parts,m.parts)
+  }
+})
+
+test('OBJ · traversa centrale a H fra i lati o i fianchi, ricostruzione dalla geometria',async()=>{
+  for(const floorSides of [false,true]){
+    const p={...newProject(),floorSides,plinth:{mode:'inset',front:32,rear:20,left:24,right:33,rails:1,short:'all'}}
+    const m=design(p),r=await rebuild(m)
+    assert.ok(r.project,r.reason)
+    assert.equal(r.project.plinth.rails,1)
+    assert.deepEqual(design(r.project).parts,m.parts)
+  }
+})

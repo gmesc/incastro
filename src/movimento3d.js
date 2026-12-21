@@ -1,6 +1,6 @@
 import {Box3,Matrix4,Vector3 as V} from 'three'
 import {movingDoors} from './cucina3d.js'
-import {motions,openings} from './ferramenta3d.js'
+import {motions,openings,interpolateOpenings} from './ferramenta3d.js'
 
 // I pannelli e la ferramenta condividono la stessa trasformazione. La
 // geometria lavorata rimane in GPU anche durante il trascinamento.
@@ -21,6 +21,8 @@ export function movement(m,panels,hardware,initial,draw){
   function to(value,only,animate,progress){
     stop()
     const final=openings(m,value,only),start=pose
+    const code=only&&!Array.isArray(only)?m.parts.find(o=>o.id===only)?.drawer:null
+    const target=code&&m.drawers.find(d=>d.code===code&&d.coveredBy)
     const delta=Math.max(0,...Array.from(final,([k,v])=>Math.abs(start.get(k)-v)))
     if(!animate||!delta||matchMedia('(prefers-reduced-motion: reduce)').matches){
       apply(final);draw();progress(value,true)
@@ -30,10 +32,10 @@ export function movement(m,panels,hardware,initial,draw){
     function tick(now){
       begun??=now
       const t=Math.min(1,(now-begun)/Math.max(160,680*delta)),ease=t*t*(3-2*t)
-      const values=new Map()
-      for(const [k,v] of final)values.set(k,start.get(k)+(v-start.get(k))*ease)
+      const values=interpolateOpenings(m,start,final,ease)
       apply(values)
-      progress(t===1?value:Math.max(0,...values.values()),t===1)
+      const fraction=target?(values.get(target.coveredBy)+values.get(target.face))/2:Math.max(0,...values.values())
+      progress(t===1?value:fraction,t===1)
       draw()
       frame=t<1?requestAnimationFrame(tick):0
     }

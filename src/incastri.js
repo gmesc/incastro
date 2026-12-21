@@ -1,3 +1,6 @@
+import {routedSurfaces,contains,matchRims} from './solido-cave.js'
+import {cutProfile} from './prese.js'
+import {turnHole,centerOf} from './rotazione.js'
 import {crossedPockets} from './sedi-incrociate.js'
 import {engine} from './engine/kernel.js'
 import {backContours} from './ferramenta.js'
@@ -31,7 +34,7 @@ function oblong(o,c){
 
 export function solid(){
   const vertices=[],normals=[],shade=[],indices=[]
-  function polygon(outer,normal,light=1,holes=[]){
+  function polygon(outer,normal,light=1,holes=[],match=false){
     // Si proietta sul piano a massima area. Rimane valido anche per
     // le pareti oblique che approssimano i due archi semicircolari.
     const n=normal.toArray().map(Math.abs),axis=n.indexOf(Math.max(...n))
@@ -47,7 +50,7 @@ export function solid(){
       normals.push(normal.x,normal.y,normal.z)
       shade.push(light)
     }
-    for(const [a,b,c] of triangles){
+    for(const [a,b,c] of match?matchRims(triangles,all,u,v):triangles){
       const ab=all[b].clone().sub(all[a]),ac=all[c].clone().sub(all[a])
       if(ab.cross(ac).dot(normal)>0)indices.push(start+a,start+b,start+c)
       else indices.push(start+a,start+c,start+b)
@@ -133,7 +136,37 @@ function bevelSurface(piece,loop,axis,sign){
   }
   return {loop:points,normal}
 }
+function recessLoop(piece,offset,depth){
+  const {x,y,w,h,r}=piece.recess,pts=[]
+  const cx=x-piece.size[0]/2,cy=y-piece.size[1]/2,z=piece.t/2-depth
+  const dx=w/2-r,dy=h/2-r
+  const sides=[[1,1],[-1,1],[-1,-1],[1,-1]]
+  for(const [k,[ux,uy]] of sides.entries()){
+    // Sulle asole, estremi degli archi condivisi senza doppioni.
+    const skip=k%2===0?dx===0:dy===0
+    for(let i=0;i<segments+(skip?0:1);i++){
+      const a=(k+i/segments)*Math.PI/2
+      pts.push(new Vector3(cx+ux*dx+(r+offset)*Math.cos(a),cy+uy*dy+(r+offset)*Math.sin(a),z))
+    }
+  }
+  return pts
+}
+function recessSurfaces(piece,polygon){
+  const r=piece.recess
+  const rows=cutProfile(r).map(([offset,z])=>recessLoop(piece,offset,z))
+  for(const [i,a] of rows.slice(0,-1).entries()){
+    const b=rows[i+1]
+    for(const [j,p] of a.entries()){
+      const k=(j+1)%a.length,q=a[k]
+      const normal=b[j].clone().sub(p).cross(q.clone().sub(p)).normalize().negate()
+      polygon([p,q,b[k],b[j]],normal,1-.5*i/rows.length)
+    }
+  }
+  if(!r.through)polygon(rows.at(-1),along(2,1),.56)
+  return {front:rows[0],back:r.through?rows.at(-1):null}
+}
 export function machinedGeometry(piece,groove,pockets){
+  if(piece.turned)return machinedGeometry({...piece,turned:false},groove,pockets.map(p=>turnHole(p,centerOf(piece)))).rotateY(Math.PI)
   const {polygon,walls,geometry}=solid()
   const midpoint=new Vector3(...piece.xyz.map((v,k)=>v+piece.size[k]/2))
   // Un kit può avere due ingressi sullo stesso pannello. Trattiamo
@@ -179,9 +212,14 @@ export function machinedGeometry(piece,groove,pockets){
     walls(down,up,new Vector3(c.x-piece.size[0]/2,0,half-c.y),true)
     return {down,up}
   })
+  const lip=piece.recess?.type==='lip'
+  const grip=piece.recess&&!lip?recessSurfaces(piece,polygon):null
   let used=0
   function surface(loop,axis,sign,light=1,windows=[]){
+    const u=(axis+1)%3,v=(axis+2)%3
+    const contour=piece.routes?.length&&loop.map(a=>[a.getComponent(u),a.getComponent(v)])
     const holes=cuts.filter(({o,center})=>o.axis===axis&&o.sign===-sign&&
+      (!contour||contains(contour,center.getComponent(u),center.getComponent(v)))&&
       [0,1,2].every(k=>{
         const coords=loop.map(v=>v.getComponent(k)),q=center.getComponent(k)
         return q>=Math.min(...coords)-.001&&q<=Math.max(...coords)+.001
@@ -193,9 +231,37 @@ export function machinedGeometry(piece,groove,pockets){
         if(rim.every(v=>v.z>Math.min(...z)&&v.z<Math.max(...z)))windows.push(rim)
       }
     }
+    if(grip&&axis===2&&(sign===1||grip.back))windows.push(sign===1?grip.front:grip.back)
     used+=holes.length
     const surface=bevelSurface(piece,loop,axis,sign)
-    polygon(surface.loop,surface.normal,light,[...windows,...holes.map(v=>v.rim)])
+    polygon(surface.loop,surface.normal,light,[...windows,...holes.map(v=>v.rim)],!!contour)
+  }
+  if(piece.routes?.length){
+    routedSurfaces(piece,groove,surface)
+    if(used!==cuts.length)throw Error('Lavorazioni fuori dalle facce di '+piece.id+'.')
+    return geometry()
+  }
+  if(lip){
+    // La gola incontra la costa e le due teste. Estrudendo il contorno
+    // completo si conserva il sottosquadro anche sui bordi verticali.
+    const r=piece.recess,a=r.axis,j=1-a,u=r.sign*piece.size[a]/2
+    const profile=[[-u,half],...cutProfile(r).map(([d,z])=>[u-r.sign*d,half-z]),[u,half-r.depth],[u,-half],[-u,-half]]
+    const ends=[-1,1].map(s=>profile.map(([v,z])=>along(j,s*piece.size[j]/2).setComponent(a,v).setZ(z)))
+    surface(ends[0],j,-1)
+    surface(ends[1],j,1)
+    for(const [i,[v,z]] of profile.entries()){
+      const k=(i+1)%profile.length,[next,d]=profile[k]
+      const face=[ends[0][i],ends[0][k],ends[1][k],ends[1][i]]
+      if(i===0)surface(face,2,1)
+      else if(i===profile.length-2)surface(face,2,-1)
+      else if(i===profile.length-3||!k)surface(face,a,!k?-r.sign:r.sign)
+      else{
+        const n=along(a,r.sign*(z-d)).setZ(r.sign*(next-v)).normalize()
+        polygon(face,n,.56+.3*Math.max(0,n.z))
+      }
+    }
+    if(used!==cuts.length)throw Error('Controlla le lavorazioni sulla gola di '+piece.id+'.')
+    return geometry()
   }
   if(piece.notches?.length){
     // Estrusione del contorno XY. Le normali degli spigoli rientranti

@@ -59,7 +59,7 @@ export function machineSidebar(file,q,opt,combined,section){
     machine('Seghetto alternativo · PSC 420 EB',use('jig','Disponibile')+timing('curve',opt.curve,'Per scasso'))
   const routing=machine('Fresatrice verticale · OF 1400 EBQ',use('router','Disponibile')+
       toggle('cutout','Rifila gli scassi con dima',opt.cutout)+timing('estimate.channel',e.channel,'Per scanalatura')+
-      timing('route',opt.route,'Per rifilo'))+
+      timing('route',opt.route,'Per rifilo')+timing('gripTime',opt.gripTime,'Presa · per fresa e pezzo'))+
     machine('Pialla · EHL 65 EQ',toggle('plane','Coste con sovrametallo',opt.plane)+timing('planeTime',opt.planeTime,'Per costa'))
   const joining=select('domino.machine','Fresatrice',d.machine,[['domino','DF 500'],['xl','DF 700 XL']])+
     use('domino','DF 500 disponibile')+use('xl','DF 700 XL disponibile')+

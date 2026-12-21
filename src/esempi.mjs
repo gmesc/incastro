@@ -5,6 +5,7 @@ import {toolExamples,toolFile} from './utensili.js'
 import {mitreOptions} from './coste.js'
 import {setHanging} from './sospensioni.js'
 import {setSupport} from './rinforzi.js'
+import {mixedExample} from './scelta-spazi.js'
 import {mortiseRows} from './scheda.js'
 import {exportOBJ,encodeCSV} from './scambio.js'
 import {kitchenExample,assemble,batchDrawings} from './cucina.js'
@@ -14,11 +15,16 @@ import {genericCatalog,wallCatalog} from './catalogo.js'
 import {hardwareRows} from './ferramenta.js'
 import {bores} from '../test/campione.js'
 import {kitExamples} from './esempi-kit.mjs'
+import {mixedWardrobe,openBookcase,largeWardrobe} from './scelta-mobile.js'
+import {sideboardExample,backComparison,frontExample} from './esempi-schiena.js'
 
 const dir=new URL('../Esempi/',import.meta.url)
 await mkdir(dir,{recursive:true})
 const write=(name,data)=>writeFile(new URL(name,dir),data,'utf8')
 await kitExamples(write)
+for(const file of [sideboardExample(),backComparison(),frontExample(),mixedWardrobe(),openBookcase(),largeWardrobe()])await write(file.name+(file.modules?'.cucina':'')+'.incastro.json',JSON.stringify(file,null,2)+'\n')
+const mixed=mixedExample()
+await write(mixed.name+'.incastro.json',JSON.stringify(mixed,null,2)+'\n')
 await write('Profili generici.ferramenta.json',genericCatalog()+'\n')
 await write('Profili pensili.ferramenta.json',wallCatalog()+'\n')
 const libreria={...newProject(),backMode:'groove',bottomFit:'cover'}

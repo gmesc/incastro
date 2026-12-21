@@ -1,3 +1,4 @@
+import {workbench,pickModel,fileTools} from './avvio-ui.mjs'
 import {chromium} from 'playwright'
 import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
@@ -12,7 +13,7 @@ page.on('pageerror',e=>{errors.push(e.message);console.error(e.message,e.stack?.
 const $=s=>page.locator(s).first(),click=s=>$(s).click()
 page.setDefaultTimeout(3600)
 const tick=()=>page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
-const choose=k=>click('#dialog [data-family="'+k+'"]')
+const choose=k=>click('#chooseMobile [data-family="'+k+'"]')
 const snap=async(name)=>{
   if(process.env.CAPTURE){await tick();await page.screenshot({path:'.build/'+name+'.png'})}
 }
@@ -53,14 +54,15 @@ const selectEdges=async keys=>{
 try{
   await page.goto(pathToFileURL(resolve(process.argv[2]||'Incastro.html')).href)
   await page.waitForSelector('html[data-ready=true]')
+  await workbench(page)
   await selectEdges(['C1:F1','B1:F2'])
   await snap('armadio')
   await click('#file')
-  assert.equal(await page.locator('#dialog [data-family]').count(),4)
+  assert.equal(await page.locator('#chooseMobile [data-family]').count(),4)
   assert.equal(await page.locator('#dialog [data-act=toKitchen]').count(),0)
   await choose('volume')
   await snap('volumi')
-  await click('#dialog [data-template="2"]')
+  await pickModel(page,'vol-2','volume')
   await edit()
   assert.equal((await stored()).volume.faces,5)
   await field('volume.lid').check()
@@ -72,7 +74,7 @@ try{
   await click('#file')
   await choose('table')
   await snap('tavoli')
-  await click('#dialog [data-template=elle]')
+  await pickModel(page,'table-elle','table')
   await edit()
   await field('table.top').selectOption('solid')
   await field('table.wood').selectOption('noce')
@@ -111,6 +113,7 @@ try{
   await click('#file')
   await choose('kitchen')
   await snap('cucina')
+  await fileTools(page)
   await click('#dialog [data-act=toKitchen]')
   await page.waitForSelector('#app[data-tab=kitchen]')
   await click('#settings [data-act=kEditEdges]')
@@ -119,11 +122,12 @@ try{
   assert.match(await $('#settings [data-act=kEditEdges]').textContent(),/1 di/)
   await tab('optimize')
   await click('#file')
+  await fileTools(page)
   await click('#dialog [data-act=toKitchen]')
   await page.waitForSelector('#app[data-tab=kitchen]')
   await click('#file')
   await choose('cabinet')
-  await click('#dialog [data-act=new][data-index="4"]')
+  await pickModel(page,'case-4')
   assert.equal((await stored()).name,'Scaffale aperto')
   for(const [width,height] of [[320,568],[390,844],[512,780],[768,1024]]){
     await page.setViewportSize({width,height})
@@ -131,7 +135,7 @@ try{
     for(const name of ['volume','cabinet','kitchen','table']){
       await choose(name)
       await tick()
-      const clip=await $('#dialog').evaluate(d=>[d,...d.querySelectorAll('button,.template b,.template small')]
+      const clip=await $('#chooseMobile').evaluate(d=>[d,...d.querySelectorAll('button,[data-item] span')]
         .filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>el.id||el.innerText.slice(0,44)))
       assert.deepEqual(clip,[],name+' · '+width+' px · '+clip.join(', '))
     }

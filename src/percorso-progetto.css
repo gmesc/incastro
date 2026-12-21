@@ -1,0 +1,271 @@
+/* Progetto occupa la finestra. Dal modello e dallo Shop si possono
+   aprire i selettori di posa e l’editor d’inventario. */
+#projectPath[open]{
+  position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;
+  box-sizing:border-box;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;
+  display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden;isolation:isolate;background:var(--panel-bg);color:var(--ink)
+}
+.pathSample[data-invalid]{opacity:.48}
+.pathSample[data-invalid] .pathDiagram{visibility:hidden}
+.pathViews{display:none}
+
+/* Ogni finestra sovrapposta occupa solo lo spazio necessario. Il lato
+   lungo è sempre quello orizzontale, anche ruotando un tablet. */
+#projectPath~#dialog.pathOverlay[open]{
+  --detail-w:min(94vw,1180px);--detail-h:min(90dvh,calc(var(--detail-w) * .8));
+  width:var(--detail-w);max-width:var(--detail-w);height:fit-content;max-height:var(--detail-h);box-sizing:border-box;
+  padding:0;border:0;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;
+  box-shadow:0 16px 56px rgba(16,42,58,.22);background:var(--panel-bg);isolation:isolate;
+}
+#projectPath~#dialog.pathOverlay[open]:has(:is(#pathEdit,#chooseBack),#pathReview){--detail-w:min(94vw,1000px)}
+#projectPath~#dialog.pathOverlay[open]:has(.ix-wide,#fittingChoice,#fittingEditor){--detail-w:min(95vw,1344px)}
+#dialog.pathOverlay::backdrop{background:rgb(19 48 65/.33)}
+#dialog.pathOverlay[open]>.modalhead{position:static;display:flex;align-items:center;gap:12px;padding:12px 20px 12px 24px;flex:none;background:var(--panel-bg)}
+#dialog.pathOverlay[open]>.modalhead h2{font-size:21px;line-height:1.2;margin:0;letter-spacing:-.02em;flex:1;min-width:0}
+#dialog.pathOverlay[open]>.modalbody{padding:16px 24px 0;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain}
+#dialog.pathOverlay[open]>.modalbody:not(:has(#fittingChoice,#fittingEditor,:is(#pathEdit,#chooseBack))){padding-bottom:16px}
+#dialog.pathOverlay .ix-stage{height:clamp(200px,calc(var(--detail-h) - 270px),660px)}
+#dialog.pathOverlay .ix-view-side{max-height:calc(var(--detail-h) - 192px);overflow:auto}
+#dialog.pathOverlay .ix-bar{position:sticky;bottom:0;background:var(--panel-bg);padding-block:8px;z-index:2}
+#dialog.pathOverlay #ixAssembly .ix-stage{height:clamp(168px,calc(var(--detail-h) - 312px),660px)}
+#dialog.pathOverlay #ixIsland .ix-bar{bottom:0;padding-block:8px}
+:is(#pathEdit,#chooseBack){margin:0}
+.pathFields{display:grid;grid-template-columns:minmax(0,1.16fr) minmax(0,1fr);gap:24px;align-items:start;margin-bottom:16px}
+.pathInputs{display:grid;gap:12px;min-width:0}
+.pathInputs>strong{color:var(--sub);font-size:13px;font-weight:530}
+.pathInputs>:empty{display:none}
+.pathInputs p{font-size:14px;line-height:1.45;color:var(--sub);margin:0;overflow-wrap:anywhere}
+:is(#pathEdit,#chooseBack) .setupGrid :is(input,select){width:100%;min-width:0;max-width:100%;margin:0;height:38px;padding:6px 8px;font-size:15px;font-weight:510;line-height:1.3;text-overflow:ellipsis;box-sizing:border-box;background-color:var(--panel-bg)}
+:is(#pathEdit,#chooseBack) .setupGrid select{padding-right:24px}
+:is(#pathEdit,#chooseBack) .setupGrid :disabled{background-color:var(--paper);color:var(--sub)}
+:is(#pathEdit,#chooseBack) .passChoices{margin:0}
+:is(#pathEdit,#chooseBack) .passChoices p{margin-top:8px;font-size:13px}
+.pathSample{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:12px;padding:16px;background:var(--paper);border-radius:12px}
+.pathDiagram{min-width:0;display:grid;place-items:center}
+.pathDiagram>svg{width:100%;max-width:100%;height:clamp(96px,17vh,180px);display:block}
+.pathDiagram .backDetail{margin:0 auto;max-width:288px;background:var(--panel-bg)}
+.pathSample>b{font-size:17px;font-weight:620;text-align:center;line-height:1.2;font-variant-numeric:tabular-nums}
+.pathSample p{color:var(--sub);font-size:14px;line-height:1.45;margin:0}
+.pathWidths{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.pathWidths span{display:grid;font-size:13px;gap:2px;color:var(--sub)}
+.pathWidths b{color:var(--ink);font-weight:590;font-variant-numeric:tabular-nums}
+.pathActions{display:flex;gap:12px;align-items:center;justify-content:flex-end;padding-block:12px;position:sticky;bottom:0;z-index:1;border-top:1px solid var(--line);background:var(--panel-bg)}
+.pathActions [role=status]{margin-right:auto;font-size:14px;line-height:1.35;color:#894508;min-width:0}
+@media(max-height:790px){
+  #dialog.pathOverlay[open]>.modalhead{padding-block:8px}
+  #dialog.pathOverlay[open]>.modalbody{padding-top:12px}
+  #dialog.pathOverlay form.ix{gap:8px}
+  .pathInputs{gap:8px}
+  .pathFields{margin-bottom:12px}
+  .pathDiagram>svg{height:105px}
+  .pathSample{gap:8px;padding:12px}
+  .pathActions{padding-block:8px}
+  .pathDiagram .backDetail{max-width:256px;padding:4px}
+}
+@media(max-width:920px){
+  .pathFields{gap:16px;grid-template-columns:minmax(0,1fr) minmax(0,.9fr)}
+  .pathSample{padding:12px;gap:8px}
+  .pathInputs{gap:8px}
+  .pathQuotas{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #dialog.pathOverlay[open]>.modalhead{padding:8px 12px 8px 16px}
+  #dialog.pathOverlay[open]>.modalbody{padding:12px 16px 0}
+}
+@media(max-width:979px){
+  #projectPath~#dialog.pathOverlay[open]{--detail-h:min(94dvh,calc(var(--detail-w) * .88));border-radius:12px}
+}
+@media(max-width:760px){
+  #dialog.pathOverlay[open]>.modalhead h2{font-size:17px}
+  #dialog.pathOverlay[open]>.modalhead{padding-block:4px}
+  #dialog.pathOverlay[open]>.modalbody{padding:8px 12px 0}
+  #dialog.pathOverlay .ix-view-side{max-height:none}
+  #dialog.pathOverlay .ix-bar{position:static}
+  .pathFields{grid-template-columns:minmax(0,1fr);gap:8px}
+  .pathInputs>strong{font-size:12px}
+  .pathInputs p,.pathActions [role=status]{font-size:13px}
+  :is(#pathEdit,#chooseBack) .setupGrid :is(input,select){font-size:16px;height:36px}
+  .pathDiagram>svg{height:100px}
+  .pathActions{padding-block:4px;gap:8px;flex-wrap:wrap}
+  .pathActions [role=status]:not(:empty){flex-basis:100%}
+  .pathActions button{min-height:32px;height:32px}
+  .pathWidths{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:420px){
+  .pathQuotas{grid-template-columns:repeat(2,minmax(0,1fr))}
+  :is(#pathEdit,#chooseBack) .setupGrid{gap:8px}
+}
+
+/* Gli editor lunghi riusano i campi esistenti e tengono le azioni comuni
+   fuori dalle due colonne. A scorrere sono gli elenchi di lunghezza variabile. */
+#dialog.pathOverlay .pathDuo,#dialog.pathOverlay .pathDuo>div{display:grid;align-items:start;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
+#dialog.pathOverlay .pathDuo>div{align-content:start}
+#dialog.pathOverlay .pathDuo>div>*{min-width:0}
+#dialog.pathOverlay .modalbody:has(.k-choose){padding-bottom:12px}
+#dialog.pathOverlay .k-choose{grid-template-columns:repeat(auto-fit,minmax(min(214px,100%),1fr));gap:8px}
+#dialog.pathOverlay .k-choose .template{display:flex;min-width:0;min-height:72px;height:auto;padding:12px;justify-content:center;align-items:center;border:1px solid var(--line);border-radius:8px}
+#dialog.pathOverlay .k-choose .template:hover{background:var(--hover);border-color:var(--active-border)}
+#dialog.pathOverlay .k-choose .template:before{font-size:11px;font-weight:560}
+#dialog.pathOverlay .k-choose .template span{display:grid;gap:4px;min-width:0;text-align:center}
+#dialog.pathOverlay .modalbody:has(.k-choose)>button{max-width:100%;white-space:normal;min-height:36px;height:auto}
+#dialog.pathOverlay .pathSeats{border-top:1px solid var(--line);padding-top:8px}
+#dialog.pathOverlay .pathSeats summary{cursor:pointer;color:var(--on-active);font-weight:580}
+#dialog.pathOverlay .pathSeats .im-extract{margin-top:8px}
+#dialog.pathOverlay .pathSeats:has(:invalid) summary{color:#8f4105}
+#dialog.pathOverlay .pathDuo :is([data-locks],[data-blanks],[data-base],[data-live],[data-summary]):empty{display:none}
+#dialog.pathOverlay form.ix :is(details,div,label,select){min-width:0}
+#dialog.pathOverlay #ixIsland .ix-bar{bottom:0}
+#dialog.pathOverlay[open]>.modalbody:has(.ix-bar,#fittingChoice,#fittingEditor){padding-bottom:0}
+#dialog.pathOverlay #ixMotion .ix-stage{height:clamp(164px,calc(var(--detail-h) - 324px),620px)}
+@media(min-width:761px){
+  #dialog.pathOverlay .pathDuo{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:20px}
+  #dialog.pathOverlay .pathDuo>div:last-child{position:sticky;top:0}
+  #dialog.pathOverlay .pathDuo .ix-grid{gap:8px}
+  #dialog.pathOverlay .pathDuo .ix-row{margin:0}
+  #dialog.pathOverlay .pathDuo .ix-map{max-height:clamp(180px,34dvh,416px)}
+  #dialog.pathOverlay #ixGlue .pathDuo{grid-template-columns:minmax(0,1fr) minmax(0,1.55fr)}
+  #dialog.pathOverlay #ixGlue .ix-grid:has([name="span"]){grid-template-columns:repeat(3,minmax(0,1fr))}
+  #dialog.pathOverlay #ixGlue .ix-table{max-height:clamp(150px,calc(var(--detail-h) - 498px),340px)}
+  #dialog.pathOverlay #ixGlue [data-checks]{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;column-gap:16px}
+  #dialog.pathOverlay #ixGlue [data-checks] label{align-items:flex-start}
+  #dialog.pathOverlay #ixTolerance .pathDuo{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
+  #dialog.pathOverlay #ixTolerance .ix-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #dialog.pathOverlay #ixTolerance .ix-table{max-height:calc(var(--detail-h) - 242px)}
+  #dialog.pathOverlay #ixPlan .pathDuo{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+  #dialog.pathOverlay #ixPlan .ix-jobs{max-height:calc(var(--detail-h) - 314px)}
+  #dialog.pathOverlay #ixPlan .ix-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #dialog.pathOverlay #ixPlan .ix-row{gap:8px}
+  #dialog.pathOverlay #ixPosition .im-pair{gap:8px}
+  #dialog.pathOverlay .pathDuo .im-pair :is(.im-axon,.im-plan){max-height:176px}
+  #dialog.pathOverlay #ixCover .im-main .im-axon{max-height:214px}
+  #dialog.pathOverlay #ixCover [data-preview] .im-axon{max-height:208px}
+  #dialog.pathOverlay #ixTop .ix-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #dialog.pathOverlay #ixIsland .im-island{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px}
+  #dialog.pathOverlay #ixIsland .im-study .im-pair{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:center}
+  #dialog.pathOverlay #ixIsland .im-study :is(.im-axon,.im-plan){max-height:clamp(92px,16dvh,160px);margin-block:4px}
+  #dialog.pathOverlay #ixIsland .im-study [data-preview]{display:grid;gap:6px}
+  #dialog.pathOverlay #ixIsland .im-study .ix-table{max-height:156px}
+  #dialog.pathOverlay #ixIsland .im-study .ix-table :is(td,th){padding:4px}
+  #dialog.pathOverlay #ixIsland .im-study .im-pair{margin:0}
+  #dialog.pathOverlay #ixIsland :is(.im-study,.im-controls){gap:8px}
+}
+@media(min-width:980px){
+  #dialog.pathOverlay .k-choose{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(min-width:761px) and (max-height:795px), (min-width:761px) and (max-width:1060px){
+  #dialog.pathOverlay form.ix{gap:8px}
+  #dialog.pathOverlay .pathDuo>div{gap:8px}
+  #dialog.pathOverlay .ix :is(.ix-note,.ix-warn){padding:6px 8px;line-height:1.35}
+  #dialog.pathOverlay .ix input[type=text],#dialog.pathOverlay .ix select{height:32px}
+  #dialog.pathOverlay .ix .ix-val small{top:6px}
+  #dialog.pathOverlay .ix :is(.ix-table td,.ix-table th){padding-block:5px}
+  #dialog.pathOverlay #ixTolerance .ix-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #dialog.pathOverlay #ixTolerance .pathDuo{grid-template-columns:minmax(0,1fr) minmax(0,1.22fr)}
+  #dialog.pathOverlay #ixIsland .im-study :is(.im-axon,.im-plan){max-height:104px}
+  #dialog.pathOverlay #ixIsland .im-study .ix-table :is(td,th){padding:3px 5px}
+  #dialog.pathOverlay #ixIsland .im-controls .ix-note{font-size:13px}
+  #dialog.pathOverlay #ixMotion .ix-view-side{max-height:calc(var(--detail-h) - 238px)}
+}
+
+@media(min-width:980px) and (max-width:1130px){
+  #projectPath[open]{--path-x:16px;--path-gap:16px}
+  .pathLayout{grid-template-columns:268px minmax(0,1fr)}
+  #projectPath .pathSteps li{padding-block:8px}
+  #projectPath .pathSteps li>span{font-size:13px}
+  #projectPath .pathSteps p{font-size:13px}
+  .pathSteps .pathLinks>div{column-gap:10px}
+  .pathSteps button[data-path]{font-size:13px;min-height:26px}
+}
+@media(min-width:761px) and (max-width:979px){
+  .pathSteps li{padding-block:8px}
+  .pathSteps button[data-path]{min-height:28px}
+  .pathSample{gap:8px}
+  .pathDiagram>svg{height:94px}
+  .pathDiagram .backDetail{max-width:240px}
+  .pathInputs p{font-size:13px}
+  :is(#pathEdit,#chooseBack) .passChoices>div{grid-template-columns:repeat(2,minmax(0,1fr))}
+  :is(#pathEdit,#chooseBack) .passChoices label{padding:8px}
+  #dialog.pathOverlay .k-choose{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+  #dialog.pathOverlay .k-choose .template{padding:6px;min-height:64px}
+  #dialog.pathOverlay .k-choose .template:before{display:none}
+  #dialog.pathOverlay .k-choose .template b{font-size:14px}
+  #dialog.pathOverlay .k-choose .template span{gap:2px}
+  #dialog.pathOverlay #ixIsland .im-island{gap:12px}
+  #dialog.pathOverlay #ixIsland .im-controls{gap:6px}
+  #dialog.pathOverlay #ixIsland .im-controls h3{margin-block:4px}
+  #dialog.pathOverlay #ixIsland .im-controls .ix-grid{column-gap:6px}
+  #dialog.pathOverlay #ixIsland .ix-grid:has(input[name=totalW]),#dialog.pathOverlay #ixIsland .ix-grid:has(input[name=left]){grid-template-columns:repeat(4,minmax(0,1fr))}
+  #dialog.pathOverlay #ixIsland .im-controls label{font-size:12px;overflow-wrap:normal}
+  #dialog.pathOverlay #ixIsland .im-controls .ix-val input{padding-right:26px}
+  #dialog.pathOverlay #ixIsland .im-controls .ix-val small{right:5px}
+}
+@media(min-width:761px) and (max-width:1140px){
+  #dialog.pathOverlay :is(#ixPlan,#ixTolerance) .ix-table table{table-layout:fixed;width:100%}
+  #dialog.pathOverlay :is(#ixPlan,#ixTolerance) .ix-table :is(th,td){min-width:0;font-size:12px;letter-spacing:0;overflow-wrap:anywhere;padding-inline:4px}
+}
+@media(max-width:979px){
+  #dialog.pathOverlay:has(#fittingChoice) .pathViews{display:flex}
+  #dialog.pathOverlay .pathViews{align-items:center;gap:4px;padding:4px 12px;border-bottom:1px solid var(--line);flex:none}
+  #dialog.pathOverlay .pathViews button{flex:1 1 auto;padding:4px 8px;height:auto;min-height:30px;border-radius:6px;color:var(--sub);font-size:13px;text-align:center}
+  #dialog.pathOverlay .pathViews [aria-pressed=true]{color:var(--on-active);background:var(--active);font-weight:610}
+}
+@media(max-width:760px){
+  #dialog.pathOverlay:not(:has(#fittingChoice)) .pathViews{display:flex}
+  #dialog.pathOverlay:not(:has(:is(#pathEdit,#chooseBack) .passChoices)) .pathViews [data-pane=ends]{display:none}
+  #dialog.pathOverlay:has(.passChoices:not(:has(input:checked))) .pathViews [data-pane=ends][aria-pressed=false]{color:#844910;background:#fff1da}
+  #dialog.pathOverlay form:not([data-pane=preview]) :is(.pathSample,.im-study,.pathDuo>div:last-child),
+  #dialog.pathOverlay form[data-pane=preview] :is(.pathInputs,.im-controls,.pathDuo>div:first-child),
+  #dialog.pathOverlay :is(#pathEdit,#chooseBack)[data-pane=ends] .pathInputs>:not([data-back-choice]),
+  #dialog.pathOverlay :is(#pathEdit,#chooseBack)[data-pane=fields] [data-back-choice]:has(.passChoices){display:none}
+  :is(#pathEdit,#chooseBack) .pathFields{grid-template-columns:minmax(0,1fr)}
+  :is(#pathEdit,#chooseBack) .pathInputs>strong{display:none}
+  #dialog.pathOverlay :is(#pathEdit,#chooseBack) .setupGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 8px}
+  #dialog.pathOverlay :is(#pathEdit,#chooseBack) .setupGrid label{font-size:12px}
+  #dialog.pathOverlay :is(#pathEdit,#chooseBack) .setupGrid :is(select,input){height:32px;padding:4px 6px}
+  #dialog.pathOverlay :is(#pathEdit,#chooseBack) .setupGrid select{padding-right:20px}
+  #dialog.pathOverlay :is(#pathEdit,#chooseBack) .pathQuotas{grid-template-columns:repeat(2,minmax(0,1fr))}
+  :is(#pathEdit,#chooseBack) .pathInputs p{font-size:13px}
+  :is(#pathEdit,#chooseBack) .pathFields{margin-bottom:8px}
+  :is(#pathEdit,#chooseBack) .passChoices>div{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  :is(#pathEdit,#chooseBack) .passChoices label{padding:6px;gap:4px}
+  :is(#pathEdit,#chooseBack) .passChoices small{font-size:12px}
+  :is(#pathEdit,#chooseBack) .passChoices svg{height:32px;margin-top:2px}
+  :is(#pathEdit,#chooseBack) .passChoices legend{font-size:13px;margin-bottom:4px}
+  :is(#pathEdit,#chooseBack) .pathActions [role=status]:not(:empty){max-height:3.2em;overflow:auto}
+  #dialog.pathOverlay[open]>.modalbody{scroll-padding-block:4px 76px}
+  #dialog.pathOverlay .pathDuo>div{gap:8px}
+  #dialog.pathOverlay #ixIsland[data-pane=fields] .im-controls .pathMargins,
+  #dialog.pathOverlay #ixIsland[data-pane=margins] .im-controls>:not(.pathMargins),
+  #dialog.pathOverlay :is(#ixAssembly,#ixMotion)[data-pane=fields] .ix-view-side,
+  #dialog.pathOverlay :is(#ixAssembly,#ixMotion)[data-pane=step] .ix-view>div:first-child,
+  #dialog.pathOverlay :is(#ixAssembly,#ixMotion)[data-pane=notes] .ix-view,
+  #dialog.pathOverlay :is(#ixAssembly,#ixMotion):not([data-pane=notes])>:is(.ix-bar,.ix-note){display:none}
+  #dialog.pathOverlay :is(#ixAssembly,#ixMotion) .ix-view{display:block}
+  #dialog.pathOverlay :is(#ixAssembly,#ixMotion) .ix-stage{height:clamp(108px,calc(var(--detail-h) - 180px),348px)}
+  #dialog.pathOverlay :is(#ixAssembly,#ixMotion) .ix-row{margin-top:4px;gap:4px}
+  #dialog.pathOverlay :is(#ixAssembly,#ixMotion) .ix-row button{padding:4px 8px;min-height:30px}
+  #dialog.pathOverlay #ixIsland .im-controls{gap:6px}
+  #dialog.pathOverlay #ixIsland .im-controls>h3{display:none}
+  #dialog.pathOverlay #ixIsland .im-controls .ix-grid{gap:6px}
+  #dialog.pathOverlay #ixIsland .im-controls :is(input[type=text],select){height:32px}
+  #dialog.pathOverlay #ixIsland .im-controls .ix-val small{top:6px}
+  #dialog.pathOverlay #ixIsland .im-controls .ix-note{padding:5px 8px;line-height:1.3}
+  #dialog.pathOverlay :is(#pathEdit,#chooseBack) .setupGrid select[name=backMode]{font-size:14px}
+  #dialog.pathOverlay .k-choose{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+  #dialog.pathOverlay .k-choose .template{padding:6px;min-height:60px}
+  #dialog.pathOverlay .k-choose .template:before{display:none}
+  #dialog.pathOverlay .k-choose .template b{font-size:13px;line-height:1.2}
+  #dialog.pathOverlay .k-choose .template small{font-size:11px}
+  #dialog.pathOverlay .k-choose .template span{gap:2px}
+}
+
+
+#dialog.pathOverlay #ixIsland:has(.pathSeats:not([open])) .im-study>.ix-note{display:none}
+@media(min-width:761px) and (max-height:690px){
+  #projectPath~#dialog.pathOverlay[open]{--detail-h:min(94dvh,calc(var(--detail-w) * .88))}
+  #projectPath .pathHead{padding-block:8px}
+  .pathLayout{padding-block:8px}
+  #dialog.pathOverlay[open]>.modalhead{padding-block:4px}
+  #dialog.pathOverlay[open]>.modalbody{padding-top:8px}
+  #dialog.pathOverlay #ixIsland .im-controls{gap:6px}
+  #dialog.pathOverlay #ixIsland .im-controls .ix-note{line-height:1.3;padding:4px 6px}
+  #dialog.pathOverlay #ixIsland .im-controls h3{margin-top:0}
+}

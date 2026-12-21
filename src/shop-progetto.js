@@ -1,14 +1,16 @@
+import {localThickness} from './struttura.js'
 import {packSize,tableNeeds,tableKinds,tableKey,tableItems} from './famiglie.js'
 import {family} from './fissaggi.js'
 import {productRef,checkFit,isApplianceDoor} from './incasso.js'
 import {design,stockOf} from './mobile.js'
-import {hingeDefaults,concealedDefaults,frontThickness} from './ferramenta.js'
-import {specDefaults} from './compatibilita.js'
+import {ensureHinge,concealedDefaults,frontThickness} from './ferramenta.js'
+import {specDefaults,checkNote,wallType} from './compatibilita.js'
 import {setHanging} from './sospensioni.js'
 import {fmt,round,massOf} from './misure.js'
 import {fitsCleat,setFinish,targetsFor} from './finiture.js'
 import {cash,clean,fold} from './shop-dati.js'
 import {plan} from './tagli.js'
+import {applyProfile} from './profilo-articolo.js'
 
 const range=s=>{
   if(typeof s==='number')return [s,s]
@@ -23,7 +25,7 @@ const mountOf=r=>{
 }
 const matched=(targets,yes,no)=>({ok:!!targets.length,targets,reason:targets.length?yes:no})
 const matchBay=(i)=>'vano'+(i+1)
-export const bayNumber=target=>/^vano[1-6]$/.test(target)?+target.slice(4)-1:0
+export const bayNumber=target=>/^vano[1-9]\d?$/.test(target)?+target.slice(4)-1:0
 export const boardParts=(m,target)=>!target||target==='mobile'?m.parts:m.parts.filter(o=>o.id===target)
 export const targetName=(m,target)=>target==='mobile'?'Mobile intero':/^vano/.test(target)?'Vano '+target.slice(4):
   (m.parts.find(o=>o.id===target)?.name||'Pezzo assente')+' · '+target
@@ -81,6 +83,30 @@ export function kitchenMatch(a,kitchen){
   }
   return found
 }
+// Per i profili disegnati nello Shop valgono le quote correnti della
+// scheda, anche quando il JSON di provenienza aveva altre dimensioni.
+function profileMatch(a,p,m,bays){
+  if(a.raw.profilo_da_verificare)return matched([],'','Controlla le quote nell’Editor ferramenta prima di confermare la compatibilità.')
+  const profile=a.raw.profilo_incastro,wall=wallType(a.kind),door=a.kind==='hinge'
+  if(p.family||p.builtin||!wall&&p.sliding)return matched([],'','Verifica il progetto e il tipo di frontale.')
+  const candidates=wall?m.mount?.mode==='rail'?[0]:[]:bays.filter(i=>door?p.bays[i].doors:p.bays[i].drawers)
+  let reason=wall?'Richiede un pensile con sospensione a binario.':door?'Inserisci un’anta nel vano.':'Inserisci i cassetti nel vano.'
+  const targets=[]
+  for(const i of candidates){
+    const pose=p.bays[i]?.fronts?.[door?'door':'drawer']||'overlay'
+    if(!wall&&profile.spec.mount&&profile.spec.mount!==pose){reason='La posa del frontale è diversa da quella prevista dall’articolo.';continue}
+    try{
+      const q=structuredClone(p)
+      applyProfile(q,i,profile)
+      const trial=design(q)
+      const limit=trial.compatibility.find(c=>c.type===a.kind&&(wall||c.bay===i)&&c.state==='warn')
+      const issue=trial.hardwareIssues[0]||trial.recessIssues?.[0]||(limit&&checkNote(limit))
+      if(issue){reason=issue;continue}
+      targets.push(wall?'mobile':matchBay(i))
+    }catch(e){reason=e.message}
+  }
+  return matched(targets,'Il profilo rispetta gli ingombri e i limiti indicati. Controlla le quote mancanti e la portata sulla scheda.',reason)
+}
 export function assess(a,p,m,target=''){
   const d=a.raw.dimensioni||{},w=a.raw.lavorazioni_montaggio||{}
   const mobile=ok=>ok?['mobile']:[]
@@ -99,6 +125,7 @@ export function assess(a,p,m,target=''){
   }
   const part=m.parts.find(o=>o.id===target)
   const bays=p.bays.flatMap((b,i)=>part?.bay!=null&&part.bay!==i?[]:[i])
+  if(a.raw.profilo_incastro)return profileMatch(a,p,m,bays)
   if(a.kind==='hinge'){
     const limits=range(d.spessore_anta_compatibile_mm),mount=mountOf(a),t=frontThickness(p)
     const fits=bays.filter(i=>{
@@ -178,11 +205,14 @@ export function boardFinish(a,options={}){
 function thickness(q,o,t){
   if(o.role==='tabletop'){q.table.topT=t;return 'piano del tavolo'}
   if(o.role==='back'){q.back=t;return 'schiena'}
-  if(['door','drawerFace'].includes(o.role)){q.frontT=t;return 'ante e frontali di tutti i vani'}
+  if(o.role==='divider'||o.role==='shelf'){localThickness(q,o.id,t);return o.id+' · '+o.name}
+  if(o.role==='door'){q.frontT=t;return q.drawerFrontT?'ante di tutti i vani':'ante e frontali che ne seguono lo spessore'}
+  if(o.role==='drawerFace'){q.drawerFrontT=t;return 'frontali dei cassetti di tutti i vani'}
   if(o.drawer){
-    const base=o.role==='drawerBottom'
-    q.bays[o.bay].drawers[base?'floorT':'sideT']=t
-    return (base?'fondi':'sponde, retro e controfrontali')+' dei cassetti nel vano '+(o.bay+1)
+    const [key,label]=({drawerBottom:['floorT','fondi'],drawerSide:['sideT','sponde e pezzi collegati'],
+      drawerInner:['innerT','controfrontali'],drawerBack:['rearT','retro']})[o.role]
+    q.bays[o.bay].drawers[key]=t
+    return label+' dei cassetti nel vano '+(o.bay+1)
   }
   if(o.role==='cleat'){q.hanging.thickness=t;return 'entrambi i listelli'}
   q.t=t
@@ -217,6 +247,9 @@ export function proposeBoard(p,m,a,id,scope='one',options={}){
 
 // Anche senza catalogo riconosciamo il tipo di posa e le quote nominali.
 export function mountingType(a){
+  const p=a.raw?.profilo_incastro
+  if(p?.type==='hinge')return p.spec.mount
+  if(p?.type==='guide')return p.hidden?'concealed':'lateral'
   if(a.kind==='hinge'&&a.raw)return mountOf(a)
   if(a.kind!=='guide')return ''
   const name=fold(a.name)
@@ -224,6 +257,14 @@ export function mountingType(a){
   return /lateral[ei]/.test(name)?'lateral':''
 }
 export function mountingSize(a){
+  const p=a.raw?.profilo_incastro
+  if(p){
+    const keys={guide:['r.length'],hinge:['h.cup','h.cupDepth'],hanger:['a.plateD'],rail:['a.railHeight']}[p.type]
+    if(keys&&p.type!=='rail'){
+      const dims=keys.map(k=>Number(p.values[k].replace(',','.')))
+      return dims.every(n=>n>0)?dims:null
+    }
+  }
   const d=a.raw?.dimensioni||{},w=a.raw?.lavorazioni_montaggio||{}
   const values={
     peg:[d.spessore_mm,d.lunghezza_mm],
@@ -339,7 +380,7 @@ export const firstScrew=r=>{
   return s&&+s[1]>0&&+s[1]<=1800?+s[1]:null
 }
 export const canDraft=(a,p,i)=>a.kind==='hinge'?!!p.bays[i]?.doors:a.kind==='guide'?!!p.bays[i]?.drawers:
-  !p.base&&(a.kind==='hanger'&&!!a.raw.lavorazioni_montaggio?.foro_fianco_diametro_mm||a.kind==='rail'&&!!a.raw.dimensioni?.lunghezza_mm&&a.maker!=='IKEA'&&!/^PIASTRA/.test(a.id))
+  !p.base&&(!!a.raw.profilo_incastro||a.kind==='hanger'&&!!a.raw.lavorazioni_montaggio?.foro_fianco_diametro_mm||a.kind==='rail'&&!!a.raw.dimensioni?.lunghezza_mm&&a.maker!=='IKEA'&&!/^PIASTRA/.test(a.id))
 
 // Le quote non dichiarate non vengono ricostruite. Il passaggio all'editor
 // è una bozza: la geometria cambia solo dopo la conferma nel modulo.
@@ -347,7 +388,7 @@ export function hardwareDraft(p,m,a,i){
   if(!canDraft(a,p,i))throw Error('Configura prima il vano o la sospensione del pensile.')
   const q=structuredClone(p),b=q.bays[i],kind=a.kind
   const r=a.raw,d=r.dimensioni||{},w=r.lavorazioni_montaggio||{},tech=r.specifiche_tecniche||{}
-  for(const value of [r.estensione_o_apertura?.angolo_apertura_gradi,r.estensione_o_apertura?.corsa_estrazione_mm,
+  if(!r.profilo_incastro)for(const value of [r.estensione_o_apertura?.angolo_apertura_gradi,r.estensione_o_apertura?.corsa_estrazione_mm,
     d.diametro_scodellino_mm,d.profondita_scodellino_mm,d.lunghezza_nominale_NL_mm,d.profondita_mm,
     d.altezza_mm,d.larghezza_altezza_mm,d.lunghezza_mm,d.ritorno_schienale_min_mm,w.foro_tazza_diametro_mm,
     w.foro_tazza_profondita_mm,w.foro_fianco_diametro_mm,w.foro_fianco_profondita_mm,tech.carico_ottimale_lavoro_kg]){
@@ -356,8 +397,11 @@ export function hardwareDraft(p,m,a,i){
   const text=v=>clean(v,70)
   const spec={...specDefaults(kind),name:text(a.name),code:text(a.code),maker:a.maker==='Non indicato'?'':text(a.maker),price:cash(a.cost||0)}
   const notes=[]
-  if(kind==='hinge'){
-    const h=b.hinge??=hingeDefaults()
+  if(r.profilo_incastro){
+    applyProfile(q,i,r.profilo_incastro)
+    notes.push('Profilo dello Shop. Verifica la posa e le misure effettive prima di lavorare.')
+  }else if(kind==='hinge'){
+    const h=ensureHinge(b)
     const [lo,hi]=range(d.spessore_anta_compatibile_mm)
     spec.minT=lo||0;spec.maxT=hi||0;spec.mount=mountOf(a)
     spec.maxOpen=r.estensione_o_apertura?.angolo_apertura_gradi||0
