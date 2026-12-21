@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {devices} from 'playwright'
+import {workbench} from '../../test/avvio-ui.mjs'
 
 // Misura in fotogrammi reali la linea dell'intestazione. La posizione finale
 // da sola non consente di distinguere lo scorrimento da un salto istantaneo.
@@ -86,6 +87,7 @@ export async function verifyMenus({page,origin,local}){
       const press=target=>touch?test.tap(target):test.click(target)
       test.setDefaultTimeout(8000)
       await test.goto(origin+'/')
+      await workbench(test)
       await test.waitForSelector('html[data-ready=true] #navHighlight')
       await test.evaluate(()=>document.fonts.ready)
       assert.equal(await test.evaluate(()=>navigator.maxTouchPoints>0),touch)
@@ -103,8 +105,8 @@ export async function verifyMenus({page,origin,local}){
             assert.equal(await test.locator('#app').getAttribute('data-tab'),'model')
             rows+=await readable(panel,count)
             if(local&&(width===390||width===1440))await test.screenshot({path:'.build/menu-'+label+'.png',scale:'css'})
-            const close=touch?()=>press(name==='officina'?trigger:'#projectName'):
-              name==='officina'?()=>test.keyboard.press('Escape'):()=>press('#projectName')
+            const close=touch?()=>press(name==='officina'?trigger:'#status'):
+              name==='officina'?()=>test.keyboard.press('Escape'):()=>press('#status')
             const back=await slide(test,model,close)
             minFrames=Math.min(minFrames,start.intermediate,back.intermediate)
             assert.equal(await test.locator(trigger).getAttribute('aria-expanded'),'false')
@@ -132,7 +134,7 @@ export async function verifyMenus({page,origin,local}){
           assert.equal(await test.locator(group).getAttribute('aria-current'),'true')
           await slide(test,other,()=>press(other))
           assert.equal(await test.locator(group).getAttribute('aria-current'),'true')
-          await slide(test,group,()=>press('#projectName'))
+          await slide(test,group,()=>press('#status'))
           assert.equal(await test.locator('#app').getAttribute('data-tab'),section)
           animations+=3
         }

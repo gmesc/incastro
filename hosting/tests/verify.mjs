@@ -4,6 +4,7 @@ import {createHash,randomUUID} from 'node:crypto'
 import {join} from 'node:path'
 import {strict as assert} from 'node:assert'
 import {verifyMenus} from './menus.mjs'
+import {pickModel,workbench} from '../../test/avvio-ui.mjs'
 
 export async function verify({origin,pass,localData}){
   const local=!!localData
@@ -96,6 +97,7 @@ export async function verify({origin,pass,localData}){
     phase('Accesso alla postazione')
     assert.equal(await send(pass.toString('utf8')),303)
     await page.locator('html[data-ready=true][data-engine=cpp]').waitFor({state:'attached'})
+    await workbench(page)
     await page.locator('#host canvas').first().waitFor()
     const granted=(await ctx.cookies()).find(c=>c.name===pre.name)
     assert.ok(granted?.value!==pre.value&&granted?.httpOnly&&granted.secure)
@@ -147,7 +149,7 @@ export async function verify({origin,pass,localData}){
     await page.click('#toBench')
     await page.frameLocator('#lab').locator('#phaseHighlight').waitFor({state:'attached'})
     await page.goto(origin+'/')
-    await page.waitForSelector('html[data-ready=true]')
+    await workbench(page)
     await page.click('[aria-controls=shopMenu]')
     await page.click('#shopMenu [data-act=studio]')
     await page.locator('#studio .studio-host canvas').waitFor()
@@ -169,16 +171,16 @@ export async function verify({origin,pass,localData}){
       })
     }
     await other.goto(origin+'/')
-    await other.waitForSelector('html[data-ready=true]')
+    await workbench(other)
     if(local){
       phase('Accesso senza WebGL')
       await other.waitForSelector('.simple-view [data-panel]>div')
       await other.click('#cam [data-view=side]')
       assert.equal(await other.getAttribute('#cam [data-view=side]','aria-pressed'),'true')
       phase('Madia con ante e cassetti nella vista compatibile')
-      await other.click('#file')
-      await other.click('#dialog [data-family=cabinet]')
-      await other.click('#dialog [data-act=mixedExample]')
+      await pickModel(other,'mixed')
+      await other.click('#tools [data-tool=shelves]')
+      await other.selectOption('#shelfSpace','1')
       assert.equal(await other.inputValue('#spaceCount'),'2')
       await other.selectOption('#shelfSpace','0')
       await other.click('#spaceHand')
