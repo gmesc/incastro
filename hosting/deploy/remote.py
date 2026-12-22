@@ -28,6 +28,25 @@ ACCESS = DATA / "access.json"
 MAX_SIZE = 32 * 1024 * 1024
 entrypoints = {"index.php": "server/index.php", ".htaccess": "server/htaccess"}
 
+# Transizione circoscritta dalla pagina di solo accesso alla presentazione.
+# Per entrambi i file sono fissate le impronte prima e dopo. Tutto il resto
+# del login, i file di Apache, i limiti e il provisioning restano identici.
+PUBLIC_TRANSITION = {
+    "server/access.php": (
+        "2186c464aa627996258ea237f9131199413aa3b05945f4e440c89713a6a1629a",
+        "8e10a5dc970c3aa8dc8bb8a9552902e05195a3af9395941592cc3b18970221dd",
+    ),
+    "login/marchio.svg": (
+        "d5ffc5ec684c171705b5f6bd9fdf84ec8b824ea420c1a03ce34096f0ec617dec",
+        "fd44708fd0119c6c3b0f6eb31c87c5f27855289f27ab0576bc47b52e5bb38ec9",
+    ),
+}
+SITE_NAME = (
+    r"site/(?:index\.html|guida/index\.html|OFL-Atkinson\.txt|LICENSE-three\.txt"
+    r"|favicon\.(?:svg|ico)|favicon-(?:16|32|48)\.png|apple-touch-icon\.png"
+    r"|viste/[a-z0-9-]+\.webp|guida/viste/[a-z0-9-]+\.png)"
+)
+
 
 def check(condition, reason):
     if not condition:
@@ -92,17 +111,17 @@ def unpack(payload, release, expected):
             check(
                 member.isreg()
                 and not member.linkname
-                and re.fullmatch(
+                and (re.fullmatch(
                     r"(?:app/(?:assets/)?|login/|server/|deploy/)[a-zA-Z0-9][a-zA-Z0-9.-]*",
                     name,
-                )
+                ) or re.fullmatch(SITE_NAME, name))
                 and name not in files
                 and member.size > 0
                 and member.mode == 0o600,
                 "member",
             )
             size += member.size
-            check(size <= MAX_SIZE and len(files) < 100, "size")
+            check(size <= MAX_SIZE and len(files) < 180, "size")
             files[name] = tar.extractfile(member).read()
             check(len(files[name]) == member.size, "truncated")
     if not os.path.lexists(release):
@@ -252,6 +271,19 @@ def active_files():
     return link, files
 
 
+def check_update(current, files):
+    stable = {k for k in set(current) | set(files) if not k.startswith(("app/", "site/"))}
+    changed = {k for k in stable if current.get(k) != files.get(k)}
+    check({"site/index.html", "site/guida/index.html"} <= set(files), "missing-site")
+    if not changed:
+        check("site/index.html" in current, "server-change")
+        return
+    check(not any(k.startswith("site/") for k in current)
+          and changed == set(PUBLIC_TRANSITION), "server-change")
+    for k, pair in PUBLIC_TRANSITION.items():
+        check(k in current and k in files and (digest(current[k]), digest(files[k])) == pair, "server-change")
+
+
 def prepare_update(release, transaction, fingerprint, previous):
     old, current = active_files()
     check(content_id(current) == previous, "other-release")
@@ -259,9 +291,7 @@ def prepare_update(release, transaction, fingerprint, previous):
     check(not os.path.lexists(transaction), "transaction")
     original(BACKUP)
     files = unpack(sys.stdin.buffer.read(MAX_SIZE + 1), release, fingerprint)
-    # Un aggiornamento funzionale può sostituire solo il codice applicativo.
-    stable = lambda group: {k: v for k, v in group.items() if not k.startswith("app/")}
-    check(stable(files) == stable(current), "server-change")
+    check_update(current, files)
     directory(transaction)
     write(transaction / "inventory", inventory(files))
     write(transaction / "previous", old.encode())

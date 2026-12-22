@@ -312,7 +312,9 @@ function sectionFlat(page){
   if(o.raised)return html+
     txt(176,62.4,'Guida a scomparsa   ·   Fondo CB rialzato',3.38,700,'start',97)+
     txt(176,69.2,'Dal basso a sotto il fondo '+fmt(o.raised.rise)+' mm   ·   spessore '+fmt(o.raised.t)+' mm',3.15,500,'start',97,sub)
-  html+=txt(176,62.4,'Nessuna scanalatura per la schiena su questa faccia.',3.15,500,'start',97)
+  // Le schiene parziali hanno cave locali descritte nella tavola Fresature.
+  const cava=o.routes?.some(r=>r.face===page.face.side&&r.type==='back')
+  html+=txt(176,62.4,cava?'Cava per la schiena · vedi tavola Fresature.':'Nessuna scanalatura per la schiena su questa faccia.',3.15,500,'start',97)
   html+=txt(176,69.2,o.role==='back'?'Verifica il verso e il gioco in montaggio.':'Leggi i riferimenti con il mobile visto dal davanti.',3.15,400,'start',97,sub)
   return html
 }

@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Incastro · Scegli mobile e Progetto · Guida illustrata</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#16374b;--dim:#425d6f;--link:#006392;--seam:#cbdce3;color:var(--ink);font:16px/1.47 system-ui,sans-serif;background:#f3f7f9}
+body{margin:0}
+header,nav{display:flex;align-items:center;gap:12px}
+header{min-height:72px;padding:12px clamp(18px,3vw,64px);background:white;border-bottom:1px solid var(--seam);justify-content:space-between}
+h1{font-size:17px;margin:0;line-height:1.3;letter-spacing:-.015em;font-weight:660}
+h1 span{font-weight:450;color:var(--dim);margin-left:12px;padding-left:12px;border-left:1px solid var(--seam)}
+a{color:var(--link);text-underline-offset:3px;font-weight:570}
+header a{white-space:nowrap;font-size:14px}
+nav{gap:6px;font-size:14px;min-width:0}
+button,select{color:var(--ink);background:white;border:1px solid #abc5d3;height:44px;border-radius:7px;cursor:pointer;font:inherit}
+button{width:44px;flex:none;font-size:22px;line-height:1}
+button:hover,select:hover{background:#eef8fc}
+button:disabled{opacity:.4;cursor:default}
+select{font-weight:580;max-width:380px;min-width:0;padding:0 12px;text-overflow:ellipsis}
+:focus-visible{outline:3px solid #017ebf;outline-offset:3px}
+main{max-width:1900px;margin:auto}
+article{display:grid;align-items:center;grid-template-columns:minmax(252px,24%) 1fr;gap:clamp(20px,3vw,60px);padding:clamp(18px,3vw,64px)}
+section{min-width:0}
+small{font-weight:640;font-size:13px;color:var(--link);font-variant-numeric:tabular-nums}
+h2{font-size:clamp(25px,2.25vw,40px);font-weight:660;line-height:1.13;letter-spacing:-.033em;margin:14px 0 24px;text-wrap:balance}
+p{font-size:clamp(15px,1.16vw,19px);line-height:1.53;color:var(--dim);margin:1em 0 0}
+b{color:var(--ink);font-weight:635}
+.preview{display:block;cursor:zoom-in;justify-self:center;min-width:0}
+img{display:block;width:auto;height:auto;max-width:100%;max-height:calc(100dvh - 148px);box-shadow:0 4px 26px #06364d13;outline:1px solid var(--seam);border-radius:5px}
+[hidden]{display:none}
+@media screen{
+.enhanced article{min-height:calc(100dvh - 73px)}
+.enhanced article:not(.current){display:none}
+}
+@media screen and (max-width:1100px) and (min-width:961px){
+h1 span{display:none}
+}
+@media screen and (max-width:960px){
+header{flex-wrap:wrap;gap:12px}
+nav{order:3;width:100%}
+select{max-width:none;flex:1}
+article,.enhanced article{display:flex;flex-direction:column;align-items:stretch;min-height:auto;gap:24px}
+h2{font-size:25px;margin:6px 0 14px}
+p{font-size:16px;margin:10px 0}
+img{margin:auto;max-height:none}
+}
+@media screen and (max-width:580px){
+h1 span{display:none}
+header,article{padding:15px}
+h2{font-size:23px}
+article,.enhanced article{gap:14px}
+}
+@media screen and (max-width:375px) and (max-height:680px){
+header{gap:6px;padding:8px 12px}
+article,.enhanced article{gap:6px;padding:8px 14px}
+h2{font-size:20px;margin:4px 0 8px}
+p{font-size:14px;line-height:1.38;margin:7px 0}
+}
+@media (max-height:630px) and (min-width:961px){
+article{padding-top:16px;padding-bottom:16px;grid-template-columns:minmax(290px,30%) 1fr}
+h2{font-size:24px;margin:6px 0 12px}
+p{font-size:14px;margin-top:8px}
+}
+@page{size:A4 landscape;margin:10mm}
+@media print{
+header{display:none}
+:root{background:white}
+article{break-after:page;break-inside:avoid;height:185mm;gap:7mm;padding:0;grid-template-columns:66mm minmax(0,1fr)}
+article:last-child{break-after:auto}
+h2{font-size:17pt}
+p{font-size:10.5pt}
+img{max-height:166mm;box-shadow:none}
+}
+</style>
+<header>
+  <h1>Incastro<span>Guida a Progetto</span></h1>
+  <nav hidden aria-label="Sfoglia la guida">
+    <button id="before" type="button" aria-label="Passaggio precedente">←</button>
+    <select id="pages" aria-label="Passaggio della guida"></select>
+    <button id="after" type="button" aria-label="Passaggio successivo">→</button>
+  </nav>
+  <a href="../../Falegnameria/Incastro.html" target="_blank" rel="noopener">Apri Incastro ↗</a>
+</header>
+<main aria-live="polite">
+<article id="scegli" data-group="Avvio">
+  <section>
+    <small>01 / 35 · Avvio</small>
+    <h2>Dai un nome al mobile</h2>
+    <p>Premi il logo e scrivi il <b>Nome progetto</b>. Scegli la famiglia e cerca un modello nella colonna centrale. La lista comprende i design modulari.</p>
+    <p>Ruota il mobile. Prova <b>Fianchi estesi</b>, <b>Casuale</b> e <b>Apri</b>. <b>Adatta</b> apre la variante che vedi. <b>Progetta</b> ti guida nelle decisioni.</p>
+  </section>
+  <a class="preview" href="viste/percorso-scegli.png" target="_blank" rel="noopener" aria-label="Ingrandisci la schermata in una nuova scheda"><img src="viste/percorso-scegli.png" alt="Le tre colonne con nome e famiglia, elenco dei modelli e anteprima della madia aperta."></a>
+</article>
+
+<article id="concetto" data-group="Avvio">
+  <section>
+    <small>02 / 35 · Avvio</small>
+    <h2>Quali pezzi attraversano il mobile?</h2>
+    <p>Con i <b>divisori verticali interi</b> decidi i vani da sinistra a destra. Ogni vano ha i suoi ripiani. Con i <b>ripiani passanti</b> parti dai piani orizzontali e dividi ogni fila.</p>
+    <p>Questa scelta fissa la struttura alla conferma. Numero di vani, quote, spessori e frontali si possono ancora cambiare.</p>
+  </section>
+  <a class="preview" href="viste/percorso-concetto.png" target="_blank" rel="noopener" aria-label="Ingrandisci la schermata in una nuova scheda"><img src="viste/percorso-concetto.png" alt="Le due strutture a montanti verticali e a ripiani passanti viste di fronte."></a>
+</article>
+
+<article id="ripiani" data-group="Armadio">
+  <section>
+    <small>03 / 35 · Armadio</small>
+    <h2>Lascia spazio per gli abiti</h2>
+    <p>Da <b>Armadi e scaffali</b> scegli <b>Armadio a ripiani passanti</b>. Premi <b>Progetta</b> e avanza fino a <b>Ripiani passanti</b>. Due ripiani creano tre file.</p>
+    <p>Misura dalla faccia superiore del fondo al bordo inferiore di ogni ripiano. Qui le quote sono 410 e 1710 mm. Puoi scegliere spessore e carico per ogni ripiano.</p>
+  </section>
+  <a class="preview" href="viste/percorso-ripiani.png" target="_blank" rel="noopener" aria-label="Ingrandisci la schermata in una nuova scheda"><img src="viste/percorso-ripiani.png" alt="Armadio con due ripiani passanti e le quote dal fondo."></a>
+</article>
+
+<article id="vani" data-group="Armadio">
+  <section>
+    <small>04 / 35 · Armadio</small>
+    <h2>Dividi soltanto dove serve</h2>
+    <p>In <b>Vani per fila</b> procedi dal basso. Scegli un solo vano nella fila centrale per l’appendiabiti. Premi <b>Larghezze</b> per cambiare le misure dei singoli vani.</p>
+    <p>Qui il primo divisorio è da 25 mm. La larghezza dell’ultimo vano si ricalcola. Con <b>Ripristina passo</b> torni ai tre vani di partenza nella fila bassa.</p>
+  </section>
+  <a class="preview" href="viste/percorso-vani.png" target="_blank" rel="noopener" aria-label="Ingrandisci la schermata in una nuova scheda"><img src="viste/percorso-vani.png" alt="Due vani in basso, uno a tutta larghezza al centro e due in alto."></a>
+</article>
+
+<article id="schiene-miste" data-group="Schiene">
+  <section>
+    <small>05 / 35 · Schiene</small>
+    <h2>DOMINO sotto, scanalatura sopra</h2>
+    <p>In <b>Schiena</b> premi <b>Armadio misto</b>. Nel gruppo blu indica lo spessore reale, qui 19 mm. Con rientro 0 la schiena è a filo. I tasselli sono automatici.</p>
+    <p><b>Continua sugli appoggi</b> usa anche i divisori intermedi. In verde vedi la schiena unica in cava. Se compare un avviso, il passo <b>Interferenze</b> mostra i due scavi.</p>
+  </section>
+  <a class="preview" href="viste/percorso-schiene-miste.png" target="_blank" rel="noopener" aria-label="Ingrandisci la schermata in una nuova scheda"><img src="viste/percorso-schiene-miste.png" alt="Tre vani inferiori assegnati al gruppo DOMINO e i tre superiori alla schiena in scanalatura."></a>
+</article>
+
+<article id="schiene-vani" data-group="Schiene">
+  <section>
+    <small>06 / 35 · Schiene</small>
+    <h2>Quando conviene dividere la schiena</h2>
+    <p>Se vuoi che i divisori arrivino fino al retro, scegli <b>Un pannello per vano</b> nel primo gruppo. Nell’esempio il totale passa da due a quattro pannelli.</p>
+    <p>Per il gruppo in alto puoi mantenere la schiena continua oppure dividerla. Controlla <b>Dimensioni, appoggi e formato utile</b> e ruota il mobile con <b>3D</b>.</p>
+  </section>
+  <a class="preview" href="viste/percorso-schiene-vani.png" target="_blank" rel="noopener" aria-label="Ingrandisci la schermata in una nuova scheda"><img src="viste/percorso-schiene-vani.png" alt="La fila bassa usa tre schiene separate. In alto resta un unico pannello."></a>
+</article>
+
+<article id="libreria" data-group="Schiene">
+  <section>
+    <small>07 / 35 · Schiene</small>
+    <h2>Decidi quali vani chiudere</h2>
+    <p>Prova <b>Libreria con schiene alternate</b>. La mappa mostra il fronte. Seleziona il gruppo e spunta le caselle o una fila intera. Una seconda pressione libera il vano.</p>
+    <p>Puoi lasciare il retro aperto, spostare il vano in un altro gruppo o crearne uno nuovo. Qui tre schiene sono a DOMINO e due in scanalatura.</p>
+  </section>
+  <a class="preview" href="viste/percorso-libreria.png" target="_blank" rel="noopener" aria-label="Ingrandisci la schermata in una nuova scheda"><img src="viste/percorso-libreria.png" alt="Mappa della libreria con cinque vani coperti e quattro vani aperti."></a>
+</article>
+
+<article id="libreria-retro" data-group="Schiene">
+  <section>
+    <small>08 / 35 · Schiene</small>
+    <h2>Verifica la distribuzione dal retro</h2>
+    <p>Premi <b>Retro</b> per vedere le parti coperte e i passaggi liberi. Quando guardi da dietro, destra e sinistra si invertono rispetto alla vista dal fronte.</p>
+    <p>Per tornare alla selezione premi <b>Vani</b>. Confronta area e massa indicativa dei pannelli prima di scegliere la soluzione da costruire.</p>
+  </section>
+  <a class="preview" href="viste/percorso-libreria-retro.png" target="_blank" rel="noopener" aria-label="Ingrandisci la schermata in una nuova scheda"><img src="viste/percorso-libreria-retro.png" alt="Le cinque schiene viste dal retro della libreria."></a>
+</article>
+
+<article id="schiena-grande" data-group="Schiene">
+  <section>
+    <small>09 / 35 · Schiene</small>
+    <h2>Appoggia le giunte sui ripiani</h2>
+    <p>Apri <b>Armadio con giunte sui ripiani</b>. Il retro misura 2100 mm in larghezza. Il formato del materiale richiede più pannelli.</p>
+    <p>Con <b>Continua sugli appoggi</b>, il programma divide il retro in tre elementi. Controlla i codici dei ripiani che sostengono le due giunte.</p>
+  </section>
+  <a class="preview" href="viste/percorso-schiena-grande.png" target="_blank" rel="noopener" aria-label="Ingrandisci la schermata in una nuova scheda"><img src="viste/percorso-schiena-grande.png" alt="Tre pannelli in scanalatura nell’armadio largo 2100 mm."></a>
+</article>
+
+<article id="senza-appoggio" data-group="Schiene">
+  <section>
+    <small>10 / 35 · Schiene</small>
+    <h2>Se il pannello supera il foglio</h2>
+    <p>In <b>Formato dei fogli</b> imposta 1100 mm di larghezza. Con 5 mm di rifilo per lato ne rimangono 1090. La schiena S2 richiede 1175 mm.</p>
+    <p>La segnalazione indica il pezzo e il vano. Aggiungi un appoggio, modifica la suddivisione o scegli un foglio più grande. Una giunta nel vuoto resta esclusa.</p>
+  </section>
+  <a class="preview" href="viste/percorso-senza-appoggio.png" target="_blank" rel="noopener" aria-label="Ingrandisci la schermata in una nuova scheda"><img src="viste/percorso-senza-appoggio.png" alt="S2 supera la larghezza utile di 1090 mm. Mancano appoggi per un’altra giunta."></a>
+</article>
+
+<article id="interferenze" data-group="Giunti">
+  <section>
+    <small>11 / 35 · Giunti</small>
+    <h2>Dove si incontrano i due scavi</h2>
+    <p>Apri <b>Interferenze</b> nel progetto e guarda la sezione del giunto. In questo armadio il lembo dal retro misura 12 mm.</p>
+    <p>Sul ripiano R1.1 la cava di S2 dall’alto incontra la mortasa di S1 dal basso. Puoi provare un tassello più sottile oppure cambiare solo la cava coinvolta.</p>
+  </section>
+  <a class="preview" href="viste/percorso-interferenze.png" target="_blank" rel="noopener" aria-label="Ingrandisci la schermata in una nuova scheda"><img src="viste/percorso-interferenze.png" alt="Sezione del ripiano R1.1 con mortasa inferiore e scanalatura superiore sovrapposte."></a>
+</article>
+
+<article id="correzione" data-group="Giunti">
+  <section>
+    <small>12 / 35 · Giunti</small>
+    <h2>Confronta le due sezioni</h2>
+    <p>Scegli <b>Riduci la profondità della fresatura</b>. Confronta <b>Prima</b> e <b>Dopo</b>. La cava su R1.1 passa da 8 a 4 mm. S2 si accorcia di 4 mm.</p>
+    <p>Il millimetro residuo misura la distanza geometrica. Verifica la tenuta su scarto. <b>Annulla modifica</b> ti permette di provare un’altra soluzione.</p>
+  </section>
+  <a class="preview" href="viste/percorso-correzione.png" target="_blank" rel="noopener" aria-label="Ingrandisci la schermata in una nuova scheda"><img src="viste/percorso-correzione.png" alt="La cava di S2 sul ripiano passa a 4 mm. Lo spazio residuo nominale è di 1 mm."></a>
+</article>
+
+<article id="zoccolo-h" data-group="Giunti">
+  <section>
+    <small>13 / 35 · Giunti</small>
+    <h2>Una traversa centrale a H</h2>
+    <p>In <b>Zoccolo e appoggi</b> scegli <b>1 centrale · H</b>. Z1 collega i due lati ed è parallela al fronte. Con <b>Fianchi estesi</b> i fianchi sostituiscono i due lati dello zoccolo.</p>
+    <p>Con due o più fasce regola <b>Rientro Z2 dal retro</b> anche se il fronte è a filo. Usa il bordo posteriore della cassa come riferimento.</p>
+  </section>
+  <a class="preview" href="viste/percorso-zoccolo-h.png" target="_blank" rel="noopener" aria-label="Ingrandisci la schermata in una nuova scheda"><img src="viste/percorso-zoccolo-h.png" alt="Zoccolo con una sola traversa parallela al fronte e pianta sottostante."></a>
+</article>
+
+<article id="prova-traversa-rear" data-group="Giunti">
+  <section>
+    <small>14 / 35 · Giunti</small>
+    <h2>Sposta la traversa posteriore</h2>
+    <p>Premi il nome del progetto e avanza fino a <b>Interferenze</b>. Scegli <b>Aumenta il rientro della traversa posteriore</b>.</p>
+    <p>Z2 rientra di 13 mm rispetto al retro. I due fianchi dello zoccolo si accorciano. La scanalatura della schiena rimane dov’è.</p>
+  </section>
+  <a class="preview" href="viste/percorso-prova-traversa-rear.png" target="_blank" rel="noopener" aria-label="Ingrandisci la schermata in una nuova scheda"><img src="viste/percorso-prova-traversa-rear.png" alt="Rientro di Z2 da 0 a 13 mm. Restano 1,2 mm fra mortasa e scanalatura."></a>
+</article>
+
+<article id="prova-traversa-shift" data-group="Giunti">
+  <section>
+    <small>15 / 35 · Giunti</small>
+    <h2>Lascia la traversa a filo</h2>
+    <p>Per confrontare una seconda soluzione, premi <b>Annulla modifica</b> e scegli <b>Decentra le mortase in costa</b>. L’asse passa da 11 a 12 mm dal fronte di Z2.</p>
+    <p>La distanza fra gli scavi è di 0,5 mm. Verifica la tolleranza dell’utensile e la tenuta su uno scarto prima di adottare la soluzione.</p>
+  </section>
+  <a class="preview" href="viste/percorso-prova-traversa-shift.png" target="_blank" rel="noopener" aria-label="Ingrandisci la schermata in una nuova scheda"><img src="viste/percorso-prova-traversa-shift.png" alt="Sezione di Z2 a filo del retro con l’asse della mortasa a 12 mm dal fronte della traversa."></a>
+</article>
+
+<article id="prova-affondo-thinner" data-group="Giunti">
+  <section>
+    <small>16 / 35 · Giunti</small>
+    <h2>Cambia tassello e affondi</h2>
+    <p>Qui lo spessore degli elementi è di 28 mm. In <b>Interferenze</b> scegli <b>Usa un DOMINO più sottile e affonda di più in costa</b>.</p>
+    <p>Passando da 8 × 50 a 6 × 40 mm, l’affondo in Z2 sale da 25 a 28 mm e quello in B1 scende da 25 a 12 mm. Controlla le battute sulla tua macchina.</p>
+  </section>
+  <a class="preview" href="viste/percorso-prova-affondo-thinner.png" target="_blank" rel="noopener" aria-label="Ingrandisci la schermata in una nuova scheda"><img src="viste/percorso-prova-affondo-thinner.png" alt="Il DOMINO da 6 × 40 entra per 28 mm in Z2 e per 12 mm in B1."></a>
+</article>
+
+<article id="scorrevoli" data-group="Giunti">
+  <section>
+    <small>17 / 35 · Giunti</small>
+    <h2>Scegli come guidare le ante</h2>
+    <p>In <b>Tipo di frontali</b> seleziona <b>Ante scorrevoli</b>. Puoi applicare listelli, incassare binari o fresare le piste nel legno.</p>
+    <p>Per le sedi fresate regola in modo indipendente le profondità sul fondo e sul cielo. Verifica la corsa, i giochi e l’accesso per il montaggio.</p>
+  </section>
+  <a class="preview" href="viste/percorso-scorrevoli.png" target="_blank" rel="noopener" aria-label="Ingrandisci la schermata in una nuova scheda"><img src="viste/percorso-scorrevoli.png" alt="Configurazione delle ante scorrevoli con piste ricavate nel legno."></a>
+</article>
+
+<article id="interferenza-pista" data-group="Giunti">
+  <section>
+    <small>18 / 35 · Giunti</small>
+    <h2>Controlla il fondo da due lati</h2>
+    <p>La pista entra da sopra nel fondo B1. I DOMINO della traversa Z1 entrano da sotto. Guarda la sezione prima di scegliere come liberarli.</p>
+    <p>Le alternative dipendono da spessori, rientri e frese disponibili. Se riduci la sede di un binario, verifica che il profilo reale possa ancora alloggiare.</p>
+  </section>
+  <a class="preview" href="viste/percorso-interferenza-pista.png" target="_blank" rel="noopener" aria-label="Ingrandisci la schermata in una nuova scheda"><img src="viste/percorso-interferenza-pista.png" alt="La pista nel fondo incontra la mortasa della traversa anteriore."></a>
+</article>
+
+<article id="riepilogo" data-group="Conferma">
+  <section>
+    <small>19 / 35 · Conferma</small>
+    <h2>Salva e riprendi il modello</h2>
+    <p>In <b>Riepilogo</b> ruota il mobile, guarda il retro e controlla spessori, appoggi, lavorazioni e avvisi. Usa <b>Indietro</b> per rivedere un passo.</p>
+    <p><b>Salva e apri modello</b> conferma la bozza con il nome assegnato all’avvio. Dal modello, premi il nome per modificare le scelte. Verifica gli avvisi prima di produrre i pezzi.</p>
+  </section>
+  <a class="preview" href="viste/percorso-riepilogo.png" target="_blank" rel="noopener" aria-label="Ingrandisci la schermata in una nuova scheda"><img src="viste/percorso-riepilogo.png" alt="Riepilogo con l’anteprima 3D, le scelte costruttive e il pulsante di salvataggio."></a>
+</article>
+
+<article id="madia-frontali" data-group="Cassetti">
+  <section>
+    <small>20 / 35 · Cassetti</small>
+    <h2>Parti da quattro frontali</h2>
+    <p>Da <b>Armadi e scaffali</b> scegli <b>Madia con frontale alto</b>. Premi <b>Progetta</b> e avanza fino a <b>Frontali e ferramenta</b>. Seleziona <b>Vano 2</b>.</p>
+    <p>Scegli <b>Separati</b> per vedere la pila con un frontale per cassetto. A destra il prospetto mostra i quattro frontali nello stesso vano.</p>
+  </section>
+  <a class="preview" href="viste/percorso-madia-quattro.png" target="_blank" rel="noopener" aria-label="Ingrandisci la schermata in una nuova scheda"><img src="viste/percorso-madia-quattro.png" alt="Quattro frontali separati nel vano centrale della madia."></a>
+</article>
+
+<article id="madia-scelta" data-group="Cassetti">
+  <section>
+    <small>21 / 35 · Cassetti</small>
+    <h2>Fin dove arriva il frontale?</h2>
+    <p>Scegli <b>Frontale alto</b>. Imposta <b>Dal cassetto</b> su 1 e <b>Fino al cassetto</b> su 3. La numerazione parte dal basso.</p>
+    <p>Restano due frontali visibili. Il primo cassetto porta il frontale che nasconde il secondo e il terzo, indicati in azzurro. Il quarto si apre in modo indipendente.</p>
+  </section>
+  <a class="preview" href="viste/percorso-madia-due.png" target="_blank" rel="noopener" aria-label="Ingrandisci la schermata in una nuova scheda"><img src="viste/percorso-madia-due.png" alt="Quattro cassetti e due frontali nella pila centrale. Il primo copre i primi tre cassetti."></a>
+</article>
+
+<article id="cassetti" data-group="Cassetti">
+  <section>
+    <small>22 / 35 · Cassetti</small>
+    <h2>Distingui frontale e cassa</h2>
+    <p>Lo spessore del frontale esterno vale per tutti i cassetti del mobile. Per il vano scelto puoi specificare sponde, controfrontale, retro e fondo. Se vuoti, retro e controfrontale seguono le sponde.</p>
+    <p>Regola posa e rialzo del fondo secondo le guide. L’assemblaggio a viti, colla o spine e colla è un promemoria. La posizione dei fissaggi resta da definire.</p>
+  </section>
+  <a class="preview" href="viste/percorso-cassetti.png" target="_blank" rel="noopener" aria-label="Ingrandisci la schermata in una nuova scheda"><img src="viste/percorso-cassetti.png" alt="Spessori del frontale esterno, delle sponde, del controfrontale, del retro e del fondo."></a>
+</article>
+
+<article id="madia-secondo" data-group="Cassetti">
+  <section>
+    <small>23 / 35 · Cassetti</small>
+    <h2>Prova l’apertura in 3D</h2>
+    <p>Dal modello apri <b>Ripiani e frontali</b>. Seleziona il vano centrale e il comando con i cursori. In <b>Prova l’apertura</b> estrai il cassetto portante, poi scegli un interno.</p>
+    <p>L’interno scorre sulle sue guide. Controlla l’accesso dietro al frontale alto e il gioco tra le casse. Verifica la corsa sulla guida reale.</p>
+  </section>
+  <a class="preview" href="viste/percorso-madia-secondo.png" target="_blank" rel="noopener" aria-label="Ingrandisci la schermata in una nuova scheda"><img src="viste/percorso-madia-secondo.png" alt="Secondo cassetto estratto dietro al frontale alto della prima cassa."></a>
+</article>
+
+<article id="ante-separate" data-group="Ante">
+  <section>
+    <small>24 / 35 · Ante</small>
+    <h2>Due spazi, due ante</h2>
+    <p>Nel primo vano della <b>Libreria modulare</b> spunta <b>Sotto il ripiano 1</b> e <b>Tra i ripiani 1 e 2</b>. Puoi anche selezionare gli spazi direttamente sul prospetto.</p>
+    <p>Scegli <b>Anta singola → Ante separate</b>. Nell’esempio le due ante richiedono quattro cerniere. Lo spazio più alto resta aperto.</p>
+  </section>
+  <a class="preview" href="viste/percorso-ante-separate.png" target="_blank" rel="noopener" aria-label="Ingrandisci la schermata in una nuova scheda"><img src="viste/percorso-ante-separate.png" alt="Due caselle spuntate per due ante indipendenti e uno spazio aperto in alto."></a>
+</article>
+
+<article id="ante-unite" data-group="Ante">
+  <section>
+    <small>25 / 35 · Ante</small>
+    <h2>Gli stessi spazi con un’anta unica</h2>
+    <p>Senza toccare le caselle passa a <b>Anta unica</b>. Il ripiano intermedio resta al suo posto. Con una selezione discontinua ogni gruppo contiguo si chiude a sé.</p>
+    <p>Confronta il numero di ante e cerniere. <b>Mantieni e scegli altri spazi</b> conserva la scelta mentre completi il vano. Poi premi <b>Avanti</b>.</p>
+  </section>
+  <a class="preview" href="viste/percorso-ante-unite.png" target="_blank" rel="noopener" aria-label="Ingrandisci la schermata in una nuova scheda"><img src="viste/percorso-ante-unite.png" alt="Un’anta unica da 387 × 647 mm sulle due aperture inferiori."></a>
+</article>
+
+<article id="interna" data-group="Schiena intera">
+  <section>
+    <small>26 / 35 · Schiena intera</small>
+    <h2>Schiena interna a filo o arretrata</h2>
+    <p>Nel passo <b>Schiena</b> o da <b>Struttura</b> nel modello, scegli <b>Interna con DOMINO</b>. Misura e inserisci lo spessore reale della schiena verticale S1.</p>
+    <p>Con rientro 0 mm è a filo. Aumentandolo riduci la profondità utile. I tasselli si accoppiano ai due fianchi, al cielo e al fondo orizzontale B1.</p>
+  </section>
+  <a class="preview" href="viste/percorso-interna.png" target="_blank" rel="noopener" aria-label="Ingrandisci la schermata in una nuova scheda"><img src="viste/percorso-interna.png" alt="Scelta dal modello di una schiena interna da 18 mm arretrata di 12,5 mm."></a>
+</article>
+
+<article id="scelta" data-group="Schiena intera">
+  <section>
+    <small>27 / 35 · Schiena intera</small>
+    <h2>Tasselli passanti a filo o sporgenti</h2>
+    <p>Con <b>Esterna con DOMINO</b> S1 copre i quattro bordi della cassa. Se i tasselli oltrepassano la schiena, scegli tra il rifilo a filo e la sporgenza sul retro.</p>
+    <p>Qui sporgono di 4 mm. Per tenere S1 aderente prevedi chiodini o viti e verifica che i fissaggi evitino le mortase. Prova il giunto su uno scarto.</p>
+  </section>
+  <a class="preview" href="viste/percorso-estremita.png" target="_blank" rel="noopener" aria-label="Ingrandisci la schermata in una nuova scheda"><img src="viste/percorso-estremita.png" alt="Due finiture per le estremità a vista di una schiena esterna da 6 mm."></a>
+</article>
+
+<article id="quota" data-group="Piano di lavoro">
+  <section>
+    <small>28 / 35 · Piano di lavoro</small>
+    <h2>Mantieni l’altezza finita</h2>
+    <p>In una composizione con piano collegato attiva <b>Mantieni la quota finita di PT1</b> in <b>Piano di lavoro</b>. Fissa l’altezza prima di distribuire i ripiani.</p>
+    <p>Con 900 mm totali, zoccolo da 100 e piano da 40 restano 760 mm di cassa. Aumentando il piano a 60 mm la cassa passa a 740 mm. I pensili mantengono la loro quota.</p>
+  </section>
+  <a class="preview" href="viste/percorso-quota.png" target="_blank" rel="noopener" aria-label="Ingrandisci la schermata in una nuova scheda"><img src="viste/percorso-quota.png" alt="Due basi con casse alte 740 mm e piano comune da 60 mm."></a>
+</article>
+
+<article id="piano-foro" data-group="Piano di lavoro">
+  <section>
+    <small>29 / 35 · Piano di lavoro</small>
+    <h2>Centra il foro sopra la base</h2>
+    <p>In <b>Fori e scassi del piano</b> scegli il tipo e premi <b>Aggiungi</b>. Le linee tratteggiate in pianta indicano le basi. Per un foro passacavi inserisci il diametro e le distanze del centro da sinistra e dal fronte.</p>
+    <p>Puoi selezionare il numero sul disegno. Controlla gli ingombri sotto il piano e confronta le quote con la dima reale prima di spuntare la verifica.</p>
+  </section>
+  <a class="preview" href="viste/percorso-piano-foro.png" target="_blank" rel="noopener" aria-label="Ingrandisci la schermata in una nuova scheda"><img src="viste/percorso-piano-foro.png" alt="Posizione del foro passacavi sopra il secondo modulo con il fronte in basso."></a>
+</article>
+
+<article id="editor" data-group="Ferramenta">
+  <section>
+    <small>30 / 35 · Ferramenta</small>
+    <h2>Crea la scheda nello Shop</h2>
+    <p>In <b>Shop → Editor ferramenta</b> scegli il tipo, scrivi prodotto, produttore, codice, costo e unità. Per iniziare senza disegno usa <b>Inserisci le quote sulla dima</b>.</p>
+    <p>Per ricalcare una lavorazione, apri il PDF o la scansione del produttore. Le immagini che seguono usano quote di esempio. Verifica le misure del tuo articolo prima di salvare la scheda.</p>
+
+  </section>
+  <a class="preview" href="viste/percorso-editor.png" target="_blank" rel="noopener" aria-label="Ingrandisci la schermata in una nuova scheda"><img src="viste/percorso-editor.png" alt="Scheda articolo con i due comandi per aprire il disegno o inserire le quote."></a>
+</article>
+
+<article id="calibra" data-group="Ferramenta">
+  <section>
+    <small>31 / 35 · Ferramenta</small>
+    <h2>Scegli la vista da calibrare</h2>
+    <p>Con un PDF del produttore seleziona la pagina e la vista quotata. <b>Quote lette</b> propone i dati dal documento. Per una scansione puoi avviare il riconoscimento ottico locale.</p>
+    <p>Una stessa pagina può avere più scale. Controlla quella proposta sul disegno e verifica un’altra quota in direzione perpendicolare. Ripeti la calibrazione ogni volta che cambi vista.</p>
+  </section>
+  <a class="preview" href="viste/percorso-calibra.png" target="_blank" rel="noopener" aria-label="Ingrandisci la schermata in una nuova scheda"><img src="viste/percorso-calibra.png" alt="Pagina di prova con scala 1 a 2 rilevata nel testo e campo per una quota indipendente."></a>
+</article>
+
+<article id="ricalco" data-group="Ferramenta">
+  <section>
+    <small>32 / 35 · Ferramenta</small>
+    <h2>Controlla i due fori della cerniera</h2>
+    <p>Scegli <b>Viti della tazza</b>. Nell’esempio, inserisci <b>100 mm</b> in Scala e indica i centri dei due cerchietti a sinistra e a destra della tazza. Metti l’origine al centro della tazza.</p>
+    <p>In <b>Verifica</b> misura i due fori verticali a destra del centro. La distanza attesa è <b>48 mm</b>. Con <b>Ricalca</b> segna gli stessi centri. I valori sono X 10 e Y −24 / +24 mm.</p>
+
+  </section>
+  <a class="preview" href="viste/percorso-ricalco.png" target="_blank" rel="noopener" aria-label="Ingrandisci la schermata in una nuova scheda"><img src="viste/percorso-ricalco.png" alt="Controllo da 48 mm, due centri e origine sul centro della tazza."></a>
+</article>
+
+<article id="tazza" data-group="Ferramenta">
+  <section>
+    <small>33 / 35 · Ferramenta</small>
+    <h2>Rileva la tazza sull’anta</h2>
+    <p>Passa alla dima <b>Tazza sull’anta</b>. Come origine usa la linea verticale a sinistra del cerchio grande, all’altezza del suo centro. Indica il centro e poi un punto sul bordo del cerchio.</p>
+    <p>Nell’esempio il diametro è <b>35 mm</b>, il centro dista <b>21,5 mm</b> dal bordo e restano 4 mm di margine. La profondità si legge sulla scheda tecnica.</p>
+  </section>
+  <a class="preview" href="viste/percorso-tazza.png" target="_blank" rel="noopener" aria-label="Ingrandisci la schermata in una nuova scheda"><img src="viste/percorso-tazza.png" alt="La misura della tazza parte dal bordo dell’anta indicato dalla linea verticale."></a>
+</article>
+
+<article id="scasso" data-group="Ferramenta">
+  <section>
+    <small>34 / 35 · Ferramenta</small>
+    <h2>Ricalca lo scasso di un’attaccaglia</h2>
+    <p>Scegli <b>Attaccaglia per pensile → Dima e ricalco → Scasso sulla schiena</b>. Nel disegno qui accanto la distanza di calibrazione è di 100 mm. Indica l’angolo alto sinistro del pannello come origine.</p>
+    <p>Con <b>Griglia 1 mm</b> indica due angoli opposti del rettangolo piccolo. Lo scasso misura <b>33 × 45 mm</b> e dista <b>10 mm</b> dal lato e dall’alto.</p>
+
+  </section>
+  <a class="preview" href="viste/percorso-scasso.png" target="_blank" rel="noopener" aria-label="Ingrandisci la schermata in una nuova scheda"><img src="viste/percorso-scasso.png" alt="Scasso rettangolare di 33 × 45 mm nella schiena S1."></a>
+</article>
+
+<article id="selezione" data-group="Ferramenta">
+  <section>
+    <small>35 / 35 · Ferramenta</small>
+    <h2>Scegli l’articolo per il progetto</h2>
+    <p>Salva nello Shop i dati reali dopo aver controllato le specifiche. In <b>Progetto</b> raggiungi <b>Frontali e ferramenta</b>, spunta lo spazio e seleziona l’articolo dal catalogo.</p>
+    <p>Qui regoli la posa, compresi lato, numero e posizione delle cerniere. Per correggere le quote tecniche torna nello Shop e riseleziona l’articolo nel progetto. Fai una prova su scarto prima del taglio.</p>
+  </section>
+  <a class="preview" href="viste/percorso-selezione.png" target="_blank" rel="noopener" aria-label="Ingrandisci la schermata in una nuova scheda"><img src="viste/percorso-selezione.png" alt="Scelta della cerniera salvata e quote di posa nel vano."></a>
+</article>
+</main>
+<script>
+const pages=Array.from(document.querySelectorAll('article'))
+const picker=document.getElementById('pages')
+const prev=document.getElementById('before'),next=document.getElementById('after')
+const compact=["Scegli mobile", "Struttura", "Ripiani", "Vani per fila", "Gruppi", "Un pannello per vano", "Vani aperti", "Vista dal retro", "Giunte", "Fuori formato", "Interferenza", "Prima e dopo", "Zoccolo", "Rientro di Z2", "Asse in costa", "Tassello più sottile", "Scorrevoli", "Pista e zoccolo", "Riepilogo", "Quattro frontali", "Frontale alto", "Costruzione", "Apertura 3D", "Ante separate", "Anta unica", "S1 interna", "S1 esterna", "Altezza finita", "Fori e scassi", "Scheda articolo", "Scala", "Fori", "Tazza", "Scasso", "Posa"]
+const narrow=matchMedia('(max-width:520px)')
+let group
+for(const page of pages){
+  if(group?.label!==page.dataset.group){
+    group=document.createElement('optgroup')
+    group.label=page.dataset.group
+    picker.add(group)
+  }
+  group.append(new Option('',page.id))
+}
+function labels(){
+  pages.forEach((p,i)=>picker.options[i].text=(i+1)+' · '+(narrow.matches?compact[i]:p.querySelector('h2').textContent))
+}
+labels()
+narrow.addEventListener('change',labels)
+function show(){
+  const n=Math.max(0,pages.findIndex(p=>'#'+p.id===location.hash))
+  pages.forEach((page,i)=>page.classList.toggle('current',i===n))
+  picker.selectedIndex=n
+  prev.disabled=n===0
+  next.disabled=n===pages.length-1
+  window.scrollTo(0,0)
+}
+function move(d){
+  const page=pages[picker.selectedIndex+d]
+  if(page)location.hash=page.id
+}
+picker.onchange=()=>{location.hash=picker.value}
+prev.onclick=()=>move(-1)
+next.onclick=()=>move(1)
+window.addEventListener('hashchange',show)
+window.addEventListener('keydown',e=>{
+  if(e.target===picker||e.metaKey||e.altKey||e.ctrlKey||e.shiftKey)return
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+    e.preventDefault()
+    move(e.key==='ArrowRight'?1:-1)
+  }
+})
+show()
+document.body.classList.add('enhanced')
+document.querySelector('nav').hidden=false
+</script>
+</html>

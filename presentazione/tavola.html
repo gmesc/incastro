@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="it"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Selva 300 · Tavola di regia 02 · Incastro</title>
+<!--FAVICON-->
+<style>
+@font-face{font-family:A;src:url(data:font/woff2;base64,FONTBASE64) format("woff2");font-weight:100 900}
+:root{font-family:A,Arial,sans-serif;color:#1b352b;background:#fdfcf8;--accent:#a74726;--line:#22383035;--margin:max(5vw,calc((100vw - 1560px)/2))}
+*{box-sizing:border-box}body,h1,h2,p,figure{margin:0}a,button,textarea,select{font:inherit;color:inherit;outline-offset:5px}
+a{text-decoration:none}button,a,select{cursor:pointer}a:hover{color:var(--accent)}
+header,section,footer{padding:0 var(--margin)}
+header,nav,.riga,.scelta,.testa,.dati,footer{display:flex;align-items:center;justify-content:space-between;gap:18px}
+header{position:sticky;top:0;z-index:2;background:#fdfcf8f7;border-bottom:1px solid var(--line);padding-block:16px}
+nav{gap:2vw;font-size:15px;font-weight:550}nav a{white-space:nowrap}
+.brand{display:flex;align-items:center;font-size:27px;letter-spacing:-.055em;font-weight:750;gap:6px}
+.brand svg{width:34px;margin-left:-3px}
+.bottone{display:inline-flex;align-items:center;gap:12px;border-radius:40px;background:#1b3f31;color:white;border:0;padding:12px 21px;font-weight:540;font-size:15px}
+.bottone:hover{background:#32634e;color:white}
+section{padding-top:65px;scroll-margin-top:55px}
+h1,h2{line-height:1.06;letter-spacing:-.053em;font-weight:530}
+h1{font-size:clamp(42px,5.1vw,92px)}
+h2{font-size:clamp(33px,3.52vw,58px)}
+em{font-family:Georgia,serif;font-weight:400;color:#2e5845}
+p{line-height:1.45;color:#465950;max-width:56ch;font-size:clamp(16px,1.24vw,20px);text-wrap:pretty}
+.occhiello,.numero,.tempo,.misure{font:12px/1.4 'SFMono-Regular',Consolas,monospace;letter-spacing:.07em;text-transform:uppercase;color:var(--accent)}
+.occhiello{margin:0 0 14px}
+.testa{align-items:end;gap:5vw;margin-bottom:36px}
+.testa p{max-width:40vw}
+#varianti,#scene,#mobili,#varianti-isola{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:38px 2vw}
+img{display:block;width:100%;height:auto;aspect-ratio:1.6;object-fit:cover;border-radius:4px;background:#eeede6}
+a.foto{display:block;position:relative}
+a.foto:hover img{box-shadow:0 0 0 2px #8f9c92}
+.scelta{margin-top:18px}
+.scelta label{display:flex;gap:9px;align-items:center;font-size:clamp(16px,1.45vw,22px);letter-spacing:-.025em;font-weight:570;cursor:pointer}
+input[type=radio]{accent-color:#26543e;width:18px;height:18px;margin:0}
+figure:has(input:checked) img{box-shadow:0 0 0 2px #26543e}
+.scelta a{font-size:15px}
+.dati{margin-top:32px;flex-wrap:wrap;border-block:1px solid var(--line);padding-block:18px;font-size:15px}
+.dati .bottone{margin-right:auto}
+#tempo{font-size:14px}
+#scene{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tit{display:flex;align-items:baseline;gap:10px;margin:17px 0 9px}
+.tit b{font-size:clamp(19px,1.5vw,25px);font-weight:580;letter-spacing:-.044em}
+.tempo{color:#55665e;margin-left:auto;white-space:nowrap}
+.art{display:flex;flex-direction:column}
+.art p{font-size:16px;min-height:4.55em;margin-bottom:15px}
+.ritmo{margin-top:auto;display:flex;gap:10px;font-size:14px;color:#41574b;align-items:center}
+.ritmo select{margin-left:auto;border:1px solid var(--line);background:#faf9f3;padding:7px 9px;border-radius:5px}
+textarea{margin-top:9px;border:1px solid var(--line);border-radius:6px;width:100%;resize:vertical;padding:11px;background:#fffefb;font-size:15px}
+::placeholder{color:#5e7167}
+#mobili{grid-template-columns:repeat(5,minmax(0,1fr))}
+#mobili img{object-fit:contain;aspect-ratio:1.23;background:#ebe9e4}
+#mobili .misure{font-size:11px;margin-bottom:12px;letter-spacing:0;color:#53625b}
+#mobili p{font-size:15px}#mobili .tit{margin-bottom:5px}
+.vedi-mobile{display:inline-block;padding-bottom:5px;border-bottom:1px solid;font-size:14px}
+footer{margin-top:68px;padding-block:26px;border-top:1px solid var(--line);font-size:14px;color:#52655b}
+#avviso{max-width:46ch}
+@media(max-width:1020px){#scene,#mobili{grid-template-columns:repeat(2,minmax(0,1fr))}nav .extra{display:none}.testa{display:block}.testa p{max-width:62ch;margin-top:18px}}
+@media(max-width:700px){#varianti,#scene,#varianti-isola{grid-template-columns:1fr}header{gap:9px;padding-block:10px}nav{font-size:13px}nav a:not(.bottone){display:none}.bottone{font-size:13px;padding:10px 13px}.brand{font-size:22px}.brand svg{width:27px}section{padding-top:35px}footer{align-items:start;flex-direction:column}.dati{gap:15px}.scelta{margin-top:10px}.testa{margin-bottom:22px}.art p{min-height:0}#mobili{gap:25px 12px}#mobili .tit{display:block}#mobili .tit .numero{display:block}.scelta a{font-size:13px}}
+#passi,#isola-dettagli,#banco{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2vw}
+figcaption{display:flex;gap:10px;font-size:16px;margin-top:14px;align-items:baseline;font-weight:560}
+#piega{display:grid;gap:4vw;grid-template-columns:1.25fr 1fr;align-items:center}
+#piega p{margin-block:20px}
+#piega .dati{margin-top:18px}
+#viste-piega{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1vw;margin-top:16px}
+#viste-piega img{aspect-ratio:1.23;object-fit:contain;margin-bottom:8px}
+#viste-piega a{font-size:15px;font-weight:540}
+@media(max-width:490px){#viste-piega{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}}
+.art details{font-size:14px;cursor:pointer;margin-bottom:14px;color:#36584a}
+.art details p{min-height:0;margin-block:10px;font-size:15px}
+.art p strong{font-weight:620;color:#254137}
+#scene .art p{min-height:0}
+#modelli .vedi-mobile{margin-bottom:7px}
+#mobili .vedi-mobile+.vedi-mobile{margin-left:7px}
+@media(max-width:805px){#passi,#isola-dettagli,#banco,#piega{grid-template-columns:1fr;gap:22px}.dati .bottone{margin-right:0}#piega .testa{margin:0}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="#apertura">MARCHIO Incastro</a>
+<nav><a href="#cerniera" class="extra">Cerniera</a><a href="#laboratorio" class="extra">Laboratorio</a><a href="#cucina" class="extra">Isola Riva</a><a href="#piega" class="extra">Libreria a L</a><a href="#sequenza" class="extra">16 scene</a><a href="#modelli" class="extra">5 mobili</a><a href="./Incastro - Sequenza.mp4">Video MP4 ↗</a>
+<a class="bottone" data-preview target="_blank" rel="noopener">Prova il sito ↗</a></nav></header>
+<section id="apertura">
+  <div class="testa">
+    <div><div class="occhiello">Incastro &nbsp; / &nbsp; Bozza di regia 02</div>
+    <h1>Selva 300 <em>in scena.</em></h1></div>
+    <p>La seconda bozza parte dal mobile quotato. Scorri per muovere la camera o premi ▶ per la sequenza di 88 secondi. Le scene 10 e 11 seguono le lavorazioni del fianco sinistro.</p>
+  </div>
+  <div id="varianti">
+    <figure>
+      <a class="foto" href="Fotogrammi/inizio.jpg" target="_blank" rel="noopener"><img src="Fotogrammi/inizio.jpg" alt="Libreria Selva 300 con misure di ingombro"></a>
+      <div class="scelta"><label><input name="apertura" type="radio" value="studio" checked>A &nbsp; Il mobile quotato</label><a data-open="studio" target="_blank" rel="noopener">Prova A ↗</a></div>
+    </figure>
+    <figure>
+      <a class="foto" href="Fotogrammi/apertura-casa.jpg" target="_blank" rel="noopener"><img src="Fotogrammi/apertura-casa.jpg" alt="Libreria Selva 300 arredata nel soggiorno"></a>
+      <div class="scelta"><label><input name="apertura" type="radio" value="casa">B &nbsp; La casa arredata</label><a data-open="casa" target="_blank" rel="noopener">Prova B ↗</a></div>
+    </figure>
+  </div>
+  <div class="dati"><a class="bottone" data-preview target="_blank" rel="noopener">Prova la mia versione ↗</a>
+    <span id="tempo"></span><a href="./Selva 300.webp" target="_blank" rel="noopener">Render completo ↗</a>
+    <a href="./Dettaglio.webp" target="_blank" rel="noopener">Dettaglio dell’asola ↗</a></div>
+</section>
+<section id="cerniera">
+  <div class="testa"><div><div class="occhiello">06 &nbsp; / &nbsp; Ferramenta</div><h2>Dal PDF <em>ai fori.</em></h2></div>
+    <p>Apri una delle tre fasi. Il disegno riprende le quote del modello dimostrativo. Per la posa in laboratorio verifica la scheda della cerniera acquistata.</p>
+  </div>
+  <div id="passi">
+    <figure><a class="foto" data-passo="0" target="_blank" rel="noopener"><img src="Fotogrammi/disegno-cerniera.jpg" alt="Disegno quotato della cerniera a tazza da 35 mm"></a><figcaption><span class="numero">01</span> Disegno quotato</figcaption></figure>
+    <figure><a class="foto" data-passo="1" target="_blank" rel="noopener"><img src="Fotogrammi/fori-cerniera.jpg" alt="Fori sulla faccia dell’anta e del fianco"></a><figcaption><span class="numero">02</span> Riporto su anta e fianco</figcaption></figure>
+    <figure><a class="foto" data-passo="2" target="_blank" rel="noopener"><img src="Fotogrammi/ferramenta.jpg" alt="Cerniera fissata con quattro viti sul fianco e due sull’anta"></a><figcaption><span class="numero">03</span> Cerniera montata</figcaption></figure>
+  </div>
+  <div class="dati"><a class="bottone" href="./Incastro - Cerniera.mp4" target="_blank" rel="noopener">Rivedi il passaggio al rallentatore ↗</a>
+  <a href="Fotogrammi/innesto.jpg" target="_blank" rel="noopener">Scena 07 · DOMINO a raggi X ↗</a></div>
+</section>
+<section id="laboratorio">
+  <div class="testa">
+    <div><div class="occhiello">10 — 11 &nbsp; / &nbsp; Laboratorio</div><h2>Un fianco, <em>tre tavole.</em></h2></div>
+    <p>Segui F1, il fianco sinistro di Selva. Apri un passaggio e premi Rivedi per ripetere la scena. La DF 500 è una ricostruzione 3D illustrativa. La sezione mostra l’affondo al rallentatore.</p>
+  </div>
+  <div id="banco">
+    <figure><a class="foto" data-banco="taglio" data-fase="1" target="_blank" rel="noopener"><img src="Fotogrammi/tavola-f1.jpg" alt="Tavola delle fresature sul fianco F1"></a><figcaption><span class="numero">01</span> La tavola di F1</figcaption></figure>
+    <figure><a class="foto" data-banco="taglio" data-fase="2" target="_blank" rel="noopener"><img src="Fotogrammi/cava-f1.jpg" alt="Fresatura della scanalatura per la schiena S1"></a><figcaption><span class="numero">02</span> La cava per la schiena</figcaption></figure>
+    <figure><a class="foto" data-banco="taglio" data-fase="3" target="_blank" rel="noopener"><img src="Fotogrammi/fori-f1.jpg" alt="La punta segue le otto posizioni delle due basette"></a><figcaption><span class="numero">03</span> Gli otto prefori</figcaption></figure>
+    <figure><a class="foto" data-banco="pezzi" data-fase="0" target="_blank" rel="noopener"><img src="Fotogrammi/centri-f1.jpg" alt="Centri della fila G13 misurati dal fronte"></a><figcaption><span class="numero">04</span> Tre centri dal fronte</figcaption></figure>
+    <figure><a class="foto" data-banco="pezzi" data-fase="1" target="_blank" rel="noopener"><img src="Fotogrammi/pezzi.jpg" alt="DOMINO DF 500 contro il regolo e sezione del taglio"></a><figcaption><span class="numero">05</span> La DF 500 in azione</figcaption></figure>
+    <figure><a class="foto" data-banco="pezzi" data-fase="2" target="_blank" rel="noopener"><img src="Fotogrammi/mortase-f1.jpg" alt="Fianco con dodici mortase per fondo, ripiani e cielo"></a><figcaption><span class="numero">06</span> Il fianco pronto al montaggio</figcaption></figure>
+  </div>
+  <div class="dati"><a class="bottone" href="./Incastro - Laboratorio.mp4" target="_blank" rel="noopener">Guarda il laboratorio · 32 s ↗</a>
+  <a data-banco="taglio" data-fase="0" target="_blank" rel="noopener">Parti dal piano di taglio ↗</a></div>
+</section>
+<section id="cucina">
+  <div class="testa"><div><div class="occhiello">Isola Riva &nbsp; / &nbsp; 2.160 × 900 × 1.155 mm</div><h2>Il lavello e <em>due posti.</em></h2></div>
+    <p>Piano e zoccolo sono in multistrato di betulla a vista. Il piano sporge 25 mm sul lato del lavello e 360 mm sul retro per i due sgabelli. I frontali sono in MDF verde bosco e salvia.</p>
+  </div>
+  <div id="isola-dettagli">
+    <figure><a class="foto" data-isola="0" target="_blank" rel="noopener"><img src="Fotogrammi/modello-3.jpg" alt="Frontali in due toni di verde e piano in betulla"></a><figcaption><span class="numero">01</span> Lato lavoro</figcaption></figure>
+    <figure><a class="foto" data-isola="1" target="_blank" rel="noopener"><img src="Fotogrammi/isola-1.jpg" alt="Lavello e miscelatore ad arco"></a><figcaption><span class="numero">02</span> Lavello e miscelatore</figcaption></figure>
+    <figure><a class="foto" data-isola="2" target="_blank" rel="noopener"><img src="Fotogrammi/isola-2.jpg" alt="Due sgabelli a slitta sul retro di Riva"></a><figcaption><span class="numero">03</span> Sgabelli e sbalzo</figcaption></figure>
+  </div>
+  <div class="dati"><a class="bottone" id="vedi-isola" target="_blank" rel="noopener">Esplora l’isola ↗</a><a href="./Incastro - Showroom.mp4" target="_blank" rel="noopener">Video dello showroom · 90 s ↗</a>
+    <a data-esploso="riva" target="_blank" rel="noopener">Esploso di Riva ↗</a></div>
+  <textarea aria-label="Note per l’isola" rows="2" id="note-isola" placeholder="Appunti sull’isola, le sedute o le finiture"></textarea>
+</section>
+<section id="piega">
+  <div><a class="foto" id="vedi-piega" target="_blank" rel="noopener"><img src="Fotogrammi/modello-5.jpg" alt="Piega, libreria angolare su due pareti"></a>
+    <div id="viste-piega">
+      <a class="foto" data-piega="1" target="_blank" rel="noopener"><img src="Sito/viste/piega-1.webp" alt="">Anta A ↗</a>
+      <a class="foto" data-piega="2" target="_blank" rel="noopener"><img src="Sito/viste/piega-2.webp" alt="">Anta B ↗</a>
+      <a class="foto" data-piega="3" target="_blank" rel="noopener"><img src="Sito/viste/piega-3.webp" alt="">Cassetti ↗</a>
+      <a class="foto" data-piega="4" target="_blank" rel="noopener"><img src="Sito/viste/piega-4.webp" alt="">Zoccolo ↗</a>
+    </div>
+  </div>
+  <div><div class="occhiello">Piega &nbsp; / &nbsp; 2.150 × 1.800 × 1.410 mm</div><h2>Due pareti, <em>una libreria.</em></h2>
+    <p>Il lato corto scende a 1.390 mm. Ogni modulo ha uno zoccolo alto 35 mm, rientrante di 20 mm sui quattro lati. Due cassetti terracotta sottolineano la nicchia passante. Le cerniere delle ante blu sono verso l’angolo, con le asole ai lati opposti.</p>
+    <p>Nello showroom prova le ante dell’angolo una alla volta. Apri l’esploso per vedere le due scocche e i giunti di ogni ripiano.</p>
+    <div class="dati"><a class="bottone" data-esploso="piega" target="_blank" rel="noopener">Esploso di Piega ↗</a></div>
+    <textarea aria-label="Note per Piega" id="note-piega" rows="2" placeholder="Appunti sulla libreria a L"></textarea>
+  </div>
+</section>
+<section id="sequenza">
+  <div class="testa"><div><div class="occhiello">01 — 16 &nbsp; / &nbsp; Storyboard</div><h2>Scena <em>per scena.</em></h2></div>
+    <p>Apri un fotogramma per provare la scena. Il ritmo cambia la riproduzione automatica sul sito. Il video MP4 conserva la versione di partenza.</p>
+  </div><div id="scene"></div>
+  <div class="dati"><button class="bottone" id="esporta">Scarica gli appunti ↓</button><span id="avviso" role="status"></span><a data-preview target="_blank" rel="noopener">Prova la mia versione ↗</a></div>
+</section>
+<section id="modelli"><div class="testa">
+  <div><div class="occhiello">Showroom &nbsp; / &nbsp; Incastro</div><h2>Cinque <em>mobili.</em></h2></div>
+  <p>Le quote indicano larghezza, altezza e profondità in millimetri. Scocche e schiene sono in multistrato di betulla, i frontali in MDF colorato. Apri l’esploso per vedere la ferramenta tra i pannelli. Cerniera e Guida mostrano i componenti in dettaglio. I profili sono illustrativi.</p>
+  </div><div id="mobili"></div>
+  <div class="dati"><a class="bottone" href="./Incastro - Showroom.mp4#t=36" target="_blank" rel="noopener">Guarda gli esplosi dal secondo 36 ↗</a></div>
+</section>
+<footer><span>Incastro &nbsp; / &nbsp; Selva 300 &nbsp; · &nbsp; Bozza locale</span><a href="#apertura">Torna alle aperture ↑</a></footer>
+<script>/*SCRIPT*/</script>
+</body></html>

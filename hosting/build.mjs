@@ -1,6 +1,7 @@
 // Edizione con sessione. Non sostituisce dist/web, il file portatile o l'app Mac.
 import {mkdir,mkdtemp,copyFile,writeFile,readFile,rename,access,rm} from 'node:fs/promises'
 import {resolve,join} from 'node:path'
+import {execFileSync} from 'node:child_process'
 import {buildEdition} from '../scripts/edition.mjs'
 import {root,hash} from '../scripts/cpp.mjs'
 
@@ -10,6 +11,7 @@ await mkdir(dir,{recursive:true})
 const stage=await mkdtemp(join(dir,'accesso-'))
 const folder=join(stage,'release')
 const source=resolve(root,'hosting')
+execFileSync(process.execPath,['presentazione/build.mjs','--hosting',join(folder,'site')],{cwd:root,stdio:'inherit'})
 for(const f of ['app/assets','server','login'])await mkdir(join(folder,f),{recursive:true,mode:0o700})
 for(const [name,buffer] of edition.files)await writeFile(join(folder,'app',name),buffer,{mode:0o600})
 const copy=async(src,dst)=>copyFile(resolve(source,src),join(folder,dst))

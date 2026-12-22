@@ -1,3 +1,4 @@
+import {decorativo,faviconLinks} from './favicon-links.mjs'
 import {catalogues} from './catalogues.mjs'
 import {assetStore,sri} from './resources.mjs'
 import {kernel,hash} from './cpp.mjs'
@@ -70,7 +71,7 @@ export async function buildEdition({format='portable',local=false,empty=false,se
     const data=image(key,await readFile(path('materiali/'+key+'.webp')))
     return '<button data-wood="'+key+'" aria-pressed="false" aria-label="'+full+'" title="'+full+'"><i><img alt="" loading="lazy" src="'+data+'"></i><span>'+full+'</span><small>'+short+'</small></button>'
   }))
-  const logo='data:image/svg+xml,'+encodeURIComponent(brand)
+  const icons=await faviconLinks('webapp')
   const bundle=('/*\n'+licenses.join('\n')+'\n*/\n'+outputFiles[0].text.replaceAll(/<\/script/gi,'<\\/script')).replace(/\r\n?/g,'\n')
   const self=external?"'self' ":''
   const csp=[
@@ -80,7 +81,8 @@ export async function buildEdition({format='portable',local=false,empty=false,se
     "img-src "+self+"data: blob:", "connect-src "+self+"blob: data:"
   ].join('; ')
   if(lite)css+='\n[data-hw=pdf],[data-wall-pdf]{display:none!important}'
-  const html=(await read('pagina.html')).replaceAll('marchio.svg',logo)
+  const html=(await read('pagina.html')).replace('<!--FAVICON-->',()=>icons)
+    .replace('<!--MARCHIO-->',()=>decorativo(brand))
     .replace('/*CSP*/',()=>csp)
     .replace('<html lang="it">',()=>'<html lang="it" data-edition="'+format+'" data-version="'+version+'">')
     .replace('<!--shop-data-->',()=>nodes.join('\n')).replace('/*FONTS*/',()=>fonts)

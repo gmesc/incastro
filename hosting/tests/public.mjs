@@ -1,6 +1,6 @@
 // Collaudo dopo l'aggiornamento. Nessuna password o sessione preesistente.
 import assert from 'node:assert/strict'
-import {readFile} from 'node:fs/promises'
+import {readFile,readdir} from 'node:fs/promises'
 const origin='https://incastro.insegnai.ch'
 const local=path=>readFile(new URL('../../.build/sito-protetto/'+path,import.meta.url))
 async function read(url){
@@ -10,7 +10,19 @@ async function read(url){
 async function verify(){
   const redirect=await read('http://incastro.insegnai.ch/')
   assert.ok([301,302,307,308].includes(redirect.status)&&redirect.headers.get('location')===origin+'/')
-  const page=await read(origin+'/')
+  const home=await read(origin+'/')
+  assert.ok(home.status===200&&home.data.equals(await local('site/index.html')))
+  assert.equal(home.headers.get('set-cookie'),null)
+  assert.ok(home.data.includes('href="'+origin+'/app"'))
+  const files=await readdir(new URL('../../.build/sito-protetto/site/',import.meta.url),{recursive:true})
+  const publicFiles=files.filter(name=>name.includes('.'))
+  for(let i=0;i<publicFiles.length;i+=4){
+    await Promise.all(publicFiles.slice(i,i+4).map(async name=>{
+      const file=await read(origin+'/'+name)
+      assert.ok(file.status===200&&file.data.equals(await local('site/'+name)))
+    }))
+  }
+  const page=await read(origin+'/app')
   assert.ok(page.status===200&&page.data.includes('Accedi a Incastro')&&!page.data.includes('__CSRF__'))
   assert.ok(page.headers.get('cache-control')?.includes('no-store'))
   for(const asset of ['accesso.css','accesso.js','madia.webp','marchio.svg','carattere.woff2']){
@@ -27,7 +39,7 @@ async function verify(){
 }
 try{
   await verify()
-  console.log('HTTPS, modulo di accesso e risorse riservate verificati.')
+  console.log('HTTPS, presentazione, guida, modulo di accesso e risorse riservate verificati.')
 }catch{
   console.error('Controllo pubblico non concluso.')
   process.exitCode=1

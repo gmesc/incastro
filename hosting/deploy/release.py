@@ -15,6 +15,7 @@ import time
 from pathlib import Path
 
 from review import inspect_assets, require, sha
+from public_site import inspect_site
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -94,7 +95,9 @@ def package():
                 name.split(".")[1] == meta["sha256"][:16],
                 "Nome non corrispondente ai byte.",
             )
-    require(set(files) == expected, "Inventario non corrispondente.")
+    site = {k[5:]: v for k, v in files.items() if k.startswith("site/")}
+    private = {k: v for k, v in files.items() if not k.startswith("site/")}
+    require(set(private) == expected, "Inventario non corrispondente.")
     require(
         any(
             k.startswith("app/assets/incastro.") and b"incastroSignOut" in v
@@ -111,7 +114,8 @@ def package():
         )
         sections[name] = data
 
-    inspect_assets(files, add)
+    inspect_assets(private, add)
+    inspect_site(site, ROOT, MEDIA, add)
     output = io.BytesIO()
     with tarfile.open(fileobj=output, mode="w", format=tarfile.USTAR_FORMAT) as tar:
         for name, content in sorted(files.items()):
@@ -303,8 +307,8 @@ def deploy(dist):
 
 
 def update(dist):
-    # Il modulo di accesso e i controller PHP devono coincidere con quelli
-    # già installati. La chiave locale non viene letta o trasmessa.
+    # La migrazione iniziale è vincolata ai digest di due file in remote.py.
+    # La chiave locale non viene letta o trasmessa.
     dist.checked(UPDATE)
     dist.remote("update-stage")
     print("Nuova versione preparata nell’area privata.", flush=True)

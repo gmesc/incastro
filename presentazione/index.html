@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f5ee">
+<title>Incastro — Dal disegno al mobile</title>
+<meta name="description" content="Progetta mobili in legno, importa modelli 3D e schede della ferramenta. Ottimizza i tagli e stima tempi e costi per il tuo laboratorio.">
+<!--FAVICON-->
+<style>/*STILE*/</style>
+</head>
+<body>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <symbol id="esterno" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></symbol>
+    <symbol id="libro" viewBox="0 0 24 24"><path d="M12 6q-4-3-10-2v14q6-1 10 2 4-3 10-2V4q-6-1-10 2v14"/></symbol>
+    <symbol id="sotto" viewBox="0 0 24 24"><path d="M12 3v18m-7-7 7 7 7-7"/></symbol>
+    <symbol id="dopo" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+    <symbol id="avvia" viewBox="0 0 24 24"><path d="M6 3.7 20 12 6 20.3Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="ferma" viewBox="0 0 24 24"><path d="M7 4v16m10-16v16" stroke-width="4"/></symbol>
+  </defs>
+</svg>
+<main>
+  <div id="scena">
+    <div id="palco" aria-hidden="true"><canvas id="modello"></canvas><img id="statica" alt="" hidden></div>
+    <div id="velo"></div>
+    <canvas id="segni" aria-hidden="true"></canvas>
+    <header>
+      <a href="#inizio" id="logo" aria-label="Incastro, torna all’inizio">MARCHIO<span>Incastro</span></a>
+      <nav aria-label="Risorse">
+        <a href="./guida/index.html" id="guida"><svg class="ic"><use href="#libro"/></svg><span>Guida <span class="facoltativo">illustrata</span></span></a>
+        <a href="APPONLINE" rel="noopener" id="entra">Area riservata <svg class="ic"><use href="#esterno"/></svg></a>
+      </nav>
+    </header>
+    <article id="copia">
+      <div class="occhiello"><i aria-hidden="true"></i><span id="categoria">Libreria &nbsp;/&nbsp; Selva 300</span></div>
+      <h1 id="titolo">Dal disegno<br><em>al mobile.</em></h1>
+      <p id="testo" aria-live="polite" aria-atomic="true">Tu disegni il mobile. Incastro calcola pezzi e materiali, poi stima tempi e costi.</p>
+      <div id="azioni">
+        <button id="scorri"><span class="cerchio"><svg class="ic"><use href="#sotto"/></svg></span><span id="inizia">Scorri per iniziare</span></button>
+        <div id="extra" hidden></div>
+        <div id="passaggi" role="group" aria-label="Dal disegno tecnico alla cerniera" hidden>
+          <button>Disegno</button><button>Fori</button><button>Cerniera</button><button hidden></button>
+          <button id="ripeti" hidden><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 11a8.3 8.3 0 1 1 2.1 6.5M4 5.8V11h5.2" /></svg><span>Rivedi</span></button>
+        </div>
+        <div id="catalogo" hidden>
+          <div id="scelte" role="group" aria-label="Modelli da esplorare"></div>
+          <div id="schema" role="group" aria-label="Vista del mobile" hidden>
+            <button id="montato">Montato</button>
+            <button id="esploso"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="m2 6 10-4 10 4-10 4zM2 12l10 4 10-4M2 18l10 4 10-4"/></svg>Esploso</button>
+            <button id="domino" aria-label="Dettaglio DOMINO">DOMINO</button>
+            <button id="base-h" hidden>Base a H</button>
+            <button id="dettaglio-cerniera" aria-label="Esploso della cerniera">Cerniera</button>
+            <button id="dettaglio-guida" aria-label="Esploso della guida del cassetto" hidden>Guida</button>
+          </div>
+          <div id="isola" role="group" aria-label="Viste dell’isola" hidden>
+            <button>Lato lavoro</button><button>Lavello</button><button>Due sedute</button>
+          </div>
+          <div id="angolo" role="group" aria-label="Apri un elemento di Piega" hidden>
+            <button>Chiusa</button><button>Anta A</button><button>Anta B</button><button>Cassetti</button><button>Zoccolo</button>
+          </div>
+        </div>
+      </div>
+    </article>
+    <div id="richiami" hidden>
+      <button type="button" aria-label="Ingrandisci la cerniera sul modello">Cerniera</button>
+      <button type="button" aria-label="Ingrandisci la guida sul modello">Guida</button>
+    </div>
+
+    <aside id="carico" role="status">Preparazione del modello 3D…</aside>
+    <div id="controlli" aria-label="Sequenza animata" role="group">
+      <button class="cerchio" id="play" aria-label="Riproduci la sequenza" title="Riproduci la sequenza"><svg class="ic"><use href="#avvia"/></svg></button>
+      <button id="capitolo" aria-expanded="false" aria-controls="indice" aria-label="Indice delle scene"><span id="numero">01</span><span class="muted">/ <span id="tot">16</span></span><span id="nome">Selva 300</span><svg class="ic" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
+      <div id="cursore">
+        <div id="binario"><div id="passato"></div><div id="punti"></div></div>
+        <input type="range" min="0" max="68" step=".01" value="0" aria-label="Scorri la sequenza">
+        <output id="nota" hidden></output>
+      </div>
+      <div id="freccia">
+        <button id="prima" aria-label="Scena precedente" title="Scena precedente"><svg class="ic"><use href="#dopo"/></svg></button>
+        <button id="poi" aria-label="Scena successiva" title="Scena successiva"><svg class="ic"><use href="#dopo"/></svg></button>
+      </div>
+      <div id="indice" hidden></div>
+    </div>
+    <noscript>Attiva JavaScript per esplorare il modello. <a href="./guida/index.html">Apri la guida illustrata</a></noscript>
+  </div>
+</main>
+<script type="application/json" id="progetti">MODELLI</script>
+<script>/*BUNDLE*/</script>
+</body>
+</html>

@@ -592,6 +592,18 @@ Su formato 2500 × 1250 mm, con rifilo di 5 mm per lato e solco di 1,8 mm, entra
 
 Altre schermate del laboratorio sono disponibili per [i giunti](DOMINO.png), [la fresatura](Scanalatura%20OF%201400.png), [l’assistente](Assistente.png) e [il riconoscimento](Riconoscimento.png).
 
+## Presentazione web
+
+[Presentazione](https://incastro.insegnai.ch/) · [Showroom](https://incastro.insegnai.ch/#showroom) · [Guida illustrata](https://incastro.insegnai.ch/guida/) · [Area riservata](https://incastro.insegnai.ch/app)
+
+[Selva 300 e lo showroom](presentazione/README.md) usano il motore C++ in WebAssembly e Three.js. Il sito di presentazione e la guida si preparano con `npm run build:presentazione`. Le scene 10 e 11 seguono il fianco F1 dal piano di taglio alle tre tavole di laboratorio, con la fresatura della cava, i prefori e tre affondi della DF 500. Nello showroom puoi esplorare i cinque mobili montati, separare i pannelli e vedere in dettaglio DOMINO, cerniere e guide. I progetti sorgente restano locali.
+
+### Favicon
+
+Il telaio, il montante e i ripiani del marchio usano sempre Grey-800 (`#1F2937`). I quattro vani sono avorio e salvia sul [sito](src/marchio-sito.svg), bianco ghiaccio e azzurro nella [webapp](src/marchio.svg). Le favicon riprendono gli stessi colori su una griglia da 16 pixel. La presentazione, la guida e la tavola di regia usano file relativi. La webapp e le edizioni HTML incorporano le proprie icone.
+
+`npm run build:favicon` rigenera i due marchi SVG in `src` e le icone in `src/favicon` nei formati SVG, ICO e PNG da 16, 32, 48 e 180 pixel. Le compilazioni ordinarie usano i file già verificati. Quando cambia la grafica ricontrolla gli asset, compresi i livelli delle icone ICO e le immagini incorporate nella webapp, prima della distribuzione.
+
 ## Sorgenti
 
 Incastro usa [Three.js](https://github.com/mrdoob/three) per la visualizzazione e la geometria dei solidi e [PDF.js](https://github.com/mozilla/pdf.js) per la lettura locale delle schede. Il riconoscimento usa [Tesseract.js-core](https://github.com/naptha/tesseract.js-core) e i modelli italiano, inglese e tedesco incorporati nel file. I [riferimenti dell’OCR](src/ocr-notices.txt) accompagnano il codice. La grafica delle tavole e la disposizione delle etichette adattano [Panelizer](https://github.com/pelletier197/Panelizer) di Sunny Pelletier, con [licenza MIT e riferimenti ai file originali](Panelizer-LICENSE.txt). Le licenze sono incluse anche nell’HTML. Nessun servizio esterno partecipa ai calcoli.

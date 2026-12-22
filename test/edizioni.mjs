@@ -1,4 +1,5 @@
 import {pickModel} from './avvio-ui.mjs'
+import {checkIcons} from './favicon-ui.mjs'
 import {checkPDF} from './importazione.mjs'
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
@@ -44,6 +45,7 @@ try{
     await page.waitForSelector('html[data-ready=true]')
     assert.equal(await page.locator('html').getAttribute('data-engine'),'cpp')
     assert.equal(await page.locator('html').getAttribute('data-edition'),edition)
+    await checkIcons(page,'webapp')
     await page.locator('#host canvas').first().waitFor()
     assert.ok(!requested.some(s=>/ocr-|pdf-modules|render-worker|motion-worker/.test(s)))
     const perf=await page.evaluate(()=>({

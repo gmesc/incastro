@@ -45,6 +45,22 @@ function checkProject(p){
   return {pages,m}
 }
 
+test('La tavola DOMINO rimanda alla cava locale della schiena solo sulla faccia lavorata',()=>{
+  const p=dominoExample(),m=design(p),fianco=m.parts.find(o=>o.id==='F1')
+  const faccia=panelPages(p,m,fianco)[0].face.side
+  delete fianco.groove
+  const cava={source:'S1',type:'back',face:faccia,offset:28,width:6.3,depth:8,start:17.5,length:400,bit:6}
+  fianco.routes=[cava]
+  const pagine=panelPages(p,m,fianco)
+  assert.ok(pagine.some(pagina=>pagina.routes?.includes(cava)))
+  assert.match(pageSVG(pagine[0]),/Cava per la schiena · vedi tavola Fresature/)
+  assert.doesNotMatch(pageSVG(pagine[0]),/Nessuna scanalatura/)
+  fianco.routes=[{...cava,face:faccia==='sx'?'dx':'sx'}]
+  assert.match(pageSVG(panelPages(p,m,fianco)[0]),/Nessuna scanalatura/)
+  fianco.routes=[{...cava,type:'track'}]
+  assert.doesNotMatch(pageSVG(panelPages(p,m,fianco)[0]),/Cava per la schiena/)
+})
+
 test('Libreria con schiena in cava · 17 pannelli, 19 tavole e 100 riferimenti univoci',()=>{
   const p=dominoExample(),{m,pages}=checkProject(p)
   assert.equal(pages.length,19)

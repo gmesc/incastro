@@ -14,7 +14,7 @@ try{channel=new BroadcastChannel('incastro-accesso')}catch{}
 function leave(){
   if(leaving)return
   leaving=true
-  location.replace('/')
+  location.replace('/app')
 }
 if(channel)channel.onmessage=event=>{if(event.data==='uscita')leave()}
 

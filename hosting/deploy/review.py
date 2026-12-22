@@ -8,6 +8,7 @@ import re
 import struct
 import subprocess
 from pathlib import Path
+from urllib.parse import unquote_to_bytes
 
 from fontTools.ttLib import TTFont, newTable
 from fontTools.ttLib.woff2 import WOFF2DirectoryEntry
@@ -29,6 +30,9 @@ def sha(data):
 
 # Risorse già identificate nella 2.0. Un cambiamento richiede la verifica di provenienza.
 expected_embed = {
+    # Icone sintetiche della webapp prodotte da scripts/favicon.mjs e verificate come PNG.
+    "3ae4eb3092dad3cad4bd6287e8a6a13890e43fc7acdf5a698b87a59ba40bc422": "favicon-32.png",
+    "82807cccecb14421e665fe706ec31faf791e2dfede33669a08a7fa814f878907": "apple-touch-icon.png",
     "00d51d649b40ea74beab5c1a6db5d9d26fa3fe5018bd64dc14e5f51266f2112e": "mdf.webp",
     "1e4cea71d75ec427581d6259fc07148a2e60d60d16cabf4b4f5360487b3f9dc3": "AHNext-normal-lat.woff2",
     "1e74837c53b61f435eaea4818e8150ea09675a4d0044eee6abef5069bd8b784e": "pdfjs-test.otf",
@@ -145,6 +149,25 @@ def inspect_assets(files, add):
         found.add(fp)
         if name.endswith(".woff2"):
             read_woff2(data, add, Path(name).stem)
+        elif name in ("favicon-32.png", "apple-touch-icon.png"):
+            side = 32 if name == "favicon-32.png" else 180
+            require(embedded and data.startswith(b"\x89PNG\r\n\x1a\n"), "Icona inattesa.")
+            pos = 8
+            for kind in (b"IHDR", b"sBIT", b"sRGB", b"IDAT", b"IEND"):
+                require(data[pos + 4:pos + 8] == kind, "Blocco PNG inatteso.")
+                pos += 12 + number(data, pos)
+            require(pos == len(data), "Coda PNG non riconosciuta.")
+            with Image.open(io.BytesIO(data)) as picture:
+                picture.verify()
+            with Image.open(io.BytesIO(data)) as picture:
+                picture.load()
+                require(
+                    picture.format == "PNG" and picture.mode == "RGBA"
+                    and picture.n_frames == 1 and picture.size == (side, side)
+                    and not picture.getexif(),
+                    "Icona non verificabile.",
+                )
+                add("icona-" + str(side) + ".rgba", picture.tobytes())
         elif name.endswith(".webp"):
             with Image.open(io.BytesIO(data)) as picture:
                 picture.load()
@@ -202,3 +225,13 @@ def inspect_assets(files, add):
             for match in re.finditer(rb"[A-Za-z0-9/+]{384,}={0,2}", data):
                 examine(base64.b64decode(match[0], validate=True), True)
     require(found == set(sources), "Inventario risorse incompleto.")
+    # Favicon della webapp, freccia dei menu e punto della griglia.
+    icons = re.findall(rb'data:image/svg\+xml,([^"]+)', files["app/index.html"])
+    decoded = [unquote_to_bytes(x) for x in icons]
+    require([sha(x) for x in decoded] == [
+        "9fd4b543e8f3f6cc3bac0b5512cddc5c5018508dee5d6dba53b6dfe99714b8bf",
+        "5d0bed0f4633ed61a48227339639ebc23434703c23eb7ac0ff6c1a6134a62288",
+        "3d94831c98f811d9da83e86f45b47a48ff11fed02b6ca587c0a8c34c593afe99",
+    ], "Icona vettoriale incorporata da verificare.")
+    for i, data in enumerate(decoded):
+        add(f"vettore-{i}.svg", data)

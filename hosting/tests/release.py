@@ -1,5 +1,6 @@
 """Prova dell'installazione in una home temporanea con soli dati sintetici."""
 
+import argparse
 import io
 import os
 from pathlib import Path
@@ -17,7 +18,7 @@ import release
 import remote
 
 
-def test():
+def test(previous_build=None):
     os.chdir(release.ROOT)
     package = release.Distribution()
     with tempfile.TemporaryDirectory() as folder:
@@ -77,6 +78,45 @@ def test():
                    for item in active.rglob("*") if item.is_file()}
         source = remote.content_id(current)
         saved = (private / "data/access.json").read_bytes()
+        assert (active / "site/index.html").read_bytes() == (release.OUTPUT / "site/index.html").read_bytes()
+        for key in ("server/access.php", "server/limits.php", "login/marchio.svg", "login/index.html"):
+            with_error = {**current, key: current[key] + b" "}
+            try:
+                remote.check_update(current, with_error)
+            except ValueError as err:
+                assert str(err) == "server-change"
+            else:
+                raise AssertionError("Modifica inattesa all'accesso non respinta.")
+
+        if previous_build:
+            # Riproduce la prima migrazione con la vecchia build, senza dati
+            # dell'account. La simulazione lavora solo nella home temporanea.
+            old = {f.relative_to(previous_build).as_posix(): f.read_bytes()
+                   for f in previous_build.rglob("*") if f.is_file() and not f.is_symlink()}
+            old["deploy/provision.php"] = current["deploy/provision.php"]
+            old_id = remote.content_id(old)
+            assert old_id != source
+            remote.check_update(old, current)
+            before = private / "releases" / old_id
+            for name, data in old.items():
+                (before / name).parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+                (before / name).write_bytes(data)
+            before.chmod(0o700)
+            link = private / "current"
+            link.unlink()
+            link.symlink_to(before.relative_to(private))
+            package = release.Distribution(old_id)
+            assert run("update-stage", package.payload) == b""
+            assert link.resolve() == before
+            assert run("update-activate") == run("update-check") == b""
+            assert link.resolve() == active
+            assert run("update-restore") == b""
+            assert link.resolve() == before
+            assert (private / "data/access.json").read_bytes() == saved
+            link.unlink()
+            link.symlink_to(active.relative_to(private))
+            print("Transizione dal sito esistente e ripristino verificati per", old_id)
+
         staged = home / "prova-aggiornamento"
         shutil.copytree(release.OUTPUT, staged)
         html = staged / "app/index.html"
@@ -145,4 +185,6 @@ def test():
 
 
 if __name__ == "__main__":
-    test()
+    cli = argparse.ArgumentParser()
+    cli.add_argument("--precedente", type=Path, help="Build verificata precedente senza la presentazione")
+    test(cli.parse_args().precedente)

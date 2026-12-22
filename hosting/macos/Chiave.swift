@@ -94,7 +94,7 @@ final class Accesso: NSObject, NSApplicationDelegate {
             NSApp.terminate(nil)
         }
         NSApp.hide(nil)
-        if result == .alertFirstButtonReturn, let url = URL(string:"https://" + host + "/") {
+        if result == .alertFirstButtonReturn, let url = URL(string:"https://" + host + "/app") {
             NSWorkspace.shared.open(url)
         }
     }

@@ -4,6 +4,7 @@ import {createHash,randomUUID} from 'node:crypto'
 import {join} from 'node:path'
 import {strict as assert} from 'node:assert'
 import {verifyMenus} from './menus.mjs'
+import {checkIcons} from '../../test/favicon-ui.mjs'
 import {pickModel,workbench} from '../../test/avvio-ui.mjs'
 
 export async function verify({origin,pass,localData}){
@@ -33,9 +34,36 @@ export async function verify({origin,pass,localData}){
       const dims=await page.evaluate(()=>[innerWidth,document.documentElement.scrollWidth,document.getElementById('login').getBoundingClientRect().bottom,innerHeight])
       assert.ok(dims[1]<=dims[0]+1&&dims[2]<=dims[3]+1,dims.join(' / '))
     }
+    phase('Presentazione pubblica, guida e collegamento alla postazione')
+    const home=await page.goto(origin+'/')
+    assert.equal(home.status(),200)
+    assert.ok((await home.body()).equals(await readFile('.build/sito-protetto/site/index.html')))
+    assert.equal(home.headers()['set-cookie'],undefined)
+    await page.waitForSelector('html[data-ready=true]',{state:'attached'})
+    await checkIcons(page,'sito')
+    assert.equal(await page.locator('#entra').getAttribute('href'),'https://incastro.insegnai.ch/app')
+    assert.equal(await page.locator('#guida').getAttribute('href'),'./guida/index.html')
+    await page.click('#guida')
+    await page.waitForURL(origin+'/guida/index.html')
+    await checkIcons(page,'sito')
+    assert.equal(await page.locator('a[href="https://incastro.insegnai.ch/app"]').count(),1)
+    assert.equal((await ctx.cookies()).length,0)
+    if(local){
+      for(const file of await readdir('.build/sito-protetto/site',{recursive:true})){
+        if(!file.includes('.'))continue
+        const r=await http.get(origin+'/'+file,{maxRedirects:0})
+        assert.equal(r.status(),200)
+        assert.ok((await r.body()).equals(await readFile('.build/sito-protetto/site/'+file)),file)
+      }
+      for(const path of ['/guida/','/index.php'])assert.equal(await status(path),200)
+      for(const path of ['/app/','/guida'])assert.equal(await status(path),308)
+      for(const path of ['/site/index.html','/viste/index.html','/guida/viste/manifest.json','/guida/app','/viste/.env','/Regia.html'])
+        assert.equal(await status(path),404)
+      assert.equal((await http.post(origin+'/')).status(),405)
+    }
     phase('Pagina riservata')
-    const entry=await page.goto(origin+'/')
-    assert.equal(page.url(),origin+'/')
+    const entry=await page.goto(origin+'/app')
+    assert.equal(page.url(),origin+'/app')
     assert.equal(entry.status(),200)
     assert.match(entry.headers()['cache-control'],/no-store/)
     assert.ok(!(await entry.text()).includes('shop-seed'))
@@ -97,6 +125,8 @@ export async function verify({origin,pass,localData}){
     phase('Accesso alla postazione')
     assert.equal(await send(pass.toString('utf8')),303)
     await page.locator('html[data-ready=true][data-engine=cpp]').waitFor({state:'attached'})
+    assert.equal(page.url(),origin+'/app')
+    if(local)await checkIcons(page,'webapp')
     await workbench(page)
     await page.locator('#host canvas').first().waitFor()
     const granted=(await ctx.cookies()).find(c=>c.name===pre.name)
@@ -140,7 +170,7 @@ export async function verify({origin,pass,localData}){
     await verifyMenus({page,origin,local})
     phase('Integrità delle risorse dopo il login')
     for(const [name,meta] of Object.entries(web.assets)){
-      const response=await http.get(origin+'/'+name)
+      const response=await http.get(origin+'/'+(name==='index.html'?'app':name))
       assert.equal(response.status(),200)
       assert.match(response.headers()['cache-control'],/no-store/)
       assert.equal(createHash('sha256').update(await response.body()).digest('hex'),meta.sha256)
@@ -148,7 +178,7 @@ export async function verify({origin,pass,localData}){
     phase('Apertura del laboratorio e render C++')
     await page.click('#toBench')
     await page.frameLocator('#lab').locator('#phaseHighlight').waitFor({state:'attached'})
-    await page.goto(origin+'/')
+    await page.goto(origin+'/app')
     await workbench(page)
     await page.click('[aria-controls=shopMenu]')
     await page.click('#shopMenu [data-act=studio]')
@@ -170,7 +200,7 @@ export async function verify({origin,pass,localData}){
         }
       })
     }
-    await other.goto(origin+'/')
+    await other.goto(origin+'/app')
     await workbench(other)
     if(local){
       phase('Accesso senza WebGL')
@@ -228,7 +258,7 @@ export async function verify({origin,pass,localData}){
       const data=await readFile(session,'utf8')
       await writeFile(session,data.replace(/until\|i:\d+;/,'until|i:1;'))
       assert.equal(await status('/sessione'),401)
-      await page.goto(origin+'/')
+      await page.goto(origin+'/app')
       await page.waitForSelector('#password')
       for(const path of ['/.user.ini','/.htaccess','/login/index.html','/server/access.php','/data/access.json','/app/index.html','/non-esiste']){
         assert.equal(await status(path),404)

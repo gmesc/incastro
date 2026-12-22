@@ -7,6 +7,7 @@ const CONTENT = [
     'html'=>'text/html; charset=utf-8', 'css'=>'text/css; charset=utf-8',
     'js'=>'text/javascript; charset=utf-8', 'json'=>'application/json; charset=utf-8',
     'svg'=>'image/svg+xml', 'webp'=>'image/webp', 'woff2'=>'font/woff2',
+    'png'=>'image/png', 'ico'=>'image/x-icon',
     'wasm'=>'application/wasm', 'bin'=>'application/octet-stream', 'txt'=>'text/plain; charset=utf-8'
 ];
 
@@ -86,14 +87,30 @@ if ($submission) {
 
 $public = ['/marchio.svg','/carattere.woff2','/OFL.txt','/madia.webp','/accesso.css','/accesso.js'];
 if (in_array($path, $public, true)) sendFile($release . '/login' . $path);
-if ($path === '/favicon.ico') sendFile($release . '/login/marchio.svg');
+// La presentazione e la guida sono una raccolta separata. Nessun cookie
+// di sessione e nessun percorso libero verso le risorse dell'area riservata.
+if ($path === '/app/' || $path === '/guida') {
+    header('Location: ' . ($path === '/app/' ? '/app' : '/guida/'), true, 308);
+    exit;
+}
+$site = match ($path) {
+    '/', '/index.html', '/index.php' => '/index.html',
+    '/guida/', '/guida/index.html' => '/guida/index.html',
+    '/favicon.ico', '/favicon.svg', '/favicon-16.png', '/favicon-32.png', '/favicon-48.png',
+    '/apple-touch-icon.png', '/LICENSE-three.txt', '/OFL-Atkinson.txt' => $path,
+    default => preg_match('~^/(?:viste/[a-z0-9-]+\.webp|guida/viste/[a-z0-9-]+\.png)$~D', $path) ? $path : null,
+};
+if ($site !== null) {
+    header('Cache-Control: public, max-age=0, must-revalidate');
+    sendFile($release . '/site' . $site);
+}
 if ($path === '/robots.txt') {
     header('Content-Type: text/plain; charset=utf-8');
     echo "User-agent: *\nDisallow: /\n";
     exit;
 }
 
-$entry = in_array($path, ['/','/index.html','/index.php'], true);
+$entry = $path === '/app';
 $asset = preg_match('~^/assets/[a-z0-9-]+\.[a-f0-9]{16}\.(?:js|wasm|webp|bin|json)$~D', $path) === 1;
 if (!$entry && !$asset && !in_array($path, ['/sessione','/manifest.json','/esci','/accedi'], true)) finish(404);
 if (!$entry && !isset($_COOKIE['__Host-Incastro'])) finish($path === '/accedi' ? 403 : 401);
@@ -130,7 +147,7 @@ if ($path === '/accedi') {
     if (!session_regenerate_id(true)) throw new RuntimeException();
     $_SESSION = ['version'=>$version, 'until'=>$now + MAX_AGE];
     session_write_close();
-    header('Location: /', true, 303);
+    header('Location: /app', true, 303);
     exit;
 }
 if (!$signedIn) {

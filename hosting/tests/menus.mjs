@@ -86,7 +86,7 @@ export async function verifyMenus({page,origin,local}){
       const test=await ctx.newPage()
       const press=target=>touch?test.tap(target):test.click(target)
       test.setDefaultTimeout(8000)
-      await test.goto(origin+'/')
+      await test.goto(origin+'/app')
       await workbench(test)
       await test.waitForSelector('html[data-ready=true] #navHighlight')
       await test.evaluate(()=>document.fonts.ready)
