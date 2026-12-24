@@ -7,6 +7,7 @@ import {axesOf,measure} from './giunti-pannelli.js'
 import {floorSides} from './mobile.js'
 import {faceLabel,drillFace,backContours} from './ferramenta.js'
 import {mountPage,mountView,cleatSection} from './tavola-sospensione.js'
+import {machineSetup} from './impostazioni-domino.js'
 
 // Le tavole hanno la stessa origine dei solidi. Ogni centro si proietta
 // dall'imbocco della mortasa sul pezzo effettivo, inclusi gli assi decentrati.
@@ -40,7 +41,7 @@ export function projectRows(piece,m){
     const start=['Sinistra','Basso','Fronte'][run],end=['Destra','Alto','Retro'][run]
     const span=piece.size[run]
     if(!grouped.has(joint))grouped.set(joint,{
-      machine:pocket.machine,...(pocket.through?{through:true}:{}),code:'G'+(joint+1),joint,face,side,other:face?j.edge:j.face,from,at,d,depth,stop,swap,run,start,end,span,
+      machine:pocket.machine,...(pocket.through?{through:true}:{}),code:'G'+(joint+1),joint,face,side,other:face?j.edge:j.face,from,at,d,depth,stop,swap,run,start,end,span,crossSpan:piece.size[axis],
       label:(face?'Faccia ':'Costa ')+labels[side],tenon:j.profile.label,centers:[]
     })
     grouped.get(joint).centers.push({z,index,width,id:pocket.id})
@@ -72,7 +73,7 @@ export function panelPages(p,m,piece){
     for(const group of groups.length?groups:[null]){
       const lines=group?split(group):[]
       if(!page||page.lines.length+lines.length>MAX_ROWS||group&&!group.face&&page.groups.filter(r=>!r.face).length>=2){
-        page={face,groove,groups:[],lines:[],piece,issues:m.issues,project:p.name,method:m.joints.length?'domino':p.method,
+        page={face,groove,groups:[],lines:[],piece,issues:m.issues,project:p.name,method:m.joints.length?'domino':p.method,locating:p.domino?.locating,
           count:rows.reduce((n,g)=>n+g.centers.length,0),index:m.parts.indexOf(piece)+1,panels:m.parts.length}
         pages.push(page)
       }
@@ -383,18 +384,22 @@ function dataTable(page){
   const values=(list,baseline,title=false)=>join(list,(v,i)=>txt(cols[i]+1.8,baseline,v,title?2.98:3.25,title||[0,3,4].includes(i)?700:400,'start',cols[i+1]-cols[i]-3.3))
   svg+=values(headers,129,true)
   for(const [i,l] of lines.entries()){
+    const setup=machineSetup(l,piece,page.locating)
     const marks=l.centers.map(c=>fmt(c.z)).join('  ·  ')
     const widths=[...new Set(l.centers.map(c=>fmt(c.width)))]
     const place=(l.face?(l.swap?'B':'A'):'C')+'   '+fmt(l.at)
     const range=l.total>MAX_MARKS?'  ('+l.first+'–'+l.last+')':''
     const label=l.label+range
-    svg+=values([l.code,label,l.other,place,(l.swap?'A':'B')+' '+l.start+' · '+marks,fmt(l.d),widths.join(' / '),fmt(l.depth),l.through?'Pass.':fmt(l.stop),l.tenon],136.1+i*6.35)
-    svg+=line(.25,137.9+i*6.35,276.75,137.9+i*6.35,.17,soft)
+    const y=134.9+i*7.1
+    svg+=values([l.code,label,l.other,place,(l.swap?'A':'B')+' '+l.start+' · '+marks,fmt(l.d),widths.join(' / '),fmt(l.depth),l.through?'Pass.':fmt(l.stop),l.tenon],y)
+    const tool=setup.tool.split(' · ')[0]
+    svg+=txt(3.5,y+3,tool+' · '+setup.support+' · '+setup.fit+' · '+setup.marks,2.95,600,'start',269,sub)
+    svg+=line(.25,y+4.1,276.75,y+4.1,.17,soft)
   }
-  svg+=join(cols.slice(1,-1),x=>line(x,124,x,131.55+lines.length*6.35,.16,soft))
+  svg+=join(cols.slice(1,-1),x=>line(x,124,x,131.2,.16,soft))
   const axis=['sinistra','basso','fronte'][axesOf(page.piece)[2]]
-  svg+=txt(3.5,174.5,'A sulla faccia '+from(page.face.left.toLowerCase())+'   ·   B '+from(page.face.zero.toLowerCase())+'   ·   C sulla costa '+from(axis)+'   ·   Apertura = lunghezza asola, prima / successive. Le parentesi numerano i centri della fila.',3.08,500,'start',269)
-  svg+=txt(3.5,179.1,'Prof. = scavo effettivo   ·   Battuta = profondità impostata sulla fresatrice   ·   Tassello = spessore × lunghezza. Verifica su scarto prima di lavorare.',3.08,500,'start',269,sub)
+  svg+=txt(3.5,177,'A sulla faccia '+from(page.face.left.toLowerCase())+' · B '+from(page.face.zero.toLowerCase())+' · C sulla costa '+from(axis)+' · Apertura = lunghezza asola · Prof. = scavo effettivo · Battuta = tacca della macchina.',2.95,500,'start',269)
+  svg+=txt(3.5,180.2,lines.some(l=>l.through)?'Per le mortase passanti determina la battuta sul provino con appoggio sacrificale.':'Per usare la scala, libera la slitta. Blocca pezzo e regolo, poi verifica su scarto. Segui il manuale Festool per il selettore della larghezza.',2.95,500,'start',269,sub)
   return svg
 }
 // Proiezione nei due assi locali dichiarati, senza inversioni fra i lati.

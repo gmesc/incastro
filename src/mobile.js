@@ -58,6 +58,7 @@ export function fromTemplate(k,current,thickness=20){
   const {step,pitch,fit,reference,...options}=current.domino
   Object.assign(q.domino,{step,pitch,fit,reference})
   for(const k of Object.keys(toolDefaults()))q.domino[k]=options[k]
+  for(const k of ['depthMode','locating'])if(options[k]!==undefined)q.domino[k]=options[k]
   switchDomino(q.domino,q.domino.machine)
   for(const key of Object.keys(q.estimate))if(typeof e[key]==='number')q.estimate[key]=e[key]
   if(current.t!==q.t&&e.altT===q.t){

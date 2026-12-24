@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {newProject,design,dominoExample,round} from '../src/mobile.js'
 import {drawingBook,panelPages,pageSVG,standaloneDrawings,printDrawings} from '../src/tavole.js'
+import {machineSetup,depthPair} from '../src/impostazioni-domino.js'
 
 function checkProject(p){
   const m=design(p)
@@ -95,6 +96,34 @@ test('Distinzione fra corsa della DF 500 e scavo effettivo con fresa da 4',()=>{
     assert.equal(row.stop,20)
     assert.equal(row.d,4)
   }
+})
+
+test('Regolazioni per DF 500 e DF 700, con battute abbinate alle quote effettive',()=>{
+  assert.deepEqual(depthPair({},6,40,16),{edgeDepth:25,faceDepth:15})
+  assert.deepEqual(depthPair({depthMode:'shallow'},6,40,16),{edgeDepth:28,faceDepth:12})
+  assert.deepEqual(depthPair({depthMode:'shallow',machine:'xl'},8,50,27),{edgeDepth:35,faceDepth:15})
+  assert.equal(depthPair({},5,30,14),undefined)
+  const p={...newProject(),t:20}
+  Object.assign(p.domino,{mode:'manual',size:'6x40',depthMode:'shallow',fit:'play'})
+  const {m,pages}=checkProject(p)
+  assert.equal(m.issues.length,0)
+  assert.ok(m.joints.every(j=>j.profile.edgeStop===28&&j.profile.faceStop===12))
+  const printed=pages.map(pageSVG).join('')
+  assert.match(printed,/slitta 20 mm \(spessore\)/)
+  assert.match(printed,/0° · suola contro regolo/)
+  assert.match(printed,/Pos\. 1 · stretta → Pos\. 2 · \+6/)
+  const coast=pages.flatMap(page=>page.lines).find(row=>!row.face)
+  const xl={...coast,machine:'xl',d:8,at:15,stop:35,depth:35,span:300,centers:[{z:50,width:21.5},{z:263,width:21.5},{z:150,width:21.5}]}
+  const setup=machineSetup(xl,{t:30},'stops')
+  assert.match(setup.support,/slitta 15 mm$/)
+  assert.deepEqual(setup.centers.map(o=>o.position),[
+    'perno 1 su fronte','perno 2 su retro','tacca centrale del pianetto'
+  ])
+  assert.match(machineSetup({...xl,face:true,at:8,crossSpan:100},{t:30}).support,/23 mm .*asse −15/)
+  const center=machineSetup({...coast,at:9.5,centers:[{z:20,width:19}]},{t:19},'support')
+  assert.match(center.support,/scala 9,5 mm$/)
+  assert.match(center.marks,/battuta supplementare 20/)
+  assert.match(machineSetup({...coast,centers:[{z:37,width:19}]},{t:20},'marks').marks,/finestrella/)
 })
 test('Massima densità · nessun centro duplicato o perso fra continuazioni',()=>{
   const p={...newProject(),w:3700,h:3550,d:1795,backMode:'groove',t:25,bays:Array.from({length:6},()=>({doors:2,n:12,levels:[]}))}

@@ -2,6 +2,9 @@ import {jointConflicts,clearRearChannel,overlap,routeClashes} from './interferen
 import {round,fmt,massOf,reaction,shelfLoad} from './misure.js'
 import {panelRows} from './giunti-pannelli.js'
 import {dominoMode,isBackJoint} from './schiena.js'
+import {depthChoices,locatingChoices,depthPair,stopsFor} from './impostazioni-domino.js'
+
+export {stopsFor}
 
 // DF 500 Q. Foro stretto 13 + Ø. Quote di progetto dei fondi ciechi.
 // Per la fresa speciale da 4 la corsa selezionata differisce dallo scavo.
@@ -30,13 +33,13 @@ export function checkDomino(d,range){
   if(!d||!['auto','manual'].includes(d.mode)||!sizesFor(d).some(o=>o.key===d.size)||!['domino','xl'].includes(d.machine===undefined?'domino':d.machine)||!['beech','sipo'].includes(d.wood===undefined?'beech':d.wood)||d.machine==='xl'&&d.fit==='wide'||!['tight','play','wide'].includes(d.fit)||!['center','low','high'].includes(d.reference))
     throw Error('Profilo DOMINO non riconosciuto.')
   if(!diameters.every(size=>typeof d['bit'+size]==='boolean')||!xlDiameters.every(size=>d['xl'+size]===undefined||typeof d['xl'+size]==='boolean'))throw Error('Frese DOMINO non valide.')
+  if((d.depthMode!==undefined&&!depthChoices.some(([k])=>k===d.depthMode))||
+    (d.locating!==undefined&&!locatingChoices.some(([k])=>k===d.locating)))throw Error('Preferenza di lavorazione DOMINO non valida.')
   range(d.pitch,50,600,'Interasse obiettivo',1)
   range(d.step,1,500,'Fascia di carico',.1,'kg')
 }
 
-// Solo accoppiamenti a battute standard che sommano alla lunghezza.
-// Regole dell'officina, esplicite anche nell'interfaccia. Si sceglie
-// l'affondo più equilibrato che lascia 3 mm pieni dietro la faccia.
+// La coppia di battute somma alla lunghezza nominale del tassello.
 export const playOf=cfg=>cfg.fit==='wide'?10:cfg.fit==='play'?(cfg.machine==='xl'?3:6):0
 export function edgeReference(p){
   if(p.domino.reference==='center')return 'a metà spessore, '+fmt(p.t/2)+' mm'+
@@ -58,25 +61,18 @@ function edgeProfiles(t,reference,cfg){
 }
 export function profiles(t,reference='center',cfg={},faceT=t){
   return edgeProfiles(t,reference,cfg).flatMap(o=>{
-    const {length,d}=o,xl=cfg.machine==='xl'
+    const {length,d}=o
     if(3*d>faceT)return []
-    const faceDepth=xl?Math.min(length/2,Math.floor((faceT-3)/5)*5):length===40&&faceT<23?15:length/2
-    const edgeDepth=length-faceDepth
+    const pair=depthPair(cfg,d,length,round(faceT-3))
+    if(!pair)return []
+    const {edgeDepth,faceDepth}=pair
     const skin=round(faceT-faceDepth)
-    if(skin<3||xl&&(faceDepth<15||edgeDepth>70||d===8&&edgeDepth>50))return []
     return [{...o,edgeDepth,faceDepth,skin,edgeStop:d===4?20:edgeDepth,faceStop:d===4?20:faceDepth}]
   })
 }
 const enabled=(cfg,o)=>cfg[(cfg.machine==='xl'?'xl':'bit')+o.d]
 export const availableProfiles=(p,edgeT=p.t,faceT=edgeT)=>profiles(edgeT,p.domino.reference,p.domino,faceT).filter(o=>enabled(p.domino,o))
 
-// Battute dei due modelli del laboratorio. La fresa corta da 4 ha
-// un'unica posizione (10+10 effettivi), quella da 5 si ferma a 20.
-// Manuale Festool DOMINO, capitolo 1.4.5.
-export function stopsFor(cfg,d){
-  if(cfg.machine==='xl')return Array.from({length:d===8?8:12},(_,i)=>15+5*i)
-  return d===4?[10]:d===5?[12,15,20]:[12,15,20,25,28]
-}
 export function correctedProfile(p,edgeT,faceT,setting){
   const {size,at,edge,face}=setting,cfg=p.domino,xl=cfg.machine==='xl'
   const o=availableProfiles({...p,domino:{...cfg,reference:'center'}},edgeT,faceT).find(o=>o.key===size)
@@ -146,7 +142,7 @@ function proposal(p,parts,connections,groove,D,auto){
     const light=shelf&&total<cfg.step/2&&local.length>=2&&local.at(-2).d>=5
     const profile=auto?local.at(light?-2:-1):local.find(o=>o.key===cfg.size)
     if(!profile)return {error:c.edge+' ↔ '+c.face+' · Nessun DOMINO compatibile con '+fmt(a.t)+' mm in costa e '+fmt(face.t)+' mm in faccia. Controlla spessori, riferimento e frese.'}
-    if(cfg.machine==='xl'&&a.size[['sx','dx'].includes(c.end)?0:1]<2*profile.edgeDepth+3)return null
+    if((cfg.machine==='xl'||cfg.depthMode==='shallow')&&a.size[['sx','dx'].includes(c.end)?0:1]<2*profile.edgeDepth+3)return null
     const setback=shelf||a.role==='divider'?round(-a.xyz[2]-a.size[2]):0
     const usable=groove?Math.min(c.length,round(D-groove.offset-groove.width-setback)):c.length
     const byLoad=shelf?1+Math.ceil(total/cfg.step):2
@@ -155,7 +151,7 @@ function proposal(p,parts,connections,groove,D,auto){
   })
   const error=rows.find(r=>r?.error)
   if(error)return empty(error.error)
-  if(rows.includes(null))return empty('DF 700 XL · Spazio insufficiente per gli affondi sulle coste opposte.')
+  if(rows.includes(null))return empty(machineFor(cfg)+' · Spazio insufficiente per gli affondi sulle coste opposte.')
   for(const [i,j] of rows.entries()){
     // Controllo di entrambe le facce. La luce minima fra ripiani
     // garantisce che ogni fila abbia al massimo una controparte.
@@ -343,7 +339,7 @@ export function planDomino(p,panels,connections,groove,D,pairs=[],smartIssues=[]
       if(extra.alerts.length)q.alerts=extra.alerts
     }
     const plan=checkOpenings(parts,q)
-    if(plan.joints.length&&(pairs.length||p.mitres?.length||p.domino.machine==='xl'||panels.some(o=>o.routes))){
+    if(plan.joints.length&&(pairs.length||p.mitres?.length||p.domino.machine==='xl'||p.domino.depthMode==='shallow'||panels.some(o=>o.routes))){
       const {byPart}=solids(parts,plan.joints)
       const clashes=routeClashes(parts,byPart,plan.joints,groove)
       const issues=jointConflicts(parts,byPart,groove)

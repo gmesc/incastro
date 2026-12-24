@@ -8,6 +8,7 @@ import {inventoryText} from './domino.js'
 import {sawText,passText,kerfText,sawNames,sawWork} from './seghe.js'
 import {mountPage} from './tavola-sospensione.js'
 import {panelPages,pageSVG,projectRows} from './tavole.js'
+import {machineSetup} from './impostazioni-domino.js'
 import {drawing} from './tavola.js'
 import {grooveSection} from './stampa.js'
 import {kitInfo,kitLabel,kitInstructions,kitCaution} from './kit-domino.js'
@@ -165,23 +166,27 @@ function domino(p,m){
   for(const part of m.parts)for(const row of projectRows(part,m))groups[row.joint].push({...row,part})
   function surface(row){
     const {part,face,at,from,depth,stop,centers,label}=row
+    const setup=machineSetup(row,part,p.domino?.locating)
     const axis=fmt(at)+(from==='basso'?' dal basso':from==='fronte'?' dal fronte':' da sinistra')
     return `<section class="surface"><h3>${piece(part.id)} ${label}</h3><p>${part.name} · ${dim(part.a,part.b,part.t)}</p>
       ${specs([[face?(row.swap?'Asse B':'Asse A'):'Asse C',axis],['Scavo',fmt(depth)],['Battuta',row.through?'Passante':fmt(stop)]])}
-      <div class="markhead"><span>${row.swap?'A':'B'} · ${row.start}</span><span>Apertura</span></div>
-      ${each(centers,c=>check('pocket-'+part.id+'-'+c.id,`<b>${fmt(c.z)}</b><span>${fmt(c.width)}</span>`))}
+      <p><b>${esc(setup.tool)}</b> · ${esc(setup.plunge)}<br>${esc(setup.support)}</p>
+      <div class="markhead"><span>${row.swap?'A':'B'} · ${row.start}</span><span>Riferimento e larghezza</span></div>
+      ${centers.map((c,i)=>check('pocket-'+part.id+'-'+c.id,`<b>${fmt(c.z)}</b><span>${esc(setup.centers[i].position)} · ${esc(setup.centers[i].fit)} · ${fmt(c.width)} mm</span>`)).join('')}
     </section>`
   }
   return m.joints.map((j,i)=>{
     const code='G'+(i+1)
     const rows=groups[i].sort((a,b)=>Number(a.face)-Number(b.face))
+    const {edgeDepth,faceDepth,through}=j.profile
+    const split=through?'Schiena passante':(edgeDepth===faceDepth?'Tassello centrato':'Tassello decentrato')+' · Costa '+fmt(edgeDepth)+' mm · Faccia '+fmt(faceDepth)+' mm'
     return entry(code,code,j.edge+' / '+j.face,code+' · '+j.edge+' ↔ '+j.face,
       `DOMINO ${j.profile.machine==='xl'?'DF 700 XL':'DF 500'} · ${j.marks.length} tasselli da ${j.profile.label} · Fresa Ø ${j.profile.d} · Quote in mm`,
       each(m.alerts,t=>note(esc(t)))+
       (j.profile.through?note(passNote(p,j.profile)):'')+
       (j.paired?note(`File opposte sfalsate su ${j.face}. Segui i centri di ${code} per questa coppia.`):'')+
       `<div class="pair">${each(rows,surface)}</div>
-       <p>Impronta su ${j.face} da ${fmt(j.lo)} a ${fmt(j.hi)} mm ${rows[1].from==='basso'?'dal basso':rows[1].from==='fronte'?'dal fronte':'da sinistra'}. Residuo in faccia ${fmt(j.profile.skin)} mm · Spalla minima in costa ${fmt(j.profile.cheek)} mm.</p>
+       <p><b>${split}</b><br>Impronta su ${j.face} da ${fmt(j.lo)} a ${fmt(j.hi)} mm ${rows[1].from==='basso'?'dal basso':rows[1].from==='fronte'?'dal fronte':'da sinistra'}. Residuo in faccia ${fmt(j.profile.skin)} mm · Spalla minima in costa ${fmt(j.profile.cheek)} mm.</p>
        <p>Misura ogni centro dall’origine indicata, senza sommare le quote. A e B sono gli assi sulla faccia, C quello sullo spessore della costa. L’apertura è la lunghezza dell’asola.</p>
        <p><b>Battuta</b> indica la regolazione della macchina. <b>Scavo</b> indica la profondità effettiva. ${j.profile.d===4&&!j.profile.through?'Il progetto prevede la fresa corta D 4-NL 11 per il 4 × 20. ':''}Controlla i riferimenti sul manuale e su uno scarto.</p>
        <h3>Totale del progetto</h3><p>${m.joints.length} giunti · ${m.mortises.length} mortase · ${m.tenons.length} tasselli (${inventoryText(m.inventory)})</p>`)

@@ -25,7 +25,7 @@ export function discardCorrections(q,field){
     if(c.depths&&!Object.keys(c.depths).length)delete c.depths
     if(c.joints&&!Object.keys(c.joints).length)delete c.joints
     if(c.depths||c.joints)return
-  }else if(!related.has(key)||field==='domino.wood')return
+  }else if(!related.has(key)||field==='domino.wood'||field==='domino.locating')return
   delete q.corrections
 }
 export function routesOf(part,groove){

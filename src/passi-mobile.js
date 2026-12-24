@@ -12,6 +12,7 @@ import {slideSystems,trackDefaults} from './scorrevoli.js'
 import {gripChoice,gripOptions} from './scelta-maniglie.js'
 import {drawerBays,hasFaces,canLinkTop} from './decisioni.js'
 import {machineFor,inventoryText,sizesFor,xlDiameters,diameters} from './domino.js'
+import {depthChoices,locatingChoices} from './impostazioni-domino.js'
 import {dominoMode} from './schiena.js'
 import {smartGroups} from './schiene-smart.js'
 import {backEditor,endChoices} from './schiene-ui.js'
@@ -178,6 +179,8 @@ function jointEditor(q,m){
       (auto?number('domino.pitch','Interasse obiettivo',d.pitch)+number('domino.step','Fascia di carico',d.step,'kg'):
         select('domino.size','Tassello',d.size,sizesFor(d).map(o=>[o.key,o.label]))+select('count','Per giunto',q.count,list(2,12))))+
       extra('Tracciatura e frese disponibili',grid(number('margin','Bordo al centro',q.margin)+
+        select('domino.depthMode','Ripartizione affondi',d.depthMode||'balanced',depthChoices)+
+        select('domino.locating','Riferimento lungo la fila',d.locating||'stops',locatingChoices)+
         select('domino.reference','Asse in costa',d.reference,[['center','Centrato'],['low','10 dal riferimento'],['high','10 dal lato opposto']])+
         select('domino.fit','Gioco',d.fit,[['tight','Preciso'],['play',xl?'3 mm':'6 mm'],...(!xl?[['wide','10 mm']]:[])]))+
         '<div class="decisionBits">'+(xl?xlDiameters:diameters).map(a=>toggle('domino.'+(xl?'xl':'bit')+a,'Ø '+a,d[(xl?'xl':'bit')+a])).join('')+'</div>'+

@@ -7,6 +7,7 @@ import {design} from './mobile.js'
 import {plinthDefaults,plinthDimensions} from './rinforzi.js'
 import {sizesFor,machineFor,xlDiameters,markLabels,inventoryText,availableProfiles,diameters,edgeReference,playOf} from './domino.js'
 import {fmt,loadAction} from './misure.js'
+import {depthChoices,locatingChoices} from './impostazioni-domino.js'
 
 const dec=v=>fmt(Math.round(v*10)/10)
 const mm=v=>fmt(v)+' mm'
@@ -45,7 +46,12 @@ export function dominoFields(p,m,{section,select,field,toggle,act,count}){
       (p.family?'':field('load.kg','Carico generale',p.load.kg,'','kg')+field('load.rho','Densità',p.load.rho,'','kg/m³')+
       '<p class="note">Il peso proprio si aggiunge al carico. Gli stessi dati alimentano l’analisi della freccia.</p>')+
       '<div class="dfLine">'+loadAction(p,act)+act('toAnalysis','Analisi','chart','link')+'</div>')+
-      section('Tracciatura',field('margin','Bordo al centro',p.margin)+
+      section('Regolazioni e tracciatura',
+      select('domino.depthMode','Ripartizione affondi',d.depthMode||'balanced',depthChoices)+
+      '<p class="note">La scelta equilibrata usa la coppia di tacche più simmetrica che entra nei due pezzi. L’altra dà priorità alla mortasa meno profonda in faccia.</p>'+
+      select('domino.locating','Riferimento lungo la fila',d.locating||'stops',locatingChoices)+
+      '<p class="note">I fogli abbinano battute e perni alle quote esatte già previste. Per gli altri centri indicano la tacca da allineare alla traccia.</p>'+
+      field('margin','Bordo al centro',p.margin)+
       select('domino.reference','Asse in costa',d.reference,[['center','Centrato'],['low','10 dal riferimento'],['high','10 dal lato opposto']])+
       '<p class="note">Il riferimento sullo spessore è il basso sui piani, la sinistra sui montanti e il fronte sulle fasce e su S1. Vedi la quota C della singola costa.</p>'+
       select('domino.fit','Asole in faccia',d.fit,xl?[['tight','Precise'],['play','Gioco +3']]:[['tight','Precise'],['play','Gioco +6'],['wide','Gioco +10']])+
@@ -62,7 +68,7 @@ export function ruleText(p){
   return info+'<p><b>Spessore.</b> Incastro cerca il formato più grande in elenco con diametro fino a un terzo dello spessore e almeno 3 mm pieni sotto la mortasa della faccia. In costa lascia su ciascun lato almeno un diametro di materiale anche con asse decentrato. Per ripiani con massa totale inferiore a '+fmt(d.step/2)+' kg scende di un formato, se resta disponibile almeno un 5 × 30. Il 4 × 20 è la scelta automatica quando è l’unico formato compatibile tra le frese attive.</p>'+
     '<p><b>Quantità.</b> Minimo due sulle file della cassa. Per le fasce corte dello zoccolo si usa un solo centro se manca lo spazio per due asole e rimane legno sufficiente. Verifica il vincolo contro la rotazione. Sui ripiani fissi si considera il carico più il peso proprio del pannello. Per ogni fascia di '+fmt(d.step)+' kg iniziata oltre la prima si aggiunge un tassello per estremità. Su tutte le file si aggiungono i centri necessari per un interasse massimo di '+mm(d.pitch)+'. Si usa il maggiore dei due conteggi.</p>'+
     '<p><b>Posizione.</b> Intervalli uniformi al decimo tra i margini. Sulle facce opposte vicine si usa il conteggio più alto delle due file e le si sfalsa. Interasse minimo di progetto pari al maggiore fra 40 mm e larghezza massima dell’asola più due diametri. Il limite posteriore tiene conto della scanalatura. Se necessario il margine aumenta per lasciare due diametri netti prima e dopo le asole.</p>'+
-    '<p><b>Affondi.</b> I due fondi ripartiscono la lunghezza nominale. Sotto 23 mm, i 6 × 40 compatibili entrano 25 in costa e 15 in faccia. Il 4 × 20 richiede la fresa corta dedicata D 4, con 10 mm di scavo effettivi per lato alla tacca 20. Controlla la fresa disponibile e la tua versione della DF 500.</p>'+
+    '<p><b>Affondi.</b> I due scavi sommano alla lunghezza nominale. Con la scelta equilibrata e pannelli da 19 mm, il 6 × 40 entra 25 in costa e 15 in faccia. Privilegiando il fondo cieco più spesso, la DF 500 può usare anche 28 in costa e 12 in faccia. Il 4 × 20 richiede la fresa corta D 4-NL 11, con 10 mm effettivi per lato alla tacca 20.</p>'+
     '<p><b>Campo di validità.</b> Il ripiano è semplicemente appoggiato, con carico distribuito o centrale e peso proprio distribuito. La reazione è metà del peso totale per lato. La media per tassello presuppone ripartizione uniforme. Per fianchi, divisori, cielo e fondo si considera la geometria, senza dedurre il carico dei singoli fissaggi.</p>'+
     '<p>Le fasce sono scelte di progetto modificabili. Nessuna portata certificata. Verifica pannello reale, tenuta a strappo, colla, gioco, appoggi, azioni dinamiche e stabilità. La sezione nominale non riproduce le nervature di compressione o gli smussi del tassello.</p>'
 }
