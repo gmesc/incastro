@@ -1,10 +1,10 @@
 # Incastro · Dal disegno al mobile
 
-La seconda bozza segue Selva 300 in 16 scene. La riproduzione dura 88 secondi. La regia lascia più tempo per leggere le tavole in laboratorio, il prospetto iniziale e la prima fase di montaggio. Scorri la pagina, usa le frecce, trascina il cursore o scegli una scena dall’indice. La barra spaziatrice avvia e ferma la sequenza. Con la preferenza di movimento ridotto lo scorrimento si ferma sulle singole inquadrature. I fotogrammi locali consentono di esplorare il percorso anche senza WebGL 2.
+La seconda bozza segue Selva 300 in 16 scene. La riproduzione dura 2 minuti e 22 secondi. Il selettore in basso regola il ritmo da 0,5× a 1,5× anche durante i movimenti dello showroom e le ripetizioni. A 0,5× lo stesso gesto di scorrimento percorre metà strada. Per leggere una tavola con calma scegli la fase o premi Pausa. Scorri la pagina, usa le frecce, trascina il cursore o scegli una scena dall’indice. La barra spaziatrice avvia e ferma la sequenza. Con la preferenza di movimento ridotto lo scorrimento si ferma sulle singole inquadrature. I fotogrammi locali consentono di esplorare il percorso anche senza WebGL 2.
 
 ## Prova locale
 
-Apri `../Anteprime Incastro 2.0/Presentazione 02/Regia.html` per confrontare le aperture, cambiare il ritmo e annotare le modifiche. Le scelte sono locali al browser. Il comando per esportare gli appunti produce un file di testo. I quattro video mostrano la sequenza principale, il dettaglio della cerniera, le lavorazioni di F1 e lo showroom. Il filmato dello showroom dura 90 secondi e mostra gli esplosi dal secondo 36. Ogni dettaglio resta fermo almeno due secondi per leggere i richiami.
+Apri `../Anteprime Incastro 2.0/Presentazione 02/Regia.html` per confrontare le aperture, cambiare il ritmo e annotare le modifiche. Le scelte sono locali al browser. Il comando per esportare gli appunti produce un file di testo. I quattro video mostrano la sequenza principale, il dettaglio della cerniera, le lavorazioni di F1 e lo showroom. Il filmato dello showroom dura 2 minuti e 15 secondi e mostra gli esplosi dal secondo 54. Ogni dettaglio resta fermo almeno tre secondi per leggere i richiami.
 
 Per rigenerare il solo sito con le dipendenze del progetto installate, esegui `npm run test:presentazione` dalla radice del repository. Il comando genera e verifica `dist/presentazione-02`. Puoi aprire `index.html` da disco o tramite HTTP. La pagina contiene il modulo C++ in WebAssembly, Three.js, il carattere e i materiali. Tieni insieme la pagina, le viste, le icone, la guida e le licenze.
 
@@ -15,9 +15,9 @@ Per rigenerare il solo sito con le dipendenze del progetto installate, esegui `n
 
 ## Dal piano di taglio al montaggio
 
-Nelle scene 10 e 11 premi **Rivedi** per riprodurre solo la fase selezionata o fermarla durante la lavorazione. Il filmato locale di 32 secondi comprende anche l’inizio del montaggio. F1 è il fianco sinistro di Selva, in multistrato di betulla da 25 mm. Il piano di taglio e le tre tavole sono generati dal progetto con gli stessi strumenti della webapp.
+Nelle scene 10 e 11 premi **Rivedi** per riprodurre solo la fase selezionata o fermarla durante la lavorazione. Il filmato locale di 41 secondi comprende anche l’inizio del montaggio. F1 è il fianco sinistro di Selva, in multistrato di betulla da 25 mm. Il piano di taglio e le tre tavole sono generati dal progetto con gli stessi strumenti della webapp.
 
-- `?passo=0#taglio` mostra il primo foglio. Le posizioni da 1 a 3 mostrano la tavola di F1, la cava per S1 e gli otto prefori delle due basette.
+- `?passo=0#taglio` mostra il primo foglio. Le posizioni da 1 a 3 mostrano la tavola di F1, la fresa in azione per S1 e gli otto prefori delle due basette.
 - `?passo=0#pezzi` evidenzia G13, la fila per R1.1. Le posizioni 1 e 2 mostrano la DF 500 e il fianco completato.
 - La scena riproduce tre affondi a 50, 200 e 350 mm dal fronte. Le altre nove mortase compaiono nella vista riepilogativa. La sezione animata e la macchina sono illustrazioni del progetto, con movimenti rallentati. Per la posa reale fanno fede la documentazione della macchina e la verifica sul pezzo di prova.
 

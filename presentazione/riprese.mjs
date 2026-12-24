@@ -4,7 +4,7 @@ import {resolve,dirname} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
 import {once} from 'node:events'
 import {spawnSync,spawn} from 'node:child_process'
-import {scene,orologio,poseCerniera,fasiBanco,durataShowroom} from './regia.js'
+import {scene,orologio,poseCerniera,fasiBanco,durataShowroom,rallentamentoShowroom} from './regia.js'
 const src=dirname(fileURLToPath(import.meta.url)),repo=resolve(src,'..')
 const out=resolve(src,'../../Anteprime Incastro 2.0/Presentazione 02')
 const stills=resolve(out,'Fotogrammi')
@@ -34,7 +34,8 @@ try{
   await apri()
   if(film){
     const titolo=cerniera?'Cerniera':showroom?'Showroom':laboratorio?'Laboratorio':'Sequenza'
-    const durata=cerniera?12:showroom?durataShowroom:laboratorio?32:clock.secondi
+    const durata=cerniera?16:showroom?durataShowroom:laboratorio?41:clock.secondi
+    const inizioCerniera=clock.tempo(14.82),fineCerniera=clock.tempo(18.02)
     const path=resolve(repo,'.build/regia/'+titolo+'-02.mp4')
     const ff=spawn('ffmpeg',['-v','error','-y','-f','image2pipe','-framerate',String(fps),'-i','pipe:0',
       '-an','-c:v','libx264','-threads','5','-preset','medium','-crf','16','-pix_fmt','yuv420p',
@@ -46,7 +47,8 @@ try{
       let frame,prev
       for(let i=0;i<N;i++){
         const v=i/fps
-        const t=cerniera?Math.min(18.02,14.82+.296*v):showroom?v:clock.posa(v+(laboratorio?clock.tempo(33.5):0))
+        const t=cerniera?clock.posa(inizioCerniera+(fineCerniera-inizioCerniera)*Math.min(1,v/14.5)):
+          showroom?v/rallentamentoShowroom:clock.posa(v+(laboratorio?clock.tempo(33.5):0))
         if(t!==prev){
           await page.evaluate(({t,showroom})=>showroom?prova.finale(t):prova.disegna(t),{t,showroom})
           frame=await page.screenshot({type:'jpeg',quality:96})
@@ -65,7 +67,7 @@ try{
       const name=s.id
       const snap=await page.screenshot({type:'jpeg',quality:92})
       await writeFile(resolve(stills,s.photo||name+'.jpg'),snap)
-      if(s.soloFoto)return
+      if(s.soloFoto||process.argv.includes('--solo-foto'))return
       // I richiami interattivi non vanno stampati nella vista alternativa.
       // I comandi per accedere ai dettagli rimangono nella pagina.
       const ui='header,#controlli,#copia,#velo,#richiami'+(mode===1?',#segni':'')

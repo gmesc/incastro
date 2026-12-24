@@ -1,22 +1,41 @@
 import {packScene} from '../src/render/scene-file.js'
 import {palco} from './palco.js'
-import {scene,mobili,durata,indice,lim,step,mix,orologio,primaPosa,fasiBanco,faseBanco,faseCerniera,poseCerniera,tappeShowroom} from './regia.js'
+import {scene,mobili,durata,indice,lim,step,mix,orologio,primaPosa,fasiBanco,faseBanco,faseCerniera,poseCerniera,tappeShowroom,rallentamentoShowroom} from './regia.js'
 
 const $=s=>document.querySelector(s)
 const models=JSON.parse($('#progetti').textContent)
 const opzioni=new URLSearchParams(location.search)
 const abitata=opzioni.get('apertura')==='casa'
-const clock=orologio(opzioni.get('ritmo')||undefined)
+const ritmo=opzioni.get('ritmo')||undefined
+const clock=orologio(ritmo),percorso=orologio(ritmo,{manuale:true})
 const numero=i=>String(i+1).padStart(2,'0')
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
 const minore=()=>motion.matches
 const slider=$('#cursore input'),indiceUI=$('#indice'),capitolo=$('#capitolo')
 const hero=$('#copia'),play=$('#play')
 const track=$('main')
+const velocita=$('#velocita')
+// Orologio comune anche per il replay, lo zoom e l'apertura dei mobili.
+// Cambiare velocità mantiene la posizione corrente della camera.
+let fattore=Number(velocita.value),origine=performance.now(),trascorso=0
+const ora=(reale=performance.now())=>trascorso+(reale-origine)*fattore
+velocita.onchange=()=>{
+  const adesso=performance.now()
+  trascorso=ora(adesso)
+  origine=adesso
+  fattore=Number(velocita.value)
+  dimensionaPercorso()
+}
 let t=0,current=-1,controller,playing=false,anim,request,focus=0,pan=0,zoomAt
 const range=()=>Math.max(1,document.documentElement.scrollHeight-innerHeight)
-const target=()=>clock.posa(lim(scrollY/range())*clock.secondi)
-const scrollToT=v=>scrollTo(0,Math.round(range()*clock.tempo(v)/clock.secondi))
+// Conserva la posa esatta tra due pixel anche quando si mette in pausa.
+let ultimaY,ultimaPosa
+const target=()=>scrollY===ultimaY?ultimaPosa:percorso.posa(lim(scrollY/range())*percorso.secondi)
+function scrollToT(v){
+  scrollTo(0,Math.round(range()*percorso.tempo(v)/percorso.secondi))
+  ultimaY=scrollY
+  ultimaPosa=v
+}
 const posizioni=[...document.querySelectorAll('#passaggi button:not(#ripeti)')]
 const ripeti=$('#ripeti')
 const passi=id=>fasiBanco[id]?.tempi||poseCerniera
@@ -31,7 +50,7 @@ ripeti.onclick=()=>{
   const id=scene[current].id
   const from=id==='taglio'?33.5:38
   const to=id==='taglio'?37.82:41.94
-  const start=performance.now()
+  const start=ora()
   anim={from,to,start,end:start+1000*(clock.tempo(to)-clock.tempo(from)),rivedi:true}
   statoPlay(true)
   ripeti.lastElementChild.textContent='Pausa';ripeti.setAttribute('aria-label','Pausa')
@@ -40,9 +59,9 @@ ripeti.onclick=()=>{
 for(const [i,el] of posizioni.entries())el.onclick=()=>{
   pausa()
   const dest=passi(scene[current].id)[i]
-  if(minore()){scrollToT(dest);disegna(dest);return}
-  const start=performance.now()
-  anim={start,end:start+Math.min(1450,Math.abs(t-dest)*795+180),from:t,to:dest}
+  if(minore()||Math.abs(fase(scene[current].id,t)-i)>1){scrollToT(dest);disegna(dest);return}
+  const start=ora()
+  anim={start,end:start+Math.min(2650,Math.abs(clock.tempo(t)-clock.tempo(dest))*380+320),from:t,to:dest}
   loop()
 }
 const scelte=$('#scelte'),links=[]
@@ -53,7 +72,7 @@ const montato={retro:0,macro:0,angolo:0,cassetti:0,zoccolo:0,esploso:0,giunto:0,
 const separato={...montato,esploso:1}
 const elencoViste=(from,to)=>{
   const passaggi=[]
-  const inserisci=(posa,ms)=>passaggi.push({posa,ms})
+  const inserisci=(posa,ms)=>passaggi.push({posa,ms:ms*rallentamentoShowroom})
   // Prima si richiudono gli elementi mobili. Per entrare nel giunto si passa
   // per la figura intera, così si può seguire da quale vano proviene.
   if(from.angolo*to.angolo<0)inserisci(montato,900)
@@ -72,7 +91,7 @@ function orienta(i,immediato=false,modo=0){
   const next={retro:vistaIsola===2?1:0,macro:vistaIsola===1?1:0,angolo:vistaPiega===1?-1:vistaPiega===2?1:0,cassetti:vistaPiega===3?1:0,zoccolo:vistaPiega===4?1:0,
     esploso:modo?1:0,giunto:modo===2?1:0,baseH:modo===3?1:0,cerniera:modo===4?1:0,guida:modo===5?1:0}
   if(immediato||minore()){island=next;giro=null}
-  else giro={from:island,start:performance.now(),passaggi:elencoViste(island,next)}
+  else giro={from:island,start:ora(),passaggi:elencoViste(island,next)}
   visteIsola.forEach((el,k)=>el.setAttribute('aria-pressed',String(vistaIsola===k)))
   vistePiega.forEach((el,k)=>el.setAttribute('aria-pressed',String(vistaPiega===k)))
   if(current===scene.length-1)scelta()
@@ -105,7 +124,7 @@ for(const [i,{p,angolo}] of models.entries()){
   b.onclick=()=>{
     const next=i+1===focus?0:i+1
     if(t<durata-.01)vai(scene.length-1)
-    zoomAt={from:focus,to:next,origine:controller?.vista,precedente:island,start:performance.now()}
+    zoomAt={from:focus,to:next,origine:controller?.vista,precedente:island,start:ora()}
     focus=next
     orienta(0,true,next&&modalita===1?1:0)
     loop()
@@ -185,7 +204,7 @@ const commenti={
   taglio:[
     scene[9].testo,
     'La tavola di F1 riporta l’inizio e la fine della scanalatura, la distanza dal retro e la profondità.',
-    'Per incassare la schiena S1, segui la traccia a 28 mm dal retro. La cava è larga 6,3 mm e profonda 8 mm.',
+    'Segui la fresa a 28 mm dal retro. La scanalatura per la schiena S1 è larga 6,3 mm e profonda 8 mm.',
     'I centri delle due basette arrivano dalla scheda della cerniera. Otto prefori da 2,5 mm, profondi 8 mm.'
   ],
   pezzi:[
@@ -252,7 +271,9 @@ function disegna(v){
   const left=i?(scene[i-1].t+scene[i].t)/2:-10
   const right=i===scene.length-1?100:(scene[i].t+scene[i+1].t)/2
   const opacity=minore()?1:step(Math.min(t-left,right-t),0,.52)
-  hero.style.opacity=String(.87+.13*opacity)
+  // Lascia spazio al disegno tecnico mentre cambiano titolo e comandi.
+  const cambio=!minore()&&(i===4||i===5)?step(Math.abs(t-14.875),0,.17):1
+  hero.style.opacity=String((.87+.13*opacity)*cambio)
   hero.style.translate='0 '+((1-opacity)*(t<scene[i].t?4:-4))+'px'
   controller?.disegnaScena(t,focus,pan,island)
 }
@@ -261,9 +282,10 @@ function apri(stato){
   capitolo.setAttribute('aria-expanded',String(stato))
 }
 let last=0
-function frame(now){
+function frame(reale){
+  const now=ora(reale)
   request=0
-  const dt=lim((now-last)/1000,.001,.08)
+  const dt=lim((now-last)/1000,0,.08*fattore)
   last=now
   let v=t
   if(playing){
@@ -271,16 +293,17 @@ function frame(now){
     scrollToT(v)
     if(v>=durata)pausa()
   }else if(anim){
-    const f=anim.rivedi?lim((now-anim.start)/(anim.end-anim.start)):step(now,anim.start,anim.end)
-    v=anim.rivedi?clock.posa(mix(clock.tempo(anim.from),clock.tempo(anim.to),f)):mix(anim.from,anim.to,f)
+    const f=anim.rivedi||anim.zoomCerniera||anim.apertura?lim((now-anim.start)/(anim.end-anim.start)):step(now,anim.start,anim.end)
+    v=f>=1?anim.to:anim.zoomCerniera?mix(anim.from,anim.to,f):clock.posa(mix(clock.tempo(anim.from),clock.tempo(anim.to),f))
     scrollToT(v)
     if(f>=1){if(anim.rivedi)pausa();else anim=null}
   }else{
     const dest=target()
-    v=minore()?posaScena(dest):Math.abs(dest-t)<.012?dest:mix(t,dest,1-Math.exp(-dt*12))
+    const da=clock.tempo(t),a=clock.tempo(dest)
+    v=minore()?posaScena(dest):Math.abs(a-da)<.02?dest:clock.posa(mix(da,a,1-Math.exp(-dt*8)))
   }
   if(zoomAt){
-    const f=minore()?1:step(now,zoomAt.start,zoomAt.start+930)
+    const f=minore()?1:step(now,zoomAt.start,zoomAt.start+1550)
     pan={...zoomAt,f}
     if(f>=1)zoomAt=null
   }
@@ -296,7 +319,7 @@ function frame(now){
     }
   }
   disegna(v)
-  if(playing||anim||zoomAt||giro||(!minore()&&Math.abs(target()-v)>.012))loop()
+  if(playing||anim||zoomAt||giro||(!minore()&&Math.abs(clock.tempo(target())-clock.tempo(v))>.012))loop()
   else if(location.hash!=='#'+scene[current].id)history.replaceState(null,'','#'+scene[current].id)
 }
 function loop(){if(!request)request=requestAnimationFrame(frame)}
@@ -321,11 +344,18 @@ function vai(i,snap=false,passaggio=null){
   const tempi=fasiBanco[dest.id]?.tempi||(dest.id==='ferramenta'?poseCerniera:null)
   const at=tempi?.[passaggio]??primaPosa(dest)
   if(location.hash!=='#'+dest.id)history.replaceState(null,'','#'+dest.id)
-  if(snap||minore()){
+  // Un salto dall’indice non deve far sfilare tutti i capitoli intermedi.
+  if(snap||minore()||Math.abs(indice(at)-current)>1){
     scrollToT(at);disegna(at)
   }else{
-    const start=performance.now()
-    anim={start,end:start+Math.min(1600,650+Math.abs(t-at)*83),from:t,to:at}
+    const start=ora()
+    // La camera ha già la propria curva di accelerazione. Tra queste due
+    // pose le frecce percorrono lo zoom senza ripetere la pausa di lettura.
+    const zoomCerniera=(current===4&&dest.id==='ferramenta'||current===5&&dest.id==='aperture')
+      &&Math.min(t,at)>=scene[4].t&&Math.max(t,at)<=poseCerniera[0]
+    const ms=zoomCerniera?Math.abs(t-at)*1450:Math.min(3400,880+Math.abs(clock.tempo(t)-clock.tempo(at))*165)
+    const apertura=Math.max(t,at)<=scene[1].t
+    anim={start,end:start+ms,from:t,to:at,zoomCerniera,apertura}
     loop()
   }
 }
@@ -333,7 +363,7 @@ function passo(d){vai(current+d)}
 play.onclick=()=>{
   if(playing||anim?.rivedi)return pausa()
   if(t>=durata-.15)vai(0,true)
-  anim=null;playing=true;last=performance.now()
+  anim=null;playing=true;last=ora()
   statoPlay(true)
   loop()
 }
@@ -351,9 +381,9 @@ const salto=e=>{
 addEventListener('hashchange',salto)
 addEventListener('pointerdown',e=>{if(!indiceUI.contains(e.target)&&!capitolo.contains(e.target))apri(false)})
 addEventListener('wheel',pausa,{passive:true})
-addEventListener('touchstart',e=>{if(!play.contains(e.target)&&!ripeti.contains(e.target))pausa()},{passive:true})
+addEventListener('touchstart',e=>{if(!play.contains(e.target)&&!ripeti.contains(e.target)&&e.target!==velocita)pausa()},{passive:true})
 addEventListener('keydown',e=>{
-  if(e.metaKey||e.ctrlKey||e.altKey)return
+  if(e.metaKey||e.ctrlKey||e.altKey||e.target===velocita)return
   if(e.key==='Escape'){apri(false);pausa();return}
   if(e.target===slider&&e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return
   if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();passo(e.key==='ArrowRight'?1:-1)}
@@ -376,12 +406,14 @@ slider.onpointermove=e=>{
 slider.onpointerleave=()=>$('#nota').hidden=true
 addEventListener('scroll',loop,{passive:true})
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pausa()})
+function dimensionaPercorso(){
+  track.style.height=Math.round(innerHeight+Math.max(560,innerHeight*1.3)*(scene.length-1)/fattore)+'px'
+  scrollToT(t)
+}
 function layout(){
-  const pos=t
-  track.style.height=Math.round(innerHeight+Math.max(360,innerHeight*.84)*(scene.length-1))+'px'
+  dimensionaPercorso()
   controller?.layout()
-  scrollToT(pos)
-  disegna(pos)
+  disegna(t)
 }
 addEventListener('resize',layout)
 function statiche(){

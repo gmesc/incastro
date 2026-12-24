@@ -60,9 +60,43 @@ for(const {p,m} of progetti){
   const backs=m.parts.filter(o=>o.role==='back'||o.role==='drawerBack')
   assert.ok(backs.every(o=>(o.mat||p.mat)==='betulla'),'Schiene e retro dei cassetti in multistrato · '+p.name)
 }
-assert.equal(orologio().secondi,88)
-assert.equal(orologio('n'.repeat(16)).secondi,85)
-for(const clock of [orologio(),orologio('nlvlvnvlvnnnnnvn')]){
+const base=orologio()
+assert.equal(base.secondi,142)
+assert.equal(base.tempo(2),5)
+assert.equal(base.tempo(4),7.7)
+for(const abitata of [false,true]){
+  const angolo=s=>inquadratura(base.posa(s),abitata)[3]
+  assert.ok(Math.abs(angolo(.5)-angolo(0))>.1,'Il modello deve muoversi nel primo mezzo secondo')
+  assert.ok(Math.abs(angolo(5.01)-2*angolo(5)+angolo(4.99))<.001,'Scatto verso il prospetto')
+  assert.ok(Math.abs(angolo(7.7))<1e-6)
+}
+assert.ok(inquadratura(orologio(undefined,{manuale:true}).posa(.4))[3]<26)
+assert.equal(base.tempo(42)-base.tempo(33.5),37)
+assert.equal(fasiBanco.taglio.nomi[2],'Fresa')
+// Continuità dello zoom fra ante e disegno, anche nel cambio di capitolo.
+const campo=s=>Math.log(inquadratura(base.posa(s))[6])
+const aZoom=base.tempo(13.72),bZoom=base.tempo(15.55)
+assert.ok(Math.abs(bZoom-aZoom-3.66)<1e-6)
+let precedente=0
+for(let i=1;i<=110;i++){
+  const s=aZoom+(bZoom-aZoom)*i/110
+  const velocita=campo(s)-campo(s-(bZoom-aZoom)/110)
+  assert.ok(velocita<0&&Math.abs(velocita-precedente)<.002,'Zoom irregolare al fotogramma '+i)
+  precedente=velocita
+}
+assert.ok(orologio('l'.repeat(16)).secondi>base.secondi)
+assert.ok(orologio('v'.repeat(16)).secondi<base.secondi)
+for(const [i,s] of scene.entries()){
+  const start=i?(s.t+scene[i-1].t)/2:0
+  const end=i===scene.length-1?s.t:(s.t+scene[i+1].t)/2
+  assert.ok(base.tempo(end)-base.tempo(start)>=(i===0?5:6)-1e-6,s.id)
+}
+for(const [a,b] of [[4,5.15],[7.72,9.15],[13.55,13.72],[15.55,15.94],[16.47,17.08],
+  [17.65,18.02],[21.27,21.95],[25.5,26.3],[31,32],[35.56,35.79],[36.96,37.055],
+  [38,38.21],[41.88,42],[57.7,59.4],[64.24,65]]){
+  assert.ok(base.tempo(b)-base.tempo(a)>=2-1e-6,'Tempo di lettura alla posa '+a)
+}
+for(const clock of [orologio(),orologio('nlvlvnvlvnnnnnvn'),orologio(undefined,{manuale:true})]){
   for(let i=0;i<651;i++)assert.ok(Math.abs(clock.posa(clock.tempo(i/10))-i/10)<1e-6)
 }
 assert.equal(foglioScelto,0)
@@ -214,9 +248,9 @@ try{
   assert.equal(await b.locator('[download], a[href*="/modelli/"]').count(),0)
   const diretti=await b.locator('#mobili [data-esploso]').evaluateAll(items=>items.map(a=>a.href))
   assert.equal(diretti.length,5)
-  assert.equal(await b.locator('#tempo').innerText(),'Riproduzione · 88 s')
-  assert.equal(await b.locator('#r-struttura').inputValue(),'l')
-  assert.equal(await b.locator('#r-inizio').inputValue(),'l')
+  assert.equal(await b.locator('#tempo').innerText(),'Riproduzione · 142 s')
+  assert.equal(await b.locator('#r-struttura').inputValue(),'n')
+  assert.equal(await b.locator('#r-inizio').inputValue(),'n')
   assert.equal(await b.locator('[data-passo]').count(),3)
   assert.equal(await b.locator('[data-piega]').count(),4)
   assert.equal(await b.locator('[data-banco]').count(),7)
@@ -258,7 +292,7 @@ try{
       await richiami.nth(index===2?1:0).click()
       await b.waitForSelector('#richiami',{state:'hidden'})
       assert.equal(await b.locator('#dettaglio-'+comando).getAttribute('aria-pressed'),'true')
-      await b.waitForTimeout(1240)
+      await b.waitForTimeout(2500)
       await shot(b,'clic-'+comando)
     }
   }
@@ -282,14 +316,31 @@ try{
   await checkIcons(page,'sito')
   assert.equal(await page.evaluate(()=>document.documentElement.dataset.modalita),undefined)
   assert.equal(await page.locator('#entra').getAttribute('href'),'https://incastro.insegnai.ch/app')
-  await page.mouse.wheel(0,720)
-  await page.waitForFunction(()=>+document.querySelector('input').value>3)
+  await page.mouse.wheel(0,1150)
+  await page.waitForFunction(()=>document.querySelector('#numero').innerText==='02')
   await page.getByRole('button',{name:'Scena successiva'}).click()
   await waitAt(page,8)
   await page.keyboard.press('ArrowLeft')
   await waitAt(page,4)
+  assert.equal(await page.inputValue('#velocita'),'1')
+  const posizione=()=>page.evaluate(()=>[document.documentElement.scrollHeight-innerHeight,scrollY])
+  const [percorso,y]=await posizione()
+  await page.selectOption('#velocita','0.5')
+  const [rallentato,y2]=await posizione()
+  assert.ok(Math.abs(rallentato-2*percorso)<=1&&Math.abs(y2-2*y)<=2)
+  await waitAt(page,4)
   await page.click('#play')
-  await page.waitForFunction(()=>+document.querySelector('input').value>5.35)
+  const avanzamento=()=>page.evaluate(async()=>{
+    const cursore=document.querySelector('#cursore input')
+    const prima=+cursore.value
+    await new Promise(done=>setTimeout(done,1400))
+    return +cursore.value-prima
+  })
+  const lento=await avanzamento()
+  await page.selectOption('#velocita','1.5')
+  const rapido=await avanzamento()
+  assert.ok(lento>.23&&lento<1&&rapido>lento*1.45&&rapido<2.8,[lento,rapido])
+  await page.selectOption('#velocita','1')
   await page.click('#play')
   const prev=await page.locator('input').inputValue()
   await page.waitForTimeout(250)
@@ -310,43 +361,48 @@ try{
       await page.locator('#passaggi button').nth(j).click()
       await waitAt(page,t)
       assert.equal(await page.locator('#passaggi [aria-pressed=true]').innerText(),stadi.nomi[j])
+      if(id==='taglio'&&j===2){
+        const didascalia=await page.innerText('#testo')
+        assert.match(didascalia,/fresa/i)
+        assert.doesNotMatch(didascalia,/\bcava\b/i)
+      }
       await shot(page,'banco-'+id+'-'+j)
     }
   }
   await page.locator('#ripeti').click()
   await page.waitForFunction(()=>document.querySelector('#ripeti').innerText==='Pausa')
-  await page.waitForFunction(()=>document.querySelector('#ripeti').innerText==='Rivedi',null,{timeout:20000})
+  await page.waitForFunction(()=>document.querySelector('#ripeti').innerText==='Rivedi',null,{timeout:34000})
   await waitAt(page,41.94)
   await page.click('#capitolo')
   await page.click('#indice a[href="#showroom"]')
   await waitAt(page,65)
   await page.locator('#scelte button').nth(2).click()
-  await page.waitForTimeout(1000)
+  await page.waitForTimeout(2200)
   await page.locator('#isola button').nth(2).click()
-  await page.waitForTimeout(1260)
+  await page.waitForTimeout(2500)
   await shot(page,'retro')
   assert.equal(await page.locator('[download], a[href*="modelli/"]').count(),0)
   await page.locator('#scelte button').nth(4).click()
-  await page.waitForTimeout(1060)
+  await page.waitForTimeout(2200)
   for(const [i,t] of [[1,1280],[2,2050],[3,1280],[4,1280]]){
     await page.locator('#angolo button').nth(i).click()
-    await page.waitForTimeout(t)
+    await page.waitForTimeout(t*2)
     assert.equal(await page.locator('#angolo button').nth(i).getAttribute('aria-pressed'),'true')
     await shot(page,'piega-'+i)
   }
   await page.click('#esploso')
-  await page.waitForTimeout(2000)
+  await page.waitForTimeout(4100)
   assert.match(await page.locator('#testo').innerText(),/55 pannelli e 84 DOMINO/)
   await page.locator('#scelte button').nth(3).click()
   assert.equal(await page.locator('#esploso').getAttribute('aria-pressed'),'true')
-  await page.waitForTimeout(1000)
+  await page.waitForTimeout(2200)
   await page.locator('#base-h').focus()
   await page.keyboard.press('Enter')
-  await page.waitForTimeout(1300)
+  await page.waitForTimeout(2500)
   assert.match(await page.locator('#testo').innerText(),/30 mm/)
   await shot(page,'h')
   await page.click('#domino')
-  await page.waitForTimeout(2120)
+  await page.waitForTimeout(4250)
   assert.match(await page.locator('#testo').innerText(),/8 × 40 mm/)
   await shot(page,'dettaglio')
   await page.keyboard.press('ArrowLeft')
@@ -368,6 +424,11 @@ try{
   const issues=[]
   for(const [width,height] of [[390,844],[320,568],[768,1024],[844,390],[1366,768]]){
     await phone.setViewportSize({width,height})
+    const comandi=await phone.evaluate(()=>['#play','#capitolo','#cursore','#velocita','#freccia'].map(id=>{
+      const r=document.querySelector(id).getBoundingClientRect()
+      return [r.left,r.right,r.width]
+    }))
+    assert.ok(comandi.every(([x,y,w],i)=>x>=0&&y<=width&&w>=28&&(!i||x>=comandi[i-1][1])),JSON.stringify(comandi))
     for(const s of scene){
       await phone.evaluate(id=>{location.hash=id},s.id)
       await waitAt(phone,primaPosa(s))

@@ -7,7 +7,8 @@ export const mobili=['selva','argilla','riva','nido','piega']
 // Inizio, fine, modello, dettaglio. Dopo il movimento della camera
 // restano almeno due secondi di fermo immagine per leggere le quote.
 export const tappeShowroom=[[36,47,1,2],[47,58,2,4],[58,69,3,5],[69,80,4,3],[80,89,5,0]]
-export const durataShowroom=tappeShowroom.at(-1)[1]+1
+export const rallentamentoShowroom=1.5
+export const durataShowroom=(tappeShowroom.at(-1)[1]+1)*rallentamentoShowroom
 export const scene=[
   [0,'inizio','Selva 300','Dal disegno|al mobile.','Tu disegni il mobile. Incastro calcola pezzi e materiali, poi stima tempi e costi.'],
   [4,'progetto','Progetto','Cambia una|misura.','Allarga un vano. Le misure di ripiani e frontali si aggiornano insieme alla distinta.'],
@@ -28,15 +29,15 @@ export const scene=[
 ].map(([t,id,nome,titolo,testo])=>({t,id,nome,titolo,testo}))
 export const durata=scene.at(-1).t
 export const fasiBanco={
-  taglio:{tempi:[34.97,35.67,36.65,37.62],soglie:[35.35,36.04,36.91],nomi:['Taglio','Tavola','Cava','Fori'],viste:['taglio','tavola-f1','cava-f1','fori-f1']},
+  taglio:{tempi:[34.97,35.67,36.65,37.62],soglie:[35.35,36.04,36.91],nomi:['Taglio','Tavola','Fresa','Fori'],viste:['taglio','tavola-f1','cava-f1','fori-f1']},
   pezzi:{tempi:[38.18,40,41.92],soglie:[38.5,41.55],nomi:['Centri','DF 500','Mortase'],viste:['centri-f1','pezzi','mortase-f1']}
 }
 export const primaPosa=s=>s.id==='taglio'?fasiBanco.taglio.tempi[0]:s.id==='ferramenta'?poseCerniera[0]:s.t
 export const faseBanco=(id,t)=>fasiBanco[id].soglie.filter(v=>t>=v).length
 export const poseCerniera=[15.56,16.68,17.87]
 export const faseCerniera=t=>t<16.12?0:t<17.15?1:2
-export const mostraCerniera=t=>1-finestra(t,15.06,15.43,17.08,17.65)
-export const sagomaCerniera=t=>finestra(t,14.87,15.22,15.94,16.47)
+export const mostraCerniera=t=>1-finestra(t,15.22,15.55,17.08,17.65)
+export const sagomaCerniera=t=>finestra(t,15.10,15.55,15.94,16.47)
 export const riportoCerniera=t=>finestra(t,15.42,15.96,17.1,17.42)
 export const lim=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
 export const mix=(a,b,f)=>a+(b-a)*f
@@ -44,28 +45,47 @@ export function step(t,a,b){const f=lim((t-a)/(b-a));return f*f*(3-2*f)}
 export const finestra=(t,a,b,c,d)=>step(t,a,b)*(1-step(t,c,d))
 export const indice=t=>scene.reduce((n,s,i)=>i&&t>=(scene[i-1].t+s.t)/2?i:n,0)
 
-export const ritmoBase=scene.map(s=>['inizio','struttura'].includes(s.id)?'l':'n').join('')
+// Coppie [posa finale, secondi]. I tratti brevi attorno a una posa
+// stabile lasciano leggere quote e testi senza bloccare lo scroll inverso.
+const prese={
+  inizio:[[2,5]],
+  progetto:[[4,2.7],[5.15,3.3],[6,1]],
+  materiali:[[7.72,2.5],[9.15,4],[9.45,0.5]],
+  guide:[[10.7,2.2],[11.25,2.3],[12.075,1.5]],
+  aperture:[[13.55,2.69],[13.72,2],[14.875,2.31]],
+  ferramenta:[[15.55,1.35],[15.94,2.65],[16.47,1.5],[17.08,2.5],[17.65,1.5],[18.02,2.5],[18.75,1]],
+  giunto:[[19.7,1.5],[21.27,2.5],[21.95,2.5],[23.25,1.5]],
+  esploso:[[25.5,2.5],[26.3,2.5],[28.25,2]],
+  nesting:[[31,2.8],[32,3.7],[33.5,1.5]],
+  taglio:[[34.42,1.5],[35.2,3],[35.56,1],[35.79,2.5],[36.16,1],
+    [36.77,3],[36.96,0.8],[37.055,2.2],[37.26,1],[37.76,2.8],[38,0.7]],
+  pezzi:[[38.21,3],[38.8,1.8],[41.25,8.5],[41.63,1],[41.88,0.7],[42,2.5]],
+  struttura:[[43.16,2],[43.45,1.5],[46.25,4.5]],
+  scocca:[[48.95,4],[49.45,1.5],[50.5,1.5]],
+  frontali:[[52,2],[52.25,2],[54.3,3],[55.25,1]],
+  casa:[[57.7,2.8],[59.4,3.2],[61.5,2]],
+  showroom:[[64.24,3.2],[65,2.8]]
+}
+export const ritmoBase='n'.repeat(scene.length)
 export const fattori={l:1.48,n:1,v:1/1.42}
-export function orologio(ritmo=ritmoBase){
+export function orologio(ritmo=ritmoBase,{manuale=false}={}){
   let elapsed=0
-  // Durate delle singole prese. Le soste di lettura sono indipendenti
-  // dalla velocità degli utensili e da quella dei movimenti di camera.
-  const banco={
-    taglio:[[34.42,1.5],[35.2,2.25],[35.56,1],[35.79,1.35],[36.16,1],
-      [36.77,2.45],[36.96,.5],[37.055,1.25],[37.26,.75],[37.76,2.25],[38,.7]],
-    pezzi:[[38.22,1.6],[38.8,1.7],[41.25,7.35],[41.63,1],[41.88,.85],[42,1]]
-  }
   const intervalli=[]
   for(const [i,s] of scene.entries()){
     let a=i?(s.t+scene[i-1].t)/2:0
     const fine=i===scene.length-1?s.t:(s.t+scene[i+1].t)/2
     const velocita=fattori[ritmo[i]]??fattori[ritmoBase[i]]
-    for(const [b,secondi] of banco[s.id]||[[fine,fine-a]]){
+    for(const [b,secondi] of prese[s.id]){
+      if(b<=a||secondi<=0)throw Error('Durata non valida per '+s.id)
       const da=elapsed
-      elapsed+=secondi*velocita
-      intervalli.push({a,b,k:secondi*velocita/(b-a),da,aSecondi:elapsed})
+      // Il primo gesto muove subito la camera. Accorcia solo il tratto iniziale
+      // e la sosta finale quando è il visitatore a scorrere la pagina.
+      const tempo=(manuale&&a===0?3.5:manuale&&b===durata ? .6 : secondi)*velocita
+      elapsed+=tempo
+      intervalli.push({a,b,k:tempo/(b-a),da,aSecondi:elapsed})
       a=b
     }
+    if(a!==fine)throw Error("Scena incompleta "+s.id)
   }
   const secondi=Number(elapsed.toFixed(6))
   return {secondi,tempo(t){
@@ -83,7 +103,6 @@ export function orologio(ritmo=ritmoBase){
 const casa=[58,1580,952,30,-11,6,5500,5030,3210]
 const vista=[
   [0,1560,885,-168,26,14,7490,3550,2340],
-  [.64,1560,885,-168,26,14,7490,3550,2340],
   [4,1500,900,-200,0,0,72000,3500,2230],
   [5.2,1500,900,-200,0,0,72000,3500,2230],
   [7.72,1655,594,-12,-33,24,1450,835,600],
@@ -91,8 +110,7 @@ const vista=[
   [10.7,1145,483,77,-57,16,890,655,470],
   [11.25,1140,480,118,-61,14,894,655,470],
   [13.25,1490,900,45,-22,14,6800,3700,2330],
-  [13.6,1480,900,45,-24,14,6800,3700,2330],
-  [14.44,264,820,18,29,8,2130,1250,875],
+  [13.72,1480,900,45,-24,14,6800,3700,2330],
   [15.55,38,762,-16,65,3,385,168,119],
   [17.65,38,762,-16,65,3,385,168,119],
   [18.06,38,762,-16,70,5,385,168,119],
@@ -137,11 +155,22 @@ const vista=[
   [64.24,1590,755,830,7,18,12800,8590,4210],
   [65,1590,755,830,7,18,12800,8590,4210]
 ]
+// La rotazione verso il prospetto segue una sola curva in secondi.
+// Così la camera mantiene la velocità al passaggio fra le prime due scene.
+const tempiCamera=orologio()
 export function inquadratura(t,abitata=false){
   const idx=vista.findIndex(k=>k[0]>=t)
   const a=idx<=0?0:idx-1,b=idx<0?vista.length-1:idx
-  const from=abitata&&a<=1?casa:vista[a],to=abitata&&b<=1?casa:vista[b]
-  const f=a===b?0:step(t,vista[a][0],vista[b][0])
+  const from=abitata&&a===0?casa:vista[a],to=abitata&&b===0?casa:vista[b]
+  const f=a===b?0:a===0?step(tempiCamera.tempo(t),0,tempiCamera.tempo(to[0])):step(t,from[0],to[0])
+  // Un solo avvicinamento dall’anta alla cerniera. Il bersaglio converge
+  // con il campo inquadrato, così la cerniera resta in vista durante lo zoom.
+  if(from[0]===13.72){
+    const scala=to[7]/from[7]
+    const centro=(1-scala**f)/(1-scala)
+    return from.slice(1).map((v,i)=>i<3?mix(v,to[i+1],centro):
+      i<5?mix(v,to[i+1],f):v*(to[i+1]/v)**f)
+  }
   // Variazione logaritmica della lente per i lunghi passaggi fra dettaglio e totale.
   return from.slice(1).map((v,i)=>i>=5?Math.exp(mix(Math.log(v),Math.log(to[i+1]),f)):mix(v,to[i+1],f))
 }

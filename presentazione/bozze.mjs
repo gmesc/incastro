@@ -23,7 +23,7 @@ const note=[
   'I DOMINO entrano in R1.2, poi il fianco F1 si chiude. La vista a raggi X mostra i 20 mm di presa per lato.',
   'L’inquadratura si allarga fino a mostrare l’esploso di tutta la libreria.',
   'Ogni pannello ruota e raggiunge la propria posizione sul foglio di materiale.',
-  'Dal primo foglio di betulla passa a F1. La tavola diventa un pannello sul banco. La riga evidenziata segue la cava di S1 e gli otto prefori delle due basette.',
+  'Dal primo foglio di betulla passa a F1. La tavola diventa un pannello sul banco. La riga evidenziata segue la fresa lungo la schiena S1, poi il trapano sugli otto prefori delle due basette.',
   'La fila G13 passa dalla carta al fianco. La DF 500 entra tre volte a 20 mm. La sezione segue la fresa e la vista finale riassume le quattro file.',
   'Il fianco F1 resta evidenziato mentre ripiani, schiene e divisori tornano in posizione.',
   'Fondo, cielo e fianchi chiudono la scocca. Lo zoccolo sale a filo del mobile.',
