@@ -61,7 +61,7 @@ export function passField(q,select){
 export function backDetail(p,m){
   if(!dominoMode(p.backMode))return ''
   if(m.smart)return '<p class="note">'+smartCaption(m)+'. '+(m.smart.panels.some(s=>s.kind==='domino')?'Tasselli automatici sugli appoggi delle schiene DOMINO.':'Controlla gli appoggi di ogni pannello.')+'</p>'
-  const s=m.parts.find(o=>o.id==='S1'),f=m.parts.find(o=>o.id==='F1')
+  const s=m.parts.find(o=>o.id==='S1'),f=m.parts.find(o=>o.id==='F1')||m.sharedLeft
   if(!s||!f)return ''
   const j=m.joints.findIndex(o=>o.edge==='F1'&&o.face==='S1'||o.edge==='S1'&&o.face==='F1')
   const pin=m.tenons.find(o=>o.joint===j)

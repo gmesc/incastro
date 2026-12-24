@@ -1,4 +1,6 @@
+import {editablePair} from './giunti-locali.js'
 import {routeCorrections} from './correzioni.js'
+import {fasteningModes,fasteningHelp,fasteningText} from './serraggio.js'
 import {connectorRows,connectorWarning,cutTitles,connectorNotice} from './connettori.js'
 import {isBackJoint,passNote,hasBackDomino} from './schiena.js'
 import {references,startOf} from './giunti-pannelli.js'
@@ -28,6 +30,7 @@ export function dominoFields(p,m,{section,select,field,toggle,act,count}){
   const types=availableProfiles(p),xl=d.machine==='xl'
   const z=p.plinth||plinthDefaults()
   return (p.corrections?act('resetCorrections','Rimuovi correzioni locali','reset','outline'):'')+section('Festool '+machineFor(d),select('method',back?'Scocca':'Sistema',p.method,[['domino','DOMINO'],['none','Nessuno']])+
+    (p.family?'':select('fastening','Serraggio',p.fastening||'manual',fasteningModes)+'<p class="note">'+fasteningHelp(p)+'</p>')+
     (back&&p.smartBack?'<p class="note">Giunti automatici per i soli pannelli a DOMINO e i loro appoggi.</p>':back?'<p class="note">Giunti S1 automatici sui quattro lati, indipendenti da quelli della scocca.</p>':'')+
     (on?select('domino.machine','Fresatrice',d.machine,[['domino','DF 500'],['xl','DF 700 XL']])+select('domino.wood','Tassello',d.wood,[['beech','Faggio'],['sipo','Sipo']])+(p.method==='none'?'':select('domino.mode','Scelta',d.mode,[['auto','Automatica'],['manual','Manuale']]))+
       (auto?'':select('domino.size','Tassello',d.size,sizesFor(d).map(o=>[o.key,o.label]))+
@@ -178,13 +181,14 @@ export function dominoPage(p,m,index,mark,mode,webgl,ui){
   if(locks&&(locks.groups.length||locks.missing.length)){
     html+=multi(locks.missing,item=>warn(connectorWarning(item)))+
       '<details class="card order"'+(!j?' open':'')+'><summary>Connettori smontabili · '+locks.groups.length+' kit · '+locks.cuts.length+' lavorazioni</summary>'+
+      (locks.groups.length?'<p>'+fasteningText(locks)+'</p>':'')+
       '<p>Quote dal pannello finito. Vedi il lato e gli zeri U e V nelle tavole K. Conferma battute e accesso alla vite prima della lavorazione.</p>'+
       (connectorNotice(locks)?'<p>'+connectorNotice(locks)+'</p>':'')+
       (locks.cuts.length?act('kitView','Kit K in 3D','box','outline')+act('explodedOBJ','OBJ esploso','explode','outline'):'')+
       (!j&&locks.cuts.length?act('fullOBJ','OBJ assemblato','joint','outline')+act('cutOBJ','OBJ con sedi vuote','download','outline'):'')+
       (locks.cuts.length?table(cutTitles,multi(connectorRows(locks),row=>'<tr>'+multi(row,cell)+'</tr>'))+act('lockSheets','Tavole connettori','joint','outline')+act('locksCSV','Connettori CSV','download','outline'):'')+'</details>'
   }
-  if(p.method==='none'&&!hasBackDomino(p))return html+multi(m.issues,warn)+'<div class="card order"><h2>Tasselli incollati esclusi</h2><p>Attiva DOMINO per ottenere i riferimenti di tracciatura.</p>'+act('enable','Attiva DOMINO','joint','outline')+'</div>'
+  if(p.method==='none'&&!hasBackDomino(p))return html+multi(m.issues,warn)+'<div class="card order"><h2>Tasselli in legno esclusi</h2><p>Attiva DOMINO per ottenere i riferimenti di tracciatura.</p>'+act('enable','Attiva DOMINO','joint','outline')+'</div>'
   if(!j&&!m.issues.length)return html+multi(m.alerts,warn)+'<div class="card order"><h2>Nessuna mortasa prevista</h2><p>'+
     (p.mitres?.length?'I lati giuntati a 45° sono esclusi dalla tracciatura DOMINO a squadra. Verifica in tavola le coste e i fissaggi previsti.':'Non ci sono giunti a squadra idonei con le impostazioni scelte.')+
     '</p>'+act('toDraw','Tavole dei pannelli','ruler','outline')+'</div>'
@@ -196,6 +200,8 @@ export function dominoPage(p,m,index,mark,mode,webgl,ui){
   const select='<select id="dfChoose" aria-label="Giunto da ispezionare">'+multi(m.joints,(q,i)=>'<option value="'+i+'" '+(index===i?'selected':'')+'>'+title(q,i)+'</option>')+'</select>'
   const row=(a,b)=>'<div><span>'+a+'</span><b>'+b+'</b></div>'
   const section=!webgl||mode==='section'
+  const a=m.parts.find(o=>o.id===j.edge),b=m.parts.find(o=>o.id===j.face)
+  const editJoint=!p.family&&a&&b&&!a.bevel&&!b.bevel&&editablePair({a,b})
   const sag=shelfCheck(p,m).find(o=>o.high)
   if(sag)html+=warn('<b>'+sag.ids[0]+' supera la freccia obiettivo.</b> '+mm(sag.sag)+' stimati su '+mm(p.load.limit)+'. Aggiungere tasselli non riduce la freccia calcolata. '+act('toAnalysis','Controlla la luce e gli appoggi','chart','link'))
   html+=multi(m.alerts,warn)+'<div class="card df"><div class="dfTop"><div class="dfLine">'+
@@ -212,7 +218,8 @@ export function dominoPage(p,m,index,mark,mode,webgl,ui){
     row('Profondità in costa',mm(o.edgeDepth))+row('Profondità in faccia',mm(o.faceDepth))+
     (o.through?row('Uscita sul retro',o.proud?'+'+mm(o.proud):'A filo'):row('Residuo sotto il fondo',mm(o.skin)))+row('Spalla minima in costa',mm(o.cheek))+
     row('Aperture costa / faccia',o.width+' / '+mm(aperture))+'</div>'+
-    (webgl?act('seeTenons','Nel mobile 3D','eye','link'):'')+'</div></div>'+
+    (webgl?act('seeTenons','Nel mobile 3D','eye','link'):'')+
+    (editJoint?act('editJoints','Serraggio 3D','joint','link','data-edge="'+j.edge+'" data-face="'+j.face+'"'):'')+'</div></div>'+
     '<div class="dfSub">'+diagram(p,m,j,mark,ui)+reasoning(p,m,j,ui)+'</div></div>'
   if(o.through)html+=warn(passNote(p,o)+' Verifica la lavorazione passante su un campione.')
   if(o.d===4&&!o.through)html+=warn('<b>Fresa corta speciale D 4-NL 11.</b> Tacca 20 mm per 10 mm effettivi su ciascun pezzo. Controlla di avere l’utensile dedicato.')

@@ -111,7 +111,7 @@ export function tavole(p,m,ui){
   return `<section class="tq">
     <div class="head">
       <div><h1>Tavole quotate</h1><p>${escapeText(p.name)} · ${escapeText(materialSummary(m))} · Quote in mm · Fuori scala</p></div>
-      <div>${m.connectors?.cuts.length?ui.act('lockSheets','Connettori DOMINO','joint','outline'):''}${ui.act('toDraw','Tavole dei pannelli','ruler','outline')}${ui.act('toLab','Laboratorio','lab','outline')}${ui.printTools('','printBoard','Stampa tavola')}</div>
+      <div>${m.connectors?.cuts.length?ui.act('lockSheets','Connettori smontabili','joint','outline'):''}${ui.act('toDraw','Tavole dei pannelli','ruler','outline')}${ui.act('toLab','Laboratorio','lab','outline')}${ui.printTools('','printBoard','Stampa tavola')}</div>
     </div>
     <div class="tq-sheet">
       ${view(1,'Fronte',p.volume?'Sezione a metà profondità':frontBay===-1?'Prospetto':'Solo struttura','600 400',front(p,m,scale))}

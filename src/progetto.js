@@ -1,3 +1,4 @@
+import {setFastening} from './serraggio.js'
 import {brand,dimensions} from './avvio.js'
 import {preview3D,movable} from './anteprima-mobile.js'
 import {previewContext} from './strumenti.js'
@@ -291,6 +292,7 @@ export function projectPath(api){
       return
     }
     if(name==='device')q.builtin=chooseBuiltin(q.builtin,api.articles().find(o=>o.id===value))
+    else if(name==='common'&&a==='fastening')setFastening(file,value)
     else if(name==='common')file[a]=value
     else if(name==='module')file.modules[index][a]=value
     else if(name==='linkTop'){
@@ -447,6 +449,7 @@ export function projectPath(api){
         }else if(key==='duplicate'){
           index=+v+1
           file.modules.splice(index,0,copy(file.modules[+v]))
+          delete file.modules[index].joinId
         }else{
           file.modules.splice(+v,1)
           index=Math.max(0,Math.min(index-(+v<index?1:0),file.modules.length-1))

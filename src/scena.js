@@ -132,6 +132,7 @@ export function scene3D(host,pick,onOrbit,onMove){
     scheduled=false
     if(disposed||!p||!host.clientWidth||r.getContext().isContextLost())return
     r.render(scene,activeCamera())
+    flags.drawPins?.(position=>project(new V(...position)),width,height)
     const a=cam.quaternion.clone().invert()
     axes.innerHTML=['X','Y','Z'].map((txt,i)=>{
       const q=new V().setComponent(i,1).applyQuaternion(a)
@@ -231,10 +232,17 @@ export function scene3D(host,pick,onOrbit,onMove){
     sel=id
     root.children.forEach(obj=>{
       if(!obj.userData.part)return
-      const hit=!piece&&(obj.name===sel||m.combined&&sel&&obj.name.startsWith(sel+'-'))
+      const hit=!piece&&(sel instanceof Set?sel.has(obj.name):obj.name===sel||m.combined&&sel&&obj.name.startsWith(sel+'-'))
       coat(obj.material,obj.userData.mat,hit,flags,obj.userData.tint)
       const edge=obj.children[0].material
       edge.color.set(hit?'#075985':'#45240c');edge.opacity=flags.install?.105:hit||flags.technical?.96:flags.xray?.27:piece?.72:.42
+      if(flags.drawPins){
+        obj.material.transparent=true
+        if(flags.positioning)obj.material.color.set('#aacbd3')
+        obj.material.opacity=flags.positioning?.25:hit?.89:.39
+        obj.material.depthWrite=!!hit&&!flags.positioning
+        edge.opacity=hit?.92:.28
+      }
     })
     if(flags.section)cut.update(m,flags.slice,id,flags.frame)
     draw()
@@ -336,11 +344,12 @@ export function scene3D(host,pick,onOrbit,onMove){
       root.add(mesh)
     })
     panels.finish()
-    if(flags.explode||flags.xray||flags.section||flags.install?.kind==='peg'){
+    if(flags.explode||flags.xray||flags.section||flags.install?.kind==='peg'||flags.dominoOnly?.size){
       // Una sola chiamata di disegno per formato e orientamento. Gli
       // identificatori delle istanze rinviano alle righe di tracciatura.
       const kinds=new Map()
       for(const o of m.tenons){
+        if(flags.dominoOnly&&!flags.dominoOnly.has(o.joint))continue
         if(flags.install&&(articles.get(o.id)!==flags.install||flags.mountKey&&flags.mountKey!==o.id))continue
         const key=[o.d,o.length,o.axis,o.run??2].join('/')
         if(!kinds.has(key))kinds.set(key,[])
@@ -358,7 +367,7 @@ export function scene3D(host,pick,onOrbit,onMove){
           }
           mesh.setMatrixAt(index,new T.Matrix4().makeTranslation(center))
           const article=articles.get(o.id)
-          mesh.setColorAt(index,new T.Color(flags.focus===o.id?'#e87419':article&&!flags.section?finish(article).peg:'#04755c'))
+          mesh.setColorAt(index,new T.Color(flags.dominoOnly||flags.focus===o.id?'#e87419':article&&!flags.section?finish(article).peg:'#04755c'))
         }
         mesh.instanceMatrix.needsUpdate=true
         root.add(mesh)
@@ -432,9 +441,9 @@ export function scene3D(host,pick,onOrbit,onMove){
       if(flags.install)return ''
     }
     const kit=results.find(a=>a.object.userData.kits)
-    if(kit&&!m.combined&&(flags.xray||kit===results[0]))return kit.object.userData.kits[kit.instanceId]
+    if(kit&&(flags.drawPins||flags.xray||kit===results[0]))return kit.object.userData.kits[kit.instanceId]
     const peg=results.find(a=>a.object.userData.tenons)
-    if(peg&&(flags.xray||peg===results[0]))return peg.object.userData.tenons[peg.instanceId]
+    if(peg&&(flags.drawPins||flags.xray||peg===results[0]))return peg.object.userData.tenons[peg.instanceId]
     return results.find(a=>a.object.userData.part)?.object.name||''
   }
   // In proiezione frontale il mouse si converte in millimetri direttamente.
@@ -532,6 +541,16 @@ export function scene3D(host,pick,onOrbit,onMove){
     flags.slice=value;cut.update(m,value,sel,flags.frame);draw()
   }
   return {update,fit,select,resize,slice,focusPocket,opening,focusFitting,
+    frameJoint(start,run,direction,length){
+      const target=new V(...start)
+      target.setComponent(run,start[run]+direction*length/2)
+      const eye=new V(...(run===2?[-1,.35,.35]:run===0?[.28,.45,1]:[.5,.25,1])).normalize()
+      controls.target.copy(target)
+      cam.position.copy(target).addScaledVector(eye,span*4)
+      cam.zoom=clamp(.72*(run===1?height:Math.min(width,height*3))/length,.02,24)
+      cam.updateProjectionMatrix()
+      controls.update();auto=false;draw()
+    },
     refreshOutline(){if(m)overlay?.projectBays(true)},
     lighting(preset){studio?.set(preset,closedBox,root,flags.wall);draw()},
     snapshot(){

@@ -125,3 +125,81 @@
   #ixCompare .ix-table td:first-child{grid-column:1/-1;width:auto}
   #ixCompare .ix-table td[data-key]::before{content:attr(data-key);display:block;font-size:11px;color:var(--sub);font-weight:600}
 }
+
+/* Le etichette sono ancorate alle sedi nel modello, selezionabili anche dall'elenco. */
+#ixFasteners .joint-pins{pointer-events:none;container-type:inline-size}
+#ixFasteners .joint-pins svg{width:100%;height:100%;stroke:#384846;stroke-width:1.35;fill:none;stroke-linecap:round}
+#ixFasteners .joint-pins path+path{stroke:#082e47;stroke-width:3}
+#ixFasteners [data-type]{--pin:#53666c}
+#ixFasteners [data-type=M]{--pin:#116855}
+#ixFasteners [data-type=E]{--pin:#9e4c1b}
+#ixFasteners [data-type=K]{--pin:#185aa1}
+#ixFasteners [data-type=S]{--pin:#724594}
+#ixFasteners [data-type=D]{--pin:#805e06}
+#ixFasteners [data-type="!"]{--pin:#aa2626}
+#dialog #ixFasteners .joint-pin,#ixFasteners .joint-code{
+  display:grid;place-items:center;min-height:0;width:24px;height:24px;padding:0;line-height:1;font-size:12px;
+  font-weight:700;letter-spacing:0;border-radius:50%;border:2px solid #fff;background:var(--pin);color:white;
+  box-shadow:0 1px 3px #162d354a;box-sizing:border-box
+}
+#dialog #ixFasteners .joint-pin{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;touch-action:manipulation;cursor:pointer}
+#dialog #ixFasteners .joint-pin[hidden]{display:none}
+#dialog #ixFasteners .joint-pin[data-custom=true]:not([aria-pressed=true],.paired,:hover){outline:2px solid var(--pin)}
+#dialog #ixFasteners .joint-pin:is([aria-pressed=true],:hover,:focus-visible,.paired){
+  z-index:1;outline:3px solid #142f3a;outline-offset:0;box-shadow:0 0 0 5px white
+}
+#dialog #ixFasteners .joint-pin.paired{outline-style:dashed}
+@container(max-width:499px){
+  #dialog #ixFasteners .joint-pin{width:20px;height:20px;font-size:11px;border-width:1px}
+}
+#ixFasteners .joint-current{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#dialog #ixFasteners .joint-current h3{margin:0}
+#dialog #ixFasteners .joint-list+.ix-note{margin:0 0 10px}
+#ixFasteners .ix-view-side>*,#ixFasteners label{min-width:0}
+#ixFasteners [data-totals]{font-variant-numeric:tabular-nums;padding-top:6px}
+#ixFasteners .joint-list{display:grid;gap:7px;margin:12px 0}
+#dialog #ixFasteners .joint-choice{
+  display:grid;grid-template-columns:26px minmax(0,1fr);align-items:center;text-align:left;gap:8px;
+  padding:10px 12px;width:100%;font-size:14px;letter-spacing:0;text-transform:none;font-weight:600;line-height:1.35
+}
+#dialog #ixFasteners .joint-choice small{display:block;color:inherit;font-weight:400;margin-top:2px;font-size:12.5px}
+#dialog #ixFasteners .joint-choice:disabled{opacity:1;cursor:default}
+#dialog #ixFasteners .joint-choice:disabled[aria-pressed=false]{background:var(--soft);border-color:transparent;color:#5e6667}
+#dialog #ixFasteners .joint-choice:disabled[aria-pressed=false] .joint-code{background:#727e80}
+#dialog #ixFasteners .joint-choice[aria-pressed=true]{background:var(--ink);color:#fff}
+#dialog #ixFasteners [data-kind=auto]{width:100%}
+#dialog #ixFasteners .ix-note{margin-top:7px}
+#ixFasteners .ix-view-side>.ix-row{justify-content:space-between;margin:0}
+#ixFasteners [data-summary]{border-top:1px solid var(--line);padding-top:10px}
+#dialog #ixFasteners [data-ix=positions]{margin-top:8px;width:100%}
+#ixFasteners.spacing-mode .ix-view-side>:not([data-spacing]),#ixFasteners.spacing-mode [data-totals]{display:none}
+#ixFasteners.spacing-mode [data-spacing]{display:grid;gap:12px}
+#ixFasteners .spacing-head,#ixFasteners [data-spacing] .ix-row{display:flex;align-items:center;justify-content:space-between}
+#ixFasteners [data-lines]{display:grid;gap:8px}
+#ixFasteners [data-line]{display:grid;grid-template-columns:34px minmax(0,1fr) 34px;gap:7px;align-items:center;padding:9px;border:1px solid var(--line);border-radius:8px}
+#ixFasteners [data-line].current{border-color:#087fa5;background:#f0f9ff}
+#dialog #ixFasteners [data-line] button{padding:0}
+#dialog #ixFasteners [data-line] label{grid-column:1/3;display:flex;flex-direction:row;align-items:center;gap:8px}
+#dialog #ixFasteners [data-line] input{flex:1}
+#ixFasteners [data-line] small{grid-column:1/-1}
+#dialog #ixFasteners [data-warning]:not(:empty){color:#8e3017;background:#fff2df;padding:9px}
+#ixFasteners [data-spacing] p:empty{display:none}
+#ixFasteners [data-zero],#ixFasteners [data-end]{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;background:#15394a;color:white;border-radius:4px;padding:3px 6px;font-size:12px}
+#dialog #ixFasteners [data-handle].joint-pin{touch-action:none;width:29px;height:29px;cursor:grab}
+#dialog #ixFasteners [data-handle]:active{cursor:grabbing}
+#ixFasteners.spacing-mode .joint-pins path+path{stroke:#036789;stroke-width:3}
+#ixFasteners.spacing-mode .joint-pins{user-select:none;-webkit-user-select:none}
+#ixFasteners [data-spacing]>label:not([hidden]){display:grid;gap:6px;font-weight:600}
+#ixFasteners [data-spacing]>label[hidden]{display:none}
+#ixFasteners [data-spacing]>label select,#ixFasteners [data-spacing]>label input{width:100%;min-width:0;font-weight:400}
+#ixFasteners [data-wood]{color:#8a491a;font-variant-numeric:tabular-nums}
+#ixFasteners [data-batch] summary{font-weight:600;cursor:pointer}
+#ixFasteners [data-batch]>div{max-height:160px;overflow:auto}
+#ixFasteners [data-batch] label{display:flex;align-items:center;gap:8px;padding:5px 0}
+#ixFasteners [data-batch] input{width:17px;height:17px;flex-shrink:0}
+#ixFasteners [data-patterns] label,#ixFasteners [data-store-pattern] label{display:grid;gap:5px;margin:6px 0}
+#ixFasteners [data-patterns] details,#ixFasteners [data-store-pattern]{font-size:13px;border-bottom:1px solid #dbe5ed;padding:6px 0 10px}
+#ixFasteners [data-patterns] summary,#ixFasteners [data-store-pattern] summary{font-weight:600;cursor:pointer;color:#075985}
+#ixFasteners [data-patterns] input,#ixFasteners [data-patterns] select,#ixFasteners [data-store-pattern] input{width:100%;min-width:0}
+#ixFasteners .pattern-item{display:flex;gap:10px;justify-content:space-between;align-items:center;overflow-wrap:anywhere}
+#ixFasteners [data-patterns] p:empty{display:none}

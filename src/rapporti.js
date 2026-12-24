@@ -1,3 +1,4 @@
+import {fasteningText} from './serraggio.js'
 import {backName} from './schiena.js'
 import {planView,sharedSummary} from './viste-composizione.js'
 import {cutSize} from './bordi.js'
@@ -114,16 +115,19 @@ export function kitchenBook(result){
       '<p>Ingombro comprensivo di frontali, schiene, zoccoli e piani presenti. X da sinistra, Y dal pavimento, Z dal retro. Le file posteriori sono ruotate di 180°. Esclusi staffe e accessori sporgenti.</p>'+
       (model.coverExcess?'<p>'+esc(model.coverExcess.text)+' Quote riferite all’origine dei moduli e dei piani.</p>':'')+
       (floor.length?'<p>Fianchi a pavimento, fondo interno · '+esc(floor.join(', '))+'</p>':'')+
-      table(['Modulo','Ingombro L × H × P','X','Y','Z','Pezzi','DOMINO','Cave','Fori',...(result.model.notches.length?['Scassi']:[])],group.map(u=>[u.id+(u.side==='rear'?' retro':''),size(u.q),fmt(u.x),fmt(u.y),fmt(u.z||0),u.model.parts.length,u.model.issues.length?'Sospesi':u.model.tenons.length,u.model.parts.filter(p=>p.groove).length,u.model.hardwareIssues.length?'Sospesi':u.model.holes.length,...(result.model.notches.length?[u.model.hardwareIssues.length?'Sospesi':u.model.notches.length]:[])]))+
-      '<p>Il prefisso del pezzo identifica il modulo. Il numero della fila DOMINO è locale al modulo. Controlla ancoraggi, interferenze e giochi prima di lavorare.</p>'+
+      table(['Modulo','Ingombro L × H × P','X','Y','Z','Pezzi','DOMINO','Cave','Fori',...(result.model.notches.length?['Scassi']:[])],group.map(u=>[u.id+(u.side==='rear'?' retro':''),size(u.q),fmt(u.x),fmt(u.y),fmt(u.z||0),u.model.parts.length,u.model.issues.length?'Sospesi':(u.sharedTenons??u.model.tenons.length),u.model.parts.filter(p=>p.groove).length,u.model.hardwareIssues.length?'Sospesi':u.model.holes.length,...(result.model.notches.length?[u.model.hardwareIssues.length?'Sospesi':u.model.notches.length]:[])]))+
+      (model.sharedFrames?'<p>File DOMINO numerate sull’insieme. I passanti RP e i montanti MP sono pezzi unici. Ogni tassello è contato una sola volta.</p>':
+        '<p>Il prefisso del pezzo identifica il modulo. Il numero della fila DOMINO è locale al modulo. Controlla ancoraggi, interferenze e giochi prima di lavorare.</p>')+
+      (fasteningText(model.connectors)?'<p>Serraggio · '+esc(fasteningText(model.connectors))+'</p>':'')+
+      (model.connectors?.missing.length?'<p class="sp-alert">Kit senza posizione · '+model.connectors.missing.length+'. Verifica prima di forare.</p>':'')+
       '<p>Tasselli previsti · '+esc(inventoryText(model.inventory)||'Nessuno')+'</p>'+
       (pending.length?'<p class="sp-alert">Scassi provvisori · '+pending.length+' dime da verificare prima del taglio. Vedi le schede degli scassi.</p>':'')+
       (model.fitIssues?.length?'<p class="sp-alert">Controlli di posa · '+model.fitIssues.length+' criticità da risolvere prima del taglio.</p>':'')+
       (model.hardwareIssues.length?'<p class="sp-alert">Forature sospese. '+esc(model.hardwareIssues[0])+'</p>':'')+
       (issues.length?'<p class="sp-alert">Ci sono giunzioni sospese. Apri i moduli segnalati prima di lavorare.</p>':''))
   }
-  if(result.covers?.length||result.levels?.length||result.seats){
-    const boards=[...result.covers,...result.levels]
+  if(result.shared?.length||result.covers?.length||result.levels?.length||result.seats){
+    const boards=[...(result.shared||[]),...result.covers,...result.levels]
     blocks.push('<div class="sp-title"><h2>Pezzi comuni e quote di posa</h2><span>Vista in pianta · mm</span></div>'+
       '<p>'+esc(sharedSummary(result))+'</p>'+planView(result)+
       (result.covers.length?'<h3>Coprizoccolo e telai</h3>'+planView(result,true):'')+

@@ -1,3 +1,4 @@
+import {dryFit} from './serraggio.js'
 import {esc} from './shop-dati.js'
 import {fmt,round} from './misure.js'
 import {isFront,grainSummary} from './venatura.js'
@@ -84,10 +85,11 @@ export function toleranceDialog(api,ctx){
   refresh()
 }
 export function glueDialog(api,ctx){
+  const dry=dryFit(ctx.file),title=dry?'Prima del serraggio':'Prima dell’incollaggio'
   const frames=glueFrames(ctx)
-  if(!frames.length){api.modal('Prima dell’incollaggio',notice('Solo vano lavastoviglie, senza cassa da incollare. Controlla supporti del piano e posa del frontale.'));return}
+  if(!frames.length){api.modal(title,notice('Solo vano lavastoviglie, senza cassa da assemblare. Controlla supporti del piano e posa del frontale.'));return}
   const motion=glueMotion(ctx)
-  const log=api.progress(ctx,'colla',glueReview(ctx,undefined,motion).actions)
+  const log=api.progress(ctx,dry?'serraggio':'colla',glueReview(ctx,undefined,motion).actions)
   const confirm=new Set(Array.isArray(log.value?.checked)?log.value.checked:[])
   const g=trialMeasurements(ctx,log.value?.measure||ctx.file.glue)
   const html='<h3>Prova a secco · misure effettive</h3>'+
@@ -97,12 +99,12 @@ export function glueDialog(api,ctx){
       const t=i?g.frames[i-1]:g,key=i?'frames.'+(i-1)+'.':''
       return grid('<b>'+esc(label)+' · '+fmt(nominal)+' mm nominali</b>'+num(key+'diag1','Diagonale 1',t.diag1)+num(key+'diag2','Diagonale 2',t.diag2))
     })+grid(num('span','Apertura utile morsetti',g.span)+
-      num('clamps','Morsetti disponibili',g.clamps,'pz')+num('needed','Morsetti necessari',g.needed,'pz')+num('minutes','Durata della prova',g.minutes,'min')+
-      num('available','Tempo utile colla',g.available,'min'),4)+
+      num('clamps','Morsetti disponibili',g.clamps,'pz')+num('needed','Morsetti necessari',g.needed,'pz')+(dry?'':num('minutes','Durata della prova',g.minutes,'min')+
+      num('available','Tempo utile colla',g.available,'min')),4)+
     notice('Zero indica una misura da completare. Misura lo stesso telaio fra gli stessi riferimenti. Il controllo non stima la resistenza della giunzione.')+
     '<div data-live></div><div data-checks></div><div data-readiness aria-live="polite"></div>'+
     bar(button('reset','Nuova prova')+(motion.length?button('motion','Collisioni dinamiche'):'')+button('csv','Esporta CSV')+applyButton('Salva misure'))
-  const form=toolDialog(api,'Prima dell’incollaggio','ixGlue',html,(cmd,el)=>{
+  const form=toolDialog(api,title,'ixGlue',html,(cmd,el)=>{
     if(cmd==='reset'){
       confirm.clear()
       Object.assign(g,trialMeasurements(ctx,{}))
@@ -120,7 +122,7 @@ export function glueDialog(api,ctx){
     log.save({measure:g,checked:[...confirm]})
     if(cmd==='motion'){api.motion(ctx);return}
     if(cmd==='save'){api.commit({...ctx.file,glue:g});api.close()}
-    if(cmd==='csv')api.csv('Prima della colla',[['Verifica','Esito','Dettaglio'],...frames.map(({label,nominal},i)=>{
+    if(cmd==='csv')api.csv(title,[['Verifica','Esito','Dettaglio'],...frames.map(({label,nominal},i)=>{
       const f=i?g.frames[i-1]:g
       return [label,'Misure','Diagonali '+fmt(f.diag1)+' / '+fmt(f.diag2)+' mm · nominale '+fmt(nominal)+' mm']
     }),...result.rows.map(o=>[o.label,status[o.state],o.info]),
@@ -131,7 +133,7 @@ export function glueDialog(api,ctx){
     form.querySelector('[data-live]').innerHTML=table(['Verifica','Esito','Dettaglio'],rows.map(q=>[q.label,status[q.state],q.info]))
     form.querySelector('[data-checks]').innerHTML=join(actions,(label,i)=>check('verify',label,confirm.has(i)).replace('name="verify"','name="verify" data-index="'+i+'"'))
     const open=rows.filter(r=>r.state!=='good').length+actions.filter((o,i)=>!confirm.has(i)).length
-    form.querySelector('[data-readiness]').innerHTML=notice(!open&&ready?'Lista completata per le misure indicate.':'Restano '+open+' controlli. Risolvili prima di incollare.',open>0)
+    form.querySelector('[data-readiness]').innerHTML=notice(!open&&ready?'Lista completata per le misure indicate.':'Restano '+open+' controlli. Risolvili prima di '+(dry?'serrare.':'incollare.'),open>0)
     return {rows,actions}
   }
   update()

@@ -17,6 +17,8 @@ Puoi anche compilare il [sito statico, l’HTML Lite e l’app Mac](docs/ARCHITE
 
 ## Scegli mobile e Progetto
 
+Su Mac apri un progetto JSON con **File → Apri progetto…** (⌘O) oppure selezionalo nel Finder e scegli **Apri con → Incastro**. Apri un progetto alla volta. Il salvataggio automatico lavora su una copia locale. Il file di origine rimane intatto.
+
 Alla prima apertura **Scegli mobile** occupa la finestra. Dal logo puoi riaprirla in ogni momento. A sinistra dai un nome al nuovo lavoro e scegli la famiglia. Al centro cerca un modello, un esempio o un design modulare. A destra ruota l’anteprima e prova **Fianchi estesi**, **Casuale** e **Apri** se disponibili. Con **Adatta** entri direttamente nel modello scelto.
 
 **Progetta** apre **Progetto** a finestra intera. Ogni passo riunisce le quote e la vista utile alla decisione. Con **Indietro** puoi rivedere una scelta. **Ripristina passo** annulla le modifiche del passo corrente. **Esci** abbandona la bozza. In **Riepilogo** controlla l’anteprima 3D, i dati e le segnalazioni. **Salva e apri modello** conferma il progetto e ne salva una copia con il nome scelto. Dal modello premi il nome accanto al logo per modificare i parametri. Lo schema costruttivo resta quello scelto alla partenza.
@@ -53,7 +55,7 @@ Apri **Officina → Ottimizza per macchina e utensili**.
 1. In **Il mio parco macchine** scegli **Laboratorio**, **Cantiere** o **Noleggio**. Imposta gli attrezzi e le misure disponibili, premi **Memorizza**, poi **Salva impostazioni**. **Richiama** ripristina una dotazione nella bozza. I profili viaggiano con il progetto o con la cucina. La tariffa oraria, le quantità dei connettori e il formato dei fogli restano quelli del lavoro corrente.
 2. In **Taglio** scegli la strategia. Per la [CSC SYS 50](https://www.festool.ch/produkte/saegen/tischkreissaegen/576820---csc-sys-50) la TSC esegue i rifili e la prima divisione. Il banco riceve solo sezioni compatibili. In **Utensili e accessori** scegli fra i [12 binari FS/2, KP e LR](https://www.festool.ch/zubehoer/fuehrungsschienensystem/fuehrungssysteme/fuehrungsschienen) e le [lame Festool](https://www.festool.ch/kampagnen/landingpage/kreissaegeblaetter) per TSC 55 K, CSC SYS 50, KS 60 e KS 120. La scelta del binario azzera la corsa utile da misurare. Il solco rilevato rimane distinto dal valore nominale della lama.
 3. In **Giunzioni** scegli la DF 500 o la [DOMINO XL DF 700](https://www.festool.ch/produkte/domino-verbindungssystem/duebelfraesen/576430---df-700-eq-plus-ch). Le due macchine hanno frese e affondi separati. Prova la XL su una scocca da 42 mm. Con i criteri di Incastro un pannello da 20 mm è troppo sottile per la XL. In **Giunti DOMINO** controlla la coppia di mortase e il materiale residuo.
-4. In **Materiali di consumo** scegli il legno dei tasselli e indica gli eventuali kit smontabili [KV e MSV D8](https://www.festool.ch/zubehoer/verbinden/zubehoer-fuer-verbinden/domino-verbinder/576797---kv-sys-d8) e [SV D14](https://www.festool.ch/zubehoer/verbinden/zubehoer-fuer-verbinden/domino-verbinder/576795---sv-sys-d14). Le quantità manuali si aggiungono ai tasselli incollati. In **Forature connettori** trovi le coppie di pezzi e i centri calcolati, con le operazioni abbinate per codice K. Dopo **Salva impostazioni**, apri **Tavole → Connettori DOMINO** o **Officina → Giunti DOMINO** per controllare e scaricare i risultati. Le aste da 750 mm riportano lo sviluppo netto, da maggiorare per tagli e scarti. Dopo il salvataggio anche **Distinta** e il CSV riportano i materiali.
+4. In **Materiali di consumo** scegli il legno dei tasselli e indica gli eventuali kit smontabili [KV e MSV D8](https://www.festool.ch/zubehoer/verbinden/zubehoer-fuer-verbinden/domino-verbinder/576797---kv-sys-d8) e [SV D14](https://www.festool.ch/zubehoer/verbinden/zubehoer-fuer-verbinden/domino-verbinder/576795---sv-sys-d14). Le quantità manuali prenotano le sedi dopo le scelte in **Giunti 3D** e prima del serraggio automatico. In **Forature connettori** trovi le coppie di pezzi e i centri calcolati, con le operazioni abbinate per codice K. Dopo **Salva impostazioni**, apri **Tavole → Connettori smontabili** o **Officina → Giunti DOMINO** per controllare e scaricare i risultati. Le aste da 750 mm riportano lo sviluppo netto, da maggiorare per tagli e scarti. Dopo il salvataggio anche **Distinta** e il CSV riportano i materiali.
 5. **Foratura** propone [LR 32-SYS](https://www.festool.ch/zubehoer/fraesen/fraesschablonen-und-vorrichtungen/lochreihensystem/576799---lr-32-sys) con OF 1400 su file compatibili di fori Ø 5 già quotati. **Bordatura** calcola sviluppo e tempi della [KA 65](https://www.festool.ch/produkte/kantenanleimer/kantenanleimer/577838---ka-65-plus-ch) e il successivo rifilo con [MFK 700 KA](https://www.festool.ch/produkte/fraesen/kantenfraesen/578711---mfk-700-ka-eq-plus-ch) sulle coste dritte. La distinta e il piano di taglio sottraggono lo spessore dei bordi. Le quote del mobile e dei fori sono quelle finite.
 6. Apri **Confronta macchine e configurazioni**. Ogni prova ricalcola tagli, scarti, recupero e tempi su una copia del progetto. Espandi la riga di dettaglio per verificare quante attività sono assegnate a ciascuna macchina. Il costo in CHF è la sola manodopera stimata con la tariffa esistente. Le prove con macchine aggiuntive simulano la disponibilità. Prezzi d'acquisto e canoni di noleggio sono esclusi. Un trattino al posto dei minuti e della manodopera indica un piano incompleto o incompatibile.
 
@@ -63,10 +65,10 @@ Apri **Officina → Ottimizza per macchina e utensili**.
 - **Codici K**. K1.1, K1.2 e K1.3 appartengono allo stesso kit. Ogni tavola riporta lato, origine U/V, centro, diametro, apertura, orientamento dell'asola e profondità o arresto. Le sedi sono supplementari. Il calcolo conserva i tasselli incollati e cerca spazio sulle giunzioni a squadra rimaste libere. La distinta conserva tutti i kit richiesti. Se mancano posizioni, la stima della manodopera rimane incompleta.
 - Per i [connettori D8](https://www.festoolusa.com/-/media/tts/fcp/festool-usa/downloads/manuals/707754_002_domino_kvmsv.pdf) il foro di serraggio va eseguito con la dima BS-KV D15. I divisori MSV richiedono ripiani fissi allineati. La variante LR 32 usa file a 37 mm dal bordo del fianco e verifica il passo verticale. Se un tassello incollato occupa la posizione, controlla il margine in Giunti DOMINO. Conferma l'arresto del foro cieco sul sistema reale.
 - Per i [connettori D14](https://www.festool.it/-/media/tts/fcp/festool/knowledge/downloads-page/download-brochures/manual_domino/versions/festool-domino-manuale-aprile-2016-it-ch-it.pdf) si distinguono angoli e tavole contigue del piano in massello. Per ogni contatto in piano il calcolo richiede almeno due giunti e tiene conto degli ampliamenti SV-V. Controlla accesso al serraggio, materiale residuo e battute su un campione. Solo per interni e senza funzione portante.
-- **Ispezione 3D**. In **Tavole → Connettori DOMINO** apri **Pezzo 3D** o scegli un codice K sotto il disegno. Il selettore del pezzo permette di passare tra le lavorazioni. **Tavola** ritorna alla pagina della sede. Le sezioni attraversano i due scavi comunicanti e gli eventuali passanti.
+- **Ispezione 3D**. In **Tavole → Connettori smontabili** apri **Pezzo 3D** o scegli un codice K sotto il disegno. Il selettore del pezzo permette di passare tra le lavorazioni. **Tavola** ritorna alla pagina della sede. Le sezioni attraversano i due scavi comunicanti e gli eventuali passanti.
 - **Fondi ciechi D8**. In **Ottimizza per macchina → Materiali di consumo → Connettori D8** inserisci le profondità misurate sul provino per il serraggio Ø 15 e il foro LR 32 cieco Ø 5. Con zero o una misura incompatibile il fondo è indicativo nel modello e nel file OBJ. Il controllo di interferenza continua a riservare tutto lo spessore. Per la lavorazione fanno fede la battuta e le istruzioni della dima.
 - Nel **Modello**, i kit K collocati dal piano di lavorazione occupano le proprie sedi. La vista esplosa separa perni, semigusci, fermi e viti. Le coperture e gli ampliamenti SV-V seguono la configurazione del kit. Usa **Sedi vuote** per vedere lo scavo libero. Il comando non cambia l’ordine o l’esportazione.
-- Apri **Kit K** oppure seleziona un connettore in trasparenza o nella vista esplosa. In **Tavole → Connettori DOMINO** trovi anche il pulsante del singolo kit. Nel dettaglio ruota il modello, premi **Monta** o **Separa** oppure trascina il cursore. Clicca sul componente o sceglilo dall’elenco per leggere il nome e il codice della sede. Con il kit chiuso, gli altri corpi diventano trasparenti. **Torna al passaggio** riprende la sequenza.
+- Apri **Kit K** oppure seleziona un connettore in trasparenza o nella vista esplosa e premi **Vedi kit**. In **Tavole → Connettori smontabili** trovi anche il pulsante del singolo kit. Nel dettaglio ruota il modello, premi **Monta** o **Separa** oppure trascina il cursore. Clicca sul componente o sceglilo dall’elenco per leggere il nome e il codice della sede. Con il kit chiuso, gli altri corpi diventano trasparenti. **Torna al passaggio** riprende la sequenza.
 - In **Officina → Montaggio guidato 3D**, il giunto smontabile compare in azzurro quando sono presenti tutti i pannelli interessati. Per i divisori MSV servono anche i due ripiani. **Esporta sequenza** include la procedura per ciascun kit. In **Officina → Laboratorio → DOMINO**, le schede K mostrano l’esploso numerato, le parti e gli accessi di serraggio anche offline. I passaggi di assemblaggio rimandano alla scheda del kit.
 - Le sagome sono modelli semplificati per la prova visiva. Filettature, giochi e deformazioni elastiche sono indicativi. I modelli e il movimento non certificano la resistenza o la sequenza di montaggio. Per le lavorazioni usa le istruzioni Festool [D8](https://media.cdn.festool.io/productmedia/Images/attachment/542c4d5c-40da-11e9-80f9-005056b31774.pdf) e [D14](https://media.cdn.festool.io/productmedia/Images/attachment/109faa2b-5357-11f1-8a72-005056b3ad01.pdf) del connettore e della dima in uso.
 
@@ -365,6 +367,109 @@ Le misure sono esempi generici regolabili. Le clip prevedono esclusivamente pref
 5. In **Assistente → Ante e cassetti** sostituisci i prezzi di esempio per cerniera completa e coppia di guide, i tempi per foro e per scasso e il costo dei fogli di altri spessori. La stima della massa usa la densità del progetto, senza ferramenta e carico.
 
 ## Cucina e mobili su misura
+
+### Librerie con pannelli condivisi
+
+Apri la composizione da **Scegli mobile → Apri file**. Nei progetti con **Pannelli condivisi** trovi in questa sezione i ripiani passanti (RP) e i montanti condivisi (MP). Il generatore li conta una sola volta nella vista 3D, nella distinta, nelle tavole e nel piano di taglio. Le dimensioni del modulo singolo comprendono anche i pannelli condivisi. Per tagliare usa la distinta dell'intera composizione.
+
+**Disponi volumi** usa come quota del modulo superiore la faccia inferiore del cielo sottostante. Con una base alta 320 mm e pannelli da 18 mm la seconda fila parte a 302 mm. A parità di quota, uno spazio sinistro di 0 mm condivide il fianco con il modulo precedente. Le nicchie alte restano aperte dove i ripiani si interrompono.
+
+Queste bozze usano il formato di composizione 2 con `sharedPanels` e casse a cielo e fondo continui, senza zoccolo. Il campo `fullTop` estende il cielo unico alla larghezza massima del mobile. I pannelli da unire devono avere la stessa sezione e finitura. Incastro ricalcola mortase e giunti sui pezzi effettivi. Le schiene interne a DOMINO possono avere un rientro e le file sulle facce opposte vengono sfalsate. Restano escluse le cave e le lavorazioni locali incompatibili con la fusione. Le composizioni in formato 1 conservano le casse indipendenti.
+
+### Serraggio a secco
+
+Apri **Giunti 3D → Serraggio generale**. La stessa impostazione è disponibile in **Schiena e giunti → Serraggio** nella composizione e in **Giunzioni → Serraggio** nel mobile singolo. La scelta vale per tutti i punti che seguono la regola del progetto. I tasselli di legno allineano la scocca e le schiene interne. I kit bloccano i pannelli. Nei progetti esistenti senza questa impostazione rimangono le lavorazioni precedenti.
+
+| Scelta | Campo `fastening` | Applicazione |
+| --- | --- | --- |
+| M6 + eccentrici Ø15 | `mixed` | Barilotti dove c’è accesso alla testa, eccentrici con tirante negli altri punti |
+| M6 + KV/MSV D8 | `mixedD8` | Stessi barilotti, connettori Festool negli altri punti |
+| Solo eccentrici Ø15 | `cam34` | Eccentrici con tirante sulle coppie di pannelli |
+| Solo KV/MSV D8 | `d8` | KV sugli angoli e MSV fra due elementi allineati su lati opposti dello stesso pannello |
+| Solo DOMINO | `domino` | Tasselli in legno a secco e ferramenta soltanto sui giunti scelti in 3D |
+| Scelta manuale | `manual` | Quantità esplicite in **Ottimizza per macchina**, senza aggiunte automatiche |
+
+#### Partire dai soli tasselli
+
+In **Giunti 3D** imposta **Serraggio generale → Solo DOMINO**. La scelta attiva i tasselli sulle scocche e conserva le personalizzazioni dei singoli giunti. Seleziona un punto **D** e scegli la vite a barilotto, il tirante a eccentrico, il KV o l’MSV. Per togliere la ferramenta da quel punto premi **Usa regola del progetto**. Se il tassello non è disponibile, il punto mostra **!**.
+
+In questa modalità le quantità supplementari in **Ottimizza per macchina** restano memorizzate e sono escluse dal calcolo dei kit, delle lavorazioni e della distinta. Si riattivano passando a un’altra modalità.
+
+#### Scelta sul singolo giunto
+
+1. Apri **Giunti 3D** sopra il modello singolo o la composizione. Sugli schermi stretti del mobile singolo apri il menu **…**. Puoi anche fare clic sul connettore visibile o usare **Serraggio 3D** nella scheda del giunto DOMINO.
+2. Scegli un punto sul mobile o usa l’elenco. Incastro evidenzia i pannelli in azzurro. Le lettere indicano **M** per la vite a barilotto M6, **E** per il tirante a eccentrico, **K** per KV D8, **S** per MSV D8 e **D** per Solo DOMINO. Il segno **+** indica un punto libero e **!** una scelta da verificare. Le opzioni disabilitate indicano il motivo.
+3. Scegli **Solo DOMINO** per conservare i tasselli in legno e le relative mortase senza aggiungere ferramenta in quel punto. La scheda mostra quantità e misura dei tasselli. Se il giunto ne è privo, attiva prima i DOMINO. La scelta resta valida anche se cambi la regola generale.
+4. Per un MSV controlla anche il lato opposto, indicato dal cerchio tratteggiato. Il passante occupa entrambi i punti con un solo kit. Cambiando un lato di un MSV, l’altro torna alla regola del progetto.
+5. Le modifiche aggiornano subito sedi, distinta e tavole. **Vedi kit** apre il montaggio. **Annulla modifica** ripristina lo stato precedente. **Usa regola del progetto** elimina la scelta locale. Premi **Fine** per tornare al progetto e **Salva** per esportare il JSON aggiornato.
+
+Sulle schiene con DOMINO il serraggio aggiuntivo è facoltativo. Con il segno **+** puoi scegliere la ferramenta se lo spessore e lo spazio lo consentono. La regola automatica lascia i soli tasselli su questi contatti.
+
+Le scelte locali hanno priorità. Nelle modalità diverse da **Solo DOMINO**, Incastro colloca poi le quantità supplementari di **Ottimizza per macchina** sui contatti liberi e applica la regola del progetto ai punti rimanenti. Se modifichi i pannelli, controlla eventuali segnalazioni prima della lavorazione. Puoi rimuovere i riferimenti rimasti senza un giunto nella finestra **Giunti 3D**.
+
+Il JSON conserva le scelte in `fastenerOverrides`, con chiavi `costa|faccia` e valori `m6`, `cam34`, `kv`, `msv`, `domino`. Nelle composizioni `joinId` identifica il modulo anche dopo uno spostamento. I codici K vengono ricalcolati. Per i passanti si conservano i riferimenti dei pannelli condivisi. Le due scelte di un MSV si salvano insieme.
+
+#### Numero e posizione
+
+In **Giunti 3D** seleziona il punto di contatto e apri **Numero e posizione**.
+Usa **+ Aggiungi** o **×** e scegli il tipo per ciascun fissaggio. Trascina
+il numero sulla linea del modello o scrivi la distanza in mm dallo zero
+indicato sul tratto di contatto (fronte, sinistra o basso secondo l'asse).
+Il centro di un MSV è comune ai due lati. **Applica** registra la modifica
+come un solo passaggio annullabile. Una quota incompatibile blocca la conferma.
+
+Un campo vuoto lascia automatica la singola posizione. **Quote automatiche**
+ridistribuisce tutti i fissaggi mantenendo numero e tipi. Per ripristinare
+anche la scelta generale torna alla scheda del giunto e seleziona **Usa regola del progetto**.
+Nel progetto la lista locale contiene coppie `{key, at}` con `at` in mm
+o `null` per il calcolo automatico. I progetti con un solo tipo restano validi.
+
+#### Schemi di serraggio
+
+In **Numero e posizione → Disposizione** l'opzione automatica conserva
+i tasselli. **Aggiungi accanto ai DOMINO** cerca posti liberi vicino alle
+mortase. **Sostituisci i DOMINO più vicini** elimina una coppia di mortase
+per fissaggio. Con quota automatica il serraggio usa il centro liberato.
+
+Scegli D/S/D, S/D/S o S/D/D/S, oppure scrivi una sequenza personalizzata
+di 2–32 elementi con D per DOMINO e S per serraggio. La sequenza parte
+dallo zero del contatto e si distribuisce fra le quote esterne originali.
+Le quote manuali dei serraggi devono rispettare l'ordine scelto.
+Per gli MSV seleziona un solo lato. Con uno schema o una sostituzione,
+ogni MSV sostituisce anche il tassello più vicino sul lato opposto.
+Controlla il conteggio in anteprima. Con **Applica anche ad altri giunti**
+si copiano i tipi e le quote esplicite, mentre i valori automatici vengono
+ricalcolati per ogni contatto. La conferma è unica e annullabile.
+La verifica delle interferenze non certifica la portata del mobile.
+
+#### Schemi salvati e regola generale
+
+Da **Giunti 3D → I miei schemi** inserisci un nome e una sequenza come
+`D / S / D / S / D`. Puoi anche usare **Salva schema con nome** nel dettaglio
+di un giunto. Il catalogo è locale al profilo. Contiene le sequenze D/S,
+senza quote e tipi fissi. Le quote manuali rimangono nel singolo giunto.
+
+Seleziona **Schema generale del mobile** per applicare la sequenza ai contatti
+strutturali con tasselli e serraggio automatico. I passanti indipendenti
+vengono sfalsati. Gli MSV rimangono condivisi. Le schiene restano a scelta
+locale. Dove lo schema non entra, controlla il segno **!** che indica il
+ritorno al calcolo automatico. **Solo DOMINO** e **Scelta manuale** sospendono
+lo schema generale senza cancellarlo.
+
+Il file conserva nome e sequenza anche se lo schema viene rimosso dal catalogo.
+Le modifiche locali prevalgono sulla regola generale. **Usa regola del progetto**
+annulla la singola eccezione. **Automatico · senza schema** disattiva lo schema
+generale mantenendo le eccezioni.
+
+#### Verifiche prima della lavorazione
+
+- La dima per l’eccentrico prevede una sede Ø15 profonda 13,7 mm a 34 mm dalla costa (+0,5/−0,3). Il passaggio Ø8 ha l’asse a 9,5 mm dalla faccia di accesso. Il preforo del tirante è Ø5 profondo 11,5 mm.
+- Per le viti la bozza assume M6 × 50, barilotto centrato Ø10 × 14, passaggio Ø6,6 e svasatura Ø12 a 90°. Verifica il prodotto effettivo e la faccia di accesso.
+- I [KV D8](https://www.festool.it/accessori/sistema-di-giunzione/accessori-per-connettori/sistema-di-giunzione-domino/203166---kv-d850) e [MSV D8](https://www.festool.com/accessory/joining/accessories-for-joining/domino-connectors/203167---msv-d825) usano DF 500, fresa Ø8, dima BS-KV D15 e pannelli da 18 a 28 mm. Inserisci l’arresto misurato su scarto per aggiornare i fondi indicativi in 3D.
+
+Il calcolo parte da un serraggio per contatto strutturale e ne condivide uno per due appoggi in caso di MSV. Assume il montaggio a banco, prima di ante e cassetti, con uno spazio di accesso di 130 mm per la vite M6 e 75 mm per la chiave. Verifica su provino battute, accessi e sequenza di montaggio. Dimensiona separatamente numero dei giunti, tenuta, portata e ancoraggi.
+
+### Generatore
 
 ### Comporre un mobile da più volumi
 

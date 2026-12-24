@@ -4,6 +4,8 @@ import {lipAccess} from './gola.js'
 import {frameFor,readPosition,composeOptions,addLevel,seating,addCover,coverOverhang} from './composizione.js'
 import {gripHead,gripCells} from './prese.js'
 import {faceRear} from './rotazione.js'
+import {identifyUnits,assemblyRefs} from './giunti-locali.js'
+import {rebuildWood} from './schemi-giunti.js'
 import {connectorPlan,planConnectors} from './connettori.js'
 import {cutSize,bandNote} from './bordi.js'
 import {mitreOptions} from './coste.js'
@@ -20,6 +22,7 @@ import {drawingBook} from './tavole.js'
 import {projection,frontDefaults} from './posa.js'
 import {drawerDefaults,hingeDefaults} from './ferramenta.js'
 import {specDefaults} from './compatibilita.js'
+import {readShared,sharedContact,shareFrames,checkShared,sharedJoints} from './pannelli-condivisi.js'
 
 // Dimensioni nominali della cassa (L × H × P). H non include lo zoccolo.
 // P comprende la schiena e non comprende il frontale. Sono punti di partenza
@@ -74,16 +77,17 @@ function validOffset(n,max){
   return n
 }
 export function readKitchen(data){
-  if(!data||data.format!=='incastro-cucina'||data.version!==1||typeof data.name!=='string'||!data.name.trim()||data.name.length>72||
+  if(!data||data.format!=='incastro-cucina'||typeof data.name!=='string'||!data.name.trim()||data.name.length>72||
     !Array.isArray(data.modules)||!data.modules.length||data.modules.length>24)throw Error('Composizione non valida. Sono ammessi da 1 a 24 moduli.')
   const modules=data.modules.map(entry=>{
     if(!entry||typeof entry.type!=='string'||!Object.hasOwn(moduleTypes,entry.type))throw Error('Tipo di modulo non valido.')
     const q=readProject(entry.q)
     if(Object.hasOwn(builtins,entry.type)&&q.builtin?.kind!==builtinDefaults(entry.type).kind)throw Error('Incasso mancante o diverso dal tipo di modulo.')
     if(isWall(entry.type)&&q.base)throw Error('Togli lo zoccolo prima di sospendere il modulo.')
-    return {type:entry.type,space:validOffset(entry.space,6000),q,...readPosition({...entry,q},isWall(entry.type))}
+    return {type:entry.type,...(entry.joinId!==undefined?{joinId:entry.joinId}:{}),space:validOffset(entry.space,6000),q,...readPosition({...entry,q},isWall(entry.type))}
   })
-  const kitchen={format:'incastro-cucina',version:1,...composeOptions(data),name:data.name.trim(),level:validOffset(data.level,5000),modules,...readOptions(data),...(data.matching!==undefined?{matching:readMatching(data.matching)}:{}),...(data.tops!==undefined?{tops:readTops(data.tops)}:{})}
+  const kitchen={format:'incastro-cucina',version:data.version,...readShared(data),...composeOptions(data),name:data.name.trim(),level:validOffset(data.level,5000),modules,...readOptions(data),...(data.matching!==undefined?{matching:readMatching(data.matching)}:{}),...(data.tops!==undefined?{tops:readTops(data.tops)}:{})}
+  identifyUnits(modules,kitchen.fastenerOverrides)
   if(kitchen.island){
     const previous=kitchen.tops?.[0]
     const frame=frameFor(kitchen,isWall)
@@ -158,29 +162,31 @@ export function configure(entry,patch,mode='shell'){
   }
   if(q.name===moduleTypes[type].label+' · '+fmt(q.w))next.name=moduleTypes[type].label+' · '+fmt(next.w)
   if(next.builtin?.kind==='hood')next.builtin=readBuiltin(next)
-  return {type,space:validOffset(patch.space??entry.space,6000),q:validate(next),...readPosition({...entry,...patch,q:next},isWall(type))}
+  return {type,...(entry.joinId!==undefined?{joinId:entry.joinId}:{}),space:validOffset(patch.space??entry.space,6000),q:validate(next),...readPosition({...entry,...patch,q:next},isWall(type))}
 }
 
 export function arrange(kitchen){
   const frame=frameFor(kitchen,isWall),units=[],conflicts=[]
   for(const entry of frame.units){
     const {q,x,end,y,top,z,index}=entry,id=moduleCode(index)
-    const model=design(q,{fleet:kitchen.fleet||q.fleet,order:kitchen.order?{}:undefined})
+    const model=design(q,{fleet:kitchen.fleet||q.fleet,order:kitchen.order||kitchen.sharedPanels||kitchen.fastening||kitchen.fastenerOverrides?{}:undefined})
     for(const prev of units){
-      if(Math.min(prev.end,end)>Math.max(prev.x,x)&&Math.min(prev.top,top)>Math.max(prev.y,y)&&
-        Math.min(prev.z+prev.q.d,z+q.d)>Math.max(prev.z,z)+.001)
-        conflicts.push(prev.id+' e '+id+' si sovrappongono. Modifica lo spazio a sinistra o la quota di posa.')
+      if(Math.min(prev.z+prev.q.d,z+q.d)<=Math.max(prev.z,z)+.001)continue
+      const dx=round(Math.min(prev.end,end)-Math.max(prev.x,x)),dy=round(Math.min(prev.top,top)-Math.max(prev.y,y))
+      if(kitchen.sharedPanels)sharedContact(prev,{...entry,id},dx,dy)
+      else if(dx>0&&dy>0)conflicts.push(prev.id+' e '+id+' si sovrappongono. Modifica lo spazio a sinistra o la quota di posa.')
     }
     units.push({...entry,id,model})
   }
-  return {...frame,units,conflicts}
+  const shared=kitchen.sharedPanels?shareFrames({...frame,units},kitchen.sharedPanels):[]
+  return {...frame,units,conflicts,shared}
 }
 
 // I riferimenti delle singole casse restano locali per le tavole. Per taglio,
 // vista 3D ed OBJ si introducono prefissi stabili entro la composizione corrente.
 // Ogni fila ha un dorso di riferimento. Le quote interne restano locali.
 export function assemble(kitchen){
-  let {units,w,h,d,conflicts,tops,bed}=arrange(kitchen)
+  let {units,w,h,d,conflicts,tops,bed,shared}=arrange(kitchen)
   const devices=[],fitIssues=[],fitNotes=[]
   for(const a of tops){
     w=Math.max(w,round(a.x+a.w));d=Math.max(d,round(a.wall+a.d));h=Math.max(h,round(a.y+a.t))
@@ -225,17 +231,33 @@ export function assemble(kitchen){
     for(const t of m.tenons)tenons.push({...t,id:label(t.id),joint:t.joint+offset,point:translate(t.point),center:translate(t.center)})
     for(const msg of m.issues)issues.push(id+' · '+msg)
   }
+  parts.push(...shared)
+  if(kitchen.sharedPanels)checkShared(parts)
   const stock=stockOf(units[0].q)
   // La quota di posa è separata dall'altezza del mobile. Una fila di soli
   // pensili viene inquadrata a partire dal suo bordo inferiore.
   const originY=Math.min(...units.map(u=>u.y),...tops.map(a=>a.y))
   const view={...units[0].q,w,h:round(h-originY),d,base:0,name:kitchen.name}
   const model={devices,fitIssues,fitNotes,parts,mountBoxes,byPart,tenons,joints,notches,holes,holesByPart,hardwareIssues,hardwareWarnings,hinges,slides,drawers,inventory:inventory(joints),issues,D:d,rear:0,combined:true,originY}
-  if(kitchen.order){
-    model.interfaces=units.flatMap(({id,model:m})=>m.interfaces.map(pair=>pair.map(v=>id+'-'+v)))
+  if(kitchen.sharedPanels)sharedJoints(units,model)
+  if(kitchen.order||kitchen.fastening||kitchen.fastenerOverrides){
+    model.fastenerRefs=assemblyRefs(units)
+    model.interfaces??=units.flatMap(({id,model:m})=>m.interfaces.map(pair=>pair.map(v=>id+'-'+v)))
     model.connectors=planConnectors(kitchen,model)
     for(const unit of units){
+      if(kitchen.sharedPanels){
+        unit.sharedTenons=model.joints.reduce((n,j)=>n+(j.sourceUnit===unit.id?j.marks.length:0),0)
+        continue
+      }
       const prefix=unit.id+'-'
+      if(model.joints!==joints){
+        const changes=new Map()
+        for(const [i,j] of unit.model.joints.entries()){
+          const row=model.joints.find(o=>o.edge===prefix+j.edge&&o.face===prefix+j.face)
+          if(row?.marks!==j.marks)changes.set(i,row?.marks||[])
+        }
+        if(changes.size)Object.assign(unit.model,rebuildWood(unit.model,changes))
+      }
       const local=s=>s.slice(prefix.length)
       const shift=[unit.x,unit.y,round(unit.z+unit.q.d-frontOf(unit.q)-d)]
       const groups=model.connectors.groups.filter(g=>g.members[0].startsWith(prefix)).map(g=>({
@@ -257,10 +279,11 @@ export function assemble(kitchen){
   const seats=seating(kitchen.island,worktops[0],model)
   for(const u of units)if(u.rise){
     const rests=parts.filter(o=>o.module!==u.index&&round(o.xyz[1]+o.size[1])===u.y&&o.xyz[0]<u.end&&o.xyz[0]+o.size[0]>u.x&&o.xyz[2]<u.z-d+u.q.d&&o.xyz[2]+o.size[2]>u.z-d)
-    if(!rests.length)model.fitIssues.push(u.id+' · Nessun appoggio alla quota impostata.')
+    const onShared=u.shared?.B1&&units.some(v=>v.shared?.C1===u.shared.B1&&v.x<u.end&&v.end>u.x)
+    if(!rests.length&&!onShared)model.fitIssues.push(u.id+' · Nessun appoggio alla quota impostata.')
     else model.fitNotes.push(u.id+' · Verifica appoggi, fissaggi e stabilità del volume sovrapposto.')
   }
-  return {units,worktops,covers,levels,seats,bed,common:[...worktops,...covers,...levels],conflicts,issues,stock,view,model,layout:plan(parts,stock)}
+  return {units,worktops,covers,levels,seats,bed,shared,common:[...shared,...worktops,...covers,...levels],conflicts,issues,stock,view,model,layout:plan(parts,stock)}
 }
 
 function frontData(m,id){
@@ -268,6 +291,7 @@ function frontData(m,id){
   return o?{kind:o.kind,a:o.a,b:o.b,blank:o.blank,bandIssue:o.bandIssue,sequence:o.sequence}:{}
 }
 export function batchDrawings(result){
+  if(result.model.sharedFrames)return drawingBook(result.view,result.model)
   const pages=[]
   let n=0
   for(const {q,model,id} of result.units){
@@ -289,15 +313,16 @@ export function batchDrawings(result){
 }
 export function kitchenRows(result){
   const {model,layout}=result
+  const locks=!!model.connectors?.cuts.length
   const routed=model.parts.some(o=>o.routes?.length||o.groove&&o.channel?.depths)
   const band=model.parts.some(o=>o.blank||o.bandIssue),grips=model.parts.some(o=>o.recess||o.recessIssue)
   const sheets=new Map(),hasCuts=model.parts.some(o=>o.cutouts?.length),grain=model.parts.some(o=>o.sequence)
   for(const [i,s] of layout.sheets.entries())for(const c of s.items)sheets.set(c.id,[i+1,c])
-  return [['Codice','Pezzo','A mm','B mm','Spessore mm','Materiale','Vena su A','Mortase','Faccia cava','Foglio','X mm','Y mm','Rotazione 90°','Fori ferramenta',...(model.notches.length?['Scassi passanti']:[]),...(hasCuts?['Scassi in pianta','Conferma dime']:[]),...(grain?['Gruppo vena']:[]),...(grips?[...gripHead,'Verifica presa']:[]),...(routed?['Fresature locali · da sinistra o dal basso']:[]),...(band?['A finito mm','B finito mm','Bordatura']:[])],
+  return [['Codice','Pezzo','A mm','B mm','Spessore mm','Materiale','Vena su A','Mortase','Faccia cava','Foglio','X mm','Y mm','Rotazione 90°','Fori ferramenta',...(model.notches.length?['Scassi passanti']:[]),...(hasCuts?['Scassi in pianta','Conferma dime']:[]),...(grain?['Gruppo vena']:[]),...(grips?[...gripHead,'Verifica presa']:[]),...(routed?['Fresature locali · da sinistra o dal basso']:[]),...(band?['A finito mm','B finito mm','Bordatura']:[]),...(locks?['Sedi di serraggio']:[])],
     ...model.parts.map(o=>{
       const [i,c]=sheets.get(o.id)||[]
       return [o.id,o.name,fmt(cutSize(o).a),fmt(cutSize(o).b),fmt(o.t),o.material,o.grain?'Sì':'Libera',model.byPart[o.id]?.length||0,o.groove?.face||'',
-        i||'Fuori formato',c?fmt(c.x):'',c?fmt(c.y):'',c?(c.rotated?'Sì':'No'):'',model.holesByPart[o.id]?.length||0,...(model.notches.length?[o.notches?.length||0]:[]),...(hasCuts?[o.cutouts?.length||0,o.cutouts?.length?(o.cutouts.every(c=>c.checked)?'Sì':o.cutouts.some(c=>c.issue)?'Sospesa':'Da verificare'):'']:[]),...(grain?[o.sequence||'']:[]),...(grips?[...gripCells(o.recess),o.recessIssue||o.recessNote||'']:[]),...(routed?[routesOf(o,o.channel).map(routeLabel).join(' | ')]:[]),...(band?[fmt(o.a),fmt(o.b),bandNote(o)]:[])]
+        i||'Fuori formato',c?fmt(c.x):'',c?fmt(c.y):'',c?(c.rotated?'Sì':'No'):'',model.holesByPart[o.id]?.length||0,...(model.notches.length?[o.notches?.length||0]:[]),...(hasCuts?[o.cutouts?.length||0,o.cutouts?.length?(o.cutouts.every(c=>c.checked)?'Sì':o.cutouts.some(c=>c.issue)?'Sospesa':'Da verificare'):'']:[]),...(grain?[o.sequence||'']:[]),...(grips?[...gripCells(o.recess),o.recessIssue||o.recessNote||'']:[]),...(routed?[routesOf(o,o.channel).map(routeLabel).join(' | ')]:[]),...(band?[fmt(o.a),fmt(o.b),bandNote(o)]:[]),...(locks?[model.connectors.byPart[o.id]?.length||0]:[])]
     })]
 }
 

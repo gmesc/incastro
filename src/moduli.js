@@ -28,7 +28,8 @@ import {hasFront,hardwareRows,ensureHinge} from './ferramenta.js'
 import {scene3D} from './scena.js'
 import {drawing} from './tavola.js'
 import {standaloneDrawings} from './tavole.js'
-import {connectorNotice} from './connettori.js'
+import {fasteningModes,fasteningHelp,fasteningText,setFastening} from './serraggio.js'
+import {connectorNotice,connectorRows,connectorWarning,cutTitles} from './connettori.js'
 import {exportOBJ,encodeCSV} from './scambio.js'
 import {kitchenBook,kitchenSheets} from './rapporti.js'
 import {passText} from './seghe.js'
@@ -60,7 +61,7 @@ export function kitchenController(ui,app){
     if(!file){
       file=openProject(key,readKitchen)
       stored=!!file
-      file??=newKitchen(app.current())
+      file??={...newKitchen(app.current()),fastening:'mixed'}
     }
     result??=assemble(file)
     return result
@@ -92,7 +93,8 @@ export function kitchenController(ui,app){
   function change(k,value){
     apply(()=>{
       if(k==='mode'){mode=value;app.fields();return}
-      if(k==='level'){commit({...file,level:value});return}
+      if(k==='fastening')return commit(setFastening(structuredClone(file),value))
+      if(k==='level'){commit({...file,[k]:value});return}
       const next=structuredClone(file),entry=next.modules[active]
       if(k==='type'){
         next.modules[active]={...entry,...generateModule(value,entry.q),space:entry.space}
@@ -131,7 +133,8 @@ export function kitchenController(ui,app){
       (u.wall?'':(!u.q.builtin?selectK('side','Fila',u.side||'front',[['front','Fronte'],['rear','Retro · ruota 180°']]):'')+
         fieldK('out','Distacco dal dorso',u.out||0)+(!u.q.base?fieldK('rise','Quota da terra',u.rise||0):''))+
       fieldK('level','Base dei pensili',file.level)+
-      '<p class="note">Spazio e quota si misurano da sinistra e dal pavimento. Ogni fila e quota ha una propria origine. I moduli senza zoccolo possono essere sovrapposti.</p>')
+      (file.sharedPanels?'<p class="note">Pannelli condivisi. Con spazio zero le casse della stessa fila condividono un fianco. Per il ripiano comune imposta la quota della faccia inferiore del cielo sottostante. Ogni pannello comune si conta una volta nella composizione.</p>':
+      '<p class="note">Spazio e quota si misurano da sinistra e dal pavimento. Ogni fila e quota ha una propria origine. I moduli senza zoccolo possono essere sovrapposti.</p>'))
   }
   function fields(){
     ensure()
@@ -171,12 +174,16 @@ export function kitchenController(ui,app){
         (dishwasher?'':(floorSides(q)?floorBottomLabel:selectK('bottomFit','Fondo',q.bottomFit,fits))+(isCradle(b)?'':selectK('topFit','Cielo',q.topFit,fits)))+
         (b?'':'<p class="note">Le quote manuali e i carichi dei ripiani rimasti si conservano. I ripiani in automatico si ridistribuiscono.</p>'))+
       (!q.base&&!dishwasher&&!isCradle(b)?section('Sospensione',hangingFields(q,ui,'k.')):'')+
-      (dishwasher?'':section('Schiena e giunti',(isCradle(b)?'<p class="note">Retro libero per gli impianti.</p>':isHanging(q)?'<p class="note">Schiena in cava per la sospensione. Modulo nella fila dei pensili.</p>':selectK('backMode',q.smartBack?'Schiene':'Schiena S1',back,b?backOptions:[...backOptions,['smart','Smart · scegli i vani']]))+
+      (dishwasher?'':section('Schiena e giunti',(isCradle(b)?'<p class="note">Retro libero per gli impianti.</p>':isHanging(q)?'<p class="note">Schiena in cava per la sospensione. Modulo nella fila dei pensili.</p>':selectK('backMode',q.smartBack?'Schiene':'Schiena S1',back,b?backOptions:[...(file.sharedPanels?backOptions.filter(([v])=>['none','dominoInner'].includes(v)):backOptions),['smart','Smart · scegli i vani']]))+
         (q.smartBack?'<p class="note">'+safe(backCaption(q))+'</p>'+act('smartBack','Modifica schiene smart','layers','link'):q.back?fieldK('back','Spessore schiena',q.back):'')+
         (back==='dominoInner'?fieldK('backInset','Rientro · 0 a filo',insetOf(q)):'')+
         (dominoMode(back)?'<p class="note">'+backHint(back)+'</p>'+passField(q,selectK)+backDetail(q,result.units[active].model):'')+
         (q.backMode==='groove'?fieldK('offset',isHanging(q)?'Lembo minimo':'Lembo retro',q.groove.offset)+fieldK('depth','Profondità cava',q.groove.depth)+fieldK('bit','Fresa OF 1400',q.groove.bit)+fieldK('clearance','Gioco spessore',q.groove.clearance):'')+
-        selectK('method','Giunti',q.method,[['domino','DOMINO'],['none','Esclusi']])+
+        selectK('method','Tasselli scocca',q.method,[['domino','DOMINO'],['none','Esclusi']])+
+        (file.sharedPanels&&file.modules.some(v=>v.q.method!=='domino')?act('kAllDomino','DOMINO su tutti i moduli','joint','link'):'')+
+        selectK('fastening','Serraggio',file.fastening||'manual',fasteningModes)+
+        '<p class="note">Vale per tutti i moduli. '+fasteningHelp(file)+'</p>'+
+        (fasteningText(result.model.connectors)?'<p class="note"><b>'+fasteningText(result.model.connectors)+'</b></p>':'')+
         (q.base&&q.method==='domino'?ui.toggle('k.baseDomino','DOMINO nello zoccolo',q.baseDomino!==false)+
           (!q.floorSides&&q.baseDomino!==false&&!q.builtin?ui.toggle('k.baseToBottom',q.plinth?.rails===1?'Giunta Z1 al fondo':'Giunta Z1 e Z2 al fondo',!!q.baseToBottom):''):'')+
         edgeFields(q,ui,'k.')))+
@@ -191,7 +198,8 @@ export function kitchenController(ui,app){
   function preview(){
     const u=result.units[active],a=u.model.mount
     const placement=a?'<p>'+(a.mode==='cleat'?'Listello L2':'Binario')+' · X '+fmt(u.x+a.margin)+'–'+fmt(u.x+a.margin+a.span)+' mm da sinistra · bordo alto a '+fmt(u.top-a.top)+' mm dal pavimento</p>':''
-    return '<div class="card k-card"><div class="k-tools"><div><b>'+u.id+' · '+safe(u.q.name)+'</b><p>'+total(u.q)+' mm · '+u.model.parts.length+' pezzi · '+u.model.tenons.length+' tasselli · '+u.model.holes.length+' fori'+(u.model.notches.length?' · '+u.model.notches.length+' scassi':'')+'</p>'+placement+'</div><div>'+
+    return '<div class="card k-card"><div class="k-tools"><div><b>'+u.id+' · '+safe(u.q.name)+'</b><p>'+total(u.q)+' mm · '+u.model.parts.length+' pezzi · '+(u.sharedTenons??u.model.tenons.length)+' tasselli · '+u.model.holes.length+' fori'+(u.model.notches.length?' · '+u.model.notches.length+' scassi':'')+'</p>'+placement+'</div><div>'+
+      act('editJoints','Giunti 3D','joint','outline')+
       (failed||!app.webgl()?'':act('kFit','Inquadra','fit','link')+act('kFront','Fronte','box','link')+(result.units.some(o=>o.model.mount||o.side==='rear')||file.island?act('kRear','Retro','box','link'):''))+
       (u.q.builtin?act('kFitEditor','Incasso','edit','outline'):'')+
       (result.model.devices.length?act('kDevices',hideDevices?'Mostra apparecchi':'Nascondi apparecchi',null,'link'):'')+
@@ -207,7 +215,8 @@ export function kitchenController(ui,app){
     const stop=blocked?'disabled title="Risolvi sovrapposizioni e pezzi fuori formato"':''
     const collisions=conflicts.length?warn(conflicts.slice(0,3).join(' ')+(conflicts.length>3?' Altre sovrapposizioni da correggere.':'')):''
     const excluded=layout.unplaced.length?warn('Fuori formato · '+layout.unplaced.join(', ')+'. Controlla il foglio di partenza.'):''
-    const warnings=(issues.length?warn('Giunti da verificare. '+issues.slice(0,2).join(' ')):'')+
+    const warnings=(model.connectors?.missing.length?warn(safe(connectorWarning(model.connectors.missing[0]))+(model.connectors.missing.length>1?' Altri punti da verificare · '+(model.connectors.missing.length-1):'')):'')+
+      (issues.length?warn('Giunti da verificare. '+issues.slice(0,2).join(' ')):'')+
       (model.hardwareIssues.length?warn('Forature sospese nei moduli con errori. '+model.hardwareIssues.slice(0,2).join(' ')):'')+
       (model.hardwareWarnings.length?warn(model.hardwareWarnings[0]):'')
     const activeUnit=units[active]
@@ -218,7 +227,7 @@ export function kitchenController(ui,app){
       act('settings','Misure','settings','outline mobileOnly')+act('kAdd','Aggiungi modulo','plus','outline')+act('kWorktop',file.island?'Modifica PT1':'Piano di lavoro',file.island?'edit':'plus','outline')+(file.island?act('kAddTop','Altro piano','plus','outline'):'')+act('kEdit','Apri '+activeUnit.id+' in Modello','box','primary')+'</div></div>'
     const list=table(['Modulo','Tipo','Ingombro L × H × P','X','Y','Z','Pezzi','Tasselli'],multi(units,u=>
       '<tr data-kmodule="'+u.index+'" class="'+(u.index===active?'current':'')+'">'+cell(act('kPick',u.id,null,'link',access(u.index,active)))+
-      cell(safe(u.q.name)+(u.side==='rear'?' · Retro':''))+cell(total(u.q))+cell(fmt(u.x))+cell(fmt(u.y))+cell(fmt(u.z))+cell(u.model.parts.length)+cell(u.model.issues.length?'Sospesi':u.model.tenons.length)+'</tr>'))
+      cell(safe(u.q.name)+(u.side==='rear'?' · Retro':''))+cell(total(u.q))+cell(fmt(u.x))+cell(fmt(u.y))+cell(fmt(u.z))+cell(u.model.parts.length)+cell(u.model.issues.length?'Sospesi':(u.sharedTenons??u.model.tenons.length))+'</tr>'))
     const tools='<div class="k-tools"><h2>Composizione</h2><div>'+
       act('kLeft','Indietro',null,'link',!active?'disabled':'')+act('kRight','Avanti',null,'link',active===units.length-1?'disabled':'')+
       act('kCopy','Duplica','layers','link')+act('kRemove','Rimuovi','close','link',one?'disabled':'')+
@@ -227,6 +236,7 @@ export function kitchenController(ui,app){
     const layoutTools='<div class="k-tools"><div><h2>Taglio congiunto</h2><p>'+status+' · standard '+fmt(stock.w)+' × '+fmt(stock.h)+' mm · rifilo '+fmt(stock.trim)+' mm</p></div><div>'+
       act('kStock','Formato e sega','settings','link')+act('kCSV','Distinta','download','link',stop)+
       ((model.holes.length||model.notches.length)&&!model.hardwareIssues.length?act('kBores',model.notches.length?'CSV ferramenta':'CSV fori','download','link',stop):'')+
+      (model.connectors?.cuts.length||model.connectors?.missing.length?act('kLocksCSV','Giunti CSV','download','link',stop):'')+
       (model.connectors?.cuts.length?act('kitView','Kit K in 3D','box','link')+
         act('kCutOBJ','OBJ con sedi vuote','download','link',stop)+act('kExplodedOBJ','OBJ esploso','explode','link',stop):'')+
       act('kOBJ',model.connectors?.cuts.length?'OBJ assemblato':'OBJ','box','link',conflicts.length?'disabled':'')+act('kDraw','Tavole HTML','ruler','outline',conflicts.length?'disabled':'')+
@@ -264,6 +274,7 @@ export function kitchenController(ui,app){
           host.innerHTML='<svg data-dims aria-hidden="true"></svg><svg data-axes viewBox="0 0 72 72" aria-hidden="true"></svg>'
           mount.append(host)
           viewer=scene3D(host,id=>{
+            if(id?.kit)return app.editJoint(id)
             if(typeof id==='string'&&/^M\d\d-/.test(id))pick(+id.slice(1,3)-1)
             else if(/^CZ[1-4]$/.test(id))actions.kCovers()
             else if(/^RL[1-4]$/.test(id))actions.kIsland()
@@ -458,7 +469,7 @@ export function kitchenController(ui,app){
   }
   function status(){
     const {conflicts,layout,view,model}=ensure()
-    return {name:file.name,undo:!!past.length,redo:!!future.length,
+    return {name:file.name,fastening:file.fastening,fastenerOverrides:file.fastenerOverrides,undo:!!past.length,redo:!!future.length,
       message:conflicts.length?'Moduli sovrapposti':layout.unplaced.length?'Pezzi fuori formato':stored?'Cucina salvata sul dispositivo':'Usa Salva per conservare la cucina',
       dims:total(model.coverExcess?{...view,...model.coverExcess}:view)+' mm',blocked:!!(conflicts.length||layout.unplaced.length)}
   }
@@ -497,11 +508,17 @@ export function kitchenController(ui,app){
     kPick:b=>pick(+b.dataset.index),kWidth:b=>change('w',+b.dataset.width),
     kEdit:edit,kReplace:()=>apply(replace),kLeft:()=>move(-1),kRight:()=>move(1),
     kExample:()=>{commit(kitchenExample(),0,'shell',-1);app.close()},
-    kNew:()=>{commit(newKitchen(app.current()),0,'shell',-1);app.close()},
+    kAllDomino:()=>apply(()=>{
+      const next=structuredClone(file)
+      for(const {q} of next.modules)q.method='domino'
+      commit(next)
+    }),
+    kNew:()=>{commit({...newKitchen(app.current()),fastening:'mixed'},0,'shell',-1);app.close()},
     kStock:stockForm,
     kCopy:()=>apply(()=>{
       const next=structuredClone(file)
       next.modules.splice(active+1,0,{...structuredClone(next.modules[active]),space:0})
+      delete next.modules[active+1].joinId
       commit(next,active+1,mode,editedIndex>active?editedIndex+1:editedIndex)
     }),
     kRemove:()=>apply(()=>{
@@ -514,6 +531,8 @@ export function kitchenController(ui,app){
     kOpen:()=>{open=!open;app.paint()},
     kHighlight:()=>{highlight=!highlight;app.paint()},
     kSheetBook:()=>saveAs(' - Tagli.html',kitchenSheets(result),'text/html;charset=utf-8'),
+    kLocksCSV:()=>saveAs(' - Giunti.csv',encodeCSV([cutTitles,...connectorRows(result.model.connectors),
+      ...result.model.connectors.missing.map(item=>['INCOMPLETO',connectorWarning(item)])]),'text/csv;charset=utf-8'),
     kCSV:()=>saveAs(' - Taglio.csv',encodeCSV(kitchenRows(result)),'text/csv;charset=utf-8'),
     kBores:()=>saveAs(result.model.notches.length?' - Ferramenta.csv':' - Forature.csv',encodeCSV(hardwareRows(result.model)),'text/csv;charset=utf-8'),
     kCutOBJ:()=>saveAs(' - Sedi.obj',exportOBJ(result.model,'mortises'),'text/plain;charset=utf-8'),

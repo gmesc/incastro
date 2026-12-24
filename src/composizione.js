@@ -72,7 +72,8 @@ export function modulePositions(file,isWall){
     const {q,type,space}=entry,wall=isWall(type)||isHanging(q)
     const y=wall?file.level:entry.rise||0
     const line=[wall?'pensili':y,entry.side||'front'].join('-')
-    const x=round((cursor.get(line)||0)+space),end=round(x+q.w),top=round(y+q.h)
+    const shared=file.sharedPanels&&cursor.has(line)&&space===0?q.t:0
+    const x=round((cursor.get(line)||0)+space-shared),end=round(x+q.w),top=round(y+q.h)
     cursor.set(line,end)
     return {...entry,x,y,end,top,index:i,line,wall}
   })

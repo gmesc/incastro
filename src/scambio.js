@@ -20,7 +20,7 @@ export function exportOBJ(m,mode='panels',project){
   const out=['# Incastro | mm | Y up | front +Z']
   if(offsets)out.push('# Vista esplosa - posizioni illustrative, non usare per le quote di montaggio')
   if(handles)out.push('# Maniglie schematiche senza forature')
-  if(hardware&&m.connectors?.groups.length)out.push('# Connettori DOMINO schematici - corpi separati per kit e componente')
+  if(hardware&&m.connectors?.groups.length)out.push('# Connettori smontabili schematici - corpi separati per kit e componente')
   if(mode!=='panels')for(const h of m.connectors?.pockets||[]){
     const depth=h.through?'passante':h.estimated?'fondo indicativo - verificare la battuta':h.depth+' mm'
     out.push('# '+h.id+' '+h.part+' '+h.side+' | '+h.job+' | '+depth)

@@ -1,5 +1,6 @@
+import {dryFit} from './serraggio.js'
 import {connectors,fleetDefaults,bladeFor,rails,mitreOptionsFor} from './parco.js'
-import {connectorText,connectorWarning} from './connettori.js'
+import {connectorText,connectorWarning,connectorLabel} from './connettori.js'
 import {cutSize} from './bordi.js'
 import {materials,lrCandidates} from './consumi.js'
 import {shortSide} from './coste.js'
@@ -238,7 +239,7 @@ export function buildOperations(ctx,opt=processDefaults()){
   for(const item of m.connectors?.missing||[]){
     const msg=connectorWarning(item)
     warn.push(msg)
-    complete.push(task('pending',connectors[item.key][0],msg,'Connettori',0,[initial],[msg]))
+    complete.push(task('pending',connectorLabel(item.key),msg,'Connettori',0,[initial],[msg]))
   }
   if(m.connectors?.groups.length){
     const n=m.connectors.groups.length
@@ -253,7 +254,7 @@ export function buildOperations(ctx,opt=processDefaults()){
       complete.push(task('bench','Prova dei fissaggi del piano',movementText(file),'Piano',e.assembly,complete,
         file.table.top==='solid'&&(!file.table.movement||file.table.travel<file.table.movement)?['Corsa stagionale da verificare.']:[]))
     }
-    task('fit','Verifica prima della colla',file?.family?'Controlla tutte le battute, la squadra e gli appoggi.':
+    task('fit',dryFit(file)?'Verifica prima del serraggio':'Verifica prima della colla',file?.family?'Controlla tutte le battute, la squadra e gli appoggi.':
       'Prova le coppie, la schiena, la squadra e la corsa delle ante. Apri la lista di controllo.', 'Insieme',m.parts.filter(o=>before.has(o.id)).length*e.assembly,complete)
   }
   warn.push(...missing)

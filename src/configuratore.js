@@ -4,6 +4,7 @@ import {drawerDefaults} from './ferramenta.js'
 import {drawerLimit} from './scelta-spazi.js'
 import {measureList,depthBudget,backCaption,bottomCaption,backDetail} from './ingombri.js'
 import {backHint,backOptions,dominoMode,insetOf,setBackMode,passNote} from './schiena.js'
+import {fasteningModes} from './serraggio.js'
 import {backPass} from './domino.js'
 import {handOptions} from './spazi.js'
 import {readNum} from './quoteprofilo.js'
@@ -117,6 +118,7 @@ function formFields(q,action){
     number('w','Larghezza',q.w)+number('h','Altezza',q.h)+number('d','Profondità',q.d)+number('t','Spessore',q.t)+
     select('mat','Materiale',q.mat,Object.entries(mats).map(([id,[name]])=>[id,name]),2)+
     select('method',q.family?'Giunti':'Giunti della scocca',q.method,[['domino','DOMINO'],['none','Senza DOMINO']],2)+
+    (q.family?'':select('fastening','Serraggio',q.fastening||'mixed',fasteningModes,2))+
     (q.table?number('topT','Spessore piano',q.table.topT,2)+number('inset','Sbalzo del piano',q.table.inset,2):'')+
     '</div>'+(q.family?'':'<p>Le misure esterne comprendono zoccolo, schiena e frontali. Le sporgenze di maniglie e DOMINO si aggiungono alla profondità.</p>'+
     structureFields(q)+baseFields(q)+cabinetFields(q))+'</div><div class="setupStudy"><div class="setupPreview"></div></div></div>'+
@@ -148,6 +150,7 @@ function readSetup(make,get){
   q.grain=mats[q.mat][2]
   if(q.table)Object.assign(q.table,{topT:num('topT'),inset:num('inset')})
   if(q.family)return q
+  q.fastening=get('fastening')
   q.fixed=!!num('fixed')
   q.back=get('backMode')==='none'?0:num('back')
   if(dominoMode(get('backMode'))&&!(q.back>0))throw Error('Indica lo spessore reale di S1 in millimetri. La scelta dei tasselli è automatica.')
@@ -322,6 +325,7 @@ export function configureGallery(seed,apply,action='Crea mobile'){
     }
     form.oninput=e=>{
       if(!q.family){
+        if(e.target.name==='fastening'&&get('fastening')==='domino')form.elements.method.value='domino'
         const ask=dominoMode(get('backMode'))
         if(e.target.name==='back'&&!ask)plainBack=get('back')
         if(e.target.name==='backMode'){
@@ -376,8 +380,8 @@ export function chooseBack(q,mode,modal,apply){
       const issue=!ends?'Scegli la finitura delle estremità sul retro.':model.issues[0]||model.hardwareIssues[0]||model.fitIssues?.[0]
       status.textContent=issue||(next.backEnd==='proud'?'La sporgenza si aggiunge alla profondità del mobile.':'Le misure esterne restano invariate.')
       status.classList.toggle('setupWarning',!!issue)
-      submit.disabled=!ends
-      return ends?next:null
+      submit.disabled=!ends||inner&&!!model.issues.length
+      return submit.disabled?null:next
     }catch(e){
       chooseEnds(form,{})
       detail.innerHTML='<p>Inserisci lo spessore di S1 per vedere il giunto in pianta e controllare le profondità.</p>'

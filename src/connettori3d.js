@@ -141,7 +141,52 @@ function cover(d){
     [.51,face(0)],[.94,face(.59)],[1.19,face(1.72)]])
 }
 
+// Il barilotto ha un foro trasversale passante, la camma ha una
+// finestra per la testa del tirante. Sagome di ingombro, non filettature.
+function receiver(d,height){
+  const nut=d===10,r=nut?4.89:7.36,w=nut?3.7:5.8
+  const outline=capsule(r,0,12,Math.acos(w/r)),{polygon,geometry}=solid()
+  const top=nut?6.92:height-.1,bottom=nut?-6.92:-4.06
+  const low=ring(1,bottom,outline),high=ring(1,top,outline)
+  const throat=circle(nut?3.08:3.64,24),entry=ring(0,-w,throat),exit=ring(0,nut?w:1,throat)
+  const socket=nut?[[3,.64],[-3,.64],[-3,-.64],[3,-.64]]:
+    [[.75,3.8],[-.75,3.8],[-.75,.75],[-3.8,.75],[-3.8,-.75],[-.75,-.75],[-.75,-3.8],[.75,-3.8],[.75,-.75],[3.8,-.75],[3.8,.75],[.75,.75]]
+  const base=ring(1,top-1.6,socket),mouth=ring(1,top,socket)
+  polygon(low,axisVector(1,-1))
+  polygon(high,axisVector(1,1),1,[mouth])
+  polygon(base,axisVector(1,1))
+  if(!nut)polygon(exit,axisVector(0,-1))
+  for(const [a,b] of [[low,high],[entry,exit],[base,mouth]]){
+    for(let i=0;i<a.length;i++){
+      const j=(i+1)%a.length,normal=a[j].clone().sub(a[i]).cross(b[i].clone().sub(a[i])).normalize()
+      if(a!==base)normal.negate()
+      const inner=a!==low?[]:normal.x<-.99999?[entry]:nut&&normal.x>.99999?[exit]:[]
+      polygon([a[i],a[j],b[j],b[i]],normal,1,inner)
+    }
+  }
+  return geometry()
+}
+
 export function connectorGeometry([type,d,...args]){
+  if(type==='receiver')return receiver(d,...args)
+  if(type==='m6')return loft(0,[[d-50,circle(2.45)],[d-49.5,circle(2.95)],[d-2.95,circle(2.95)],[d,circle(5.9)]],
+    [[d-2.3,circle(2.29,6)],[d,circle(2.29,6)]],true).rotateY(pi)
+  if(type==='camPin'){
+    // Creste indicative sulla porzione avvitata. La testa è centrata a
+    // 30 mm dalla spalla, dentro la finestra dell'eccentrico a 34 mm.
+    const tip=[[-11,1.7]]
+    for(let i=0;i<6;i++){
+      const x=-10.55+1.55*i
+      tip.push([x,2.44],[x+.22,2.44],[x+.96,1.89])
+    }
+    return loft(0,[...tip,[-1.4,2.34],[0,2.34],[0,3.72],[1.3,3.72],[1.4,2.35],
+      [23,2.35],[26,1.9],[28.7,1.9],[29,3.48],[31.3,3.48],[32,2.82]].map(([x,r])=>[x,circle(r,24)]))
+  }
+  if(type==='camSleeve'){
+    const ribs=circle(3.88,48).map(([x,y],i)=>i%4<2?[x,y]:[x*.91,y*.91])
+    return loft(0,[[1.5,circle(3.48,48)],[2,ribs],[22,ribs],[22.7,circle(3.48,48)]],
+      [[1.5,circle(2.5,24)],[22.7,circle(2.5,24)]])
+  }
   if(type==='pin')return bolt(d,...args)
   if(type==='anchor')return anchor(d,...args)
   if(type==='shell')return halfShell(d,...args)

@@ -1,3 +1,4 @@
+import {setFastening} from './serraggio.js'
 import {captureBench,applyBench} from './dotazioni.js'
 import {fleetDefaults,orderDefaults,sawModes,locations,rails} from './parco.js'
 import {cutTitles,connectorRows,connectorWarning,connectorNotice} from './connettori.js'
@@ -35,7 +36,7 @@ export function programBook(name,plan,done,warn,supplies=[],partial=false,locks=
     '<p>Tempi stimati. Le quote di taglio si riferiscono al foglio lordo e alla sezione della passata. Per eseguire usa anche il piano di taglio e le tavole dei pezzi.</p>'+
     (warn.length?'<p>'+esc(warn.join(' · '))+'</p>':'')+
     (supplies.length?'<h2>Materiali di consumo</h2>'+table(supplyHeaders,supplies):'')+
-    (locks?.cuts.length?'<section><h2>Connettori DOMINO · pannelli finiti</h2>'+table(cutTitles,connectorRows(locks))+'</section>':'')+
+    (locks?.cuts.length?'<section><h2>Connettori smontabili · pannelli finiti</h2>'+table(cutTitles,connectorRows(locks))+'</section>':'')+
     '<section><h2>Sequenza · mm</h2>'+table(['ID','Macchina','Codice','Regolazione','Controllo','Dopo','Avvertenza','Fatto'],detail)+'</section></body></html>'
 }
 export function programDialog(api,ctx,page){
@@ -107,7 +108,8 @@ export function programDialog(api,ctx,page){
       if(el.name==='machineFilter'){machine=el.value;tasks();return}
       if(el.name==='unfinished'){unfinished=el.checked;tasks();return}
       if(el.name==='notesOnly'){notesOnly=el.checked;tasks();return}
-      if(el.name==='domino.machine'){
+      if(el.name==='fastening')setFastening(file,el.value)
+      else if(el.name==='domino.machine'){
         for(const u of units)switchDomino(u.domino,el.value)
       }else if(el.name.startsWith('fleet.')||el.name.startsWith('order.')){
         patch(file,el)
@@ -140,7 +142,7 @@ export function programDialog(api,ctx,page){
     if(cmd==='reset'){done.clear();log.save([]);tasks();count()}
     if(cmd==='locks'){
       const locks=currentTrial.model.connectors
-      api.csv('Connettori DOMINO',[cutTitles,...connectorRows(locks),...locks.missing.map(q=>['INCOMPLETO',connectorWarning(q)])],file.name)
+      api.csv('Connettori smontabili',[cutTitles,...connectorRows(locks),...locks.missing.map(q=>['INCOMPLETO',connectorWarning(q)])],file.name)
     }
     if(cmd==='supplies')api.csv('Materiali di consumo',[supplyHeaders,...report.supplies],file.name)
     if(cmd==='compare')api.csv('Confronto macchine',[[...headers,'Attività per macchina','Dettagli'],...comparisons.map(r=>r.row.concat(r.load,r.issues.join(' · ')))],file.name)
@@ -197,7 +199,7 @@ export function programDialog(api,ctx,page){
   function refresh(){
     if(Array.from(form.elements).some(field=>field.matches('[data-n]:invalid')))
       throw Error('Controlla i valori numerici degli utensili.')
-    readOptions({process:opt,fleet:f,order:file.order})
+    readOptions({process:opt,fleet:f,order:file.order,fastening:file.fastening})
     const rail=rails.find(r=>r.name===f.rail)
     if(rail&&e.rail>rail.length)throw Error('La corsa utile supera la lunghezza del binario. Controlla la misura.')
     if(settings)syncMachines(settings,file)

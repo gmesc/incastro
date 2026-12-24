@@ -341,3 +341,36 @@ test('Sedi locali e piste · solidi chiusi, volume netto e sezioni sugli stessi 
     }
   }
 })
+
+test('Sedi a T · barilotto ed eccentrico hanno un solo imbocco in costa e pareti chiuse',()=>{
+  for(const fastening of ['mixed','cam34']){
+    const m=design({...newProject(),t:18,fastening})
+    const parts=new Set()
+    for(const component of placedComponents(m.connectors)){
+      if(parts.has(component.code))continue
+      parts.add(component.code)
+      const geo=connectorGeometry(component.shape)
+      meshVolume(geo)
+      geo.dispose()
+    }
+    for(const o of m.parts){
+      const cuts=m.connectors.byPart[o.id]
+      if(!cuts)continue
+      const geo=machinedGeometry(o,m.groove,allPockets(m,o.id))
+      meshVolume(geo)
+      const mesh=new Mesh(geo)
+      mesh.material.side=DoubleSide
+      mesh.position.fromArray(o.xyz.map((x,k)=>x+o.size[k]/2))
+      mesh.updateMatrixWorld()
+      for(const h of cuts){
+        const dir=new Vector3().setComponent(h.axis,h.sign)
+        const start=new Vector3(...h.point).sub(dir)
+        const hits=new Raycaster(start,dir).intersectObject(mesh)
+        const socket=cuts.find(b=>b.kit===h.kit&&b.d>h.d)
+        if(h.through)assert.equal(hits.length,0)
+        else near(hits[0].distance,1+h.depth+(socket?socket.d/2:0),.001)
+      }
+      geo.dispose()
+    }
+  }
+})

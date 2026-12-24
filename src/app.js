@@ -1,6 +1,7 @@
 import {routeLabel,discardCorrections} from './cave.js'
 import {fleetDefaults} from './parco.js'
 import {cutSize,bandNote} from './bordi.js'
+import {dryFit,setFastening} from './serraggio.js'
 import {connectorRows,connectorWarning,cutTitles,connectorNotice,modelNote} from './connettori.js'
 import {materials,supplyHeaders} from './consumi.js'
 import {chooseMobile} from './avvio.js'
@@ -86,7 +87,7 @@ function baseView(render){
   return render(k?.q||p,k?.model||m,ui,k)
 }
 let simpleScene
-let p=newProject(),m,layout,area,storeOK=false,tab='model',bay=0,sheet=0,cut=-1,joint=0,sel='',scene,toastTimer
+let p={...newProject(),fastening:'mixed'},m,layout,area,storeOK=false,tab='model',bay=0,sheet=0,cut=-1,joint=0,sel='',scene,toastTimer
 let expanded=new Set(),past=[],future=[],flags={dims:true,explode:false,open:false,xray:false}
 const chose=id=>m.parts.find(a=>a.id===id),stock=()=>stockOf(p)
 const sheetIdx=id=>layout.sheets.findIndex(s=>s.items.some(a=>a.id===id))
@@ -125,6 +126,7 @@ watchProjects(notify)
 const ui={act,iconAct,printTools,count,field,select,toggle,section,heading,table,cell,multi,dims,warn}
 const drawings=drawingController(ui,saveFile)
 const kitchen=kitchenController(ui,{current:()=>p,articles:()=>store.articles(),mounts:(p,m,id)=>installedMap(store.mounts(p,m),id+'-'),webgl:()=>!!scene,notify,modal,fields,paint,saveFile,
+  editJoint:hit=>actions.editJoints({dataset:hit}),
   enter:()=>navigate('kitchen'),close:()=>$('dialog').close(),edit:q=>{update(q,true);closeSide();cam('iso')}})
 let mounted=[]
 const store=catalogue({kitchen:a=>kitchen.use(a),activeKitchen:()=>kitchenSelected?kitchen.activeKitchen():null,saveUnit:(index,q)=>kitchen.saveUnit(index,q),inspect:inspectMount,state:()=>({p,m,sel,bay,layout,kitchenSelected}),modal,saveFile,notify,update,navigate,hardware,
@@ -289,7 +291,7 @@ function inspectMount(row,key=''){
 }
 function pickModel(hit){
   if(hit?.space!=null)return pickBay(hit.bay,hit.space)
-  if(hit?.kit)return actions.kitView({dataset:{kit:hit.kit,component:hit.id}})
+  if(hit?.kit)return p.family?actions.kitView({dataset:{kit:hit.kit,component:hit.id}}):actions.editJoints({dataset:hit})
   if(hit?.article)return inspectMount(hit.article,hit.group)
   if(flags.install)return
   if(typeof hit==='string')highlight(hit)
@@ -388,6 +390,7 @@ function change(field,value){
     case 'handle':next.handle=value;if(value!=='none')delete next.recess;break
     case 'hasBase':next.base=toggleHeight(next,value);break
     case 'fleet.xlTime':next.fleet??=fleetDefaults();next.fleet.xlTime=value;break
+    case 'fastening':setFastening(next,value);break
     case 'domino.machine':switchDomino(next.domino,value);break
     case 'mitresEnabled':next.mitres=value?mitreOptions(next).map(o=>o.key):[];break
     case 'bays':
@@ -565,6 +568,7 @@ function detailTools(){
 }
 function sceneButtons(){
   const kit=flags.single?m.connectors?.byPart[flags.single]?.[0]:m.connectors?.pockets[0]
+  $('editJoints').hidden=!!flags.install||!!p.family
   $('kitView').hidden=$('emptyLocks').hidden=!!flags.install||!kit
   $('kitView').dataset.kit=kit?.kit||''
   $('emptyLocks').setAttribute('aria-pressed',!!flags.emptyLocks)
@@ -622,7 +626,7 @@ function heading(label,subtitle,csv=''){
   return '<div class="head"><div><h1>'+label+'</h1><p>'+subtitle+'</p></div><div>'+actions+'</div></div>'
 }
 const incomplete=()=>layout.unplaced.length?warn('<b>Piano incompleto.</b> '+layout.unplaced.join(', ')+' · '+(m.parts.some(o=>o.stockIssue)?esc(m.parts.map(o=>o.stockIssue).filter(Boolean).join(' '))+' Controlla le assegnazioni in Distinta. ':'')+'Verifica formato, spessore, rifilo e vena. La stampa è sospesa.'):''
-const projectSupplies=()=>p.fleet||p.order?materials(p,m):[]
+const projectSupplies=()=>p.fleet||p.order||p.fastening||p.fastenerOverrides?materials(p,m):[]
 function partsPage(){
   const supplies=projectSupplies(),band=m.parts.some(o=>o.blank),handles=handleList(m)
   return heading('Distinta pannelli',m.parts.length+' pezzi · '+area+' m² · '+status(),act('csv','CSV','download','outline','title="Scarica distinta CSV"'))+
@@ -744,6 +748,7 @@ function paint(){
   for(const b of $$('#tools [data-tool=bays],#tools [data-tool=shelves]'))b.hidden=!!(p.family||p.builtin)
   if((p.family||p.builtin)&&['bays','shelves'].includes($('workspace').dataset.tool))closeSide()
   const ks=inKitchen()?kitchen.status():null
+  document.querySelector('[data-act=preGlue]').lastChild.textContent=dryFit(ks||p)?'Prima del serraggio':'Prima dell’incollaggio'
   $('projectName').textContent=ks?.name||p.name
   $('projectName').title=(ks?.name||p.name)+' · Progetto'
   $('projectName').setAttribute('aria-label',$('projectName').title)
@@ -775,7 +780,7 @@ function hint(){
   if(tab==='model'&&flags.aperture&&!flags.section){$('hint').textContent='Apertura indicativa · Regola la corsa in Ripiani e frontali';return}
   if(tab==='model'&&flags.section){$('hint').textContent='Verde · tasselli   /   Azzurro · schiena   /   Legno · sezione del pannello';return}
   if(tab==='model'&&m.connectors?.groups.length&&(flags.xray||flags.explode)){
-    $('hint').textContent=flags.emptyLocks?'Sedi K vuote · Disattiva Sedi vuote per vedere i componenti':'Seleziona un connettore o apri Kit K per vedere il montaggio'
+    $('hint').textContent=flags.emptyLocks?'Sedi K vuote · Disattiva Sedi vuote per vedere i componenti':'Seleziona un connettore per cambiarlo · Kit K per il montaggio'
     return
   }
   const front=!!$('cam').querySelector('[data-direction=front][aria-pressed=true]')&&!flags.explode
@@ -888,7 +893,7 @@ function modal(name,content){
   dialog.classList.toggle('pathOverlay',landscape)
   if(landscape)landscapeTools(dialog,keepSeats,pane?[pane.id,pane.dataset.pane]:null)
   dialog.classList.toggle('view-tool',!!tool)
-  dialog.classList.toggle('view-full',!overPath&&!!dialog.querySelector('#ixAssembly,#ixMotion,#studio,#ixPlan,#ixGrain,#ixTolerance,#ixSwap,#ixRoom,#ixGlue,#ixMates,#ixCompare,#ixOrder,#shPurchases'))
+  dialog.classList.toggle('view-full',!overPath&&!!dialog.querySelector('#ixAssembly,#ixFasteners,#ixMotion,#studio,#ixPlan,#ixGrain,#ixTolerance,#ixSwap,#ixRoom,#ixGlue,#ixMates,#ixCompare,#ixOrder,#shPurchases'))
   if(tool&&!overPath)dialog.querySelector('.modalhead button').insertAdjacentHTML('beforebegin',sizeButton(dialog))
   dialog.scrollTop=0
   dialog.setAttribute('aria-label',name)
@@ -929,7 +934,7 @@ function fileTools(){
     '<div class="filebuttons">'+act('file','Scegli mobile','layers','outline')+act('toKitchen','Riprendi composizione','kitchen','outline')+act('kPatterns','Composizioni modulari','layers','outline im-open')+'</div>'+
     (current?'':    '<details class="exchange"><summary>Scambio 3D</summary><p>Apri un GLB, OBJ o STL per riconoscere i pannelli. Puoi anche provare il riconoscimento sul mobile attuale.</p>'+
     '<div class="filebuttons">'+act('exportOBJ',m.connectors?.cuts.length?'OBJ senza mortase né fori':'OBJ senza mortase','box','link')+act('tryRecognition','Prova riconoscimento','eye','link')+'</div>'+
-    (m.connectors?.cuts.length?'<p>'+m.connectors.groups.length+' kit DOMINO · '+m.connectors.cuts.length+' sedi. L’assemblato e l’esploso includono i connettori come oggetti separati. '+connectorNotice(m.connectors)+'</p>':'')+
+    (m.connectors?.cuts.length?'<p>'+m.connectors.groups.length+' kit smontabili · '+m.connectors.cuts.length+' sedi. L’assemblato e l’esploso includono i connettori come oggetti separati. '+connectorNotice(m.connectors)+'</p>':'')+
     (m.connectors?.missing.map(item=>warn(esc(connectorWarning(item)))).join('')||'')+
     (handles?'<p>Le maniglie compaiono nell’assemblato e nell’esploso. '+handleNote+'</p>':'')+
     (withCuts||handles?'<div class="filebuttons">'+(withCuts?act('cutOBJ',m.connectors?.cuts.length?'OBJ con sedi vuote':m.notches.length?'OBJ con scassi e fori':m.holes.length?'OBJ con forature':'OBJ con mortase','download','link'):'')+
@@ -1081,7 +1086,7 @@ const actions={
     $('dialog').querySelector('[data-act=sizeWindow]').focus({preventScroll:true})
   },
   ...workTools({modal,notify,saveFile,close:()=>$('dialog').close(),articles:()=>store.articles(),
-    context:projectContext,
+    context:projectContext,undo:()=>undo(false),
     commit:next=>{if(next.format==='incastro-cucina')kitchen.commit(next);else if(!update(readProject(next)))throw Error('Modifica non applicata. Controlla le quote.')}}),
   sliding:()=>slidingDialog({modal,close:()=>$('dialog').close()},p,q=>update(q)),
   grip:()=>gripDialog({modal,close:()=>$('dialog').close()},p,updated=>update(updated[0].q)),
@@ -1195,7 +1200,7 @@ const actions={
   explodedOBJ:()=>saveFile(' - DOMINO esploso.obj',exportOBJ(m,'exploded',p),'text/plain;charset=utf-8'),
   fullOBJ:()=>saveFile(' - DOMINO.obj',exportOBJ(m,'assembly'),'text/plain;charset=utf-8'),
   tryMilled:()=>openDesign(new File([exportOBJ(m,'mortises')],'Pannelli con mortase.obj')),
-  locksCSV:()=>saveRows('Connettori DOMINO',[cutTitles,...connectorRows(m.connectors),...m.connectors.missing.map(q=>['INCOMPLETO',connectorWarning(q)])]),
+  locksCSV:()=>saveRows('Connettori smontabili',[cutTitles,...connectorRows(m.connectors),...m.connectors.missing.map(q=>['INCOMPLETO',connectorWarning(q)])]),
   mortiseCSV:()=>saveRows('mortase',mortiseRows(p,m)),
   isolate:b=>isolate(b.dataset.id||sel,b.dataset.side,b.dataset.hole),section:showSection,exitDetail,technical:()=>toggleScene('technical'),
   emptyLocks:()=>{
@@ -1371,10 +1376,13 @@ async function loadDesign(f,isCurrent){
     return
   }
   try{
-    if(f.size>1000000)throw Error()
+    if(f.size>1000000){notify('Il progetto JSON supera il limite di 1 MB.');return}
     const data=unwrap(JSON.parse(await f.text()))
     if(!isCurrent())return
     if(data?.format==='incastro-cucina'){
+      if(Number.isInteger(data.version)&&data.version>2){
+        notify('Questa composizione richiede una versione più recente di Incastro.');return
+      }
       kitchen.load(data);closeSide();notify('Composizione aperta');return
     }
     const clean=readProject(data)
@@ -1528,3 +1536,12 @@ function initScene(){
 initScene()
 recalc()
 if(!lastProject)menu()
+// Il Finder può consegnare un progetto prima che la vista sia pronta.
+// Il percorso resta in AppKit. La validazione è identica ad Apri file.
+window.incastroDesktop?.onProject?.(async text=>{
+  if(document.querySelector('dialog[open]:not(#chooseMobile)')||$('app').hasAttribute('aria-busy'))
+    return 'Completa l’operazione in corso e riprova ad aprire il progetto.'
+  if($('chooseMobile').open)$('chooseMobile').close()
+  await openDesign(new File([text],'Progetto.incastro.json',{type:'application/json'}))
+  return ''
+})

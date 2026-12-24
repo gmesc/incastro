@@ -23,6 +23,7 @@ export const blades=Object.entries(sets).flatMap(([saw,[d,bore,k,list]])=>
 export const bladeFor=(fleet,saw)=>blades.find(b=>b.saw===saw&&b.code===fleet['blade_'+saw])
 export const locations={lab:'Laboratorio',site:'Cantiere',hire:'Noleggio'}
 export const connectors={
+  m6:['M6 × 50 · barilotto Ø10 × 14','M6'],cam34:['Eccentrico Ø15 · centro 34','Ø15 / 34'],
   kv:['KV D8 · angolo',203166],msv:['MSV D8 · divisorio',203167],
   kv32:['KV-LR32 D8 · angolo',203168],msv32:['MSV-LR32 D8 · divisorio',203169],
   ev:['SV D14 · angolo','SV-AB + SV-SA + SV-QA'],fv:['SV D14 · piano','SV-DB + 2 SV-QA']

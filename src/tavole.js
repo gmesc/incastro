@@ -407,7 +407,7 @@ function lockView({locks}){
   const h=locks[0],[w,d]=h.span
   const s=Math.min(192/w,49/d),x=110-w*s/2,y=60+d*s/2
   const accent='#006582'
-  let svg=txt(4,25,'Connettori DOMINO    /    lato '+h.side,4.6,700)+
+  let svg=txt(4,25,'Connettori smontabili    /    lato '+h.side,4.6,700)+
     txt(273,25,'Pezzo finito    /    quote in mm',3.4,600,'end',96,sub)+
     rect(x,y-d*s,w*s,d*s,'#f1f6f7',ink,.4)+
     txt(214,44,'ORIGINE  U / V',3,700,'start',58,accent)+
@@ -419,6 +419,7 @@ function lockView({locks}){
     const X=x+c.u*s,Y=y-c.v*s,horizontal=c.run===c.coords[0]
     const W=(horizontal?c.width:c.d)*s,H=(horizontal?c.d:c.width)*s
     const labelX=20+(i+.5)*180/locks.length
+    if(c.flare)svg+=rect(X-c.flare*s/2,Y-c.flare*s/2,c.flare*s,c.flare*s,'white',accent,.23,c.flare*s/2)
     svg+=rect(X-W/2,Y-H/2,W,H,'#b8dfed',accent,.27,Math.min(W,H)/2)+
       line(X-1.5,Y,X+1.5,Y,.27,accent)+line(X,Y-1.5,X,Y+1.5,.27,accent)+
       line(X,Y,labelX,90,.19,accent)+txt(labelX,94,c.id,3.15,600,'middle',20,accent)

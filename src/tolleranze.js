@@ -1,3 +1,4 @@
+import {dryFit} from './serraggio.js'
 import {connectorWarning} from './connettori.js'
 import {fmt,round} from './misure.js'
 import {workshopRevision,toleranceDefaults,glueDefaults} from './opzioni.js'
@@ -32,6 +33,17 @@ export function tolerances(ctx,c=toleranceDefaults()){
   const group=gaps(model.parts).map(g=>({...g,net:g.value-c.edge*g.untrimmed}))
   const low=group.reduce((a,b)=>!a||b.net<a.net?b:a,null)
   if(low)test('Fuga tra frontali · '+low.label,low.value,2*(cut+c.paint)+c.edge*low.untrimmed+c.square,c.travel,'Controlla la fuga e la squadra dei frontali.',true)
+  function mortiseCheck(m,map,tag){
+    const cuts=m.mortises.filter(o=>o.face&&!o.through).map(o=>({label:o.id+' su '+o.part,value:map.get(o.part).size[o.axis]-o.depth}))
+    checkMin(tag+'Residuo DOMINO',cuts,c.stock+c.bore,0,'Riduci l’affondo o scegli un tassello compatibile.',true)
+  }
+  if(model.sharedFrames||model.connectors?.pockets.length){
+    const parts=new Map(model.parts.map(o=>[o.id,o]))
+    if(model.sharedFrames)mortiseCheck(model,parts,'')
+    const locks=(model.connectors?.pockets||[]).filter(h=>!h.through&&!h.estimated)
+    checkMin('Residuo sedi di serraggio',locks.map(h=>({label:h.id+' su '+h.part,value:parts.get(h.part).size[h.axis]-h.depth})),
+      c.stock+c.bore,0,'Verifica lo spessore e la battuta del kit scelto sul provino.',true)
+  }
   for(const {q,model:m,id} of units){
     const tag=id?id+' · ':''
     const all=m.parts.filter(isFront)
@@ -59,8 +71,7 @@ export function tolerances(ctx,c=toleranceDefaults()){
     const map=new Map(m.parts.map(o=>[o.id,o]))
     const bores=m.holes.filter(o=>o.depth>0).map(o=>({label:o.part+' · '+o.label,value:map.get(o.part).size[o.axis]-o.depth}))
     checkMin(tag+'Residuo foro cieco',bores,c.stock+c.bore,0,'Verifica battuta, punta e spessore del pannello reale.',true)
-    const mortises=m.mortises.filter(o=>o.face&&!o.through).map(o=>({label:o.id+' su '+o.part,value:map.get(o.part).size[o.axis]-o.depth}))
-    checkMin(tag+'Residuo DOMINO',mortises,c.stock+c.bore,0,'Riduci l’affondo o scegli un tassello compatibile.',true)
+    if(!model.sharedFrames)mortiseCheck(m,map,tag)
     for(const item of m.drawers){
       const b=q.bays[item.bay].drawers
       const front=map.get(item.left),free=front.xyz[2]+m.innerD
@@ -162,15 +173,16 @@ export function glueReview(ctx,g=trialMeasurements(ctx),motion=glueMotion(ctx)){
     log(diff>c.square?'stop':delta>allowed?'check':'good',label+' · Scarto diagonali',fmt(diff)+' mm · soglia '+fmt(c.square)+
       ' mm. Nominale '+fmt(nominal)+' mm · scarto massimo dal nominale '+fmt(delta)+' mm.'+(delta>allowed?' Verifica riferimenti e dimensioni del gruppo.':''))
   }
-  if(!frames.length)log('check','Vano libero','Non c’è una cassa da incollare. Verifica gli attacchi del frontale e i supporti esterni.')
+  if(!frames.length)log('check','Vano libero','Non c’è una cassa da assemblare. Verifica gli attacchi del frontale e i supporti esterni.')
   const span=Math.max(...frames.map(f=>f.clamp||f.width),0)
   if(span)log(!g.span||!g.clamps||!g.needed?'check':g.span<span||g.clamps<g.needed?'stop':'good',file.family?'Apertura di serraggio':'Serraggio in larghezza',
     'Larghezza massima '+fmt(span)+' mm senza protezioni · '+g.clamps+' morsetti su '+g.needed+' richiesti dal piano di prova.')
-  log(!g.minutes||!g.available?'check':g.minutes>=g.available?'stop':'good','Tempo di montaggio',
+  if(!dryFit(file))log(!g.minutes||!g.available?'check':g.minutes>=g.available?'stop':'good','Tempo di montaggio',
     g.minutes&&g.available?'Margine sul tempo utile dichiarato '+fmt(g.available-g.minutes)+' min.':'Cronometra la prova. Ricava il tempo utile dalla scheda della colla alle condizioni reali.')
   const actions=['Ho provato il montaggio completo a secco e segnato versi, pezzi e ordine.',
     'Ho provato gli utensili su scarto, verificato battute e spessori reali.',
     'Ho disposto protezioni, morsetti e riscontri senza ostruire i giunti.',
+    dryFit(file)?'Ho provato gli innesti e ogni kit su scarto, controllato le sedi e verificato l’accesso per il serraggio.':
     'Ho controllato superfici di incollaggio, colla e tempi sulla scheda tecnica.']
   for(const note of m.hardwareWarnings||[])actions.push('Ho verificato l’avviso sulla ferramenta. '+note)
   if(motion.length)actions.push('Ho verificato sul mobile le aperture e gli ingombri di maniglie, slitte e cerniere.')
@@ -182,6 +194,6 @@ export function glueReview(ctx,g=trialMeasurements(ctx),motion=glueMotion(ctx)){
   if(file.volume?.lid)actions.push('Il coperchio resta rimovibile e ho provato il gioco e il ritegno.')
   if(m.tenons.length)actions.push('Ho verificato inserimento dei DOMINO e chiusura delle spalle senza forzare.')
   if(m.holes.length||m.devices?.length)actions.push('Ho verificato accesso alle viti, alle dime e agli impianti dopo la chiusura.')
-  if(units.some(u=>u.q.builtin))actions.push('Ho separato parti smontabili e incollate e verificato gli incassi con i componenti reali.')
+  if(units.some(u=>u.q.builtin))actions.push('Ho verificato gli incassi con i componenti reali.')
   return {rows,actions,ready:rows.every(r=>r.state==='good')}
 }

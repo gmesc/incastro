@@ -1,9 +1,12 @@
 import {contact,measure,references} from './giunti-pannelli.js'
 import {overlap,meetsChannel,meetsMitre} from './interferenze.js'
-import {connectors,readOrder} from './parco.js'
+import {connectors} from './parco.js'
 import {fmt,round} from './misure.js'
+import {automatic,dryFit,fastenerPlanner,connectorOrder} from './serraggio.js'
 
-// Le sedi dei tiranti sono aggiuntive. Gli assi di ogni coppia coincidono
+import {applyLayouts,inheritLayouts} from './schemi-giunti.js'
+
+// Gli assi di ogni coppia coincidono
 // nel sistema del mobile. Le coordinate di officina sono locali al pezzo finito.
 const faces=[['sinistra','destra'],['inferiore','superiore'],['retro','fronte']]
 const end=(o,k)=>round(o.xyz[k]+o.size[k])
@@ -16,7 +19,7 @@ const accessSign=(a,k)=>{
 const bounds=(h,k)=>{
   const v=h.point[k],step=h.depth*h.sign
   if(k===h.axis)return [v+Math.min(0,step),v+Math.max(0,step)]
-  const r=(h.run===k?h.width:h.d)/2
+  const r=Math.max(h.flare||0,h.run===k?h.width:h.d)/2
   return [v-r,v+r]
 }
 function validCut(o,h,m,occupied){
@@ -37,7 +40,7 @@ function validCut(o,h,m,occupied){
     if(h.tool==='lr32'&&other.tool==='lr32'&&h.u===other.u&&h.side===other.side&&round(Math.abs(h.v-other.v))%32!==0)return false
     const diameter=Math.max(other.d,other.flare||0,other.body||0)
     // Mantieni una riserva fra scavi di kit differenti e lavorazioni esistenti.
-    if(overlap(h,{...other,d:diameter+4,width:Math.max(diameter,other.width)+4}))return false
+    if(overlap(h.flare?{...h,d:h.flare}:h,{...other,d:diameter+4,width:Math.max(diameter,other.width||0)+4}))return false
   }
   return true
 }
@@ -57,9 +60,9 @@ function pocket(o,point,axis,sign,run,d,depth,job,options={}){
 // D8, istruzioni Festool 707754. La BS-KV stabilisce l'arresto del foro
 // da 15. Per gli ingombri riserviamo prudentemente tutto lo spessore.
 // D14, manuale DOMINO cap. 4. Gli SV-V richiedono l'asola trasversale larga.
-function pin(a,c,at,small,clip){
+function pin(a,c,at,small,clip,sideSign){
   const {axis,sign,cross,run}=c
-  const inward=-sign,d=small?8:14,access=accessSign(a,cross)
+  const inward=-sign,d=small?8:14,access=sideSign??accessSign(a,cross)
   const x=small?Math.max(10,round(a.t/2)):round(a.t/2)
   const side=access<0?end(a,cross):a.xyz[cross]
   const point=[...at]
@@ -73,12 +76,12 @@ function pin(a,c,at,small,clip){
     pocket(a,lock,cross,access,run,14,5*Math.ceil((x+(clip?12:10))/5),clip?'Trasversale SV-V':'Trasversale SV-QA',{clip})
   return [bore,transverse]
 }
-function candidate(pair,key,position,clips){
+function candidate(pair,key,position,clips,sideSign){
   const {a,b,c,other}=pair,{axis,sign,run}=c
   const small=key!=='fv'&&key!=='ev'
   const p=[...c.anchor]
   p[run]=round(p[run]+direction(run)*position)
-  const holes=pin(a,c,p,small,clips>0)
+  const holes=pin(a,c,p,small,clips>0,sideSign)
   const start=holes[0].point
   if(key==='fv'){
     holes.push(...pin(b,{...c,sign:-sign},p,false,clips>1))
@@ -90,7 +93,7 @@ function candidate(pair,key,position,clips){
     if(central){
       const opposite=[...start]
       opposite[axis]=round(opposite[axis]+sign*b.t)
-      const mates=pin(other,{...c,sign:-sign},opposite,true,false)
+      const mates=pin(other,{...c,sign:-sign},opposite,true,false,sideSign)
       if(mates[0].point[c.cross]!==start[c.cross])return []
       holes.push(...mates)
     }
@@ -172,12 +175,39 @@ export function connectorNotice(plan){
 }
 export const modelNote=h=>h.estimated?(h.invalidDepth?'Misura incompatibile · ':'')+'fondo indicativo, verifica la battuta':h.jig?'fondo misurato '+fmt(h.depth)+' mm':''
 export function planConnectors(file,m){
-  const q=readOrder(file.order||{}),requested=Object.keys(connectors).filter(k=>q[k])
+  if(file.jointPattern&&automatic(file)){
+    const inherited=inheritLayouts(file,m,planHardware(file,m))
+    const fastenerOverrides={...file.fastenerOverrides,...inherited}
+    const result=planRows({...file,fastenerOverrides,inheritedRefs:inherited},m)
+    for(const ref of Object.keys(result.patternSkipped||{}))delete inherited[ref]
+    result.inherited=inherited
+    result.fastenerOverrides=file.fastenerOverrides
+    return result
+  }
+  return planRows(file,m)
+}
+function planRows(file,m){
+  if(Object.values(file.fastenerOverrides||{}).some(v=>v[0]?.layout&&v[0].layout!=='near'))
+    return applyLayouts(file,m,planHardware,validCut,joints(m,new Map(m.parts.map(o=>[o.id,o]))).across)
+  return planHardware(file,m)
+}
+function planHardware(file,m){
+  const q=connectorOrder(file),requested=Object.keys(connectors).filter(k=>q[k])
   const groups=[],missing=[]
-  if(!requested.length)return connectorPlan(groups,missing,file.fleet)
+  if(!requested.length&&!dryFit(file)&&!file.fastening)return connectorPlan(groups,missing,file.fleet)
   const parts=new Map(m.parts.map(o=>[o.id,o]))
   const {across,middle,flat}=joints(m,parts)
   const occupied=new Map(m.parts.map(o=>[o.id,[...m.byPart[o.id]||[],...m.holesByPart[o.id]||[]]]))
+  function add(key,holes){
+    const id='K'+(groups.length+1),members=[...new Set(holes.map(h=>h.part))]
+    for(const [i,h] of holes.entries()){
+      Object.assign(h,{key,kit:id,id:id+'.'+(i+1),other:members.filter(v=>v!==h.part).join(' + ')})
+      occupied.get(h.part).push(h)
+    }
+    groups.push({id,key,members,holes})
+  }
+  const local=file.fastening||file.fastenerOverrides?fastenerPlanner(file,m,across,groups,missing,pocket,candidate,
+    h=>validCut(parts.get(h.part),h,m,occupied),add):null
   let clips=q.wide14
   // Prima i vincoli di fila e i passanti. Alterna le coppie, poi torna
   // sulla stessa costa a partire dall'estremità opposta.
@@ -186,7 +216,7 @@ export function planConnectors(file,m){
     const small=!['ev','fv'].includes(key)
     const valid=o=>small?o.t>=18&&o.t<=28:o.t>=30
     const choices=key==='fv'?flat:key.startsWith('msv')?middle:across
-    const tracks=choices.filter(({a,b})=>valid(a)&&valid(b)).map(pair=>({pair,points:positions(pair,key,file.margin),count:0}))
+    const tracks=choices.filter(pair=>valid(pair.a)&&valid(pair.b)&&!local?.reserved(pair)).map(pair=>({pair,points:positions(pair,key,file.margin),count:0}))
     let todo=q[key],active=tracks.length
     if(m.hardwareIssues.length||m.issues.length)active=0
     while(todo&&active){
@@ -206,12 +236,7 @@ export function planConnectors(file,m){
         }
         if(trial.length<needed){track.done=true;active--;continue}
         for(const {holes} of trial){
-          const id='K'+(groups.length+1),members=[...new Set(holes.map(h=>h.part))]
-          for(const [i,h] of holes.entries()){
-            Object.assign(h,{key,kit:id,id:id+'.'+(i+1),other:members.filter(v=>v!==h.part).join(' + ')})
-            occupied.get(h.part).push(h)
-          }
-          groups.push({id,key,members,holes})
+          add(key,holes)
           if(!small)clips=Math.max(0,clips-(key==='fv'?2:1))
           track.count++;todo--
         }
@@ -221,15 +246,22 @@ export function planConnectors(file,m){
       const reason=m.issues[0]||m.hardwareIssues[0]||(key==='fv'?'Servono almeno due kit per giunto tra tavole accostate da almeno 30 mm.':
         key==='ev'?'Servono due pannelli da almeno 30 mm e spazio libero per le due asole.':
         (key.startsWith('msv')?'Servono ripiani fissi allineati ai due lati del divisorio. ':'')+
-        'Controlla spessori da 18 a 28 mm, distanze e interferenze.'+(key.endsWith('32')?' Verifica passo 32, file a 37 mm e margine dei tasselli incollati.':''))
+        'Controlla spessori da 18 a 28 mm, distanze e interferenze.'+(key.endsWith('32')?' Verifica passo 32, file a 37 mm e margine dei tasselli in legno.':''))
       missing.push({key,n:todo,reason})
     }
   }
-  return connectorPlan(groups,missing,file.fleet)
+  local?.finish()
+  const plan=connectorPlan(groups,missing,file.fleet)
+  if(local)plan.opposites=local.opposites
+  if(local?.dominoOnly.length)plan.dominoOnly=local.dominoOnly
+  if(file.fastening)plan.fastening=file.fastening
+  if(file.fastenerOverrides)plan.fastenerOverrides={...file.fastenerOverrides}
+  return plan
 }
 
 export const cutTitles=['Kit','Sistema','Pezzo','Lato','Operazione','Zero U / V','U mm','V mm','Ø mm','Apertura mm','Prof. mm / arresto','Abbinato a']
 export const connectorRows=plan=>plan.cuts.map(h=>[h.id,connectors[h.key][0],h.part,h.side,h.job,h.ref,fmt(h.u),fmt(h.v),fmt(h.d),h.round?'—':fmt(h.width)+' '+h.along,h.depthText,h.other])
-export const connectorWarning=({key,n,reason})=>connectors[key][0]+' · '+n+' senza posizione. '+reason
+export const connectorLabel=key=>key==='domino'?'Solo DOMINO':connectors[key][0]
+export const connectorWarning=({key,n,reason})=>connectorLabel(key)+' · '+(key==='domino'?'':n+' senza posizione. ')+reason
 export const connectorText=h=>h.id+' · '+h.job+' · '+h.side+' · U '+fmt(h.u)+' / V '+fmt(h.v)+' mm ('+h.ref+') · Ø '+fmt(h.d)+(h.round?'':' × '+fmt(h.width)+' lungo '+h.along)+' · '+(h.jig||'prof. '+h.depthText+' mm')
 

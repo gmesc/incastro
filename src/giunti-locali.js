@@ -1,0 +1,165 @@
+import {round} from './misure.js'
+import {contact} from './giunti-pannelli.js'
+
+export const localTypes=['m6','cam34','kv','msv','domino']
+export const maxFixings=32
+export const fixingTypes=localTypes.filter(k=>k!=='domino')
+export const asRow=value=>Array.isArray(value)?value:fixingTypes.includes(value)?[{key:value,at:null}]:[]
+const hasThrough=v=>asRow(v).some(o=>o.key==='msv')
+export const noDomino='Nessun tassello previsto su questo giunto. Attiva prima i DOMINO in legno.'
+export const hasLocal=file=>!!file?.fastenerOverrides&&Object.keys(file.fastenerOverrides).length>0
+const structural=new Set(['side','divider','top','bottom','shelf','base'])
+const part=/^(?:U[1-9]\d{0,6}-)?[A-Z][A-Z0-9.\-]{0,30}$/
+export function readFasteners(data){
+  const valid=s=>s.split('+').every(id=>part.test(id))
+  if(!data||typeof data!=='object'||Array.isArray(data)||Object.keys(data).length>5000)
+    throw Error('Elenco delle scelte per giunto non valido.')
+  const result={}
+  for(const [key,value] of Object.entries(data)){
+    const pair=key.split('|')
+    if(key.length>1024||pair.length!==2||pair[0]===pair[1]||!pair.every(valid)||!(localTypes.includes(value)||Array.isArray(value)))
+      throw Error('Riferimento o ferramenta per giunto non validi.')
+    if(Array.isArray(value)){
+      if(!value.length||value.length>maxFixings)throw Error('Numero di fissaggi per giunto non valido.')
+      const layout=value[0]?.layout
+      if(layout!==undefined&&!['near','replace'].includes(layout)&&!(typeof layout==='string'&&/^[DS]{2,32}$/.test(layout)&&layout.includes('D')&&layout.split('S').length===value.length+1))
+        throw Error('Schema del giunto non valido.')
+      result[key]=value.map((o,i)=>{
+        if(!fixingTypes.includes(o?.key)||!(o.at===null||Number.isFinite(o.at)&&o.at>=0&&o.at<=100000&&round(o.at)===o.at))
+          throw Error('Tipo o quota del fissaggio non validi.')
+        return {key:o.key,at:o.at,...(!i&&layout?{layout}:{})}
+      })
+    }else result[key]=value
+  }
+  return result
+}
+
+// Il codice K è progressivo e cambia quando un MSV sostituisce due kit.
+// I riferimenti locali seguono il modulo salvato, anche riordinando le
+// casse. Un passante viene riconosciuto dai pezzi che lo compongono.
+export function identifyUnits(modules,overrides){
+  if(!overrides&&!modules.some(u=>u.joinId!=null))return
+  const used=new Set()
+  let high=0
+  for(const u of modules)if(u.joinId!=null){
+    if(!Number.isInteger(u.joinId)||u.joinId<=0||u.joinId>9999999||used.has(u.joinId))
+      throw Error('Identificatore del modulo per i giunti non valido o duplicato.')
+    used.add(u.joinId)
+    high=Math.max(high,u.joinId)
+  }
+  for(const key of Object.keys(overrides||{}))for(const m of key.matchAll(/U(\d+)-/g))high=Math.max(high,+m[1])
+  for(const u of modules)if(u.joinId==null){
+    if(high>=9999999)throw Error('Identificatori dei moduli esauriti.')
+    u.joinId=++high
+  }
+}
+export function assemblyRefs(units){
+  const refs={}
+  for(const u of units){
+    const prefix='U'+(u.joinId??u.index+1)+'-'
+    for(const o of u.model.parts)refs[u.id+'-'+o.id]=prefix+o.id
+    for(const [local,id] of Object.entries(u.shared||{}))(refs[id]??=[]).push(prefix+local)
+  }
+  for(const id of Object.keys(refs))if(Array.isArray(refs[id]))refs[id]=refs[id].sort().join('+')
+  return refs
+}
+export const contactRef=(m,a,b)=>(m.fastenerRefs?.[a]||a)+'|'+(m.fastenerRefs?.[b]||b)
+export const structuralPair=({a,b})=>structural.has(a.role)&&structural.has(b.role)
+// I serraggi su una schiena unita a DOMINO si inseriscono solo su richiesta.
+export const editablePair=({a,b})=>structuralPair({a,b})||a.role==='back'&&structural.has(b.role)||b.role==='back'&&structural.has(a.role)
+
+// Conta i tasselli effettivamente generati, anche dopo la fusione dei passanti.
+// La sola presenza del contatto non garantisce che ci siano mortase.
+export function dominoContacts(model){
+  const result=new Map()
+  for(const {joint} of model.tenons||[]){
+    const j=model.joints[joint]
+    if(!j)continue
+    const ref=contactRef(model,j.edge,j.face)
+    if(!result.has(ref))result.set(ref,{joint,count:0,label:j.profile.label})
+    result.get(ref).count++
+  }
+  return result
+}
+
+export function jointChoices(file,model,focus){
+  const wood=dominoContacts(model)
+  const parts=new Map(model.parts.map(o=>[o.id,o]))
+  const plan=model.connectors
+  const onlyWood=new Set(plan?.dominoOnly)
+  const byContact=new Map()
+  for(const kit of plan?.groups||[]){
+    const [edge,face,other]=kit.members
+    for(const id of [edge,other])if(id){
+      const key=id+'|'+face
+      if(!byContact.has(key))byContact.set(key,[])
+      byContact.get(key).push(kit)
+    }
+  }
+  const choices=[]
+  for(const [edge,face] of model.interfaces||[]){
+    const a=parts.get(edge),b=parts.get(face)
+    if(!a||!b||a.bevel||b.bevel||!editablePair({a,b}))continue
+    const c=contact(a,b)
+    if(!c)continue
+    const ref=contactRef(model,edge,face),kits=byContact.get(edge+'|'+face)||[]
+    const kit=kits.find(k=>k.id===focus)||kits[0]
+    const hole=kit?.holes.find(h=>h.part===edge&&h.axis===c.axis)
+    const point=hole?[...hole.point]:[...c.anchor]
+    if(!hole){
+      point[c.cross]=round(a.xyz[c.cross]+a.t/2)
+      point[c.run]=round(point[c.run]+c.length/2*(c.run===2?-1:1))
+    }
+    const pin=[...point]
+    // Si distinguono i due lati dello stesso piano anche dal fronte.
+    pin[c.axis]-=c.sign*Math.min(42,a.size[c.axis]/3)
+    const custom=file.fastenerOverrides?.[ref]
+    const problem=plan?.missing.find(t=>t.ref===ref)
+    const back=a.role==='back'?a:b.role==='back'?b:null
+    const domino=wood.get(ref)
+    const reversed=a.turned&&c.run!==1
+    const direction=(c.run===2?-1:1)*(reversed?-1:1)
+    const start=[...point]
+    start[c.run]=c.anchor[c.run]-(reversed?direction*c.length:0)
+    const offset=p=>round((p[c.run]-start[c.run])*direction)
+    const positions=kits.map(k=>({key:k.key,at:offset(k.holes.find(h=>h.part===edge&&h.axis===c.axis).point),id:k.id}))
+    choices.push({edge,face,ref,c,point,pin,kit,kits,positions,start,direction,custom,inherited:plan?.inherited?.[ref],skipped:plan?.patternSkipped?.[ref],problem,back,domino,dominoOnly:onlyWood.has(domino?.joint)})
+  }
+  const lookup=new Map(choices.map(o=>[o.ref,o]))
+  for(const q of choices)q.opposite=lookup.get(plan?.opposites?.[q.ref])
+  for(const q of choices)if(hasThrough(q.custom)&&hasThrough(q.opposite?.custom))q.problem??=q.opposite.problem
+  return choices
+}
+export function chooseFastener(file,item,kind){
+  const next=structuredClone(file)
+  const map={...next.fastenerOverrides}
+  const detailed=Array.isArray(kind)
+  if(detailed)kind=readFasteners({[item.ref]:kind})[item.ref]
+  if(!detailed&&!localTypes.includes(kind)&&kind!=='auto')throw Error('Scegli una ferramenta valida.')
+  if(kind==='domino'&&!item.inherited&&!item.domino&&!item.custom?.[0]?.layout&&!item.opposite?.custom?.[0]?.layout)throw Error(noDomino)
+  if(hasThrough(kind)&&!item.opposite)throw Error('Per MSV servono due elementi allineati sui lati opposti dello stesso pannello.')
+  const mate=item.opposite
+  if(mate&&(hasThrough(item.custom)||hasThrough(kind))){
+    const rest=asRow(mate.custom).filter(o=>o.key!=='msv').map(({key,at})=>({key,at}))
+    if(mate.custom?.[0]?.layout&&rest.length&&!hasThrough(mate.custom))
+      throw Error('Rimuovi prima lo schema sul lato opposto per inserire un MSV.')
+    const shift=(item.start[item.c.run]-mate.start[item.c.run])*item.direction
+    for(const entry of asRow(kind))if(entry.key==='msv'){
+      const at=entry.at===null?null:round(entry.at+shift)
+      if(at!==null&&at<0)throw Error('Quota fuori dal tratto comune del passante.')
+      rest.push({key:'msv',at})
+    }
+    if(rest.length)map[mate.ref]=rest
+    else if(hasThrough(mate.custom))delete map[mate.ref]
+  }
+  if(kind==='auto')delete map[item.ref]
+  else map[item.ref]=kind
+  if(kind==='msv')map[item.opposite.ref]=kind
+  if(Object.keys(map).length){
+    next.fastenerOverrides=map
+    // Prima della prima scelta i riferimenti virtuali coincidono con
+    // l'ordine iniziale. Fissali prima di ricalcolare la composizione.
+    next.modules?.forEach((entry,i)=>{entry.joinId??=i+1})
+  }else delete next.fastenerOverrides
+  return next
+}

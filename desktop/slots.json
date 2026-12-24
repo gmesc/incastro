@@ -17,6 +17,12 @@
     12,
     "array"
   ],
+  "incastro.schemi.v1": [
+    "Cataloghi",
+    "Schemi-giunti.json",
+    1,
+    "array"
+  ],
   "incastro.ferramenta.v1": [
     "Cataloghi",
     "Ferramenta.json",

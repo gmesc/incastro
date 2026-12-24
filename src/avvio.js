@@ -77,6 +77,7 @@ export function chooseMobile(api,restore){
   function select(target,previous){
     item=target
     initial=item.create(api.current)
+    if(!initial.family&&!initial.order)initial.fastening??='mixed'
     open=previous?.open??false
     choice=previous?.choice??-1
     source=previous?.source||initial

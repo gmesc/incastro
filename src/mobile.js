@@ -338,7 +338,7 @@ export function validate(p){
 }
 
 function shopModel(file,model,edges){
-  if(!file.order)return model
+  if(!file.order&&!file.fastening&&!file.fastenerOverrides)return model
   model.interfaces=[...edges.connections.map(c=>[c.edge,c.face]),...edges.links]
   model.connectors=planConnectors(file,model)
   return model

@@ -211,7 +211,7 @@ function proposal(p,parts,connections,groove,D,auto){
 // maggiore dell'asola è run, di norma Z. 'axis' e 'sign' definiscono l'asse
 // e il verso di penetrazione a partire da 'point'.
 const directions={sx:[0,-1],dx:[0,1],basso:[1,-1],alto:[1,1]}
-function solids(parts,joints){
+export function solids(parts,joints){
   const tenons=[],mortises=[],byPart={}
   for(const [index,j] of joints.entries()){
     const edge=parts.get(j.edge),[axis,sign]=j.anchor?[j.axis,j.sign]:directions[j.end]
@@ -335,7 +335,7 @@ export function planDomino(p,panels,connections,groove,D,pairs=[],smartIssues=[]
         return {joints:[],issues:[(reason||'Schiena S1 incompleta.')+' Controlla i quattro lati di S1, gli spessori e le frese. Nessuna fila parziale.']}
       }
       q.joints.push(...extra.rows)
-      if(p.smartBack)staggerBack(parts,q.joints)
+      if(p.smartBack||p.backMode==='dominoInner')staggerBack(parts,q.joints)
       if(extra.alerts.length)q.alerts=extra.alerts
     }
     const plan=checkOpenings(parts,q)

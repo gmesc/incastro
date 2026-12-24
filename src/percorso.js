@@ -1,3 +1,4 @@
+import {dryFit} from './serraggio.js'
 import {trackAssembly} from './scorrevoli.js'
 import {drawerAssembly} from './cassa-cassetto.js'
 import {caseSteps,rowSteps} from './montaggio-schiena.js'
@@ -20,7 +21,8 @@ export function assemblyGuide(ctx){
     const pegs=m.tenons.filter(t=>joints.includes(t.joint))
     const holes=ids.flatMap(id=>m.holesByPart[id]||[])
     const sizes=[...new Set(pegs.map(t=>t.d+' × '+(t.stockLength||t.length)))]
-    const fits=joints.map(i=>'G'+(i+1)+' · '+m.joints[i].edge+' ↔ '+m.joints[i].face+' · '+m.joints[i].marks.length+' da '+m.joints[i].profile.label)
+    const fits=joints.map(i=>'G'+(i+1)+' · '+m.joints[i].edge+' ↔ '+m.joints[i].face+' · '+m.joints[i].marks.length+' da '+m.joints[i].profile.label+
+      (m.connectors?.dominoOnly?.includes(i)?' · Solo DOMINO':''))
     const kits=readyKits(m.connectors,ids,seen)
     for(const k of kits)fits.push(kitLabel(k))
     const note=[pegs.length?pegs.length+' DOMINO · '+sizes.join(' / '):'',holes.length?holes.length+' fori da controllare':''].filter(Boolean).join(' · ')
@@ -33,6 +35,19 @@ export function assemblyGuide(ctx){
     ids.forEach(k=>seen.add(k))
   }
   const up=[0,1,0],right=[1,0,0],front=[0,0,1],back=[0,0,-1]
+  if(m.sharedFrames){
+    // Prova i livelli in ordine di quota. I passanti vanno accoppiati
+    // con tutti i montanti coinvolti, una sola volta nell'insieme.
+    const rank=o=>o.kind==='H'?0:o.role==='back'?2:1
+    const frame=m.parts.filter(o=>['side','divider','shelf','bottom','top','back'].includes(o.role))
+    for(const o of frame.sort((a,b)=>a.xyz[1]-b.xyz[1]||rank(a)-rank(b)||a.xyz[0]-b.xyz[0])){
+      const rear=o.role==='back',horizontal=o.kind==='H'
+      const text=rear?'Prova la schiena interna con i quattro appoggi prima di chiudere il fianco e il ripiano.':
+        horizontal?'Verifica le file su entrambe le facce e presenta insieme i montanti. Inserisci le schiene prima di chiudere il livello.':
+        'Verifica verso, innesti e accessi. Prova insieme i pezzi che condividono la stessa battuta prima di serrare.'
+      add('',[o],o.id+' · '+o.name,text,rear?back:up)
+    }
+  }
   for(const {q,model:local,id,index} of units){
     const parts=m.combined?m.parts.filter(p=>p.module===index):m.parts
     const take=(test,title,note,dir)=>add(id,parts.filter(test),title,note,dir)
@@ -42,7 +57,9 @@ export function assemblyGuide(ctx){
       for(const s of familySteps(q,local))add(id,parts.filter(o=>s.ids.includes(name(o))),s.title,s.text,s.dir)
       continue
     }
-    if(dominoMode(q.backMode)){
+    if(m.sharedFrames){
+      // La scocca è già stata inserita nel suo insieme.
+    }else if(dominoMode(q.backMode)){
       for(const s of caseSteps(q,local))add(id,parts.filter(o=>s.ids.includes(name(o))),s.title,s.text,s.dir)
     }else{
       if(!q.floorSides){
@@ -90,7 +107,10 @@ export function assemblyGuide(ctx){
   for(const o of shared.filter(o=>o.role==='worktop'))add('',[o],o.name,'Controlla appoggi, sbalzi, fissaggio e dime prima di posare il piano.',up,{purpose:'top'})
   for(const o of shared.filter(o=>o.role==='level').sort((a,b)=>a.xyz[1]-b.xyz[1]))add('',[o],o.name,'Prova il rialzo a secco sulla superficie finita e verifica la stabilità degli appoggi e i fissaggi.',up)
   for(const o of m.parts)if(!seen.has(o.id))add('',[o],o.name,'Posa di prova. Controlla la battuta e lo spazio per gli scassi.',up,{purpose:'top'})
-  const final=m.connectors?.groups.length?'Controlla lo squadro, verifica le aperture e il serraggio di ogni kit. Lascia accessibili le viti delle unioni smontabili.':
+  const onlyWood=m.connectors?.dominoOnly?.length&&!m.connectors.groups.length
+  const final=dryFit(ctx.file)&&(!m.connectors?.groups.length&&!onlyWood||m.connectors?.missing.length)?'Serraggio incompleto. Risolvi i giunti senza posizione prima di lavorare.':
+    onlyWood?'Prova gli innesti a secco. Non sono previsti serraggi meccanici. Verifica lo squadro e la stabilità dell’insieme.':
+    m.connectors?.groups.length?'Controlla lo squadro, verifica le aperture e il serraggio di ogni kit. Lascia accessibili le viti delle unioni smontabili.':
     'Controlla la squadra, verifica tutte le aperture e completa la lista prima di incollare.'
   add('',[],'Prova finale',final,[0,0,0],{purpose:'end'})
   const extra=connectorNote(ctx.file?.order,m.connectors)

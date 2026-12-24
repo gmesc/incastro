@@ -314,10 +314,12 @@ export function positionDialog(api,file,active,save){
           const snapshot=modulePositions(next,isWall),prev=snapshot[i-1]
           if(!prev||prev.wall)throw Error('Serve prima un volume di appoggio.')
           const trial=structuredClone(next)
-          Object.assign(trial.modules[i],{side:prev.side||'front',rise:prev.top,out:prev.out||0,space:0})
+          const rise=next.sharedPanels?round(prev.top-prev.q.t):prev.top
+          Object.assign(trial.modules[i],{side:prev.side||'front',rise,out:prev.out||0,space:0})
           const place=modulePositions(trial,isWall)[i]
-          if(place.x>prev.x)throw Error('Un altro volume occupa la fila sopra il precedente.')
-          Object.assign(entry,trial.modules[i],{space:round(prev.x-place.x)})
+          const cursor=next.sharedPanels&&place.x&&place.x!==prev.x?round(place.x+entry.q.t):place.x
+          if(cursor>prev.x)throw Error('Un altro volume occupa la fila sopra il precedente.')
+          Object.assign(entry,trial.modules[i],{space:round(prev.x-cursor)})
         }else delete entry.rise
         draw();return
       }

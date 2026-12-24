@@ -1,3 +1,6 @@
+import {readPattern} from './catalogo-schemi.js'
+import {readFasteners} from './giunti-locali.js'
+import {fasteningModes} from './serraggio.js'
 import {readFleet,readOrder} from './parco.js'
 import {readBenches} from './dotazioni.js'
 import {fmt} from './misure.js'
@@ -38,6 +41,12 @@ export const processDefaults=()=>({machine:true,ksKerf:0,sand:true,plane:false,m
 export const glueDefaults=()=>({diag1:0,diag2:0,span:0,clamps:0,needed:2,minutes:0,available:0})
 export function readOptions(p){
   const data={}
+  if(p.jointPattern!==undefined)data.jointPattern=readPattern(p.jointPattern)
+  if(p.fastenerOverrides!==undefined)data.fastenerOverrides=readFasteners(p.fastenerOverrides)
+  if(p.fastening!==undefined){
+    if(!fasteningModes.some(([key])=>key===p.fastening))throw Error('Scegli un sistema di serraggio valido.')
+    data.fastening=p.fastening
+  }
   if(p.fleet!==undefined)data.fleet=readFleet(p.fleet)
   if(p.order!==undefined)data.order=readOrder(p.order)
   if(p.benches!==undefined)data.benches=readBenches(p.benches,process=>readOptions({process}).process)

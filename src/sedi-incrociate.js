@@ -24,13 +24,17 @@ export function crossedPockets(first,second,midpoint,polygon){
   function bore(h,other,own,across){
     const center=new Vector3(...h.point).sub(midpoint)
     const offset=(other.point[h.axis]-h.point[h.axis])*h.sign
+    // Foro a T. Il canale del tirante termina nel vuoto della sede,
+    // senza fondo interno e senza forare la parete opposta.
+    const endsInside=(x,y)=>x.d<y.d&&Math.abs((y.point[x.axis]-x.point[x.axis])*x.sign-x.depth)<.001
+    const branch=endsInside(h,other),socket=endsInside(other,h)
     const point=(depth,w,z)=>center.clone()
       .setComponent(h.axis,center.getComponent(h.axis)+h.sign*depth)
       .setComponent(other.axis,center.getComponent(other.axis)+other.sign*w)
       .setComponent(h.run,center.getComponent(h.run)+z)
     const ring=depth=>[...own.map(({z,w})=>point(depth,w,z)),
       ...own.slice(1,-1).reverse().map(({z,w})=>point(depth,-w,z))]
-    polygon(ring(h.depth),new Vector3().setComponent(h.axis,-h.sign),.23)
+    if(!branch)polygon(ring(h.depth),new Vector3().setComponent(h.axis,-h.sign),.23)
 
     // La sezione ortogonale è l'unione di due rettangoli. Su ciascuna
     // parete conserviamo solo il tratto prima e quello dopo l'altro foro.
@@ -43,8 +47,12 @@ export function crossedPockets(first,second,midpoint,polygon){
         const normal=new Vector3().setComponent(other.axis,-side*other.sign).setComponent(h.run,slope).normalize()
         const at=(d,p)=>point(d,side*p.w,p.z)
         for(const sign of [-1,1]){
+          if(branch&&sign===1)continue
           const base=sign<0?0:h.depth
-          const seam=p=>at(offset+sign*p.r,p)
+          // Sulla parete integra della T conserviamo le stesse righe
+          // e saldiamo a quota costante lungo tutta la generatrice.
+          const level=p=>offset+sign*(socket&&side===1?0:p.r)
+          const seam=p=>at(level(p),p)
           const wall=loop=>polygon(loop,normal,.46)
           if(own.length===levels.length){
             wall([at(base,start),at(base,end),seam(rows[1]),seam(rows[0])])
@@ -52,13 +60,16 @@ export function crossedPockets(first,second,midpoint,polygon){
           }
           // Profili diversi (D8 o SV-V). Una linea intermedia raccorda
           // la suddivisione più fitta dell'incrocio al bordo senza giunti a T.
-          const mid=(base+offset+sign*other.d/2)/2
-          const anchor=at(base,start)
-          wall([anchor,at(base,end),at(mid,end)])
-          for(let k=1;k<rows.length;k++){
-            const p=rows[k-1],q=rows[k]
-            wall([anchor,at(mid,q),at(mid,p)])
-            wall([at(mid,p),at(mid,q),seam(q),seam(p)])
+          const mid=p=>at((base+offset+sign*other.d/2)/2,p)
+          // Vicino al fondo dell'eccentrico rimangono pochi decimi.
+          // Fai partire il ventaglio dal lato con le corde più corte.
+          const span=socket&&rows[1].z-start.z>end.z-rows.at(-2).z?rows.toReversed():rows
+          const anchor=at(base,span[0])
+          wall([anchor,at(base,span.at(-1)),mid(span.at(-1))])
+          for(let k=1;k<span.length;k++){
+            const p=span[k-1],q=span[k]
+            wall([anchor,mid(q),mid(p)])
+            wall([mid(p),mid(q),seam(q),seam(p)])
           }
         }
       }

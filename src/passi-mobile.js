@@ -1,3 +1,4 @@
+import {fasteningModes,fasteningHelp} from './serraggio.js'
 import {mats,floorSides} from './mobile.js'
 import {fmt,round} from './misure.js'
 import {esc} from './shop-dati.js'
@@ -168,11 +169,12 @@ function gripEditor(q,m){
         (['pocket','tray'].includes(s.type)?number('recess.depth','Profondità',s.depth):'')),3)
   return html+(m.recessIssues?.length?alertText(m.recessIssues[0]):note(formatCount(n,'presa fresata','prese fresate')+' · controlla la corsa in apertura.'))
 }
-function jointEditor(q,m){
+function jointEditor(q,m,file){
   const d=q.domino,xl=d.machine==='xl',back=q.smartBack?smartGroups(q).some(g=>g.kind==='domino'):dominoMode(q.backMode)
   const auto=d.mode==='auto'||q.method==='none',on=q.method==='domino'||back
   return grid(select('method','Giunti della struttura',q.method,[['domino','DOMINO'],['none','Senza DOMINO']])+
     (on?select('domino.machine','Fresatrice',d.machine,[['domino','DF 500'],['xl','DF 700 XL']]):''))+
+    (q.family?'':grid(select('common.fastening',file.modules?'Serraggio della composizione':'Serraggio',file.fastening||'manual',fasteningModes))+note(fasteningHelp(file)))+
     (back?note('Le schiene a DOMINO mantengono la scelta automatica, anche con la scocca senza tasselli.'):'')+
     (on?grid((q.method==='none'?'':select('domino.mode','Tasselli scocca',d.mode,[['auto','Automatici'],['manual','Manuali']]))+
       select('domino.wood','Essenza',d.wood,[['beech','Faggio'],['sipo','Sipo']])+
@@ -282,7 +284,7 @@ export function renderDecision(state){
     case 'wall':return '<div id="flowFittings"></div>'
     case 'drawers':return drawers(q,bay)
     case 'handles':return gripEditor(q,m)
-    case 'joints':return jointEditor(q,m)
+    case 'joints':return jointEditor(q,m,file)
     case 'clearance':return conflicts(q,m,options,applied)
   }
   return ''

@@ -1,3 +1,4 @@
+import {dryFit} from './serraggio.js'
 import {trackAssembly} from './scorrevoli.js'
 import {backSeats} from './cave.js'
 import {bayTitle} from './struttura.js'
@@ -37,7 +38,11 @@ export function montaggio(p,m){
     steps.push({title,text,parts,links,kits})
   }
   step('Prepara i pezzi',`Controlla i ${m.parts.length} pannelli e i riferimenti di fronte, alto e sinistra guardando il mobile dal davanti. ${m.tenons.length?'Raggruppa i '+m.tenons.length+' tasselli per misura e abbina le sigle G sui due pezzi di ogni giunto.':m.connectors?.groups.length?'Abbina i codici K dei connettori alle sedi dei pannelli.':'Definisci prima le unioni tra pannelli. Il progetto non prevede lavorazioni DOMINO.'} Esegui le prove a secco per gruppi, lasciando liberi gli innesti perpendicolari.`)
-  if(connectorNote(p.order,m.connectors))step('Prepara i connettori smontabili',connectorNote(p.order,m.connectors)+' '+kitCaution)
+  const note=connectorNote(p.order,m.connectors)
+  if(note){
+    if(m.connectors?.dominoOnly?.length&&!m.connectors.groups.length)step('Prova i DOMINO a secco',note)
+    else step('Prepara i connettori smontabili',note+' '+kitCaution)
+  }
   const angled=mitreInstruction(m.parts)
   if(angled)steps.push({title:'Controlla le coste a 45°',text:angled,parts:m.parts.filter(o=>o.mitres?.length).map(o=>o.id),links:[]})
   if(p.family){
@@ -68,7 +73,7 @@ export function montaggio(p,m){
   step('Controlla lo squadro',`Completa la prova a secco. Verifica l’allineamento dei fronti, le luci dei vani e le due diagonali del corpo senza zoccolo. Devono coincidere, con misura nominale di ${fmt(Math.round(Math.hypot(p.w,p.h-p.base)*10)/10)} mm su ${dim(p.w,p.h-p.base)} mm. Annota l’ordine di chiusura verificato.`,frame)
   if(p.estimate.sanding)steps.push({title:'Prepara le superfici',sanding:true,parts:[],links:[],
     text:'Dopo la prova a secco separa i pezzi. Controlla le superfici e completa la levigatura prevista per il materiale scelto. Conserva sigle e riferimenti degli incastri.'})
-  step('Chiudi il corpo',`Ripeti la sequenza provata con il sistema di giunzione scelto. ${m.smart?'Riposiziona le schiene prima della chiusura. ':g||p.backMode==='dominoInner'?'Inserisci di nuovo S1 prima della chiusura. ':p.backMode==='dominoOuter'?'Accosta S1 dal retro a cassa in squadra. ':''}Controlla lo squadro e il corretto accostamento dei pannelli. Per fissaggi ed eventuale incollaggio segui le indicazioni dei prodotti scelti.`,frame)
+  step('Chiudi il corpo',`Ripeti la sequenza provata con il sistema di giunzione scelto. ${m.smart?'Riposiziona le schiene prima della chiusura. ':g||p.backMode==='dominoInner'?'Inserisci di nuovo S1 prima della chiusura. ':p.backMode==='dominoOuter'?'Accosta S1 dal retro a cassa in squadra. ':''}Controlla lo squadro e il corretto accostamento dei pannelli. ${dryFit(p)?'Monta a secco. Controlla l’accesso a ciascun serraggio e verifica le istruzioni della ferramenta.':'Per fissaggi ed eventuale incollaggio segui le indicazioni dei prodotti scelti.'}`,frame)
   if(p.back&&!g&&!rearJoints)step('Applica la schiena',`A corpo in squadra allinea S1 al retro, da B1 a C1. Controlla l’ingombro di ${dim(p.w,p.h-p.base,p.back)} mm e verifica nuovamente le diagonali prima del fissaggio. Il progetto non specifica il sistema di fissaggio.`,['S1'])
   if(base.length&&!rearJoints){
     const through=floorSides(p),supports=m.parts.filter(o=>o.support)

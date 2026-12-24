@@ -1,7 +1,7 @@
 /** @typedef {Pick<Storage,'getItem'|'setItem'|'removeItem'>} Local */
 /** @typedef {{read:()=>Promise<Record<string,string>>,save:(key:string,value:string)=>Promise<void>}} Bridge */
 
-const keys=['incastro.progetto.v1','incastro.cucina.v1','incastro.cronologia.v2','incastro.ferramenta.v1',
+const keys=['incastro.progetto.v1','incastro.cucina.v1','incastro.cronologia.v2','incastro.ferramenta.v1','incastro.schemi.v1',
   'incastro.shop.v1','incastro.shop.v1.cucina-officina-1','incastro.shop.v1.fissaggi-2','incastro.shop.v1.tavoli-1']
 /**
  * La cache del profilo è un diario di emergenza se l'app viene terminata

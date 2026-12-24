@@ -1,3 +1,4 @@
+import {dryFit,fasteningModes,fasteningHelp,dominoBase} from './serraggio.js'
 import {blades,bladeFor,rails,locations,sawModes,connectors,caps8,caps14} from './parco.js'
 import {woodCodes,rodCodes} from './consumi.js'
 import {diameters,xlDiameters} from './domino.js'
@@ -91,7 +92,9 @@ export function machineSidebar(file,q,opt,combined,section){
     '<code>tipo;nome;corsa;diametro<br>binario;Guida A;1250;<br>fresa;Fresa A;;6</code>'+
     button('tool-model','Scarica esempio JSON','link')+'</details>'
   const qty=(key,label)=>field('order.'+key,label,file.order[key],'pz')
-  const supplies=machine('Tasselli DOMINO',select('domino.wood','Legno',d.wood,[['beech','Faggio'],['sipo','Sipo']])+
+  const fastening=file.family?'':select('fastening','Serraggio',file.fastening||'manual',fasteningModes)+
+    '<p class="note" data-fastening></p>'
+  const supplies=fastening+machine('Tasselli DOMINO',select('domino.wood','Legno',d.wood,[['beech','Faggio'],['sipo','Sipo']])+
       use('rods','Aste da Ø 8 in su')+note('Per i formati XL in Sipo privi di tasselli pronti si usano sempre aste da 750 mm. Verifica taglio e sagomatura.')+
       join(Object.entries(woodCodes),([wood,list])=>'<details class="tool-help"><summary>'+(wood==='beech'?'Faggio':'Sipo')+' · articoli</summary>'+
         join(Object.entries({...list,...Object.fromEntries(Object.entries(rodCodes[wood]).map(([d,id])=>[d+'x750',id]))}),([size,id])=>'<p class="note">'+size.replace('x',' × ')+' mm · '+id+'</p>')+'</details>'))+
@@ -102,7 +105,7 @@ export function machineSidebar(file,q,opt,combined,section){
     machine('Connettori D14 · SV-SYS',note('DF 700 XL · da 30 mm. Indica i kit aggiuntivi. Per i giunti in piano servono almeno due kit fra tavole adiacenti. Verifica la battuta.')+
       qty('ev','Angoli')+qty('fv','Giunti in piano')+qty('wide14','Ampliamenti SV-V')+qty('extra14','Faggio 14 × 75')+choice('cap14','SV-AK D14',Object.entries(caps14)))+
     machine('Bordi e adesivi',set('bandHeight','Altezza bordo')+set('bandThickness','Spessore')+
-      choice('glue','Colla tasselli',['Vinilico','Poliuretanico','Nessuno'].map(k=>[k,k])))+
+      '<div data-glue>'+choice('glue','Colla tasselli',['Vinilico','Poliuretanico','Nessuno'].map(k=>[k,k]))+'</div>')+
     machine('Abrasivi',choice('grit','Grana',['P80','P100','P120','P150','P180','P220','P240','P320'].map(k=>[k,k])))
   const costs=field('estimate.rate','Manodopera',e.rate,'CHF/h')+timing('estimate.setup',e.setup,'Regolazione')+
     timing('estimate.transfer',e.transfer,'Cambio macchina')+timing('estimate.notch',e.notch,'Scasso ferramenta')+
@@ -123,6 +126,10 @@ export function syncMachines(settings,file,all=false){
     else input.value=typeof value==='number'?fmt(value):value
     input.setCustomValidity('')
   }
+  const help=settings.querySelector('[data-fastening]')
+  for(const input of settings.querySelectorAll('[name^="order."]'))input.disabled=dominoBase(file)
+  if(help)help.textContent=fasteningHelp(file)+(dryFit(file)&&!dominoBase(file)?' I kit inseriti a mano usano i punti rimasti liberi.':'')
+  settings.querySelector('[data-glue]').hidden=dryFit(file)
   for(const panel of settings.querySelectorAll('[data-ks-model]'))panel.hidden=panel.dataset.ksModel!==f.ks
   settings.querySelector('[data-ix=ks-spec]').textContent='Capacità nominali a 90° · 305 × '+(f.ks==='ks60'?60:88)+' mm'
   for(const label of settings.querySelectorAll('[data-blade]')){

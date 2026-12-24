@@ -40,9 +40,18 @@ export function kitParts(k){
       if(flip)matrix.multiply(new Matrix4().makeRotationX(Math.PI))
       const delta=v=>new Vector3(...v).applyMatrix4(basis).sub(origin.setFromMatrixPosition(basis))
       const lift=inset?delta(inset).addScaledVector(axis(pin.axis,pin.sign),clearance):delta([0,height+gap,0])
-      parts.push({id:'DOMINO_'+k.id+'_'+k.key.toUpperCase()+'_'+gauge+'_'+(i+1)+'_'+code,
+      parts.push({id:(k.key==='m6'||k.key==='cam34'?'KIT_'+k.id+'_'+k.key.toUpperCase():'DOMINO_'+k.id+'_'+k.key.toUpperCase()+'_'+gauge+'_'+(i+1))+'_'+code,
         kit:k.id,members:k.members,axis:inset?pin.axis:cam.axis,code,label,shape,color,matrix,part:hole.part,hole:hole.id,
         ends:inset?[pin.part,mate]:null,free:delta(separate),lift})
+    }
+    if(k.key==='cam34'||k.key==='m6'){
+      const m6=k.key==='m6'
+      add(anchor,m6?'VITE':'TIRANTE',m6?'Vite M6 × 50':'Tirante per eccentrico',
+        [m6?'m6':'camPin',anchor.depth],steel,0,0,[-10,0,0],[-46,0,0])
+      if(!m6)add(pin,'BOCCOLA','Boccola del tirante',['camSleeve',8],graphite,0,0,[-10,0,0],[-46,11,0])
+      add(cam,m6?'BARILOTTO':'ECCENTRICO',m6?'Barilotto M6 Ø10 × 14':'Eccentrico Ø15',
+        ['receiver',m6?10:15,height],alloy,offset,0,null,[0,height+10,0])
+      continue
     }
     if(anchor&&!lr){
       // Sul divisorio le due metà seguono i rispettivi perni lungo
@@ -117,7 +126,7 @@ export function* placedComponents(plan,offsets=null){
 }
 
 const material=(part,section=false)=>{
-  const metal=!['cap','shell','clip'].includes(part.shape[0])
+  const metal=!['cap','shell','clip','camSleeve'].includes(part.shape[0])
   return new MeshStandardMaterial({color:part.color,metalness:metal?.37:.04,roughness:metal?.37:.61,side:section?DoubleSide:FrontSide})
 }
 

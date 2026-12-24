@@ -1,4 +1,5 @@
 
+import {dryFit} from './serraggio.js'
 import {whenClosed} from './runtime/dialog.js'
 import {checkMotion} from './engine/motion.js'
 import {scene3D} from './scena.js'
@@ -179,7 +180,7 @@ export function guideDialog(api,ctx,initialKit='',component=''){
   if(index<0)index=steps.length-1
   const kits=steps.flatMap(s=>s.kits).sort((a,b)=>Number(a.id.slice(1))-Number(b.id.slice(1)))
   let active=null,amount=1,selected=-1,inspected=[]
-  const kitTools=kits.length?pick('kit','Connettori DOMINO','',[['','Mostra il passaggio'],...kits.map(k=>[k.id,kitLabel(k)])]):''
+  const kitTools=kits.length?pick('kit','Connettori smontabili','',[['','Mostra il passaggio'],...kits.map(k=>[k.id,kitLabel(k)])]):''
   const html='<div class="ix-view"><div>'+stageMarkup+
     '<div data-entry>'+row(button('play','Ripeti ingresso')+range('progress','Inserimento del pezzo',100))+'</div>'+
     (kits.length?'<div data-spread hidden>'+row(button('join-kit','Monta')+range('spread','Separazione dei componenti',100)+button('split-kit','Separa'))+'</div>':'')+
@@ -188,12 +189,14 @@ export function guideDialog(api,ctx,initialKit='',component=''){
     row(button('prev','Indietro')+button('next','Avanti','primary'))+
     kitTools+'<div data-inspector hidden></div><div data-guide><div data-step></div>'+check('ghost','Mostra in trasparenza i pezzi successivi',false)+'</div>'+
     '<div data-counter></div>'+check('done','Passaggio verificato',false)+'</div></div>'+
-    (kits.length?notice('Azzurro · connettori del passaggio. Arancio · tasselli incollati. Il movimento illustra gli accoppiamenti. '+kitCaution):notice('I DOMINO del passaggio sono evidenziati in arancio anche attraverso il legno. Il movimento mostra la relazione fra i pezzi. Verifica su banco accessi, sequenza di innesto e fissaggi prima di incollare.'))+
+    (dryFit(ctx.file)?notice('Arancio · DOMINO in legno a secco. Azzurro · connettori del passaggio. '+kitCaution):
+    kits.length?notice('Azzurro · connettori del passaggio. Arancio · tasselli incollati. Il movimento illustra gli accoppiamenti. '+kitCaution):notice('I DOMINO del passaggio sono evidenziati in arancio anche attraverso il legno. Il movimento mostra la relazione fra i pezzi. Verifica su banco accessi, sequenza di innesto e fissaggi prima di incollare.'))+
     join(ctx.model.connectors?.missing||[],item=>notice(connectorWarning(item),true))+
-    bar(button('list','Esporta sequenza')+(kits.length&&!ctx.model.tenons.length?'':button('glue','Prima della colla')))
+    bar(button('list','Esporta sequenza')+(kits.length&&!ctx.model.tenons.length&&!dryFit(ctx.file)?'':button('glue',dryFit(ctx.file)?'Prima del serraggio':'Prima della colla')))
   const form=toolDialog(api,'Montaggio guidato 3D','ixAssembly',html,(cmd,el)=>{
     if(cmd==='iso'){if(active)spread(amount,true);else pose(fraction,'iso');return}
     if(cmd==='view-kit'){inspect(el.dataset.kit);return}
+    if(cmd==='change-fastener')return api.editJoints({kit:active.id,part:inspected[selected]?.part})
     if(cmd==='back-step'){show(index);return}
     if(cmd==='join-kit'||cmd==='split-kit'){
       const start=amount,target=cmd==='split-kit'?1:0
@@ -263,7 +266,8 @@ export function guideDialog(api,ctx,initialKit='',component=''){
       pick('component','Evidenzia un componente',selected,[[-1,'Tutti · '+inspected.length+' componenti'],...inspected.map((p,i)=>[i,p.hole+' · '+p.label])])+
       '<ol>'+join(kitInstructions(kit),t=>'<li>'+esc(t)+'</li>')+'</ol>'+
       (kit.estimated?notice('Fondo cieco indicativo. Controlla la battuta D8 sul provino.'):'')+
-      row(button('back-step','Torna al passaggio '+(index+1),'outline'))
+      row((api.editJoints&&!kit.flat&&!ctx.file.family&&!form.closest('dialog').classList.contains('pathOverlay')?button('change-fastener','Cambia giunto','primary'):'')+
+        button('back-step','Torna al passaggio '+(index+1),'outline'))
     amount=1
     highlight(selected)
   }

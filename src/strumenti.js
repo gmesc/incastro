@@ -5,6 +5,7 @@ import {readProject,design,stockOf} from './mobile.js'
 import {readKitchen,assemble} from './cucina.js'
 import {plan} from './tagli.js'
 import {encodeCSV} from './scambio.js'
+import {jointDialog} from './giunti-locali-ui.js'
 import {motionDialog,guideDialog} from './strumenti3d.js'
 import {surveyDialog} from './rilievo.js'
 import {matchingDialog,toleranceDialog,glueDialog} from './controlli.js'
@@ -36,6 +37,8 @@ export function workTools(base){
       }}
     }
   }
+  api.inspectKit=(kit,component)=>guideDialog(api,api.context(),kit,component)
+  api.editJoints=(target={})=>jointDialog(api,api.context(),target)
   api.motion=c=>motionDialog(api,c)
   api.survey=c=>surveyDialog(api,c)
   api.glue=c=>glueDialog(api,c)
@@ -48,7 +51,9 @@ export function workTools(base){
   function openOptimizer(page){
     programDialog(api,api.context(),page)
   }
-  return {openOptimizer,kitView:b=>guideDialog(api,api.context(),b.dataset.kit||'first',b.dataset.component),...Object.fromEntries(Object.entries(actions).map(([key,fn])=>[key,()=>{
+  return {openOptimizer,editJoints:b=>{
+    try{api.editJoints(b?.dataset)}catch(e){base.notify(e.message);console.error(e)}
+  },kitView:b=>api.inspectKit(b.dataset.kit||'first',b.dataset.component),...Object.fromEntries(Object.entries(actions).map(([key,fn])=>[key,()=>{
     try{fn(api.context())}catch(e){base.notify(e.message);console.error(e)}
   }]))}
 }
