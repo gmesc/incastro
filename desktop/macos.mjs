@@ -1,4 +1,4 @@
-import {copyFile,writeFile,mkdir,mkdtemp,readdir,rename,access} from 'node:fs/promises'
+import {copyFile,writeFile,mkdir,mkdtemp,readdir,rename,lstat,rmdir} from 'node:fs/promises'
 import {resolve} from 'node:path'
 import {root,compiler} from '../scripts/cpp.mjs'
 import {buildNative} from '../scripts/native.mjs'
@@ -35,6 +35,15 @@ await writeFile(resolve(contents,'Info.plist'),[
   '<key>CFBundlePackageType</key><string>APPL</string>',
   '<key>CFBundleShortVersionString</key><string>'+version+'</string>',
   '<key>CFBundleVersion</key><string>'+version+'</string>',
+  // Finder può proporre Incastro senza rivendicare tutti i JSON del Mac.
+  ...(test?[]:[
+    '<key>CFBundleDocumentTypes</key><array><dict>',
+    '<key>CFBundleTypeName</key><string>Progetto Incastro</string>',
+    '<key>CFBundleTypeRole</key><string>Editor</string>',
+    '<key>LSHandlerRank</key><string>Alternate</string>',
+    '<key>LSItemContentTypes</key><array><string>public.json</string></array>',
+    '</dict></array>'
+  ]),
   '<key>LSMinimumSystemVersion</key><string>14.0</string>',
   '<key>LSMultipleInstancesProhibited</key><true/>',
   '<key>NSHighResolutionCapable</key><true/>',
@@ -46,8 +55,16 @@ compiler('/usr/bin/codesign',['--verify','--strict','--deep',app])
 const output=resolve(root,test?'.build/mac-qa':'dist/desktop')
 await mkdir(output,{recursive:true})
 const final=resolve(output,'Incastro.app')
-let old
-try{await access(final);old=resolve(stage,'precedente.app')}catch(e){if(e.code!=='ENOENT')throw e}
-if(old)await rename(final,old)
-try{await rename(app,final)}catch(e){if(old)await rename(old,final);throw e}
+// Il Dock segue la cartella .app anche se si sposta. Mantieni la stessa
+// cartella e archivia solo il contenuto, senza una seconda app avviabile.
+const current=await lstat(final).catch(e=>{if(e.code!=='ENOENT')throw e})
+if(!current)await rename(app,final)
+else{
+  const installed=resolve(final,'Contents'),backup=resolve(stage,'precedente')
+  if(!current.isDirectory()||!(await lstat(installed)).isDirectory())
+    throw Error('Controlla la cartella di destinazione di Incastro.')
+  await rename(installed,backup)
+  try{await rename(contents,installed)}catch(e){await rename(backup,installed);throw e}
+  await rmdir(app) // Involucro vuoto della nuova compilazione.
+}
 console.log('Incastro per macOS · '+(test?'collaudo':'dist/desktop/Incastro.app'))

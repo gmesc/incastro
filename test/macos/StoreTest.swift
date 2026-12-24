@@ -37,6 +37,17 @@ struct StorageTest {
         try await expectFailure { try await store.save(key:project,text:"[1]") }
         try await expectFailure { try await store.save(key:project,text:String(repeating:"x",count:2200000)) }
         let first="{\"n\":1}",second="{\"n\":2}",third="{\"n\":3}"
+        let source = other.appendingPathComponent("Prova cucina.incastro.json")
+        try Data(first.utf8).write(to:source)
+        guard try await store.projectText(at:source) == first else { throw TestError.inconsistent }
+        try await expectFailure { _ = try await store.projectText(at:URL(string:"https://example.invalid/a.json")!) }
+        try await expectFailure { _ = try await store.projectText(at:index) }
+        let alias = other.appendingPathComponent("copia.json")
+        try fs.createSymbolicLink(at:alias,withDestinationURL:source)
+        try await expectFailure { _ = try await store.projectText(at:alias) }
+        try Data(repeating:32,count:1_000_001).write(to:source)
+        try await expectFailure { _ = try await store.projectText(at:source) }
+        print("Apertura locale · permessi di lettura, tipo e dimensione del file verificati")
         try await store.save(key:project,text:first)
         try await store.save(key:project,text:second)
         let broken=Data("{".utf8)

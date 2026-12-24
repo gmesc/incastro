@@ -1,11 +1,14 @@
 import AppKit
 import WebKit
+import UniformTypeIdentifiers
 
 @main @MainActor
 final class Incastro: NSObject, NSApplicationDelegate {
     private var window: Window?
     private var home: URL?
     private var waiting = false
+    private var requestedProjects = [URL]()
+    private var projectsReady = false
 
     static func main() {
         signal(SIGPIPE,SIG_IGN) // Un annullamento può chiudere la pipe durante la scrittura.
@@ -17,7 +20,7 @@ final class Incastro: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        Task {
+        Task { [self] in
             do {
                 let manager = FileManager.default
                 #if QA
@@ -35,6 +38,10 @@ final class Incastro: NSObject, NSApplicationDelegate {
                 installMenu()
                 let w = try Window(local:Resources(store),files:files)
                 window = w
+                w.bridge.projectsReady = { [weak self] in
+                    self?.projectsReady = true
+                    self?.openRequestedProject()
+                }
                 #if QA
                 let qa = try SmokeTest(w,home:directory)
                 try await qa.start()
@@ -54,6 +61,30 @@ final class Incastro: NSObject, NSApplicationDelegate {
                 NSApp.terminate(nil)
                 #endif
             }
+        }
+    }
+
+    // Finder può inviare l'evento prima di applicationDidFinishLaunching.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        requestedProjects.append(contentsOf:urls)
+        openRequestedProject()
+    }
+
+    private func openRequestedProject() {
+        guard projectsReady, let w = window, !requestedProjects.isEmpty else { return }
+        let urls = requestedProjects
+        requestedProjects.removeAll()
+        w.panel.makeKeyAndOrderFront(nil)
+        w.openProject(urls)
+    }
+
+    @objc private func chooseProject() {
+        guard let w = window, w.panel.attachedSheet == nil else { return }
+        let choose = NSOpenPanel()
+        choose.title = "Apri progetto Incastro"
+        choose.allowedContentTypes = [.json]
+        choose.beginSheetModal(for:w.panel) { [weak self] reply in
+            if reply == .OK { self?.application(NSApp,open:choose.urls) }
         }
     }
 
@@ -94,6 +125,7 @@ final class Incastro: NSObject, NSApplicationDelegate {
         program.addItem(withTitle:"Nascondi Incastro",action:#selector(NSApplication.hide(_:)),keyEquivalent:"h")
         program.addItem(withTitle:"Esci da Incastro",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
         let file = submenu("File")
+        file.addItem(withTitle:"Apri progetto…",action:#selector(chooseProject),keyEquivalent:"o").target = self
         file.addItem(withTitle:"Stampa…",action:#selector(printView),keyEquivalent:"p").target = self
         file.addItem(withTitle:"Chiudi",action:#selector(NSWindow.performClose(_:)),keyEquivalent:"w")
         let edit = submenu("Modifica")

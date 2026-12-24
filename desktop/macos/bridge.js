@@ -3,7 +3,7 @@
 // temporaneo del modello e nessun permesso di lettura per la pagina.
 (()=>{
   const send=(method,args={})=>window.webkit.messageHandlers.incastro.postMessage({method,...args})
-  let active=null,serial=0
+  let active=null,serial=0,openProject
   function base64(data){
     let text=''
     for(let i=0;i<data.length;i+=32768)text+=String.fromCharCode(...data.subarray(i,i+32768))
@@ -16,6 +16,11 @@
     return data
   }
   const api={
+    onProject(callback){
+      openProject=callback
+      return send('projectsReady')
+    },
+    importProject:text=>openProject(text),
     read:()=>send('read'),
     save:(key,text)=>send('save',{key,text}),
     cancel:()=>send('cancel'),

@@ -24,6 +24,11 @@ final class SmokeTest: NSObject, WKScriptMessageHandler {
     }
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let status = message.body as? String else { return }
+        if status == "APRI_PROGETTO" {
+            let url = home.appendingPathComponent("Libreria.cucina.incastro.json")
+            NSApp.delegate?.application?(NSApp,open:[url])
+            return
+        }
         print(String(status.prefix(340)))
         fflush(stdout)
         if status.hasPrefix("ERRORE") { exit(3) }

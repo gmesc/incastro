@@ -51,6 +51,34 @@ final class Window: NSObject, WKUIDelegate, WKNavigationDelegate, WKDownloadDele
         page.load(URLRequest(url:local.entry))
     }
 
+    func openProject(_ urls: [URL]) {
+        func warn(_ reason:String) {
+            let alert = NSAlert()
+            alert.messageText = "Impossibile aprire il progetto"
+            alert.informativeText = reason
+            alert.beginSheetModal(for:panel)
+        }
+        guard urls.count == 1, let url = urls.first else {
+            warn("Apri un solo progetto alla volta.")
+            return
+        }
+        Task {
+            do {
+                let text = try await local.store.projectText(at:url)
+                guard page.url == local.entry else { throw LocalIssue.invalid }
+                let result = try await page.callAsyncJavaScript(
+                    "return await window.incastroDesktop.importProject(text)",
+                    arguments:["text":text],contentWorld:.page)
+                guard let message = result as? String else { throw LocalIssue.invalid }
+                if !message.isEmpty { warn(message) }
+            } catch LocalIssue.tooLarge {
+                warn("Scegli un file JSON di dimensioni fino a 1 MB.")
+            } catch {
+                warn("Controlla di aver scelto un file JSON di Incastro e di avere i permessi di lettura.")
+            }
+        }
+    }
+
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         guard let url = action.request.url else { decisionHandler(.cancel); return }

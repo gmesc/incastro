@@ -9,6 +9,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
     private var writer: Task<Void,Never>?
     private var serial = 0
     private var errors = Set<String>()
+    var projectsReady: (() -> Void)?
     var busy: Bool { writer != nil }
     var unsaved: Bool { !errors.isEmpty }
     func cancel() { job?.cancel() }
@@ -29,6 +30,9 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
             return
         }
         switch method {
+        case "projectsReady":
+            reply(true,nil)
+            projectsReady?()
         case "read":
             Task {
                 do { reply(try await local.store.documents(),nil) }

@@ -111,6 +111,15 @@ actor Store {
         return data
     }
 
+    // URL indicato dal Finder o dal selettore nativo, mai dalla pagina.
+    func projectText(at url: URL) throws -> String {
+        guard url.isFileURL, (url.host ?? "").isEmpty || url.host == "localhost",
+              url.pathExtension.lowercased() == "json" else { throw LocalIssue.invalid }
+        let data = try read(url, 1_000_000)
+        guard let text = String(data:data,encoding:.utf8) else { throw LocalIssue.invalid }
+        return text
+    }
+
     private func write(_ data: Data, _ url: URL) throws {
         if let meta = try? files.attributesOfItem(atPath:url.path),
            meta[.type] as? FileAttributeType != .typeRegular { throw LocalIssue.invalid }
