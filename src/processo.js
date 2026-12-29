@@ -87,6 +87,7 @@ export function buildOperations(ctx,opt=processDefaults()){
     return id
   }
   const initial=task('bench','Verifiche preliminari','Controlla versione, materiali, spessori, dime, solco su scarto, appoggi, protezioni e aspirazione.','Progetto',e.setup)
+  if(m.detailIssue)task('pending','Dettagli sospesi',m.detailIssue,'Progetto',0,[initial],[m.detailIssue])
   if(layout.unplaced.length)warn.push('Senza collocazione · '+layout.unplaced.join(', '))
   const pending=m.parts.flatMap(o=>(o.cutouts||[]).filter(c=>!c.checked||c.issue).map(c=>c.id))
   if(pending.length)warn.push('Scassi provvisori. Conferma dime e controlli di posa prima del taglio · '+pending.join(', '))
@@ -170,6 +171,9 @@ export function buildOperations(ctx,opt=processDefaults()){
         (o.kind==='V'?'Dal basso ':'Da sinistra ')+fmt(r.start)+' – '+fmt(r.start+r.length)+' · dal retro '+fmt(r.offset)+
         ' · larghezza '+fmt(r.width)+(r.bit?' · fresa Ø '+fmt(r.bit):'')+' · verifica gli arresti su scarto.',code,e.channel,[last])
     }
+    for(const op of o.operations||[]){
+      last=task(op.tool,op.title,op.note+' · vedi tavola '+code,code,op.tool==='tsc'?e.tsc:op.tool==='bench'?0:opt.gripTime??processDefaults().gripTime,[last],['Tempo indicativo per gruppo. Verifica quote, accessibilità, utensile e componenti sul campione.'])
+    }
     if(o.recessIssue){
       last=task('pending','Presa sospesa',o.recessIssue,code,0,[last],[o.recessIssue])
     }else if(o.recess){
@@ -229,7 +233,7 @@ export function buildOperations(ctx,opt=processDefaults()){
       if(h.jig)notes.push('Determina l’arresto con la dima e verifica su scarto.')
       if(h.through)notes.push('Foro passante · prepara un martire e verifica il lato di uscita.')
       if(lr&&!disabled)lrCount++
-      const setup=connectors[h.key][0]+' · Ø '+h.d+(h.round?'':' · apertura '+fmt(h.width))+' · '+h.depthText
+      const setup=(h.system||connectors[h.key][0])+' · Ø '+h.d+(h.round?'':' · apertura '+fmt(h.width))+' · '+h.depthText
       last=task(unavailable||disabled?'pending':h.tool,setup,connectorText(h),code,
         h.tool==='domino'?e.mortise:h.tool==='xl'?f.xlTime:lr?f.lrTime:opt.drill,[last],notes)
     }
@@ -239,7 +243,7 @@ export function buildOperations(ctx,opt=processDefaults()){
   for(const item of m.connectors?.missing||[]){
     const msg=connectorWarning(item)
     warn.push(msg)
-    complete.push(task('pending',connectorLabel(item.key),msg,'Connettori',0,[initial],[msg]))
+    complete.push(task('pending',item.system||connectorLabel(item.key),msg,'Connettori',0,[initial],[msg]))
   }
   if(m.connectors?.groups.length){
     const n=m.connectors.groups.length

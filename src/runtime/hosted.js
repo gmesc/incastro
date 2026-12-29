@@ -1,5 +1,24 @@
 // Questa estensione è inclusa solo nell'edizione servita tramite sessione HTTPS.
-import './start.js'
+import {prepareDraft} from './draft.js'
+
+const fragment=location.hash
+const isDraft=s=>s.startsWith('#bozza=')
+addEventListener('hashchange',()=>{
+  if(fragment!==location.hash&&(isDraft(fragment)||isDraft(location.hash)))location.reload()
+})
+async function openWorkspace(){
+  if(isDraft(fragment))await prepareDraft(fragment)
+  await import('./start.js')
+}
+openWorkspace().catch(error=>{
+  const notice=document.createElement('p'),link=document.createElement('a')
+  notice.setAttribute('role','alert')
+  notice.textContent='Impossibile aprire la bozza. '+error.message+' '
+  link.href='/app'
+  link.textContent='Torna a Incastro'
+  notice.append(link)
+  document.body.replaceChildren(notice)
+})
 
 const control=document.createElement('button')
 control.type='button'

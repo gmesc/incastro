@@ -24,3 +24,6 @@ node_modules/
 /dist/
 /desktop/output/
 /desktop/.stage/
+
+# Registro di lavoro locale tra le conversazioni
+/docs/COORDINAMENTO-UX.md

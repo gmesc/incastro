@@ -52,6 +52,7 @@
       </div>
     </nav>
     <div class="actions tbar">
+      <button id="findControl" class="iconButton" data-act="find" title="Cerca nel progetto (⌘ K o Ctrl K)" aria-label="Cerca nel progetto" aria-haspopup="dialog" aria-keyshortcuts="Meta+k Control+k"><span data-i="search"></span><span>Cerca</span></button>
       <button class="iconButton" data-act="undo" title="Annulla (⌘ Z)" id="undo" data-i="undo"></button>
       <button class="iconButton" data-act="redo" title="Ripeti (⇧ ⌘ Z)" id="redo" data-i="redo"></button>
       <i class="sep"></i>
@@ -113,7 +114,8 @@
         <button type="button" id="spaceHand" class="outline" hidden><span data-i="flipDoor"></span><span></span></button>
         <small id="spaceHint" role="status" hidden></small>
         <div id="shelfActions">
-          <button id="setLevels" data-act="levels" title="Modifica quote e spessori dei ripiani"><span data-i="edit"></span>Quote<span class="longLabel"> e spessori</span></button>
+          <button id="setLevels" data-act="levels" title="Modifica quota, profondità e spessore dei ripiani"><span data-i="edit"></span>Quote<span class="longLabel"> e spessori</span></button>
+          <button type="button" id="insideTools" data-act="insideMenu" aria-haspopup="dialog" title="Ripiani, separatori e sponde">Interni</button>
           <button type="button" id="hardwareTools" class="iconButton" data-act="hardware" aria-label="Frontali e posa" title="Frontali e posa · Ante e cassetti" data-i="settings"></button>
         </div>
       </div>
@@ -150,6 +152,8 @@
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><circle cx="4" cy="10" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="16" cy="10" r="1.5"/></svg>
         </button>
         <div id="extraViews">
+          <button id="selectHandles" data-act="selectHandles" title="Seleziona ante e cassetti per muovere le maniglie insieme · Maiusc + clic" aria-pressed="false" hidden>Seleziona ante</button>
+          <button id="manageComponents" data-act="modelComponents" title="Scegli, confronta e rimuovi i componenti">Componenti</button>
           <button id="editJoints" data-act="editJoints" title="Scegli il serraggio di ogni giunto sul modello">Giunti 3D</button>
           <button id="kitView" data-act="kitView" title="Connettori smontabili in 3D e montaggio" hidden>Kit K</button>
           <button id="emptyLocks" data-act="emptyLocks" title="Mostra le sedi dei connettori senza ferramenta" aria-pressed="false" hidden>Sedi vuote</button>

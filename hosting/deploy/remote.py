@@ -41,6 +41,26 @@ PUBLIC_TRANSITION = {
         "fd44708fd0119c6c3b0f6eb31c87c5f27855289f27ab0576bc47b52e5bb38ec9",
     ),
 }
+# Il cambio di router, il nuovo endpoint e la conservazione del frammento
+# al login sono vincolati alle versioni verificate, inclusa la prima installazione.
+MCP_TRANSITION = {
+    "server/access.php": (
+        "8e10a5dc970c3aa8dc8bb8a9552902e05195a3af9395941592cc3b18970221dd",
+        "4b3f1d92c81435eb7d8a72822fd5c20e822f7c45858856e96ce8bba2ebc40afe",
+    ),
+    "server/mcp.php": (
+        None,
+        "38b2adb61abe479cc6451195cddbbb6a34c4b4e8bc2a1cb86616f72e8ba6e770",
+    ),
+    "login/accesso.js": (
+        "ed4d4775803bf9da5f6d155e83adc1f455db8314d99f90c59073d0c2de70b1b9",
+        "fbee695dba4c68385f72ec68d6974f26031d50dfd7df8d4a4968844cdfef31a7",
+    ),
+    "login/index.html": (
+        "063324e96650280fc3af6b7fcd1c44c6222c8776554694c6492652ec8e70eb0b",
+        "a00b3a5822000cff7d4952f791f6d511f20f6f869a6d89ea8ca60a0e66474979",
+    ),
+}
 SITE_NAME = (
     r"site/(?:index\.html|guida/index\.html|OFL-Atkinson\.txt|LICENSE-three\.txt"
     r"|favicon\.(?:svg|ico)|favicon-(?:16|32|48)\.png|apple-touch-icon\.png"
@@ -277,6 +297,12 @@ def check_update(current, files):
     check({"site/index.html", "site/guida/index.html"} <= set(files), "missing-site")
     if not changed:
         check("site/index.html" in current, "server-change")
+        return
+    if changed == set(MCP_TRANSITION):
+        check("site/index.html" in current, "server-change")
+        for k, pair in MCP_TRANSITION.items():
+            previous = digest(current[k]) if k in current else None
+            check(k in files and (previous, digest(files[k])) == pair, "server-change")
         return
     check(not any(k.startswith("site/") for k in current)
           and changed == set(PUBLIC_TRANSITION), "server-change")

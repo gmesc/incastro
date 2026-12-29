@@ -22,6 +22,9 @@ async function verify(){
       assert.ok(file.status===200&&file.data.equals(await local('site/'+name)))
     }))
   }
+  const mcp=await read(origin+'/mcp')
+  assert.ok(mcp.status===401&&mcp.headers.get('set-cookie')===null)
+  assert.equal((await fetch(origin+'/bozza',{method:'POST',redirect:'error'})).status,401)
   const page=await read(origin+'/app')
   assert.ok(page.status===200&&page.data.includes('Accedi a Incastro')&&!page.data.includes('__CSRF__'))
   assert.ok(page.headers.get('cache-control')?.includes('no-store'))
@@ -30,7 +33,7 @@ async function verify(){
     assert.ok(online.status===200&&online.data.equals(await local('login/'+asset)))
   }
   const {assets}=JSON.parse(await local('app/manifest.json'))
-  const sample=['manifest.json','sessione',...['.wasm','.js','.json','.webp','.bin'].map(ext=>Object.keys(assets).find(k=>k.endsWith(ext)))]
+  const sample=['manifest.json','sessione',...['.wasm','.js','.json','.webp','.bin','.css'].map(ext=>Object.keys(assets).find(k=>k.endsWith(ext)))]
   for(const path of sample){
     assert.ok(path)
     const res=await read(origin+'/'+path)

@@ -4,7 +4,7 @@ const {createHash}=require('node:crypto')
 const {atomic,folder,readBounded}=require('./disk.cjs')
 const digest=b=>createHash('sha256').update(b).digest('hex')
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8',
-  '.json':'application/json','.wasm':'application/wasm','.bin':'application/octet-stream','.webp':'image/webp'}
+  '.css':'text/css; charset=utf-8','.json':'application/json','.wasm':'application/wasm','.bin':'application/octet-stream','.webp':'image/webp'}
 
 async function installAssets(home,bundle){
   const source=await readBounded(join(bundle,'manifest.json'),1024*1024)
@@ -27,7 +27,7 @@ async function installAssets(home,bundle){
     return clean
   }
   for(const [key,meta] of files){
-    if(key!=='index.html'&&!/^assets\/[a-z0-9-]+\.[0-9a-f]{16}\.(js|json|wasm|bin|webp)$/.test(key)||
+    if(key!=='index.html'&&!/^assets\/[a-z0-9-]+\.[0-9a-f]{16}\.(js|json|wasm|bin|webp|css)$/.test(key)||
       !Number.isSafeInteger(meta.bytes)||meta.bytes<1||meta.bytes>32*1024*1024||
       !/^[a-f0-9]{64}$/.test(meta.sha256))throw Error('Elenco risorse non valido.')
     await verified(key)

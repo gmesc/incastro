@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node src/build.mjs",
     "test": "node --test test/*.test.js",
-    "test:ui": "node test/spazio.mjs && node test/fascicolo.mjs && node test/shop.mjs && node test/postazione.mjs && node test/coerenza.mjs && node test/progetti.mjs && node test/configurazione.mjs && node test/percorso.mjs && node test/inventario.mjs && node test/frontali.mjs && node test/grafica.mjs && node test/parco.mjs && node test/composizioni.mjs",
+    "test:ui": "node test/dettagli-ui.mjs && node test/gruppi-ruote-ui.mjs && node test/trascina-prese-ui.mjs && node test/gruppo-live-ui.mjs && node test/modello-composizione.mjs && node test/quote3d-ui.mjs && node test/azioni-ux.mjs && node test/aperture-ui.mjs && node test/eccentrici-locali-ui.mjs && node test/spazio.mjs && node test/fascicolo.mjs && node test/shop.mjs && node test/postazione.mjs && node test/coerenza.mjs && node test/progetti.mjs && node test/configurazione.mjs && node test/percorso.mjs && node test/inventario.mjs && node test/frontali.mjs && node test/grafica.mjs && node test/parco.mjs && node test/composizioni.mjs",
     "examples": "node src/esempi.mjs",
     "build:favicon": "node scripts/favicon.mjs",
     "build:presentazione": "node presentazione/build.mjs",
@@ -38,6 +38,7 @@
     "@tesseract.js-data/deu": "1.0.0",
     "@tesseract.js-data/eng": "1.0.0",
     "@tesseract.js-data/ita": "1.0.0",
+    "manifold-3d": "4.0.0",
     "pdfjs-dist": "6.2.108",
     "tesseract.js-core": "7.0.0",
     "three": "0.187.0"

@@ -1,6 +1,7 @@
 import {editablePair} from './giunti-locali.js'
 import {routeCorrections} from './correzioni.js'
-import {fasteningModes,fasteningHelp,fasteningText} from './serraggio.js'
+import {camFields} from './eccentrici.js'
+import {fasteningChoices,fasteningHelp,fasteningText} from './serraggio.js'
 import {connectorRows,connectorWarning,cutTitles,connectorNotice} from './connettori.js'
 import {isBackJoint,passNote,hasBackDomino} from './schiena.js'
 import {references,startOf} from './giunti-pannelli.js'
@@ -30,7 +31,7 @@ export function dominoFields(p,m,{section,select,field,toggle,act,count}){
   const types=availableProfiles(p),xl=d.machine==='xl'
   const z=p.plinth||plinthDefaults()
   return (p.corrections?act('resetCorrections','Rimuovi correzioni locali','reset','outline'):'')+section('Festool '+machineFor(d),select('method',back?'Scocca':'Sistema',p.method,[['domino','DOMINO'],['none','Nessuno']])+
-    (p.family?'':select('fastening','Serraggio',p.fastening||'manual',fasteningModes)+'<p class="note">'+fasteningHelp(p)+'</p>')+
+    (p.family?'':select('fastening','Serraggio',p.fastening||'manual',fasteningChoices(p))+camFields(p,select)+'<p class="note">'+fasteningHelp(p)+'</p>')+
     (back&&p.smartBack?'<p class="note">Giunti automatici per i soli pannelli a DOMINO e i loro appoggi.</p>':back?'<p class="note">Giunti S1 automatici sui quattro lati, indipendenti da quelli della scocca.</p>':'')+
     (on?select('domino.machine','Fresatrice',d.machine,[['domino','DF 500'],['xl','DF 700 XL']])+select('domino.wood','Tassello',d.wood,[['beech','Faggio'],['sipo','Sipo']])+(p.method==='none'?'':select('domino.mode','Scelta',d.mode,[['auto','Automatica'],['manual','Manuale']]))+
       (auto?'':select('domino.size','Tassello',d.size,sizesFor(d).map(o=>[o.key,o.label]))+
@@ -54,12 +55,12 @@ export function dominoFields(p,m,{section,select,field,toggle,act,count}){
       '<p class="note">La scelta equilibrata usa la coppia di tacche più simmetrica che entra nei due pezzi. L’altra dà priorità alla mortasa meno profonda in faccia.</p>'+
       select('domino.locating','Riferimento lungo la fila',d.locating||'stops',locatingChoices)+
       '<p class="note">I fogli abbinano battute e perni alle quote esatte già previste. Per gli altri centri indicano la tacca da allineare alla traccia.</p>'+
-      field('margin','Bordo al centro',p.margin)+
+      field('margin','Primo centro dal bordo',p.margin)+
       select('domino.reference','Asse in costa',d.reference,[['center','Centrato'],['low','10 dal riferimento'],['high','10 dal lato opposto']])+
       '<p class="note">Il riferimento sullo spessore è il basso sui piani, la sinistra sui montanti e il fronte sulle fasce e su S1. Vedi la quota C della singola costa.</p>'+
       select('domino.fit','Asole in faccia',d.fit,xl?[['tight','Precise'],['play','Gioco +3']]:[['tight','Precise'],['play','Gioco +6'],['wide','Gioco +10']])+
       '<p class="note">'+(playOf(d)?'Prima asola precisa, successive più larghe di '+playOf(d)+' mm solo sulla faccia.':'Tutte le asole hanno la larghezza stretta.')+' Margine misurato dal fronte e dal limite utile sul retro.</p>')+
-      section('Criteri della proposta',field('domino.pitch','Interasse max',d.pitch)+(p.family?'':field('domino.step','Fascia di carico',d.step,'','kg'))+
+      section('Criteri della proposta',field('domino.pitch','Interasse massimo',d.pitch)+(p.family?'':field('domino.step','Fascia di carico',d.step,'','kg'))+
         '<p class="note">Parametri di pianificazione da adattare alle tue prove. Il conteggio non indica la portata di un tassello.</p>'+
         act('dominoRules','Come viene scelta la misura','help','link')):'')
 }

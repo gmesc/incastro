@@ -1,3 +1,4 @@
+import {detailedPanel} from './engine/detail-solids.js'
 import {routedSurfaces,contains,matchRims} from './solido-cave.js'
 import {cutProfile} from './prese.js'
 import {turnHole,centerOf} from './rotazione.js'
@@ -50,7 +51,11 @@ export function solid(){
       normals.push(normal.x,normal.y,normal.z)
       shade.push(light)
     }
-    for(const [a,b,c] of match?matchRims(triangles,all,u,v):triangles){
+    // Anche su una faccia piana il ponte fra fori allineati può saltare
+    // un vertice di un'asola. Una triangolazione completa ha V + 2F − 2
+    // triangoli per V vertici e F fori. Ricuci solo se mancano triangoli.
+    const skipped=holes.length>0&&triangles.length<all.length+2*holes.length-2
+    for(const [a,b,c] of match||skipped?matchRims(triangles,all,u,v):triangles){
       const ab=all[b].clone().sub(all[a]),ac=all[c].clone().sub(all[a])
       if(ab.cross(ac).dot(normal)>0)indices.push(start+a,start+b,start+c)
       else indices.push(start+a,start+c,start+b)
@@ -167,6 +172,7 @@ function recessSurfaces(piece,polygon){
 }
 export function machinedGeometry(piece,groove,pockets){
   if(piece.turned)return machinedGeometry({...piece,turned:false},groove,pockets.map(p=>turnHole(p,centerOf(piece)))).rotateY(Math.PI)
+  if(piece.operations?.length)return detailedPanel(piece,machinedGeometry({...piece,operations:null},groove,pockets))
   const {polygon,walls,geometry}=solid()
   const midpoint=new Vector3(...piece.xyz.map((v,k)=>v+piece.size[k]/2))
   // Un kit può avere due ingressi sullo stesso pannello. Trattiamo

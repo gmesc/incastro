@@ -5,6 +5,9 @@ import {mats,plyCount} from './finiture.js'
 import {superfici,birchEdges,tintedMDF} from './superfici.js'
 import {applianceMeshes} from './cucina3d.js'
 import {family,thread} from './fissaggi.js'
+import {openerKey,openers} from './aperture.js'
+import {camSample} from './eccentrici.js'
+import {connectorGeometry} from './connettori3d.js'
 import {tableKey} from './famiglie.js'
 import {cupPattern} from './shop-progetto.js'
 
@@ -108,6 +111,28 @@ export function sample3D(a,coat){
       add('Campione',g,0,0,0,mat)
       break
     }
+    case 'opener':{
+      const k=openerKey(a.id),item=openers[k],length=item?.depth
+      if(length){
+        const barrel=(name,r,h,x,color)=>{tube(name,r,h,x,0,0,color).rotation.z=Math.PI/2}
+        const coat=k==='blum956a'?light:k==='salicePush'?metal:plastic
+        barrel('Corpo da incasso',5,length,0,coat)
+        for(let i=1;i<=5;i++)barrel('Nervatura',5.14,1,length/2-3*i,coat)
+        barrel('Battuta',5.65,1,length/2+.5,dark)
+        barrel('Puntale',4.2,8,length/2+5,metal)
+        barrel('Magnete',3.3,1,length/2+9.5,plastic)
+        if(k==='salicePush')box('Controcricchetto adesivo',1,14,20,length/2+15,0,0,metal)
+        else barrel('Piastrina',7,1,length/2+15,metal)
+      }else{
+        // Pittogramma tridimensionale della posa interna, privo di forature.
+        const wide=k==='ikeaUtrusta'
+        box('Supporto indicativo',62,2,wide?30:20,0,-8,0,metal)
+        box('Corpo applicato',60,14,16,0,0,0,wide?metal:light)
+        box('Cursore',22,9,10,39,0,0,dark)
+        tube('Punto di pressione',6,3,51,0,0,plastic).rotation.z=Math.PI/2
+      }
+      break
+    }
     case 'hinge':{
       const r=finite(d.diametro_scodellino_mm,35,100)/2,h=finite(d.profondita_scodellino_mm,13,50)
       const black=/nero/i.test(a.name),coat=black?dark:metal
@@ -203,6 +228,11 @@ export function sample3D(a,coat){
     case 'woodScrew':case 'machineScrew':
     case 'connector':{
       const type=family(a)
+      const sample=camSample(a.id)
+      if(sample){
+        add(a.name,connectorGeometry(sample),0,0,0)
+        break
+      }
       const metric=finite(Number(thread(a).slice(1)),6,100)
       const diam=finite(d.diametro_mm,metric+6,100)
       const len=finite(d.lunghezza_mm,18,600)

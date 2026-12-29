@@ -9,7 +9,7 @@ import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
 import {once} from 'node:events'
 
-const mime={js:'text/javascript',html:'text/html',json:'application/json',webp:'image/webp',wasm:'application/wasm'}
+const mime={css:'text/css',js:'text/javascript',html:'text/html',json:'application/json',webp:'image/webp',wasm:'application/wasm'}
 const {assets}=JSON.parse(await readFile('dist/web/manifest.json'))
 let damage=''
 const server=createServer(async(req,res)=>{

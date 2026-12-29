@@ -15,9 +15,10 @@ export async function buildEdition({format='portable',local=false,empty=false,se
   const external=format==='web',lite=format==='lite'
   if(session&&(!external||local||empty))throw Error('Accesso riservato alla versione web con cataloghi di distribuzione.')
   if(local&&format!=='portable')throw Error('I dati personali sono riservati alla copia privata.')
-  const {files,nodes,resource,image,script}=assetStore(external)
+  const {files,nodes,resource,image,script,stylesheet}=assetStore(external)
   resource('shop-seed',await catalogues({local,empty}))
   resource('kernel',await kernel())
+  resource('detail-engine',await readFile(new URL(import.meta.resolve('manifold-3d/manifold.wasm'))))
   for(const [name,file] of [['render-worker','render/worker.js'],['motion-worker','engine/motion-worker.js'],['import-worker','import/worker.js']]){
     const {outputFiles}=await build({entryPoints:[path(file)],bundle:true,write:false,minify:true,format:'iife',target:'es2022'})
     resource(name,outputFiles[0].text)
@@ -32,7 +33,7 @@ export async function buildEdition({format='portable',local=false,empty=false,se
     license:await read('../Panelizer-LICENSE.txt')+'\n'+await read('fonti/OFL-Atkinson.txt')
   }
   lab.integrity=sri(lab.script)
-  const {outputFiles}=await build({entryPoints:[path(session?'runtime/hosted.js':'runtime/start.js')],define:{INCASTRO_SESSION:JSON.stringify(session),LAB_ASSETS:JSON.stringify(lab)},bundle:true,write:false,minify:true,format:'iife',target:'es2022'})
+  const {outputFiles}=await build({entryPoints:[path(session?'runtime/hosted.js':'runtime/start.js')],external:['node:module'],define:{'globalThis.process':'undefined','import.meta.url':'"file:///manifold.js"',INCASTRO_SESSION:JSON.stringify(session),LAB_ASSETS:JSON.stringify(lab)},bundle:true,write:false,minify:true,format:'iife',target:'es2022'})
   const coreFile=name=>readFile(new URL(name,import.meta.resolve('tesseract.js-core')))
   const pdfFile=file=>readFile(new URL(file,import.meta.resolve('pdfjs-dist')),'utf8')
   if(!lite){
@@ -56,9 +57,9 @@ export async function buildEdition({format='portable',local=false,empty=false,se
       resource('ocr-'+lang,await readFile(file))
     }
   }
-  const licenses=await Promise.all([read('fonti/OFL-Atkinson.txt'),read('ocr-notices.txt'),coreFile('LICENSE'),pdfFile('../LICENSE'),readFile(new URL('../LICENSE',import.meta.resolve('three')),'utf8'),read('../Panelizer-LICENSE.txt')])
+  const licenses=await Promise.all([read('../node_modules/manifold-3d/LICENSE'),read('fonti/OFL-Atkinson.txt'),read('ocr-notices.txt'),coreFile('LICENSE'),pdfFile('../LICENSE'),readFile(new URL('../LICENSE',import.meta.resolve('three')),'utf8'),read('../Panelizer-LICENSE.txt')])
   const layers=['swiss','comandi','stile','officina','assistente','riferimento','giunti','stampa','tavole','cucina',
-    'comune','spazio-base','spazio','pannelli','frontali','moduli','integrazione','shop','strumenti','runtime/history','engine/bending','render/studio','vista-base','uniforme','progetti','composizione','percorso-progetto','ferramenta-ui','avvio','progetto']
+    'comune','spazio-base','spazio','pannelli','frontali','moduli','integrazione','shop','strumenti','runtime/history','engine/bending','render/studio','vista-base','uniforme','progetti','composizione','percorso-progetto','ferramenta-ui','avvio','progetto','quote','azioni-modello','ricerca-tecnica','aperture']
   let css=(await Promise.all(layers.map(name=>read(name+'.css')))).join('\n')
   const fontRule=/@font-face\s*\{[^}]*\}/g
   let fonts=css.match(fontRule).join('\n')
@@ -77,7 +78,7 @@ export async function buildEdition({format='portable',local=false,empty=false,se
   const csp=[
     "default-src 'none'", "base-uri 'none'", "object-src 'none'", "form-action 'none'",
     "script-src '"+sri(bundle)+"' '"+lab.integrity+"' 'wasm-unsafe-eval' blob:",
-    "worker-src blob:", "frame-src 'self' blob:", "style-src 'unsafe-inline'", "font-src data:",
+    "worker-src blob:", "frame-src 'self' blob:", "style-src "+self+"'unsafe-inline'", "font-src data:",
     "img-src "+self+"data: blob:", "connect-src "+self+"blob: data:"
   ].join('; ')
   if(lite)css+='\n[data-hw=pdf],[data-wall-pdf]{display:none!important}'
@@ -86,7 +87,7 @@ export async function buildEdition({format='portable',local=false,empty=false,se
     .replace('/*CSP*/',()=>csp)
     .replace('<html lang="it">',()=>'<html lang="it" data-edition="'+format+'" data-version="'+version+'">')
     .replace('<!--shop-data-->',()=>nodes.join('\n')).replace('/*FONTS*/',()=>fonts)
-    .replace('<!--finishes-->',()=>finishes.join('\n')).replace('/*STYLE*/',()=>css)
+    .replace('<!--finishes-->',()=>finishes.join('\n')).replace('<style>/*STYLE*/</style>',()=>stylesheet(css))
     .replace('<script>/*BUNDLE*/</script>',()=>script(bundle))
   const entry=external?'index.html':'Incastro.html'
   files.set(entry,Buffer.from(html))

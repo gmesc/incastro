@@ -1,0 +1,93 @@
+import {jointChoices} from './giunti-locali.js'
+import {evidenceText} from './avvisi-giunti.js'
+
+export const pinLines='<svg aria-hidden="true"><path/><path/><path class="joint-conflicts"/><path class="joint-obstacle"/><circle class="joint-target" r="6" visibility="hidden"/></svg>'
+
+// La punta della linea resta sulla lavorazione. Sposta solo il pulsante
+// se due facce si sovrappongono in proiezione, anche dopo una rotazione.
+export function projectPins(layer,items,project,width,height){
+  const gap=width<500?25:28,pad=gap/2+2,placed=[]
+  let lines='',selected='',marker,conflicts='',obstacle=''
+  const inside=(x,y)=>x>=pad&&y>=pad&&x<=width-pad&&y<=height-pad
+  for(const [i,q] of items.entries()){
+    const btn=layer.children[i+1]
+    const active=btn.getAttribute('aria-pressed')==='true',d=q.problem?.diagnosis
+    const [u,v]=project(d?.point||q.point)
+    if(active&&q.problem){
+      marker=[u,v]
+      if(d?.near){
+        const [x,y]=project(d.near)
+        obstacle='M'+u+' '+v+'L'+x+' '+y+'m-5 -5l10 10m0 -10l-10 10'
+      }else if(d?.label==='Lunghezza del contatto'){
+        const end=[...q.start]
+        end[q.c.run]+=q.direction*q.c.length
+        obstacle='M'+project(q.start).join(' ')+'L'+project(end).join(' ')
+      }
+    }
+    btn.hidden=u<0||v<0||u>width||v>height
+    if(btn.hidden)continue
+    const [a,b]=project(q.pin)
+    const distance=Math.hypot(a-u,b-v)||1
+    const f=q.problem?32/distance:Math.min(1,18/distance)
+    let x=Math.max(pad,Math.min(width-pad,u+(a-u)*f)),y=Math.max(pad,Math.min(height-pad,v+(b-v)*f))
+    const free=(x,y)=>inside(x,y)&&(!q.problem||Math.hypot(x-u,y-v)>=gap)&&placed.every(([a,b])=>(x-a)**2+(y-b)**2>=gap**2)
+    if(!free(x,y)){
+      search: for(let n=1;n<=4;n++)for(let j=0;j<8*n;j++){
+        const angle=Math.atan2(b-v,a-u)+j*Math.PI/(4*n)
+        const X=x+Math.cos(angle)*n*(gap+1),Y=y+Math.sin(angle)*n*(gap+1)
+        if(free(X,Y)){x=X;y=Y;break search}
+      }
+    }
+    placed.push([x,y])
+    btn.style.left=x+'px'
+    btn.style.top=y+'px'
+    const line='M'+u+' '+v+'L'+x+' '+y
+    if(q.problem)conflicts+=line+'M'+u+' '+v+'m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0'
+    else if(active||btn.classList.contains('paired'))selected+=line
+    else lines+=line
+  }
+  const svg=layer.firstElementChild
+  svg.children[0].setAttribute('d',lines)
+  svg.children[1].setAttribute('d',selected)
+  svg.querySelector('.joint-conflicts').setAttribute('d',conflicts)
+  svg.querySelector('.joint-obstacle').setAttribute('d',obstacle)
+  const target=svg.querySelector('.joint-target')
+  if(target){
+    target.setAttribute('visibility',marker?'visible':'hidden')
+    if(marker){target.setAttribute('cx',marker[0]);target.setAttribute('cy',marker[1])}
+  }
+}
+
+// Nel modello principale mostriamo solo i conflitti. Le posizioni sono
+// quelle di Giunti 3D e seguono la camera anche a frontali chiusi.
+export function jointAlerts(host){
+  const layer=document.createElement('div')
+  layer.className='joint-alerts'
+  let plan,items=[]
+  function draw(model,project,width,height,hide){
+    if(plan!==model.connectors){
+      plan=model.connectors
+      layer.remove()
+      items=plan?.missing.some(o=>o.key==='cam34'&&o.ref&&!o.orphan)?
+        jointChoices(plan,model).filter(q=>q.problem?.key==='cam34'):[]
+      if(items.length){
+        layer.innerHTML=pinLines
+        for(const q of items){
+          const button=document.createElement('button')
+          button.type='button'
+          button.dataset.act='editJoints'
+          button.dataset.problem=q.ref
+          button.textContent='!'
+          button.title=[q.edge+' ↔ '+q.face,q.problem.system,evidenceText(q.problem.diagnosis)||q.problem.reason].filter(Boolean).join(' · ')
+          button.setAttribute('aria-label','Verifica giunto '+button.title)
+          layer.append(button)
+        }
+        host.append(layer)
+      }else layer.replaceChildren()
+    }
+    if(!items.length)return
+    layer.hidden=!!hide
+    if(!hide)projectPins(layer,items,project,width,height)
+  }
+  return {draw,dispose:()=>layer.remove()}
+}

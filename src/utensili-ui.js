@@ -1,4 +1,5 @@
-import {dryFit,fasteningModes,fasteningHelp,dominoBase} from './serraggio.js'
+import {camFields} from './eccentrici.js'
+import {dryFit,fasteningChoices,fasteningHelp,dominoBase} from './serraggio.js'
 import {blades,bladeFor,rails,locations,sawModes,connectors,caps8,caps14} from './parco.js'
 import {woodCodes,rodCodes} from './consumi.js'
 import {diameters,xlDiameters} from './domino.js'
@@ -92,7 +93,7 @@ export function machineSidebar(file,q,opt,combined,section){
     '<code>tipo;nome;corsa;diametro<br>binario;Guida A;1250;<br>fresa;Fresa A;;6</code>'+
     button('tool-model','Scarica esempio JSON','link')+'</details>'
   const qty=(key,label)=>field('order.'+key,label,file.order[key],'pz')
-  const fastening=file.family?'':select('fastening','Serraggio',file.fastening||'manual',fasteningModes)+
+  const fastening=file.family?'':select('fastening','Serraggio',file.fastening||'manual',fasteningChoices(file))+'<div data-cam></div>'+
     '<p class="note" data-fastening></p>'
   const supplies=fastening+machine('Tasselli DOMINO',select('domino.wood','Legno',d.wood,[['beech','Faggio'],['sipo','Sipo']])+
       use('rods','Aste da Ø 8 in su')+note('Per i formati XL in Sipo privi di tasselli pronti si usano sempre aste da 750 mm. Verifica taglio e sagomatura.')+
@@ -127,6 +128,7 @@ export function syncMachines(settings,file,all=false){
     input.setCustomValidity('')
   }
   const help=settings.querySelector('[data-fastening]')
+  if(help)settings.querySelector('[data-cam]').innerHTML=camFields(file,select)
   for(const input of settings.querySelectorAll('[name^="order."]'))input.disabled=dominoBase(file)
   if(help)help.textContent=fasteningHelp(file)+(dryFit(file)&&!dominoBase(file)?' I kit inseriti a mano usano i punti rimasti liberi.':'')
   settings.querySelector('[data-glue]').hidden=dryFit(file)

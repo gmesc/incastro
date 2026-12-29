@@ -1,0 +1,76 @@
+import {chromium} from 'playwright'
+import {pathToFileURL} from 'node:url'
+import {workbench} from './avvio-ui.mjs'
+import assert from 'node:assert/strict'
+import {hardwareExample} from '../src/mobile.js'
+import {kitchenExample} from '../src/cucina.js'
+
+const browser=await chromium.launch({channel:'chrome',headless:true,args:['--disable-background-networking','--disable-sync','--enable-unsafe-swiftshader']})
+const page=await browser.newPage({offline:true,viewport:{width:1360,height:845}})
+const errors=[]
+page.on('pageerror',e=>{errors.push(e.message);console.error(e.message,e.stack?.slice(0,200))})
+page.setDefaultTimeout(18000)
+const $=s=>page.locator(s),click=s=>$(s+':visible').first().click(),action=k=>click('[data-act="'+k+'"]')
+const store=async(type='progetto')=>page.evaluate(t=>JSON.parse(localStorage.getItem('incastro.'+t+'.v1')),type)
+const snap=name=>page.screenshot({path:'.build/details-'+name+'.png'})
+const upload=async p=>$('#input').setInputFiles({name:'Test.incastro.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(p))})
+const field=k=>$('#dialog [name="'+k+'"]')
+const save=async()=>{
+  await click('#dialog button[type=submit]')
+  if(await $('#dialog .ix-error').isVisible())throw Error(await $('#dialog .ix-error').innerText())
+}
+try{
+  await page.goto(pathToFileURL(process.argv[2]||'Incastro.html').href)
+  await workbench(page)
+  const p=hardwareExample()
+  await upload(p)
+  await page.waitForFunction(name=>document.getElementById('projectName').textContent===name,p.name)
+  if(!await $('#workspace[data-tool=build]').count())await click('#tools [data-tool=build]')
+  await action('handleGroups')
+  await field('variant').selectOption('hole')
+  await field('dx').fill('64')
+  await field('dy').fill('72')
+  await field('dy').blur()
+  await click('[data-face="0/A2.1"]')
+  await click('[data-face="0/A2.1"]')
+  await snap('group')
+  await save()
+  assert.equal((await store()).details.length,2)
+  await action('handleGroups')
+  await field('batch').selectOption('1')
+  await field('vertical').selectOption('bottom')
+  await save()
+  assert.equal((await store()).details[0].y,72)
+  await action('wheelLibrary')
+  await click('#ixDetails details:not(.dt-sheets) summary')
+  await snap('compare')
+  await click('[data-key="alth125"]')
+  assert.equal(await field('model').inputValue(),'alth125')
+  await field('keep').selectOption('body')
+  await field('mount').selectOption('mixed')
+  await snap('library')
+  await save()
+  assert.equal((await store()).base,165)
+  assert.equal((await store()).details.at(-1).model,'alth125')
+  await snap('heavy')
+  await upload(kitchenExample())
+  await action('kHandleGroups')
+  await field('scope').selectOption('doors')
+  await field('variant').selectOption('corner')
+  await $('#ixHandleGroups [aria-label="Frontali in opera"]').waitFor()
+  await click('[data-module="2"][data-ix=module]')
+  assert.equal(await $('#ixHandleGroups [data-total]').innerText(),'Frontali selezionati · 6')
+  await click('[data-module="2"][data-ix=module]')
+  await snap('kgroup')
+  await save()
+  const file=await store('cucina')
+  assert.equal(file.modules[0].q.details[0].angle,'tr')
+  assert.equal(file.modules[4].q.details[1].angle,'bl')
+  await snap('kgdone')
+  assert.deepEqual(errors,[])
+  console.log('OK · selezione, gruppi salvati, ruote, basi e pensili')
+}catch(e){
+  await snap('group-error')
+  console.log((await $('#dialog').innerText()).slice(-400))
+  throw e
+}finally{await browser.close()}

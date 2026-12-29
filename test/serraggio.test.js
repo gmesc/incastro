@@ -15,7 +15,8 @@ import {connectorGeometry} from '../src/connettori3d.js'
 import {kitInfo,kitInstructions} from '../src/kit-domino.js'
 import {pageSVG} from '../src/tavole.js'
 import {connectorRows} from '../src/connettori.js'
-import {fasteningModes,dryFit,setFastening} from '../src/serraggio.js'
+import {fasteningModes,fasteningChoices,dryFit,setFastening} from '../src/serraggio.js'
+import {setCam,camCatalogue} from '../src/eccentrici.js'
 import {jointChoices,chooseFastener} from '../src/giunti-locali.js'
 
 function box(){
@@ -63,7 +64,7 @@ test('Due schiene interne anche senza tasselli di scocca, quattro lati e nessuna
 })
 
 test('Scelta salvata e reversibile · M6 dove accessibile e scelta alternativa su tutto il mobile',()=>{
-  const counts={mixed:{m6:4,cam34:4},mixedD8:{m6:4,msv:2},cam34:{cam34:8},d8:{kv:4,msv:2},domino:{},manual:{}}
+  const counts={m6:{m6:4},mixed:{m6:4,cam34:4},mixedD8:{m6:4,msv:2},cam34:{cam34:8},d8:{kv:4,msv:2},domino:{},manual:{}}
   for(const [key] of fasteningModes){
     const file=readKitchen(JSON.parse(JSON.stringify(stack(key))))
     const ctx={...assemble(file),file,combined:true},m=ctx.model,plan=m.connectors
@@ -82,7 +83,10 @@ test('Scelta salvata e reversibile · M6 dove accessibile e scelta alternativa s
       }
     }
     assert.deepEqual(count,counts[key])
-    assert.deepEqual(plan.missing,[])
+    if(key==='m6'){
+      assert.equal(plan.missing.length,4)
+      assert.ok(plan.missing.every(p=>p.key==='m6'))
+    }else assert.deepEqual(plan.missing,[])
     const csv=connectorRows(plan)
     const pages=batchDrawings(ctx)
     assert.equal(pages.flatMap(p=>p.locks||[]).length,csv.length)
@@ -109,6 +113,38 @@ test('Scelta salvata e reversibile · M6 dove accessibile e scelta alternativa s
   assert.equal(design(box()).connectors,undefined)
 })
 
+test('Catalogo eccentrici · codici, quote, cambio tirante, convalida e distinta',()=>{
+  assert.deepEqual(fasteningChoices({}).map(([k])=>k),['domino','cam34','m6','d8','manual'])
+  assert.ok(fasteningChoices({fastening:'mixed'}).some(([k])=>k==='mixed'))
+  const file=setFastening(stack('domino'),'cam34')
+  const codes=camCatalogue().prodotti.map(a=>a.codice_produttore_mpn)
+  for(const [housing,bolt,diameter,depth,axis,bore,center,pilot] of [
+    ['262.26.033','262.27.920',15,12.5,8,8,24,8.5],
+    ['262.26.033','262.28.928',15,12.5,8,8,34,11.5],
+    ['262.17.020','262.28.188',12,9.5,6,5,34,12.5]
+  ]){
+    setCam(file,'camHousing',housing)
+    setCam(file,'camBolt',bolt)
+    const saved=readKitchen(JSON.parse(JSON.stringify(file)))
+    assert.deepEqual(saved.eccentric,{housing,bolt})
+    assert.ok(codes.includes(housing)&&codes.includes(bolt))
+    const ctx=assemble(saved),plan=ctx.model.connectors
+    assert.deepEqual(plan.missing,[])
+    assert.equal(plan.groups.length,8)
+    for(const g of plan.groups){
+      const [edge,recess,entry]=g.holes
+      assert.deepEqual([recess.d,recess.depth,Math.abs(recess.point[recess.axis]-edge.point[recess.axis]),edge.d,edge.depth,entry.depth],
+        [diameter,depth,axis,bore,center,pilot])
+    }
+    for(const out of [materials(saved,ctx.model),connectorRows(plan),kitInstructions(kitInfo(plan,plan.groups[0])),batchDrawings(ctx).map(p=>pageSVG(p))]){
+      for(const code of [housing,bolt])assert.ok(JSON.stringify(out).includes(code),code)
+    }
+  }
+  assert.throws(()=>readProject({...box(),eccentric:{housing:'262.17.020',bolt:'262.27.920'}}),/compatibili/)
+  assert.throws(()=>readKitchen({...file,eccentric:null}),/compatibili/)
+  setCam(file,'camHousing','262.26.035')
+  assert.match(assemble(file).model.connectors.missing[0].reason,/19 mm/)
+})
 test('Dima con eccentrico da 15 a 34 mm e M6 svasata · assi coincidenti e modelli contenuti nelle sedi',()=>{
   for(const fastening of ['mixed','cam34']){
     const {connectors:plan}=design({...box(),fastening})
@@ -128,24 +164,36 @@ test('Dima con eccentrico da 15 a 34 mm e M6 svasata · assi coincidenti e model
       assert.equal(entry.through,!cam)
       if(!cam)assert.equal(entry.flare,12)
     }
-    for(const body of placedComponents(plan)){
-      const holes=plan.pockets.filter(h=>h.kit===body.kit)
-      const geo=connectorGeometry(body.shape),attr=geo.attributes.position
-      for(let j=0;j<attr.count;j++){
-        const point=new Vector3().fromBufferAttribute(attr,j).applyMatrix4(body.matrix).toArray()
-        const inHole=h=>{
-          const v=point.map((x,k)=>x-h.point[k])
-          const depth=v[h.axis]*h.sign
-          v[h.axis]=0
-          const radius=Math.max(h.d/2,(h.flare||0)/2-depth)
-          return depth>=-.002&&depth<=h.depth+.002&&Math.hypot(...v)<=radius+.002
-        }
-        assert.ok(holes.some(inHole),body.id+' · '+point.join('/'))
-      }
-      geo.dispose()
-    }
+    checkBodies(plan)
   }
 })
+test('I solidi dei tiranti corti e degli inserti da 12 e 15 rimangono nelle sedi',()=>{
+  for(const housing of ['262.17.020','262.26.033','262.26.035']){
+    const q=setCam({...box(),t:19,fastening:'cam34'},'camHousing',housing)
+    if(housing!=='262.17.020')setCam(q,'camBolt','262.27.920')
+    const {connectors}=design(q)
+    assert.ok(connectors.groups.length)
+    checkBodies(connectors)
+  }
+})
+function checkBodies(plan){
+  for(const body of placedComponents(plan)){
+    const holes=plan.pockets.filter(h=>h.kit===body.kit)
+    const geo=connectorGeometry(body.shape),attr=geo.attributes.position
+    for(let j=0;j<attr.count;j++){
+      const point=new Vector3().fromBufferAttribute(attr,j).applyMatrix4(body.matrix).toArray()
+      const inHole=h=>{
+        const v=point.map((x,k)=>x-h.point[k])
+        const depth=v[h.axis]*h.sign
+        v[h.axis]=0
+        const radius=Math.max(h.d/2,(h.flare||0)/2-depth)
+        return depth>=-.002&&depth<=h.depth+.002&&Math.hypot(...v)<=radius+.002
+      }
+      assert.ok(holes.some(inHole),body.id+' · '+point.join('/'))
+    }
+    geo.dispose()
+  }
+}
 
 test('Intervallo D8 e fori incompatibili · segnala senza sostituire la ferramenta scelta',()=>{
   const q={...box(),t:16,method:'none',fastening:'d8'}
@@ -169,6 +217,11 @@ test('Giunti 3D · la scelta sul singolo contatto prevale sul progetto e aggiorn
   assert.ok(before.every(q=>q.kit.key==='m6'))
   const next=readProject(JSON.parse(JSON.stringify(chooseFastener(base,before[1],'cam34'))))
   assert.equal(base.fastenerOverrides,undefined)
+  assert.equal(next.eccentric,undefined)
+  const fresh=chooseFastener({...base,fastening:'domino'},before[1],'cam34')
+  assert.deepEqual(fresh.eccentric,{housing:'262.26.033',bolt:'262.28.928'})
+  delete fresh.eccentric
+  assert.equal(chooseFastener(fresh,before[2],'cam34').eccentric,undefined)
   const after=contacts(next)
   assert.deepEqual(after.map(q=>q.kit.key),['m6','cam34','m6','m6'])
   assert.deepEqual(after.map(q=>q.ref),before.map(q=>q.ref))

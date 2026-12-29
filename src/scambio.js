@@ -1,3 +1,4 @@
+import {eachFitting} from './engine/detail-solids.js'
 import {handleGeometry} from './maniglie3d.js'
 import {handleParts} from './maniglie.js'
 import {Vector3} from 'three'
@@ -12,9 +13,10 @@ import {allPockets} from './ferramenta.js'
 // Il profilo base è quello storico per la ricostruzione parametrica.
 // I profili di officina mantengono separati pannelli e ferramenta.
 export function exportOBJ(m,mode='panels',project){
+  if(m.detailIssue)throw Error('Dettagli sospesi · '+m.detailIssue)
   if(!['panels','mortises','assembly','exploded'].includes(mode))throw Error('Formato OBJ non valido.')
   const handles=m.parts.some(o=>o.handle)&&['assembly','exploded'].includes(mode)
-  if(!handles&&mode!=='panels'&&!m.tenons?.length&&!m.holes?.length&&!m.notches?.length&&!m.connectors?.cuts.length&&!m.parts.some(o=>o.bevel||o.recess||o.mitres?.length||o.cutouts?.length))throw Error('Mancano lavorazioni valide per il modello lavorato.')
+  if(!handles&&mode!=='panels'&&!m.tenons?.length&&!m.holes?.length&&!m.notches?.length&&!m.connectors?.cuts.length&&!m.parts.some(o=>o.operations||o.bevel||o.recess||o.mitres?.length||o.cutouts?.length))throw Error('Mancano lavorazioni valide per il modello lavorato.')
   const offsets=mode==='exploded'?explodedOffsets(m,project):null
   const hardware=mode==='assembly'||!!offsets
   const out=['# Incastro | mm | Y up | front +Z']
@@ -46,13 +48,15 @@ export function exportOBJ(m,mode='panels',project){
   for(const part of m.parts){
     const holes=mode!=='panels'&&!part.bevel?allPockets(m,part.id):[]
     const geo=part.bevel?cleatGeometry(part):
-      holes.length||part.routes?.length||part.recess||part.mitres?.length||part.cutouts?.length||mode!=='panels'&&part.notches?.length?machinedGeometry(part,part.channel||m.groove,holes):
+      holes.length||part.operations||part.routes?.length||part.recess||part.mitres?.length||part.cutouts?.length||mode!=='panels'&&part.notches?.length?machinedGeometry(part,part.channel||m.groove,holes):
       part.groove?grooveGeometry(part,part.channel||m.groove,false):boxGeometry(part.size)
     const shift=offsets?.panels.get(part.id).toArray()
-    add(part.id,new Vector3(...part.xyz.map((x,k)=>x+part.size[k]/2+(shift?.[k]||0))),geo)
+    const center=new Vector3(...part.xyz.map((x,k)=>x+part.size[k]/2+(shift?.[k]||0)))
+    add(part.id,center,geo)
+    if(hardware)eachFitting(part,(g,s,id)=>add(id,center,g))
   }
   if(hardware){
-    if(handles)for(const panel of m.parts)for(const item of handleParts(panel)){
+    if(handles)for(const panel of m.parts)if(panel.handle)for(const item of handleParts(panel)){
       const shift=offsets?.panels.get(panel.id).toArray()
       add(item.id,new Vector3(...item.xyz.map((x,k)=>x+item.size[k]/2+(shift?.[k]||0))),handleGeometry(item))
     }

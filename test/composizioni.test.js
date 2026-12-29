@@ -302,7 +302,15 @@ for(const type of Object.keys(recessTypes).filter(k=>k!=='lip'))test('Fresature 
     assert.equal(c.ease,3)
     const profile=cutProfile(c)
     close(profile[0][0],3);close(profile.at(-1)[1],c.depth)
-    close(profile.at(-1)[0],through?c.exit:-6.4)
+    close(profile.at(-1)[0],through?c.exit:6)
+    if(!through){
+      const throat=profile.findIndex(([v,z])=>v===0&&z===4)
+      assert.ok(throat>0,'un labbro continuo alla bocca')
+      const [overhang,deep]=profile[throat+1]
+      close(overhang,deep-profile[throat][1])
+      assert.ok(overhang>0,'il ritorno deve allargarsi dietro il fronte')
+      assert.equal(c.bottom,0)
+    }
     assert.ok(profile.every(([,z],i)=>i===0||z>profile[i-1][1]))
     assert.ok(toolsOf(c).some(t=>t.title==='Festool 491010'))
     const row=rows.find(row=>row[0]===o.id)
@@ -363,7 +371,7 @@ function sectionThrough(m,p,part,view,point){
   assert.ok(cap,view+' · '+part.id)
   return (...coords)=>onCap(cap,coords[f.u],coords[f.v])
 }
-test('Sezione · vaschetta cieca a destra e a sinistra, su ante a filo o sovrapposte',()=>{
+test('Sezione · ritorno a 45° a destra e a sinistra, su ante a filo o sovrapposte',()=>{
   for(const hand of ['sx','dx'])for(const pose of ['inset','overlay']){
     const q=makePattern('tavola').modules[0].q,b=q.bays[0]
     b.hinge.hand=hand;b.fronts.door=pose;b.hinge.spec.mount=pose
@@ -382,14 +390,19 @@ test('Sezione · vaschetta cieca a destra e a sinistra, su ante a filo o sovrapp
       const hit=sectionThrough(m,q,o,view,[x,y,z])
       assert.ok(!hit(x,y,z),view+' · centro vuoto')
       if(f.axis===2){
-        assert.ok(hit(x+24.5,y,z))
-        assert.ok(!hit(x+23,y,z))
+        assert.ok(hit(x+26.5,y,z))
+        assert.ok(!hit(x+25.5,y,z))
       }else{
         assert.ok(hit(x,y,face-12.1))
         assert.ok(!hit(x,y,face-11.9))
         const u=f.axis?x+23:x,v=f.axis?y:y+83
         assert.ok(!hit(u,v,face-5))
-        assert.ok(hit(u,v,face-11))
+        // A 3 mm dal fronte la punta delle dita incontra il labbro.
+        // Alla stessa coordinata, sotto il bordo, ci sono altri 6 mm.
+        const [U,V]=f.axis?[u+5,v]:[u,v+5]
+        assert.ok(hit(U,V,face-3))
+        assert.ok(!hit(U,V,face-11))
+        assert.ok(!hit(u,v,face-11))
         assert.ok(!hit(f.axis?u+2:u,f.axis?v:v+2,face-.2))
       }
     }

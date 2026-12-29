@@ -1,5 +1,7 @@
+import {hingePosition,issueCollector,drillProblem} from './diagnosi-fori.js'
 import {shelfT,bayFrame} from './struttura.js'
 import {coverFields,checkCovers} from './frontali-cassetti.js'
+import {edgeBores} from './aperture.js'
 import {copyZones,checkZones,frontZones,frontBounds,doorHand,spaceName} from './spazi.js'
 import {meetsMitre,overlap,meetsChannel} from './interferenze.js'
 import {insertRows} from './inserti.js'
@@ -129,7 +131,7 @@ export function bayLayout(p,i,width,levels,innerD){
       check(end>from,label+'Fughe troppo ampie per l’altezza dell’anta.')
       leaves.push({first:z.first,last:z.last,offset,doors:z.doors,hand:doorHand(b,z),y:from,height:round(end-from)})
     }else{
-      const r={...b.drawers,count:z.count,heights:z.heights,covers:z.covers}
+      const r={...b.drawers,count:z.count,heights:z.heights,covers:z.covers,sideHeights:b.sideHeights?.filter(o=>o.space===z.first)}
       const boxes=drawerStack(p,r,width,openingDepth(p,i,z.first,innerD),f,low,high,from,end,msg=>label+msg)
       const code=k=>(i+1)+'.'+(offset+k+1)
       boxes.forEach((box,k)=>stack.push({...box,bay:i,space:z.first,code:code(k),
@@ -158,10 +160,10 @@ export function drawerStack(p,r,width,innerD,f,y0,stop,low,end,fail){
     const faceH=k===n-1?round(end-from):r.heights[k]??round((Math.round((j+1)*step*10)-Math.round(j*step*10))/10)
     const y=round(Math.max(from,y0)+r.under)
     const room=round(Math.min(stop,from+faceH)-y-r.over-(insideFloor(r)?0:r.floorT))
-    const sideH=r.height||room
+    const sideH=r.sideHeights?.find(o=>o.index===k)?.height||r.height||room
     check(sideH>=10&&sideH<=room,fail('Spazio insufficiente per il cassetto '+(k+1)+'. Riduci numero, altezze o giochi, oppure aumenta la luce tra i ripiani.'))
     if(insideFloor(r))check(round(rise(r)+r.floorT)<sideH,fail('Il fondo rialzato raggiunge la sommità delle sponde del cassetto '+(k+1)+'.'))
-    stack.push({index:k,from,faceH,y,sideH,boxW,boxD,frontZ:f.drawerZ})
+    stack.push({index:k,from,faceH,y,sideH,boxW,boxD,maxSide:room,maxDepth:round(innerD-r.rear),frontZ:f.drawerZ})
     from=round(from+faceH+between)
   }
   for(const [first,last] of r.covers||[]){
@@ -209,7 +211,7 @@ export function addDrawers(p,layout,x,start,stop,add){
 
 // Sistema locale delle tavole. Il fronte e il basso rimangono riferimenti
 // fisici comuni fra i versi, anche se sulla carta cambia il lato dello zero.
-export const faceLabel={sx:'sinistra',dx:'destra',inside:'interna',rear:'posteriore',under:'inferiore',upper:'superiore',innerFace:'interna del frontale'}
+export const faceLabel={frontEdge:'costa anteriore',sx:'sinistra',dx:'destra',inside:'interna',rear:'posteriore',under:'inferiore',upper:'superiore',innerFace:'interna del frontale'}
 export function drillFace(piece,side){
   const door=side==='inside',rear=side==='rear'||side==='innerFace',horizontal=side==='under'||side==='upper'
   return {w:piece.size[door||rear||horizontal?0:2],h:piece.size[horizontal?2:1],
@@ -283,7 +285,9 @@ export function guideCenters(profile,key,length){
 // La disponibilità di un numero di cassetti e le verifiche di officina
 // devono concordare anche sui profili di guida personalizzati.
 export function guideClearance(r,{boxD,boxW,sideH,frontZ},innerD){
-  const c=r.concealed,issues=[],length=r.length||round(boxD-r.setback)
+  const checks=[]
+  const report=(msg,field,margin,measure,slot)=>checks.push({msg,field,margin:round(margin),measure,...(slot!=null?{slot}:{})})
+  const c=r.concealed,length=r.length||round(boxD-r.setback)
   const innerW=round(boxW-2*r.sideT)
   const end=round(r.setback+length)
   const clipCenters=c?guideCenters(c,'clip',innerW):[]
@@ -291,33 +295,59 @@ export function guideClearance(r,{boxD,boxW,sideH,frontZ},innerD){
     // Il corpo del binario passa sotto CB e attraversa CR. La staffa
     // sul montante può prolungarsi fino al fronte del mobile.
     if(length<=0||end<boxD||end>round(innerD+frontZ)||r.setback>=boxD-rearT(r))
-      issues.push('La guida deve raggiungere il retro del cassetto e rientrare nel vano. Controlla profondità, lunghezza e arretramento.')
+      report('La guida deve raggiungere il retro del cassetto e rientrare nel vano. Controlla profondità, lunghezza e arretramento.',
+        r.setback>=boxD-rearT(r)?'r.setback':'r.length',Math.min(end-boxD,innerD+frontZ-end,boxD-rearT(r)-r.setback,length),'Estremità della guida')
     if(round(c.railH-c.rise)>r.under||c.axis>c.railH)
-      issues.push('Spazio sotto il fondo insufficiente per il binario o asse esterno alla guida. Controlla rialzo e gioco sotto.')
+      report('Spazio sotto il fondo insufficiente per il binario o asse esterno alla guida. Controlla rialzo e gioco sotto.',
+        c.axis>c.railH?'c.axis':'r.under',Math.min(r.under-c.railH+c.rise,c.railH-c.axis),'Sotto il fondo')
     if(round(2*(c.notchW+c.notchOffset))>=innerW||c.notchH>=sideH)
-      issues.push('Scassi troppo grandi. Deve restare legno tra i due scassi e sopra di essi.')
+      report('Scassi troppo grandi. Deve restare legno tra i due scassi e sopra di essi.',
+        c.notchH>=sideH?'c.notchH':'c.notchW',Math.min(innerW-2*(c.notchW+c.notchOffset),sideH-c.notchH),'Legno tra gli scassi')
     if(c.notchOffset>c.railOffset||round(c.notchW+c.notchOffset)<round(c.railW+c.railOffset)||c.notchH<c.rise)
-      issues.push('Lo scasso sul retro non lascia passare il binario. Controlla rientro, larghezza e altezza.')
-    if(c.hookD&&round(c.hookX+c.hookD/2)>=innerW/2)issues.push('Il gancio deve rimanere nella propria metà del retro.')
-    if(c.hookD&&round(c.hookY+c.hookD/2)>=sideH)issues.push('Il gancio raggiunge il bordo superiore del retro. Aumenta l’altezza della sponda.')
-    if(c.clipD)for(const [at,v] of clipCenters){
-      if(round(at+c.clipD/2)>=innerW/2)issues.push('Una clip supera la metà del fondo. Controlla i centri.')
+      report('Lo scasso sul retro non lascia passare il binario. Controlla rientro, larghezza e altezza.',
+        c.notchH<c.rise?'c.notchH':c.notchOffset>c.railOffset?'c.notchOffset':'c.notchW',Math.min(c.railOffset-c.notchOffset,c.notchW+c.notchOffset-c.railW-c.railOffset,c.notchH-c.rise),'Passaggio nello scasso')
+    if(c.hookD&&round(c.hookX+c.hookD/2)>=innerW/2)report('Il gancio deve rimanere nella propria metà del retro.',
+        'c.hookX',innerW/2-c.hookX-c.hookD/2,'Gancio · mezzeria')
+    if(c.hookD&&round(c.hookY+c.hookD/2)>=sideH)report('Il gancio raggiunge il bordo superiore del retro. Aumenta l’altezza della sponda.',
+        'c.hookY',sideH-c.hookY-c.hookD/2,'Gancio · bordo alto')
+    if(c.clipD)for(const [slot,[at,v]] of clipCenters.entries()){
+      if(round(at+c.clipD/2)>=innerW/2)report('Una clip supera la metà del fondo. Controlla i centri.',
+        'c.clipHoles',innerW/2-at-c.clipD/2,'Clip · mezzeria',slot)
       if(at+c.clipD/2>=c.railOffset&&at-c.clipD/2<=c.railOffset+c.railW&&innerT(r)+v+c.clipD/2>=r.setback)
-        issues.push('Un preforo della clip incontra il binario sotto il fondo.')
+        report('Un preforo della clip incontra il binario sotto il fondo.',
+        'c.clipHoles',Math.max(c.railOffset-at-c.clipD/2,at-c.clipD/2-c.railOffset-c.railW,r.setback-innerT(r)-v-c.clipD/2),'Clip · ingombro del binario',slot)
     }
   }else{
     if(length<=0||end>Math.min(boxD,round(innerD+frontZ)))
-      issues.push('Guida e arretramento devono rientrare nella sponda da '+fmt(boxD)+' mm.')
+      report('Guida e arretramento devono rientrare nella sponda da '+fmt(boxD)+' mm.',
+        'r.length',Math.min(length,boxD-end,innerD+frontZ-end),'Estremità della guida')
     if(round(r.axis-r.railH/2)<0||round(r.axis+r.railH/2)>round((insideFloor(r)?0:r.floorT)+sideH))
-      issues.push('La guida supera l’altezza del cassetto. Modifica asse o altezza della guida.')
+      report('La guida supera l’altezza del cassetto. Modifica asse o altezza della guida.',
+        'r.axis',Math.min(r.axis-r.railH/2,(insideFloor(r)?0:r.floorT)+sideH-r.axis-r.railH/2),'Guida · altezza della sponda')
   }
-  return {issues,length,end,clipCenters}
+  return {issues:checks.map(o=>o.msg),checks,length,end,clipCenters}
 }
 
+// Punto di misura della guida sinistra, compresi i componenti nascosti.
+// I riferimenti sono gli stessi usati per il gancio, le clip e gli scassi.
+export function guideTarget({field,slot=0},box,r,x){
+  const c=r.concealed,{axis:y,frontZ:z,boxD}=box
+  const side={part:box.left,point:[x,y,z-r.setback-(field==='r.length'?box.length:0)]}
+  if(!c)return {...side,point:side.point.map(round)}
+  const edge=x+c.gap+r.sideT
+  if(field==='c.clipHoles'){
+    const positions=guideCenters(c,'clip',round(box.boxW-2*r.sideT))
+    const [u,v]=positions[slot]||positions[0]||[0,0]
+    return {part:box.floor,point:[edge+u,box.y+rise(r),z-innerT(r)-v].map(round)}
+  }
+  if(field.includes('hook'))return {part:box.back,point:[edge+c.hookX,box.y+c.hookY,z-boxD].map(round)}
+  if(field.includes('notch'))return {part:box.back,point:[edge+c.notchOffset+(field==='c.notchOffset'?0:c.notchW),box.y+c.notchH,z-boxD].map(round)}
+  if(field==='r.under')return {part:box.floor,point:[edge+c.railOffset,box.y+rise(r),z-r.setback].map(round)}
+  return {...side,point:side.point.map(round)}
+}
 export function planHardware(p,m,walls,drawers){
   const pieces=new Map(m.parts.map(o=>[o.id,o])),holes=[],holesByPart={},hinges=[],slides=[],notches=[]
-  const faults=new Set(),warnings=new Set()
-  const issue=(id,msg)=>faults.add(id+' · '+msg)
+  const {faults,spots,issue}=issueCollector(pieces),warnings=new Set()
   const drill=(piece,side,point,d,depth,kind,label,group,other,bay,extra={})=>{
     if(!d)return
     const axis=['under','upper'].includes(side)?1:['inside','rear','innerFace'].includes(side)?2:0,sign=side==='dx'||side==='upper'?-1:1
@@ -325,22 +355,24 @@ export function planHardware(p,m,walls,drawers){
     Object.assign(hole,holeCoords(piece,hole))
     const {u,v}=hole
     const ref=piece.id+' · '+group+' '+label.toLowerCase()
-    if(depth>=piece.t)issue(ref,'Profondità '+fmt(depth)+' mm su spessore '+fmt(piece.t)+' mm. Il foro deve restare cieco.')
-    else if(round(piece.t-depth)<2)warnings.add(piece.id+' · Residuo di soli '+fmt(piece.t-depth)+' mm dietro il foro. Controlla la profondità effettiva della punta.')
     const {w:width,h:height}=drillFace(piece,side)
     const envelope=a=>a.body?{...a,d:Math.max(a.body,a.flare||0),width:Math.max(a.body,a.flare||0)}:a
     const check=envelope(hole),r=check.d/2
-    if(round(Math.min(u,v,width-u,height-v)-r)<=0)issue(ref,'Foro sul bordo o fuori pannello. Controlla centro e diametro.')
-    if(meetsMitre(piece,check))issue(ref,'Il foro raggiunge la costa a 45°. Allontana il centro dallo spigolo.')
-    if(meetsChannel(piece,check,m.groove))issue(ref,piece.routes?'Interferenza con una sede fresata sul pannello.':'Interferenza con la scanalatura della schiena.')
+    const report=(reason,msg,obstacle)=>issue(ref,msg,{...drillProblem(p,piece,check,{w:width,height},reason,obstacle),
+      slot:(holesByPart[piece.id]||[]).filter(o=>o.group===group&&o.kind===kind).length})
+    if(depth>=piece.t)report('depth','Profondità '+fmt(depth)+' mm su spessore '+fmt(piece.t)+' mm. Il foro deve restare cieco.')
+    else if(round(piece.t-depth)<2)warnings.add(piece.id+' · Residuo di soli '+fmt(piece.t-depth)+' mm dietro il foro. Controlla la profondità effettiva della punta.')
+    if(round(Math.min(u,v,width-u,height-v)-r)<=0)report('edge','Foro sul bordo o fuori pannello. Controlla centro e diametro.')
+    if(meetsMitre(piece,check))report('mitre','Il foro raggiunge la costa a 45°. Allontana il centro dallo spigolo.')
+    if(meetsChannel(piece,check,m.groove))report('route',piece.routes?'Interferenza con una sede fresata sul pannello.':'Interferenza con la scanalatura della schiena.')
     if(axis===1)for(const cut of piece.cutouts||[]){
       const dx=Math.abs(u-cut.x)-cut.w/2+cut.r,dz=Math.abs(v-cut.y)-cut.d/2+cut.r
-      if(Math.hypot(Math.max(0,dx),Math.max(0,dz))<=r+cut.r)issue(ref,'Interferenza con lo scasso '+cut.id+'.')
+      if(Math.hypot(Math.max(0,dx),Math.max(0,dz))<=r+cut.r)report('cutout','Interferenza con lo scasso '+cut.id+'.')
     }
-    for(const c of m.byPart[piece.id]||[])if(overlap(check,c))issue(ref,'Interferenza possibile con la mortasa DOMINO G'+(c.joint+1)+'.')
+    for(const c of m.byPart[piece.id]||[])if(overlap(check,c))report('mortise','Interferenza possibile con la mortasa DOMINO G'+(c.joint+1)+'.',c)
     const previous=holesByPart[piece.id]??=[]
     for(const c of previous){
-      if(overlap(check,envelope(c)))issue(ref,'I fori si incontrano con '+c.group+' ('+c.label.toLowerCase()+'). Sfalsa i centri o riduci la profondità.')
+      if(overlap(check,envelope(c)))report('contact','I fori si incontrano con '+c.group+' ('+c.label.toLowerCase()+'). Sfalsa i centri o riduci la profondità.',envelope(c))
       else if(c.side!==side&&Math.hypot(u-c.u,v-c.v)<r+envelope(c).d/2&&round(piece.t-depth-c.depth)<2)
         warnings.add(piece.id+' · Meno di 2 mm residui tra fori contrapposti. Verifica l’affondo e la lunghezza delle viti.')
     }
@@ -384,30 +416,48 @@ export function planHardware(p,m,walls,drawers){
     const cupX=round(edge+dir*(h.rim+h.cup/2))
     const frame=bayFrame(p,i)
     const plateFront=door.inset?h.spec?.plateFront||12:12
-    const plateU=round(h.plateSetback-z+(door.inset?h.spec?.insetShift||0:0))
+    // La basetta è quotata dalla costa della cassa. Il gioco di un
+    // battente in sormonto sposta la tazza, non i prefori sul fianco.
+    const plateU=round(h.plateSetback+(door.inset?(h.spec?.insetShift||0)-z:0))
     const fix=hingePoints(h,'fix'),plate=hingePoints(h,'plate')
     const axes=hingeAxes(h,door.size[1])
     for(const [k,at] of axes.entries()){
       const y=round(door.xyz[1]+at),mountY=round(y+h.plateShift)
       const group=door.id+'-'+(k+1)
       const bandLow=Math.min(y,mountY)-h.envelope/2,bandHigh=Math.max(y,mountY)+h.envelope/2
-      if(k&&at<=axes[k-1])issue(group,'I centri devono crescere dal basso verso l’alto.')
-      if(k&&at-axes[k-1]<h.envelope+Math.abs(h.plateShift))issue(group,'Ingombri verticali delle cerniere sovrapposti. Allontana i centri.')
-      if(bandLow<frame.low||bandHigh>frame.high)issue(group,p.rows?'La cerniera invade il piano adiacente. Sposta il centro.':'La cerniera invade il fondo o il cielo. Sposta il centro.')
-      if(m.openings[i].ys.some((level,j)=>bandLow<frame.low+shelfT(p,b,j)+level&&bandHigh>frame.low+level))
-        issue(group,'La cerniera incontra un ripiano. Sposta il centro o il ripiano.')
-      if(plateU>=m.innerD||plateU<0)issue(group,'La basetta oltrepassa la profondità utile del vano.')
-      if(door.inset&&round(plateU-plateFront)< -z)issue(group,'La basetta invade lo spazio dell’anta a filo. Verifica l’arretramento e il profilo.')
       const mount=[x,mountY,-plateU],cup=[cupX,y,z]
+      const hinge=(msg,margin,measure,config={})=>issue(group,msg,{
+        part:door.id,other:wall.id,bay:i,group,point:cup,near:mount,label:'Cerniera '+(k+1),kind:'cup',
+        field:hingePosition(h,k),margin:round(margin),measure,reason:'hinge',...config})
+      const plateAt=(msg,margin,point=mount)=>hinge(msg,margin,'Basetta · dal fronte',{
+        part:wall.id,other:door.id,point,near:cup,label:'Basetta',kind:'plate',field:'h.plateSetback'})
+      const previous=axes[k-1]
+      if(k&&at<=previous)hinge('I centri devono crescere dal basso verso l’alto.',at-previous,'Ordine dei centri')
+      if(k&&at-previous<h.envelope+Math.abs(h.plateShift))hinge('Ingombri verticali delle cerniere sovrapposti. Allontana i centri.',
+        at-previous-h.envelope-Math.abs(h.plateShift),'Tra le cerniere')
+      if(bandLow<frame.low||bandHigh>frame.high)hinge(p.rows?'La cerniera invade il piano adiacente. Sposta il centro.':'La cerniera invade il fondo o il cielo. Sposta il centro.',
+        Math.min(bandLow-frame.low,frame.high-bandHigh),bandLow<frame.low?'Dal piano inferiore':'Dal piano superiore')
+      const limits=(lo,hi)=>m.openings[i].ys.map((v,j)=>Math.max(frame.low+v-hi,lo-frame.low-v-shelfT(p,b,j)))
+      const gaps=limits(bandLow,bandHigh),gap=Math.min(...gaps)
+      if(gap<0)hinge('La cerniera incontra un ripiano. Sposta il centro o il ripiano.',gap,'Distanza dal ripiano',
+        {obstacle:'R'+(i+1)+'.'+(gaps.indexOf(gap)+1)})
+      const front=round(-wall.xyz[2]-wall.size[2])
+      if(round(plateU-plateFront)<front&&front>0)
+        plateAt('La basetta sporge oltre la costa di '+wall.id+'. Aumenta la profondità del divisorio.',plateU-plateFront-front)
+      if(plateU>=m.innerD||plateU<0)plateAt('La basetta oltrepassa la profondità utile del vano.',Math.min(m.innerD-plateU,plateU))
+      if(door.inset&&round(plateU-plateFront)< -z)plateAt('La basetta invade lo spazio dell’anta a filo. Verifica l’arretramento e il profilo.',plateU-plateFront+z)
       hinges.push({group,bay:i,door:door.id,wall:wall.id,hand:door.hand,cup,mount,plateFront,d:h.cup,dir,pitch:h.platePitch,overlay:round(dir*(x-edge))})
       drill(door,'inside',cup,h.cup,h.cupDepth,'cup','Tazza',group,wall.id,i)
       for(const [du,dv] of fix)drill(door,'inside',[cupX+dir*du,y+dv,z],h.fixD,h.fixDepth,'fix','Vite tazza',group,wall.id,i)
       for(const [du,dv] of plate){
         const at=mountY+dv
-        if(door.inset&&h.plateD&&plateU+du-h.plateD/2 < -z)issue(group,'Il preforo della basetta ricade nello spessore dell’anta interna.')
+        if(door.inset&&h.plateD&&plateU+du-h.plateD/2 < -z)plateAt('Il preforo della basetta ricade nello spessore dell’anta interna.',
+          plateU+du-h.plateD/2+z,[x,at,-plateU-du])
         if(h.plateD&&(at-h.plateD/2<=frame.low||at+h.plateD/2>=frame.high||
           m.openings[i].ys.some((v,j)=>at+h.plateD/2>=frame.low+v&&at-h.plateD/2<=frame.low+shelfT(p,b,j)+v)))
-          issue(group,'Un foro della basetta cade dietro un ripiano, il fondo o il cielo.')
+          hinge('Un foro della basetta cade dietro un ripiano, il fondo o il cielo.',
+            Math.min(at-h.plateD/2-frame.low,frame.high-at-h.plateD/2,...limits(at-h.plateD/2,at+h.plateD/2)),'Luce foro sull’asse verticale',
+            {part:wall.id,other:door.id,point:[x,at,-plateU-du],near:cup,field:'h.plateShift',label:'Foro basetta',kind:'plate'})
         drill(wall,side,[x,at,-plateU-du],h.plateD,h.plateDepth,'plate','Basetta',group,door.id,i)
       }
     }
@@ -454,7 +504,7 @@ export function planHardware(p,m,walls,drawers){
   for(const box of drawers){
     const {bay:i,code,boxD,frontZ}=box,r=p.bays[i].drawers
     const c=r.concealed,guide=c||r
-    const {issues,length,end,clipCenters}=guideClearance(r,box,openingDepth(p,i,box.space,m.innerD))
+    const {checks,length,end,clipCenters}=guideClearance(r,box,openingDepth(p,i,box.space,m.innerD))
     const y=round(box.y+(c?c.rise-c.axis:r.axis))
     const travel=r.travel||round(Math.max(0,length)*.82)
     const series=i+'/'+length
@@ -462,13 +512,20 @@ export function planHardware(p,m,walls,drawers){
     const {points:caseCenters,adjusted}=byBay.get(series)
     Object.assign(box,{length,travel,axis:y,caseCenters,caseAdjusted:!!adjusted})
     const ref='Cassetto '+code,back=pieces.get(box.back),floor=pieces.get(box.floor)
-    for(const text of issues)issue(ref,text)
+    for(const detail of checks){
+      const {wall,x}=wallInfo(i,true),{point,part}=guideTarget(detail,box,r,x)
+      issue(ref,detail.msg,{...detail,point,part,other:wall.id,bay:i,space:box.space,group:ref,kind:'guide',reason:'guide',label:ref})
+    }
     if(travel>length)warnings.add(ref+' · Corsa oltre la lunghezza della guida. Verifica la sovraestrazione sul modello scelto.')
     if(length<=0)continue
     for(const left of [true,false]){
       const {wall,side,x,dir}=wallInfo(i,left),sponda=pieces.get(left?box.left:box.right)
       const hand=left?'sx':'dx',group='G'+code+(left?'S':'D'),X=round(x+dir*guide.gap)
       const slide={group,bay:i,drawer:code,wall:wall.id,board:sponda.id,hand,dir,x,y,z:round(frontZ-r.setback),gap:guide.gap,height:guide.railH,length,travel}
+      if(round(slide.z)>round(wall.xyz[2]+wall.size[2])&&round(wall.xyz[2]+wall.size[2])<0)
+        issue(group,'La guida sporge oltre la costa di '+wall.id+'. Aumenta la profondità del divisorio.',{
+          part:wall.id,other:sponda.id,bay:i,group,space:box.space,kind:'guide',label:'Guida',reason:'overhang',point:[x,y,slide.z],
+          field:'r.setback',margin:round(wall.xyz[2]+wall.size[2]-slide.z),measure:'Arretramento della guida'})
       slides.push(slide)
       if(c){
         const edge=round(X+dir*r.sideT)
@@ -488,7 +545,10 @@ export function planHardware(p,m,walls,drawers){
         for(const [at,dy] of fixed?caseCenters:guideCenters(r,prefix,length)){
           const off=c?dy-c.axis+guide.railH/2:dy
           if(round(at-d/2)<r.setback||round(at+d/2)>end||round(Math.abs(off)+d/2)>guide.railH/2)
-            issue(ref,'Il foro a '+fmt(at)+' mm su '+piece.id+' esce dalla guida. Verifica lunghezza, arretramento e scarti.')
+            issue(ref,'Il foro a '+fmt(at)+' mm su '+piece.id+' esce dalla guida. Verifica lunghezza, arretramento e scarti.',{
+              part:piece.id,other:fixed?sponda.id:wall.id,bay:i,space:box.space,point:[fixed?x:X,y+dy,frontZ-at],group,kind:prefix,
+              field:'r.'+prefix+'Holes',label:fixed?'Guida fissa':'Guida mobile',reason:'rail',measure:'Foro · bordo della guida',
+              margin:round(Math.min(at-d/2-r.setback,end-at-d/2,guide.railH/2-Math.abs(off)-d/2)),d,depth:dep})
           drill(piece,fixed?side:hand,[fixed?x:X,y+dy,frontZ-at],d,dep,prefix,fixed?'Guida fissa':'Guida mobile',group,fixed?(c?back.id:sponda.id):wall.id,i)
         }
       }
@@ -497,7 +557,9 @@ export function planHardware(p,m,walls,drawers){
   insertRows(p,pieces,drill,issue,warnings)
   for(const n of notches)for(const h of holesByPart[n.part]||[]){
     const distance=Math.hypot(Math.max(0,n.u-h.u,h.u-n.u-n.w),Math.max(0,h.v-n.h))
-    if(distance<=h.d/2+1e-6)issue(n.part,'Il foro del gancio tocca lo scasso '+n.group+'. Sposta il centro o riduci lo scasso.')
+    if(distance<=h.d/2+1e-6)issue(n.part,'Il foro del gancio tocca lo scasso '+n.group+'. Sposta il centro o riduci lo scasso.',{
+      part:n.part,other:n.other,point:h.point,field:'c.hookX',bay:n.bay,group:n.group,kind:'hook',reason:'notch',label:'Gancio',
+      margin:round(distance-h.d/2),measure:'Foro · bordo dello scasso'})
   }
   const compatibility=checkCompatibility(p,m,drawers)
   for(const q of compatibility){
@@ -511,18 +573,19 @@ export function planHardware(p,m,walls,drawers){
   // Il blocco è atomico: niente gruppi parziali, OBJ o quote di foratura
   // se anche un solo fissaggio non è realizzabile sul modello corrente.
   const hardwareIssues=[...faults],hardwareWarnings=[...warnings]
-  return {drawers,hinges,slides,compatibility,hardwareIssues,hardwareWarnings,
+  return {drawers,hinges,slides,compatibility,hardwareIssues,hardwareWarnings,...(spots.length?{hardwareSpots:spots}:{}),
     notches:faults.size?[]:notches,holes:faults.size?[]:holes,holesByPart:faults.size?{}:holesByPart}
 }
 
 export function hardwareRows(m){
+  if(m.detailIssue)throw Error('Dettagli sospesi · '+m.detailIssue)
   if(m.hardwareIssues.length)throw Error('Forature sospese. '+m.hardwareIssues[0])
   const cuts=m.notches?.length||m.holes.some(o=>o.kind==='threaded')
   const flared=m.holes.some(o=>o.flare)
   return [['Pannello','Faccia','Gruppo','Lavorazione','Abbinato a','Zero U','U mm',cuts?'V mm':'Dal basso mm','Ø mm','Profondità mm',
     ...(flared?['Ø svasatura 90° mm','Supporto dichiarato']:[]),
     ...(cuts?['Zero V','Larghezza scasso mm','Altezza scasso mm','Codice']:['Codice foro'])],
-    ...[...m.holes,...(m.notches||[])].map(h=>[h.part,faceLabel[h.side],h.group,h.label,h.other,h.from,
+    ...[...m.holes,...(m.parts||[]).flatMap(edgeBores),...(m.notches||[])].map(h=>[h.part,faceLabel[h.side],h.group,h.label,h.other,h.from,
       fmt(h.u),fmt(h.v),h.d?fmt(h.d):'',fmt(h.depth),
       ...(flared?[h.flare?fmt(h.flare):'',({hard:'Duro',soft:'Tenero',custom:'Su campione'})[h.wood]||'']:[]),
       ...(cuts?[h.side==='under'||h.side==='upper'?'Fronte del fondo':'Basso',h.w?fmt(h.w):'',h.h?fmt(h.h):'']:[]),h.id])]

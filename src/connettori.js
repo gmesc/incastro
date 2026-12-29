@@ -1,5 +1,5 @@
 import {contact,measure,references} from './giunti-pannelli.js'
-import {overlap,meetsChannel,meetsMitre} from './interferenze.js'
+import {faceGap,overlap,meetsChannel,meetsMitre} from './interferenze.js'
 import {connectors} from './parco.js'
 import {fmt,round} from './misure.js'
 import {automatic,dryFit,fastenerPlanner,connectorOrder} from './serraggio.js'
@@ -22,25 +22,40 @@ const bounds=(h,k)=>{
   const r=Math.max(h.flare||0,h.run===k?h.width:h.d)/2
   return [v-r,v+r]
 }
-function validCut(o,h,m,occupied){
+function validCut(o,h,m,occupied,note){
+  // La verifica booleana resta quella delle lavorazioni. Su richiesta
+  // si descrive anche la prima sede della prova respinta.
+  const reject=(label,actual,required,other)=>{
+    if(note)Object.assign(note,{label,part:o.id,point:[...h.point],job:h.job,
+      ...(Number.isFinite(actual)?{actual:round(actual),required}:{}),
+      ...(other?{near:[...other.point],obstacle:other.id||other.job}:{})})
+    return false
+  }
   for(let k=0;k<3;k++){
     const [lo,hi]=bounds(h,k)
-    if(lo<o.xyz[k]-.001||hi>end(o,k)+.001)return false
-    if(k!==h.axis&&Math.min(lo-o.xyz[k],end(o,k)-hi)<2-.001)return false
-    if(k===h.axis&&!h.through&&!h.jig&&o.size[k]-h.depth<2-.001)return false
+    const remain=Math.min(lo-o.xyz[k],end(o,k)-hi)
+    if(lo<o.xyz[k]-.001||hi>end(o,k)+.001)return reject('Sede fuori pannello',remain,0)
+    if(k!==h.axis&&remain<2-.001)return reject('Margine al bordo',remain,2)
+    if(k===h.axis&&!h.through&&!h.jig&&o.size[k]-h.depth<2-.001)return reject('Legno dietro la sede',o.size[k]-h.depth,2)
   }
-  if(meetsMitre(o,h)||meetsChannel(o,h,o.channel||m.groove))return false
+  if(meetsMitre(o,h))return reject('Incontro con la costa a 45°')
+  if(meetsChannel(o,h,o.channel||m.groove))return reject('Incontro con un canale o una fresata')
   for(const c of o.cutouts||[]){
     const [x,X]=bounds(h,0),[z,Z]=bounds(h,2)
     const u=o.xyz[0]+c.x,v=end(o,2)-c.y
-    if(x<=u+c.w/2&&X>=u-c.w/2&&z<=v+c.d/2&&Z>=v-c.d/2)return false
+    if(x<=u+c.w/2&&X>=u-c.w/2&&z<=v+c.d/2&&Z>=v-c.d/2)return reject('Scasso '+c.id)
   }
-  if(o.notches?.length)return false
+  if(o.notches?.length)return reject('Pannello con scassi posteriori')
   for(const other of occupied.get(o.id)||[]){
     if(h.tool==='lr32'&&other.tool==='lr32'&&h.u===other.u&&h.side===other.side&&round(Math.abs(h.v-other.v))%32!==0)return false
     const diameter=Math.max(other.d,other.flare||0,other.body||0)
     // Mantieni una riserva fra scavi di kit differenti e lavorazioni esistenti.
-    if(overlap(h.flare?{...h,d:h.flare}:h,{...other,d:diameter+4,width:Math.max(diameter,other.width||0)+4}))return false
+    const probe=h.flare?{...h,d:h.flare}:h
+    if(overlap(probe,{...other,d:diameter+4,width:Math.max(diameter,other.width||0)+4})){
+      if(!note)return false
+      const gap=faceGap(probe,{...other,d:diameter,width:Math.max(diameter,other.width||0)})
+      return reject('Distanza fra le sedi',gap,2,other)
+    }
   }
   return true
 }
@@ -198,16 +213,16 @@ function planHardware(file,m){
   const parts=new Map(m.parts.map(o=>[o.id,o]))
   const {across,middle,flat}=joints(m,parts)
   const occupied=new Map(m.parts.map(o=>[o.id,[...m.byPart[o.id]||[],...m.holesByPart[o.id]||[]]]))
-  function add(key,holes){
+  function add(key,holes,cam){
     const id='K'+(groups.length+1),members=[...new Set(holes.map(h=>h.part))]
     for(const [i,h] of holes.entries()){
       Object.assign(h,{key,kit:id,id:id+'.'+(i+1),other:members.filter(v=>v!==h.part).join(' + ')})
       occupied.get(h.part).push(h)
     }
-    groups.push({id,key,members,holes})
+    groups.push({id,key,members,holes,...(cam?{cam}:{})})
   }
   const local=file.fastening||file.fastenerOverrides?fastenerPlanner(file,m,across,groups,missing,pocket,candidate,
-    h=>validCut(parts.get(h.part),h,m,occupied),add):null
+    (h,note)=>validCut(parts.get(h.part),h,m,occupied,note),add):null
   let clips=q.wide14
   // Prima i vincoli di fila e i passanti. Alterna le coppie, poi torna
   // sulla stessa costa a partire dall'estremità opposta.
@@ -260,8 +275,8 @@ function planHardware(file,m){
 }
 
 export const cutTitles=['Kit','Sistema','Pezzo','Lato','Operazione','Zero U / V','U mm','V mm','Ø mm','Apertura mm','Prof. mm / arresto','Abbinato a']
-export const connectorRows=plan=>plan.cuts.map(h=>[h.id,connectors[h.key][0],h.part,h.side,h.job,h.ref,fmt(h.u),fmt(h.v),fmt(h.d),h.round?'—':fmt(h.width)+' '+h.along,h.depthText,h.other])
-export const connectorLabel=key=>key==='domino'?'Solo DOMINO':connectors[key][0]
-export const connectorWarning=({key,n,reason})=>connectorLabel(key)+' · '+(key==='domino'?'':n+' senza posizione. ')+reason
+export const connectorRows=plan=>plan.cuts.map(h=>[h.id,h.system||connectors[h.key][0],h.part,h.side,h.job,h.ref,fmt(h.u),fmt(h.v),fmt(h.d),h.round?'—':fmt(h.width)+' '+h.along,h.depthText,h.other])
+export const connectorLabel=key=>key==='domino'?'Solo DOMINO':key==='cam34'?'Eccentrico e tirante':connectors[key][0]
+export const connectorWarning=({key,n,reason,system})=>(system||connectorLabel(key))+' · '+(key==='domino'?'':n+' senza posizione. ')+reason
 export const connectorText=h=>h.id+' · '+h.job+' · '+h.side+' · U '+fmt(h.u)+' / V '+fmt(h.v)+' mm ('+h.ref+') · Ø '+fmt(h.d)+(h.round?'':' × '+fmt(h.width)+' lungo '+h.along)+' · '+(h.jig||'prof. '+h.depthText+' mm')
 

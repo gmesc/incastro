@@ -8,7 +8,7 @@ final class Resources: NSObject, WKURLSchemeHandler {
     let entry = URL(string:"incastro://app/index.html")!
     private var pending = Set<ObjectIdentifier>()
     private let types = ["html":"text/html; charset=utf-8","js":"text/javascript; charset=utf-8",
-                         "webp":"image/webp","bin":"application/octet-stream","wasm":"application/wasm","json":"application/json"]
+                         "css":"text/css; charset=utf-8","webp":"image/webp","bin":"application/octet-stream","wasm":"application/wasm","json":"application/json"]
 
     init(_ store:Store) { self.store = store }
 

@@ -59,6 +59,7 @@ function split(row){
   }
   return slices
 }
+import {detailSVG,detailPages} from './tavola-dettagli.js'
 export function panelPages(p,m,piece){
   const rows=projectRows(piece,m),faces=[...new Set(rows.filter(r=>r.face).map(r=>r.side))]
   if(!faces.length)faces.push(getFace(piece))
@@ -115,6 +116,7 @@ export function panelPages(p,m,piece){
       }
     }
   }
+  for(const detail of detailPages(piece))pages.push({detail,piece,face:{label:detail.op.title},groups:[],lines:[],issues:m.issues,project:p.name,index:m.parts.indexOf(piece)+1,panels:m.parts.length})
   const drills=m.connectors?.cuts.filter(h=>h.part===piece.id)||[]
   for(const side of new Set(drills.map(h=>h.side))){
     const list=drills.filter(h=>h.side===side).sort((a,b)=>a.v-b.v||a.u-b.u)
@@ -131,11 +133,11 @@ export function panelPages(p,m,piece){
 
 export function drawingBook(p,m,filter='all'){
   const locks=new Set(m.connectors?.cuts.map(h=>h.part))
-  const items=m.parts.filter(o=>((filter==='locks'||filter==='milled')&&locks.has(o.id))||filter==='all'||(filter==='hardware'&&(m.holesByPart?.[o.id]?.length||o.notches))||
-    (filter==='milled'&&(o.recess||o.bevel||o.mitres?.length||o.cutouts?.length||o.groove||o.routes?.length||m.byPart[o.id]?.length||m.holesByPart?.[o.id]?.length||o.notches))||filter===o.id)
+  const items=m.parts.filter(o=>((filter==='locks'||filter==='milled')&&locks.has(o.id))||filter==='all'||(filter==='hardware'&&(m.holesByPart?.[o.id]?.length||o.notches||o.operations?.some(v=>v.variant==='opener')))||
+    (filter==='milled'&&(o.operations||o.recess||o.bevel||o.mitres?.length||o.cutouts?.length||o.groove||o.routes?.length||m.byPart[o.id]?.length||m.holesByPart?.[o.id]?.length||o.notches))||filter===o.id)
   const pages=items.flatMap(o=>panelPages(p,m,o))
   if(m.mount&&(filter==='all'||filter==='mount'))pages.push(mountPage(p,m))
-  return filter==='locks'?pages.filter(page=>page.locks):filter==='hardware'?pages.filter(page=>page.holes):pages
+  return filter==='locks'?pages.filter(page=>page.locks):filter==='hardware'?pages.filter(page=>page.holes||page.detail?.op.variant==='opener'):pages
 }
 
 // Coordinate della pagina in mm. La scala della vista principale è uniforme,
@@ -429,12 +431,13 @@ function lockView({locks}){
   svg+=line(3,96,274,96,.32)+row(101,['Codice','Sistema','Operazione','U','V','Ø','Apertura','Prof. / arresto','Controparte'],true)
   for(const [i,c] of locks.entries()){
     const yy=107.5+i*7.6
-    svg+=line(3,yy-4.6,274,yy-4.6,.17,soft)+row(yy,[c.id,connectors[c.key][0],c.job,fmt(c.u),fmt(c.v),fmt(c.d),c.round?'—':fmt(c.width)+' '+c.along,c.depthText,c.other])
+    svg+=line(3,yy-4.6,274,yy-4.6,.17,soft)+row(yy,[c.id,c.system||connectors[c.key][0],c.job,fmt(c.u),fmt(c.v),fmt(c.d),c.round?'—':fmt(c.width)+' '+c.along,c.depthText,c.other])
   }
   return svg+txt(4,172,'Abbina gli stessi codici K prima del punto. U o V indica il verso dell’asola. Traccia dopo la bordatura e il rifilo. Controlla dime e arresti su scarto.',3.25,500,'start',269)+
     txt(4,178,'Lo schema mostra gli assi di misura. Verifica il lato indicato e lo spazio per serrare. Connettori per interni, senza funzione portante.',3.15,500,'start',269,sub)
 }
 export function pageSVG(page){
+  if(page.detail)return detailSVG(page.piece,page.detail,page)
   const {piece:o,index,panels,number,total,mount}=page
   const id=mount?page.face.label:o.id+'   '+o.name
   const size=mount?dimensions(mount.w,mount.h,mount.D):dimensions(o.a,o.b,o.t)

@@ -5,12 +5,19 @@ import {axisOf} from './giunti-pannelli.js'
 const run=(h,i)=>i===(h.run??2)&&!h.round?(h.width-h.d)/2:0
 const lo=(h,i)=>h.point[i]+(i===h.axis?Math.min(0,h.sign*h.depth):-h.d/2-run(h,i))
 const hi=(h,i)=>h.point[i]+(i===h.axis?Math.max(0,h.sign*h.depth):h.d/2+run(h,i))
+// Distanza dal contatto fra due lavorazioni parallele sul piano della faccia.
+// Un valore negativo indica una sovrapposizione, zero indica tangenza.
+export function faceGap(a,b){
+  const k=a.axis
+  if(k!==b.axis)return
+  const gap=i=>Math.max(0,Math.abs(a.point[i]-b.point[i])-run(a,i)-run(b,i))
+  return Math.hypot(gap((k+1)%3),gap((k+2)%3))-(a.d+b.d)/2
+}
 export function overlap(a,b){
   if(a.axis===b.axis){
     const k=a.axis
     if(Math.max(lo(a,k),lo(b,k))>Math.min(hi(a,k),hi(b,k))+1e-6)return false
-    const gap=i=>Math.max(0,Math.abs(a.point[i]-b.point[i])-run(a,i)-run(b,i))
-    return Math.hypot(gap((k+1)%3),gap((k+2)%3))<=(a.d+b.d)/2+1e-6
+    return faceGap(a,b)<=1e-6
   }
   // Assi ortogonali, controllo prudenziale sui volumi circoscritti.
   return a.point.every((_,k)=>Math.max(lo(a,k),lo(b,k))<=Math.min(hi(a,k),hi(b,k))+1e-6)

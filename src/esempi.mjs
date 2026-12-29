@@ -1,4 +1,6 @@
 // Modelli sintetici ricostruibili. Nessuna mesh o informazione dell'utente.
+import {interiorExample,stackedExample,contentsExample,openerExample} from './esempi-quote.mjs'
+import {writeDetails} from './esempi-dettagli.mjs'
 import {mkdir,writeFile} from 'node:fs/promises'
 import {volumeProject,tableProject,newProject,design,dominoExample,hardwareExample,concealedExample,insetExample} from './mobile.js'
 import {toolExamples,toolFile} from './utensili.js'
@@ -22,7 +24,8 @@ const dir=new URL('../Esempi/',import.meta.url)
 await mkdir(dir,{recursive:true})
 const write=(name,data)=>writeFile(new URL(name,dir),data,'utf8')
 await kitExamples(write)
-for(const file of [sideboardExample(),backComparison(),frontExample(),mixedWardrobe(),openBookcase(),largeWardrobe()])await write(file.name+(file.modules?'.cucina':'')+'.incastro.json',JSON.stringify(file,null,2)+'\n')
+await writeDetails(write)
+for(const file of [interiorExample(),stackedExample(),contentsExample(),openerExample(),sideboardExample(),backComparison(),frontExample(),mixedWardrobe(),openBookcase(),largeWardrobe()])await write(file.name+(file.modules?'.cucina':'')+'.incastro.json',JSON.stringify(file,null,2)+'\n')
 const mixed=mixedExample()
 await write(mixed.name+'.incastro.json',JSON.stringify(mixed,null,2)+'\n')
 await write('Profili generici.ferramenta.json',genericCatalog()+'\n')

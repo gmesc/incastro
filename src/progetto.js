@@ -1,9 +1,11 @@
+import {decisionGuide} from './guida-quote.js'
+import {camSetting,setCam} from './eccentrici.js'
 import {setFastening} from './serraggio.js'
 import {brand,dimensions} from './avvio.js'
 import {preview3D,movable} from './anteprima-mobile.js'
 import {previewContext} from './strumenti.js'
-import {moduleCode,moduleTypes,generateModule} from './cucina.js'
-import {defaultCover} from './composizione.js'
+import {moduleCode,moduleTypes,generateModule,followStack} from './cucina.js'
+import {defaultCover,underTop} from './composizione.js'
 import {chooseBuiltin} from './incasso.js'
 import {convertLayout} from './scelta-mobile.js'
 import {chooseHardware} from './scelta-ferramenta-ui.js'
@@ -71,6 +73,9 @@ export function projectPath(api){
   const find=s=>root.querySelector(s),el=id=>find('#'+id),btn=k=>find('[data-do="'+k+'"]')
   const fields=el('flowFields'),main=find('.flowMain')
   const preview=preview3D(el('flowCanvas'))
+  const guide=decisionGuide(el('flowCanvas'),fields,preview,()=>({
+    unit:ctx.units[index],bay,editor,error:invalidInput||error,baseline:start?.file
+  }))
   const model=()=>ctx.units[index]?.model
   const state=()=>({file,q,m,index,ctx,step,bay,row,groupIndex,cut,options,applied:fixState?.label,articles:api.articles})
   function feedback(){
@@ -131,6 +136,7 @@ export function projectPath(api){
     }
     el('flowContext').innerHTML=panel
     el('flowContext').hidden=!panel
+    guide.refresh()
   }
   function validate(resetCamera=false){
     error=''
@@ -138,7 +144,13 @@ export function projectPath(api){
     const missing=checkBackDraft(q)
     if(missing){error=missing;return false}
     try{
-      const next=previewContext(file)
+      // La bozza può contenere una quota intermedia non valida. Sposta
+      // gli appoggi solo insieme a una nuova anteprima valida.
+      const stack=file.modules&&file.modules.length===ctx.units.length&&
+        (step==='sizes'||step==='plinth'||step==='modules'&&writing?.dataset.decision==='module.rise')
+      const draft=stack?followStack(file,ctx,index):file
+      const next=previewContext(draft)
+      file=draft
       if(!movable(next.model))open=false
       preview.update(next,open,resetCamera?view:undefined)
       ctx=next
@@ -236,7 +248,7 @@ export function projectPath(api){
     closed=true
     root.removeEventListener('close',dispose)
     root.onclick=null;root.oninput=null;root.onchange=null;root.onkeydown=null;root.oncancel=null
-    preview.dispose()
+    guide.dispose();preview.dispose()
     root.replaceChildren()
     root.classList.remove('projectFlow')
     root.removeAttribute('data-step')
@@ -293,6 +305,7 @@ export function projectPath(api){
     }
     if(name==='device')q.builtin=chooseBuiltin(q.builtin,api.articles().find(o=>o.id===value))
     else if(name==='common'&&a==='fastening')setFastening(file,value)
+    else if(name==='common'&&camSetting(a))setCam(file,a,value)
     else if(name==='common')file[a]=value
     else if(name==='module')file.modules[index][a]=value
     else if(name==='linkTop'){
@@ -314,7 +327,7 @@ export function projectPath(api){
       if(name==='backMode'){groupIndex=0;editor=value==='smart'?'map':''}
       const cells=q.smartBack?smartGroups(q).reduce((n,g)=>n+(g.cells?.length||0),0):0
       const corrected=q.corrections
-      decide(q,key,value)
+      decide(q,key,value,!!file.island?.finishedHeight&&underTop(ctx.units[index]))
       modified()
       if(cells>smartGroups(q).reduce((n,g)=>n+(g.cells?.length||0),0)&&['rows','bays','shelves','band'].includes(name)){
         warning='Le assegnazioni delle schiene nei vani rimossi sono state tolte.'
@@ -466,7 +479,7 @@ export function projectPath(api){
     const el=e.target
     if(el.dataset.decision&&el.type==='text'){
       clearTimeout(timer)
-      timer=setTimeout(()=>read(el,true),260)
+      timer=setTimeout(()=>read(el,true),130)
     }
   }
   root.onchange=e=>read(e.target)

@@ -1,3 +1,4 @@
+import {testMcp} from './mcp.mjs'
 import {chromium} from 'playwright'
 import {readFile,writeFile,readdir} from 'node:fs/promises'
 import {createHash,randomUUID} from 'node:crypto'
@@ -17,6 +18,10 @@ export async function verify({origin,pass,localData}){
   function phase(text){step=text;console.log(text)}
   let diagnostics=[]
   try{
+    if(local){
+      phase('MCP riservato, link cifrati, login e bozze isolate')
+      await testMcp({browser,origin,pass,localData})
+    }
     const ctx=await browser.newContext({locale:'it-IT',viewport:{width:1440,height:900},ignoreHTTPSErrors:local})
     await ctx.route('**/*',route=>{
       const url=route.request().url()
@@ -138,7 +143,7 @@ export async function verify({origin,pass,localData}){
     assert.equal(await page.locator('#incastroSignOut').count(),1)
     await page.screenshot({path:'.build/'+prefix+'-app.png'})
     phase('Barra dei menu e uscita su telefono, tablet e computer')
-    for(const width of [320,360,390,430,768,820,821,900,1024,1200,1440]){
+    for(const width of [320,360,390,430,768,820,821,830,840,850,900,1024,1090,1100,1200,1440]){
       await page.setViewportSize({width,height:width===1440?900:800})
       const fits=await page.evaluate(async()=>{
         await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
@@ -146,7 +151,8 @@ export async function verify({origin,pass,localData}){
           .map(e=>e.getBoundingClientRect()).filter(r=>r.width>0&&r.height>0)
         const exit=document.querySelector('#incastroSignOut')
         const r=exit.getBoundingClientRect()
-        return !!r.width&&exit.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+        return !!r.width&&document.querySelector('#app>header').getBoundingClientRect().right<=innerWidth+1&&
+          exit.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
           &&items.every((a,i)=>a.left>=-1&&a.right<=innerWidth+1&&items.slice(i+1).every(b=>
             a.right<=b.left+1||b.right<=a.left+1||a.bottom<=b.top+1||b.bottom<=a.top+1))
       })

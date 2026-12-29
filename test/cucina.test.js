@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {design,dominoExample,newProject,round} from '../src/mobile.js'
-import {arrange,assemble,batchDrawings,configure,generateModule,kitchenRows,newKitchen,readKitchen,recipes,shellOf} from '../src/cucina.js'
+import {arrange,assemble,batchDrawings,configure,followStack,generateModule,kitchenRows,newKitchen,readKitchen,recipes,shellOf} from '../src/cucina.js'
 import {exportOBJ} from '../src/scambio.js'
 import {pageSVG} from '../src/tavole.js'
 import {kitchenBook} from '../src/rapporti.js'
@@ -65,6 +65,49 @@ test('Posa per file parallele, spazi vuoti, ingombri e interferenze anche parzia
   k.modules[2].space=599.9
   assert.equal(arrange(k).conflicts.length,1)
   assert.match(kitchenBook(assemble(k)),/sospeso/)
+})
+test('Cambiare lo zoccolo propaga la quota lungo la pila e conserva la posizione delle altre casse',()=>{
+  const base=generateModule('base80'),above=configure(generateModule('custom'),{w:600,h:300,base:0})
+  const file=readKitchen({...newKitchen(),modules:[
+    base,{...base,space:100},
+    {...above,rise:880},{...above,space:100,rise:880},
+    {...above,rise:1180},
+    {...above,space:1450,rise:890},
+  ]})
+  const before=assemble(file),changed=structuredClone(file)
+  changed.modules[0]=configure(file.modules[0],{base:50})
+  const next=followStack(changed,before,0),after=assemble(readKitchen(next))
+  assert.deepEqual(after.units.map(({x,y})=>[x,y]),[[0,0],[700,0],[0,850],[700,880],[0,1150],[1450,890]])
+  assert.deepEqual(after.conflicts,[])
+  assert.deepEqual(after.model.fitIssues,before.model.fitIssues)
+  assert.equal(file.modules[2].rise,880)
+  assert.equal(changed.modules[2].rise,880)
+  changed.modules[0]=configure(file.modules[0],{base:50},'outer')
+  assert.deepEqual(followStack(changed,before,0),changed)
+})
+test('Armadio · altezza della cassa, anche se il file ha già i due moduli sovrapposti',()=>{
+  const shell=configure(generateModule('custom'),{w:1000,d:500,h:675,base:50,n:0})
+  const top=configure(generateModule('custom'),{w:1000,d:500,h:1275,n:0})
+  for(const rise of [575,725,780]){
+    const file=readKitchen({...newKitchen(),modules:[shell,{...top,rise}]})
+    const before=assemble(file),next=structuredClone(file)
+    next.modules[0]=configure(shell,{h:700})
+    const moved=followStack(next,before,0)
+    assert.equal(moved.modules[1].rise,rise===780?780:750)
+    assert.deepEqual(assemble(readKitchen(moved)).conflicts,[])
+    assert.equal(file.modules[1].rise,rise)
+  }
+})
+test('La modifica in altezza conserva lo spessore di contatto nelle casse con pannello condiviso',()=>{
+  const open=configure(generateModule('custom'),{h:400,n:0,backMode:'none',topFit:'cover',bottomFit:'cover'})
+  const file=readKitchen({...newKitchen(),version:2,sharedPanels:{fullTop:false},
+    modules:[open,{...open,rise:400-open.q.t}]})
+  const before=assemble(file)
+  const changed={...file,modules:[configure(file.modules[0],{h:440}),file.modules[1]]}
+  const next=followStack(changed,before,0),after=assemble(readKitchen(next))
+  assert.equal(next.modules[1].rise,440-open.q.t)
+  assert.equal(after.units[0].shared.C1,after.units[1].shared.B1)
+  assert.deepEqual(after.conflicts,[])
 })
 test('Su misura con riferimento esterno, precisione decimale e ripiani divisi per vano',()=>{
   const e=configure(generateModule('custom'),{w:1359.5,h:817.4,d:458.1,base:70,doors:2,bays:3,n:2,t:19.3},'outer')

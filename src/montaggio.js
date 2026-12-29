@@ -43,6 +43,12 @@ export function montaggio(p,m){
     if(m.connectors?.dominoOnly?.length&&!m.connectors.groups.length)step('Prova i DOMINO a secco',note)
     else step('Prepara i connettori smontabili',note+' '+kitCaution)
   }
+  const tasks=new Map()
+  for(const o of m.parts)for(const op of o.operations||[]){
+    if(!tasks.has(op.title))tasks.set(op.title,new Set())
+    tasks.get(op.title).add(o.id)
+  }
+  for(const [title,ids] of tasks)step('Prova a secco · '+title,'Controlla le tavole di '+[...ids].join(', ')+'. Verifica accoppiamento, giochi, accesso e fissaggi prima di chiudere il corpo.',[...ids])
   const angled=mitreInstruction(m.parts)
   if(angled)steps.push({title:'Controlla le coste a 45°',text:angled,parts:m.parts.filter(o=>o.mitres?.length).map(o=>o.id),links:[]})
   if(p.family){
@@ -66,10 +72,21 @@ export function montaggio(p,m){
     step('Orienta il corpo',`Disponi F1 a sinistra e F2 a destra. Il fondo B1 ${fit(bottomMount(p),'B1')} e il cielo C1 ${fit(p.topFit,'C1')}. ${g?'Rivolgi tutte le cave verso l’interno, a '+fmt(g.offset)+' mm dal retro. ':''}Controlla la profondità del corpo di ${fmt(m.D)} mm.`,['F1','F2','B1','C1'],joints(j=>[j.edge,j.face].some(id=>['F1','F2'].includes(id))&&[j.edge,j.face].some(id=>['B1','C1'].includes(id))))
     if(p.rows){
       for(const s of rowSteps(p,m))step(s.title,s.text,s.ids,joints(j=>s.ids.includes(j.edge)))
-    }else if(dividers.length)step('Prova i divisori',`Accosta i divisori a B1 e C1, a filo del fronte. Misura dal lato esterno sinistro del mobile alla faccia sinistra di ciascun divisorio. ${dividers.map((id,i)=>id+' a '+fmt(m.openings[i].x+m.openings[i].width)+' mm').join(' · ')}. Le luci da sinistra sono ${m.openings.map(o=>fmt(o.width)).join(' / ')} mm.`,dividers,joints(j=>dividers.includes(j.edge)))
+    }else if(dividers.length)step('Prova i divisori',`Accosta i divisori a B1 e C1. Controlla la posizione delle coste anteriori. Misura dal lato esterno sinistro del mobile alla faccia sinistra di ciascun divisorio. ${dividers.map((id,i)=>id+' a '+fmt(m.openings[i].x+m.openings[i].width)+' mm').join(' · ')}. Le luci da sinistra sono ${m.openings.map(o=>fmt(o.width)).join(' / ')} mm.`,dividers,joints(j=>dividers.includes(j.edge)))
     if(p.fixed)shelves()
     if(g)step('Inserisci la schiena',`Prima di chiudere l’ultimo pannello, inserisci S1 nelle cave dei pannelli già accostati. Dimensioni L × H × s di ${dim(g.backW,g.backH,p.back)} mm. ${backSeats(g)} Gioco totale di ${fmt(g.play)} mm per dimensione. Verifica l’innesto sul quarto lato e il distacco di ${fmt(g.relief)} mm dai ripiani e dai divisori.`,['S1'])
   }
+  function checkInteriors(){
+    const recessed=m.parts.filter(o=>['shelf','divider'].includes(o.role)&&round(-o.xyz[2]-o.size[2])>0)
+    if(recessed.length)step('Controlla i rientri dal fronte','Dal bordo anteriore della cassa alla costa del pezzo · '+
+      recessed.map(o=>o.id+' a '+fmt(-o.xyz[2]-o.size[2])+' mm').join(' · ')+'.',recessed.map(o=>o.id))
+    const partitions=m.parts.filter(o=>o.role==='partition')
+    if(partitions.length)step('Prova i separatori verticali',partitions.map(o=>o.id+' · '+fmt(o.xyz[0]-m.openings[o.bay].x)+
+      ' mm dalla sinistra del vano, profondità '+fmt(o.size[2])+' mm, rientro '+fmt(-o.xyz[2]-o.size[2])+' mm dal fronte.').join(' ')+
+      ' Controlla i fissaggi e la chiusura delle ante. Con ripiani mobili verifica gli appoggi separatamente.',
+      partitions.map(o=>o.id),joints(j=>partitions.some(o=>o.id===j.edge)))
+  }
+  if(p.fixed)checkInteriors()
   step('Controlla lo squadro',`Completa la prova a secco. Verifica l’allineamento dei fronti, le luci dei vani e le due diagonali del corpo senza zoccolo. Devono coincidere, con misura nominale di ${fmt(Math.round(Math.hypot(p.w,p.h-p.base)*10)/10)} mm su ${dim(p.w,p.h-p.base)} mm. Annota l’ordine di chiusura verificato.`,frame)
   if(p.estimate.sanding)steps.push({title:'Prepara le superfici',sanding:true,parts:[],links:[],
     text:'Dopo la prova a secco separa i pezzi. Controlla le superfici e completa la levigatura prevista per il materiale scelto. Conserva sigle e riferimenti degli incastri.'})
@@ -90,7 +107,7 @@ export function montaggio(p,m){
     step('Controlla la sospensione',text+' Confronta la tavola di posa con le quote effettive. Portata, ancoraggi e idoneità della parete richiedono una verifica separata.',wood?ids('cleat'):['F1','F2',...ids('back')])
     steps.at(-1).mount=true
   }
-  if(!p.fixed)shelves()
+  if(!p.fixed){shelves();checkInteriors()}
   for(const d of m.drawers){
     const concealed=p.bays[d.bay].drawers.concealed
     const detail=concealed?'Verifica gli scassi, i ganci e la quota del fondo rialzato con le guide a scomparsa.':'Verifica l’interasse dei fori delle guide laterali sulle sponde e nel vano.'

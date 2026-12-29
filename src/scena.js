@@ -1,3 +1,6 @@
+import {handleDrag3D} from './maniglie-drag3d.js'
+import {jointAlerts} from './segnali-giunti.js'
+import {frontAt} from './frontali-composizione.js'
 import {rowLevels,shelfT} from './struttura.js'
 import {attachHandle} from './maniglie3d.js'
 import {studioCamera} from './render/camera.js'
@@ -7,6 +10,7 @@ import {proiezione} from './proiezione.js'
 import {holeLabels} from './ispezione.js'
 import {superfici,birchEdges,tintedMDF} from './superfici.js'
 import {panelCache} from './engine/panels.js'
+import {attachDetails} from './engine/detail-solids.js'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {mats,fmt,round} from './mobile.js'
@@ -67,7 +71,7 @@ function shadow(){
   }
   return new T.CanvasTexture(c)
 }
-export function scene3D(host,pick,onOrbit,onMove){
+export function scene3D(host,pick,onOrbit,onMove,handles){
   const canvas=document.createElement('canvas')
   const options={alpha:true,preserveDrawingBuffer:true}
   const context=canvas.getContext('webgl2',{...options,antialias:true})||canvas.getContext('webgl2',options)
@@ -106,6 +110,7 @@ export function scene3D(host,pick,onOrbit,onMove){
   // Dimensioni, inquadratura e selezione possono cambiare nello stesso evento.
   // Disegna una sola volta, con lo stato definitivo.
   const overlay=host.id==='host'?proiezione(host,cam,project,()=>({width,height,p,m,sel,flags,drag,piece})):null
+  const alerts=handles?jointAlerts(host):null
   const panels=panelCache()
   const coat=superfici(r,draw)
   canvas.addEventListener('webglcontextlost',e=>{
@@ -123,32 +128,64 @@ export function scene3D(host,pick,onOrbit,onMove){
     if(p)draw()
   })
   let fitZoom=1,lastDimensions,lastDetail,scheduled=false
+  let measureDraw,original,activeArticles
+  // Mantieni vivi i programmi WebGL finché i materiali della nuova scena
+  // non li hanno acquisiti. Smaltire prima l'ultimo riferimento costringe
+  // il driver a ricompilare anche gli shader invariati a ogni movimento.
+  const retired=new Set()
+  function releaseMaterials(){
+    for(const material of retired)material.dispose()
+    retired.clear()
+  }
   function draw(){
     if(disposed||scheduled)return
     scheduled=true
     queueMicrotask(render)
   }
-  function render(){
-    scheduled=false
-    if(disposed||!p||!host.clientWidth||r.getContext().isContextLost())return
-    r.render(scene,activeCamera())
-    flags.drawPins?.(position=>project(new V(...position)),width,height)
+  let lastOrientation
+  function drawAxes(){
+    if(lastOrientation?.equals(cam.quaternion))return
+    lastOrientation=cam.quaternion.clone()
     const a=cam.quaternion.clone().invert()
     axes.innerHTML=['X','Y','Z'].map((txt,i)=>{
       const q=new V().setComponent(i,1).applyQuaternion(a)
       const color=i===0?'var(--accento)':'#223a48'
       return '<g stroke="'+color+'"><path stroke-width="1.6" d="M36 36l'+q.x*22+' '+(-q.y*22)+'"/><text x="'+(36+q.x*30)+'" y="'+(39-q.y*30)+'" stroke="none" fill="'+color+'" font-weight="600" font-size="10" text-anchor="middle">'+txt+'</text></g>'
     }).join('')+'<circle cx="36" cy="36" r="2.4" fill="#59615b"/>'
+  }
+  function render(){
+    scheduled=false
+    // ResizeObserver tiene aggiornato il riquadro. Evita un ricalcolo
+    // sincrono del layout a metà della scrittura di una quota.
+    if(disposed||!p||r.getContext().isContextLost())return releaseMaterials()
+    const visible=original?width&&height:host.clientWidth
+    if(!visible)return releaseMaterials()
+    try{r.render(scene,activeCamera())}
+    finally{releaseMaterials()}
+    measureDraw?.({width,height,model:m,flags,zoom:cam.zoom,point:(v,id)=>{
+      const at=new V(...v),matrix=animation?.transforms.get(id)
+      return project(matrix?at.applyMatrix4(matrix):at)
+    }})
+    flags.drawPins?.(position=>project(new V(...position)),width,height)
+    alerts?.draw(m,position=>project(new V(...position)),width,height,
+      original||drag||piece||flags.realistic||flags.install||flags.explode||flags.section||pulls?.group?.active())
+    drawAxes()
     dims.innerHTML=''
+    if(flags.target&&!pulls?.group?.active()&&!flags.aperture&&cam.position.z>controls.target.z){
+      const {x,y,z,w,h}=flags.target
+      const points=[[x,y],[x+w,y],[x+w,y+h],[x,y+h]].map(([u,v])=>project(new V(u,v,z)).join(',')).join(' ')
+      dims.innerHTML='<polygon data-active-vano points="'+points+'" fill="#0ba4e80d" stroke="#0684ba" stroke-width="2.25" stroke-linejoin="round"/>'
+    }
     if(overlay){
-      document.getElementById('scale').textContent=Math.round(cam.zoom/fitZoom*100)+'%'
+      const scale=document.getElementById('scale'),percent=Math.round(cam.zoom/fitZoom*100)+'%'
+      if(scale.textContent!==percent)scale.textContent=percent
       overlay.projectBays()
     }
     if(labels)labels.draw(dims,h=>{
       const point=new V(...h.point),transform=animation?.transforms.get(h.part)
       return project(transform?point.applyMatrix4(transform):point)
     },width,document.getElementById('modelExtra').offsetTop,flags.mountLabels!==false)
-    if(!flags.dims||flags.install||flags.explode||animation?.running||flags.aperture&&!piece&&!flags.section&&!flags.open)return
+    if(pulls?.group?.active()||host.hasAttribute('data-measuring')||!flags.dims||flags.install||flags.explode||animation?.running||flags.aperture&&!piece&&!flags.section&&!flags.open)return
     const mid=project(center)
     // Trova, per ciascuna quota, lo spigolo esterno più distante dal centro.
     const lo=box.min.clone(),hi=box.max.clone()
@@ -182,6 +219,7 @@ export function scene3D(host,pick,onOrbit,onMove){
     }
   }
   function fit(dir,reset=true){
+    if(dir)pulls?.cancel()
     followFitting=false
     if(dir)front=dir==='front'
     if(!p||!width||!host.clientWidth)return
@@ -195,9 +233,10 @@ export function scene3D(host,pick,onOrbit,onMove){
       const a=box.min,b=box.max
       bounds.expandByPoint(new V(i&1?b.x:a.x,i&2?b.y:a.y,i&4?b.z:a.z).sub(center).applyQuaternion(inverse))
     }
-    const size=bounds.getSize(new V()),margin=flags.dims&&!flags.explode?(width<480?78:128):65
-    const verticalSpace=piece||flags.section?218:flags.preview?6:95
-    const zoom=overlay&&!piece&&!flags.section?overlay.frameModel(size):Math.min(Math.max(90,width-margin)/size.x,Math.max(85,height-verticalSpace-margin)/size.y)
+    const docked=host.hasAttribute('data-cm-dock')&&(width<540||height<480)
+    const size=bounds.getSize(new V()),margin=docked?30:flags.dims&&!flags.explode?(width<480?78:128):65
+    const verticalSpace=docked?4:piece||flags.section?218:flags.preview?6:95
+    const zoom=overlay&&!piece&&!flags.section&&!docked?overlay.frameModel(size):Math.min(Math.max(90,width-margin)/size.x,Math.max(85,height-verticalSpace-margin)/size.y)
     controls.minZoom=Math.min(.001,zoom*.4)
     cam.far=Math.max(150000,span*8)
     cam.zoom=fitZoom=zoom
@@ -230,10 +269,15 @@ export function scene3D(host,pick,onOrbit,onMove){
   }
   function select(id){
     sel=id
+    const marked=pulls?.group?.selection()??id
     root.children.forEach(obj=>{
       if(!obj.userData.part)return
-      const hit=!piece&&(sel instanceof Set?sel.has(obj.name):obj.name===sel||m.combined&&sel&&obj.name.startsWith(sel+'-'))
+      const hit=!piece&&(marked instanceof Set?marked.has(obj.name):obj.name===marked||m.combined&&marked&&obj.name.startsWith(marked+'-'))
       coat(obj.material,obj.userData.mat,hit,flags,obj.userData.tint)
+      for(const child of obj.children)if(child.userData.accessory){
+        const on=marked instanceof Set?marked.has(child.name):child.name===marked
+        child.material.emissive.set(on?'#0084c4':'#000000')
+      }
       const edge=obj.children[0].material
       edge.color.set(hit?'#075985':'#45240c');edge.opacity=flags.install?.105:hit||flags.technical?.96:flags.xray?.27:piece?.72:.42
       if(flags.drawPins){
@@ -258,6 +302,7 @@ export function scene3D(host,pick,onOrbit,onMove){
     if(auto)fit()
   }
   function opening(animate,progress){
+    if(flags.aperture){pulls?.cancel();pulls?.group?.change(false)}
     if(!animation)return
     const only=selection(),value=(flags.aperture||0)/100
     const key=JSON.stringify(only||'')
@@ -298,7 +343,25 @@ export function scene3D(host,pick,onOrbit,onMove){
     poseKit(amount,index)
     draw()
   }
-  function update(project,model,options,articles=new Map()){
+  // Le bozze sostituiscono le geometrie della scena senza entrare nella
+  // cronologia. L'inquadratura è quella in cui è iniziato il gesto.
+  function preview(draft){
+    if(draft){
+      original??={p,m,flags,sel,articles:activeArticles}
+      const options={...original.flags,target:null}
+      if(draft.reveal!=null)Object.assign(options,{open:draft.reveal,aperture:0,movePart:'',targets:null})
+      update(draft.view,draft.model,options,activeArticles,true)
+      select(draft.selected??original.sel)
+    }else if(original){
+      const start=original
+      original=null
+      update(start.p,start.m,start.flags,start.articles,true)
+      select(start.sel)
+    }
+  }
+  function update(project,model,options,articles=new Map(),trial=false){
+    if(!trial){original=null;activeArticles=articles}
+    pulls?.cancel()
     releaseKit()
     animation?.stop()
     animation=null
@@ -311,7 +374,7 @@ export function scene3D(host,pick,onOrbit,onMove){
     piece=m.parts.find(o=>o.id===flags.single)
     root.traverse(obj=>{
       if(!panels.owns(obj.geometry))obj.geometry?.dispose()
-      obj.material?.dispose()
+      if(obj.material)retired.add(obj.material)
       if(obj.isInstancedMesh)obj.dispose()
     })
     root.clear()
@@ -336,9 +399,10 @@ export function scene3D(host,pick,onOrbit,onMove){
       const mesh=new T.Mesh(geo,mat)
       mesh.userData.tint=o.tint
       mesh.position.fromArray(o.xyz.map((v,k)=>v+o.size[k]/2));mesh.name=o.id;mesh.userData.part=true;mesh.userData.mat=material
-      if(o.drawer||o.role==='door')mobile.push(mesh)
+      if(o.drawer||o.role==='door'||o.travel||o.moveWith)mobile.push(mesh)
       if(flags.explode)mesh.position.add(offsets.panels.get(o.id))
       mesh.add(new T.LineSegments(edges,new T.LineBasicMaterial({transparent:true,depthWrite:false})))
+      if(o.operations&&!flags.install)attachDetails(mesh,o)
       if(o.handle&&!piece&&!flags.section&&!flags.install)attachHandle(mesh,o)
       if(o.bevel==='top')wallMarkers(mesh,o,m)
       root.add(mesh)
@@ -398,24 +462,55 @@ export function scene3D(host,pick,onOrbit,onMove){
       floor.rotation.x=-Math.PI/2;root.add(floor)
     }
     cut.apply(root,!!flags.section)
+    pulls?.refresh(m)
     select(sel)
     const detail=piece?.id||flags.install?.id||!!flags.section
-    if(first||!box.equals(previous)||lastDimensions!==flags.dims||lastDetail!==detail)fit(first?'iso':null)
+    if(!trial&&(first||!box.equals(previous)||lastDimensions!==flags.dims||lastDetail!==detail))fit(first?'iso':null)
     lastDimensions=flags.dims
     lastDetail=detail
   }
   controls.addEventListener('start',()=>{auto=false;followFitting=false})
   controls.addEventListener('change',draw)
-  function hit(e){
+  // La normale della faccia toccata orienta la prima quota. Sul fronte
+  // restano disponibili anche i gesti storici per ripiani e divisori.
+  function hit(e,face){
     const rect=canvas.getBoundingClientRect()
     ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/width*2-1,1-(e.clientY-rect.top)/height*2),cam)
     const space=overlay?.spaceAt(ray.ray)
-    if(space)return space
     if(kitGroup){
       const hit=ray.intersectObjects(kitGroup.children,false)[0]
       return hit?.object.userData.kitPart||{kit:activeKit.id,id:''}
     }
     const results=ray.intersectObjects(root.children,false).filter(a=>!flags.section||cut.plane.distanceToPoint(a.point)>=-.001)
+    if(!flags.install&&!piece&&!flags.section&&!flags.explode&&!flags.xray&&!flags.assembly&&!pulls?.group?.active()&&(onMove||handles)){
+      const accessories=root.children.flatMap(o=>o.userData.part?o.children.filter(v=>v.userData.accessory):[])
+      const hit=accessories.length?ray.intersectObjects(accessories,false)[0]:null
+      if(hit&&hit.distance<=(results[0]?.distance??Infinity)+.01)
+        return {id:hit.object.name,accessory:hit.object.userData.accessory}
+    }
+    if(face||space){
+      const first=results[0],part=first?.object.userData.part&&m.parts.find(o=>o.id===first.object.name)
+      if(space&&(!part||!['shelf','partition','divider','drawerSide'].includes(part.role)))return space
+      if(face&&part&&first.face){
+        const normal=first.face.normal.toArray()
+        const axis=normal.findIndex(v=>Math.abs(v)>.98)
+        const key=part.role==='shelf'?(axis===1?'level':'depth'):
+          ['partition','divider'].includes(part.role)?(axis===0?'left':'depth'):
+          part.drawer?(axis===2&&part.role==='drawerSide'?'boxDepth':'side'):
+          part.role==='base'?'base':part.role==='door'?'frontT':
+          ['side','top','bottom','tabletop','wall','lid','leg'].includes(part.role)?['w','h','d'][axis]:''
+        if(key)Object.assign(face,{part,key,axis,side:Math.sign(normal[axis])})
+      }
+    }
+    if(flags.targets){
+      const hit=results.find(a=>a.object.userData.part)
+      const part=hit&&m.parts.find(o=>o.id===hit.object.name)
+      // Il vano virtuale serve per lo spazio libero davanti alla schiena.
+      // Un pannello effettivamente colpito mantiene la propria selezione.
+      if(part&&part.role!=='back'&&hit===results[0])return part.id
+      const target=frontAt(flags.targets,ray.ray,hit?.distance)
+      if(target)return target
+    }
     if(flags.assembly){
       const current=results.find(({object:o})=>o.visible&&o.userData.stageKit&&!o.material.depthTest)
       return current?.object.userData.stageKit||''
@@ -448,15 +543,48 @@ export function scene3D(host,pick,onOrbit,onMove){
   }
   // In proiezione frontale il mouse si converte in millimetri direttamente.
   // Mantieni una sagoma temporanea fino al rilascio per registrare un solo annullamento.
-  function editable(e){
-    if(!onMove||!front||flags.install||flags.explode||flags.xray||flags.section||flags.aperture||piece)return
-    const id=hit(e)
+  function editable(e,id){
+    if(original||!onMove||!front||flags.install||flags.explode||flags.xray||flags.section||flags.aperture||piece)return
+    id??=hit(e)
     return m.parts.find(o=>o.id===id&&['divider','shelf'].includes(o.role))
   }
+  const pulls=handles?handleDrag3D({
+    canvas,host,root,camera:activeCamera,controls,draw,pick,api:handles,
+    redraw:()=>{leave();select(sel)},retire:material=>retired.add(material),
+    context:()=>({p,m,flags,busy:!!(original||piece||kitGroup||drag||animation?.running)})
+  }):null
+  const preselect=document.createElementNS('http://www.w3.org/2000/svg','svg')
+  preselect.setAttribute('class','dq-preselect')
+  preselect.setAttribute('aria-hidden','true')
+  if(onMove||handles)host.append(preselect)
+  let hoverFrame=0
+  function leave(){
+    cancelAnimationFrame(hoverFrame);hoverFrame=0
+    preselect.replaceChildren()
+    canvas.style.cursor=''
+  }
+  function hover(e){
+    hoverFrame=0
+    if(!m||down||e.buttons||flags.section||flags.explode||flags.install||flags.xray||piece||!onMove&&!flags.targets||animation?.running)return leave()
+    const face={},id=hit(e,face),board=editable(e,id)
+    if(id?.accessory){leave();canvas.style.cursor='pointer';return}
+    if(!face.part||face.part.id!==id)return leave()
+    const {part:o,axis,side}=face,bit=1<<axis,k=side>0?bit:0,[a,b]=[1,2,4].filter(z=>z!==bit)
+    const matrix=animation?.transforms.get(o.id)
+    const points=[k,k+a,k+a+b,k+b].map(mask=>{
+      const at=new V(...o.xyz.map((v,i)=>v+(mask&(1<<i)?o.size[i]:0)))
+      return project(matrix?at.applyMatrix4(matrix):at).join(',')
+    })
+    preselect.innerHTML='<polygon points="'+points.join(' ')+'"/>'
+    canvas.style.cursor=board?board.role==='shelf'?'ns-resize':'ew-resize':'pointer'
+  }
+  canvas.addEventListener('pointerleave',leave)
   canvas.addEventListener('pointerdown',e=>{
+    leave()
     if(drag){e.stopImmediatePropagation();return}
     down=e.button===0?[e.clientX,e.clientY]:null
     if(!down)return
+    if(pulls?.group?.active()||e.shiftKey&&pulls?.group)return
     const o=editable(e)
     if(!o)return
     e.stopImmediatePropagation()
@@ -471,8 +599,10 @@ export function scene3D(host,pick,onOrbit,onMove){
   },true)
   canvas.addEventListener('pointermove',e=>{
     if(!down){
-      const o=editable(e)
-      canvas.style.cursor=o?o.role==='shelf'?'ns-resize':'ew-resize':''
+      if(pulls?.hover(e)){preselect.replaceChildren();cancelAnimationFrame(hoverFrame);return}
+      if(e.pointerType!=='touch'&&(onMove||handles)){
+        cancelAnimationFrame(hoverFrame);hoverFrame=requestAnimationFrame(()=>hover(e))
+      }
       return
     }
     if(Math.hypot(e.clientX-down[0],e.clientY-down[1])<=3&&!drag?.value)return
@@ -492,12 +622,24 @@ export function scene3D(host,pick,onOrbit,onMove){
     down=drag=null;controls.enabled=true;guide.hidden=true
     if(e.type!=='pointerup'||!click)return
     if(move?.value)onMove(move)
-    else if(!piece)pick(move?.o.id||hit(e))
+    else if(!piece){
+      if(!move&&pulls?.click(e))return
+      const face={},id=hit(e,face)
+      pick(move?.o.id||id,face.part?.id===id?face.key:undefined)
+    }
     else if(m.connectors?.byPart[piece.id]){
       const part=hit(e)
       if(part?.kit)pick(part)
     }
   }
+  function cancelMove(e){
+    if(e.key!=='Escape'||!drag)return
+    e.preventDefault();e.stopImmediatePropagation()
+    const pointerId=drag.key
+    release({pointerId})
+    if(canvas.hasPointerCapture(pointerId))canvas.releasePointerCapture(pointerId)
+  }
+  if(onMove)window.addEventListener('keydown',cancelMove,true)
   canvas.addEventListener('pointerup',release)
   canvas.addEventListener('pointercancel',release)
   canvas.addEventListener('lostpointercapture',e=>{
@@ -541,6 +683,9 @@ export function scene3D(host,pick,onOrbit,onMove){
     flags.slice=value;cut.update(m,value,sel,flags.frame);draw()
   }
   return {update,fit,select,resize,slice,focusPocket,opening,focusFitting,
+    preview,measure(fn){measureDraw=fn;draw()},refresh:draw,
+    toggleHandles:()=>pulls?.toggle(),selectingHandles:()=>!!pulls?.group?.active(),
+    endHandles(){pulls?.cancel();pulls?.group?.change(false)},
     frameJoint(start,run,direction,length){
       const target=new V(...start)
       target.setComponent(run,start[run]+direction*length/2)
@@ -558,7 +703,9 @@ export function scene3D(host,pick,onOrbit,onMove){
       return {root,camera:activeCamera().clone(),floor:closedBox.min.y,wall:flags.wall?closedBox.min.z-4:undefined}
     },
     dispose(){
-      disposed=true;observer.disconnect();animation?.stop();controls.dispose();labels?.clear()
+      leave();preselect.remove();window.removeEventListener('keydown',cancelMove,true)
+      disposed=true;alerts?.dispose();pulls?.dispose();observer.disconnect();animation?.stop();controls.dispose();labels?.clear()
+      releaseMaterials()
       scene.traverse(obj=>{
         obj.geometry?.dispose();obj.material?.dispose()
         if(obj.isInstancedMesh)obj.dispose()

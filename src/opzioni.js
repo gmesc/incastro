@@ -1,6 +1,7 @@
 import {readPattern} from './catalogo-schemi.js'
 import {readFasteners} from './giunti-locali.js'
 import {fasteningModes} from './serraggio.js'
+import {camProfile} from './eccentrici.js'
 import {readFleet,readOrder} from './parco.js'
 import {readBenches} from './dotazioni.js'
 import {fmt} from './misure.js'
@@ -41,6 +42,10 @@ export const processDefaults=()=>({machine:true,ksKerf:0,sand:true,plane:false,m
 export const glueDefaults=()=>({diag1:0,diag2:0,span:0,clamps:0,needed:2,minutes:0,available:0})
 export function readOptions(p){
   const data={}
+  if(p.eccentric!==undefined){
+    const {housing,bolt}=camProfile(p)
+    data.eccentric={housing,bolt}
+  }
   if(p.jointPattern!==undefined)data.jointPattern=readPattern(p.jointPattern)
   if(p.fastenerOverrides!==undefined)data.fastenerOverrides=readFasteners(p.fastenerOverrides)
   if(p.fastening!==undefined){

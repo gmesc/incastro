@@ -15,7 +15,7 @@ execFileSync(process.execPath,['presentazione/build.mjs','--hosting',join(folder
 for(const f of ['app/assets','server','login'])await mkdir(join(folder,f),{recursive:true,mode:0o700})
 for(const [name,buffer] of edition.files)await writeFile(join(folder,'app',name),buffer,{mode:0o600})
 const copy=async(src,dst)=>copyFile(resolve(source,src),join(folder,dst))
-for(const file of ['index.php','access.php','limits.php','htaccess'])await copy('server/'+file,'server/'+file)
+for(const file of ['index.php','access.php','mcp.php','limits.php','htaccess'])await copy('server/'+file,'server/'+file)
 for(const file of ['accesso.js','accesso.css','madia.webp'])await copy('login/'+file,'login/'+file)
 await copy('../src/fonti/AHNext-normal-lat.woff2','login/carattere.woff2')
 await copy('../src/fonti/OFL-Atkinson.txt','login/OFL.txt')

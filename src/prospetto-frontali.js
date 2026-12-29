@@ -9,6 +9,33 @@ import {gripSketchFront,hingeEdge} from './scelta-maniglie.js'
 
 const join=(arr,fn)=>arr.map(fn).join('')
 
+// Proiezione Z/Y dei pezzi reali. Il frontale determina la scala,
+// così al variare della sponda il riferimento resta fermo.
+export function drawerElevation(m,boxes){
+  const heights=new Set()
+  return join(boxes,b=>{
+    if(heights.has(b.sideH))return ''
+    heights.add(b.sideH)
+    const piece=id=>m.parts.find(p=>p.id===id)
+    const side=piece(b.left),floor=piece(b.floor),face=piece(b.face)
+    const front=face.xyz[2]+face.size[2],low=Math.min(b.from,floor.xyz[1],side.xyz[1])
+    const high=Math.max(b.from+b.faceH,face.xyz[1]+face.size[1],side.xyz[1]+side.size[1])
+    const scale=Math.min(213/(front-side.xyz[2]),100/(high-low))
+    const x=z=>round(12+(front-z)*scale),y=v=>round(66+((high+low)/2-v)*scale)
+    const block=(p,fill,stroke,opacity=1)=>'<rect x="'+x(p.xyz[2]+p.size[2])+'" y="'+y(p.xyz[1]+p.size[1])+
+      '" width="'+round(p.size[2]*scale)+'" height="'+round(p.size[1]*scale)+'" fill="'+fill+'" fill-opacity="'+opacity+'" stroke="'+stroke+'"/>'
+    const a=y(side.xyz[1]+side.size[1]),z=y(side.xyz[1]),r=x(side.xyz[2])
+    const height=fmt(b.sideH)+' mm',title='Vista laterale · '+side.id+' · altezza sponda '+height
+    return '<figure class="drawerSideView" aria-label="'+title+'"><figcaption>Vista laterale · '+side.id+'</figcaption>'+
+      '<svg viewBox="0 0 310 132" role="img" aria-label="'+title+'">'+
+      block(face,'#ecd3ae','#896444')+block(floor,'#e1c59f','#896444')+
+      '<g data-side-height="'+b.sideH+'">'+block(side,'#8bd6ef','#0076a1',.58)+'</g>'+
+      '<path stroke="#0076a1" fill="none" d="M'+r+' '+a+'H243 M'+r+' '+z+'H243 M238 '+a+'V'+z+
+      ' M235 '+(a+3)+'l6 -6 M235 '+(z+3)+'l6 -6"/>'+
+      '<text font-size="13" font-weight="600" fill="#005876" x="247" y="'+((a+z)/2+4)+'">'+height+'</text></svg></figure>'
+  })
+}
+
 export function frontView(p,m,i,space){
   const frame=bayFrame(p,i),base=frame.low-frame.bottomT,height=frame.high+frame.topT-base
   const box=m.openings[i],left=box.x-frame.leftT,right=box.x+box.width+frame.rightT

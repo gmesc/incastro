@@ -3,6 +3,7 @@
 export function fieldEnter(doc){
   doc.addEventListener('keydown',event=>{
     if(event.key!=='Enter'||event.isComposing||event.keyCode===229)return
+    if(event.target.closest?.('[data-direct-edit],#findText'))return
     event.preventDefault()
     event.stopImmediatePropagation()
     const field=event.target

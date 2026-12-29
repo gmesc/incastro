@@ -47,6 +47,10 @@ export function fastenerInfo(a,t){
   if(Number.isFinite(d.lunghezza_mm))items.push('L '+fmt(d.lunghezza_mm)+' mm')
   if(Number.isFinite(s.passo_mm))items.push('Passo '+fmt(s.passo_mm)+' mm')
   if(Number.isFinite(job.foro_diametro_mm))items.push('Foro Ø '+fmt(job.foro_diametro_mm)+' mm')
+  if(Number.isFinite(job.asse_mm))items.push('Asse dalla faccia '+fmt(job.asse_mm)+' mm')
+  if(Number.isFinite(job.distanza_foratura_mm))items.push('Centro B dalla costa '+fmt(job.distanza_foratura_mm)+' mm')
+  if(Number.isFinite(job.passaggio_mm))items.push('Passaggio Ø '+fmt(job.passaggio_mm)+' mm')
+  if(Number.isFinite(s.lunghezza_filetto_mm))items.push('Lunghezza filetto '+fmt(s.lunghezza_filetto_mm)+' mm')
   if(Number.isFinite(job.preforo_min_mm)){
     const lo=job.preforo_min_mm,hi=job.preforo_max_mm
     items.push('Preforo Ø '+fmt(lo)+(hi>lo?'–'+fmt(hi):'')+' mm')

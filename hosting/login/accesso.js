@@ -1,6 +1,8 @@
 'use strict'
 const get=id=>document.getElementById(id)
 const field=get('password'),toggle=get('reveal'),submit=get('login')
+// Un reindirizzamento dopo il login mantiene il frammento, anche al secondo tentativo.
+if(/^#bozza=1\.[A-Za-z0-9_-]{54,8190}$/.test(location.hash))field.form.action='/accedi'+location.hash
 const error=get('message')
 if(error.textContent)field.setAttribute('aria-invalid','true')
 function reveal(visible){

@@ -1,3 +1,4 @@
+import {spotLink} from './avvisi-modello.js'
 import {routeLabel,backSeats} from './cave.js'
 import {gripLabel,gripNote,toolsOf} from './prese.js'
 import {esc} from './shop-dati.js'
@@ -62,19 +63,23 @@ export function grooveFields(p,ui,m){
   return section('Schiena',backType(p,ui,m)+
     (p.backMode==='groove'?'<p class="note">Intervallo della cava misurato dal bordo posteriore del corpo.</p>':'<p class="note">Scegli In scanalatura per ricavare la sede sui quattro lati.</p>'))+
     section(p.backMode==='groove'?'Festool OF 1400':'Parametri proposti',field('groove.bit','Ø taglio fresa',p.groove.bit)+
-     field('groove.offset',isHanging(p)?'Lembo minimo':'Lembo sul retro',p.groove.offset)+field('groove.depth','Profondità cava',p.groove.depth)+
-     field('groove.clearance','Gioco spessore',p.groove.clearance)+
+     field('groove.offset',isHanging(p)?'Lembo minimo':'Margine dietro la cava',p.groove.offset)+field('groove.depth','Profondità cava',p.groove.depth)+
+     field('groove.clearance','Gioco tra S1 e cava',p.groove.clearance)+
      '<p class="note">Il gioco sullo spessore si somma allo spessore reale della schiena.</p>')+
-     section('Inserimento',field('groove.play','Gioco formato',p.groove.play)+field('groove.relief','Distacco ripiani',p.groove.relief)+
+     section('Inserimento',field('groove.play','Gioco totale di S1',p.groove.play)+field('groove.relief','Dalla cava ai ripiani',p.groove.relief)+
      '<p class="note">Il gioco formato è totale per ogni dimensione. Il distacco si misura tra il bordo anteriore della cava e il retro di ripiani e divisori.</p>')+
      section('Montaggio',construction(p,{act,select}))
 }
 export function groovePage(p,m,ui){
-  if(p.family)return projectRouting(p,m,ui)
   const {act,heading,dims,table,cell,multi,warn}=ui
   const g=m.parts.find(o=>o.id==='B1')?.channel||m.groove
   const grips=m.parts.filter(o=>o.recess)
-  let html=heading(p.recess||m.sliding?.routed?'Fresatura del mobile':'Schiena del mobile',m.smart||m.sliding?.routed?'Sedi e schiene · Quote in mm':p.recess?'Prese e schiena · Quote in mm':dominoMode(p.backMode)?'Giunzioni DOMINO · Quote in mm':'Festool OF 1400 EBQ-Plus · Quote in mm')
+  let html=p.family?projectRouting(p,m,ui):heading(p.recess||m.sliding?.routed?'Fresatura del mobile':'Schiena del mobile',m.smart||m.sliding?.routed?'Sedi e schiene · Quote in mm':p.recess?'Prese e schiena · Quote in mm':dominoMode(p.backMode)?'Giunzioni DOMINO · Quote in mm':'Festool OF 1400 EBQ-Plus · Quote in mm')
+  html+='<div class="card order"><div class="line"><h2>Dettagli costruttivi</h2>'+act('details','Maniglie, giunti e accessori','edit','outline')+
+    (m.parts.some(o=>o.operations)?act('detailsCSV','CSV sagome','download','outline'):'')+'</div>'+
+    (m.detailIssue?warn(esc(m.detailIssue)):'')+
+    (m.parts.some(o=>o.operations)?table(['Pezzo','Dettaglio','Lavorazione · mm'],multi(m.parts.filter(o=>o.operations),o=>multi(o.operations,(op,i)=>'<tr>'+cell(act('drawing',o.id,null,'link','data-id="'+o.id+'" data-detail="'+i+'"'))+cell(esc(op.title))+cell(esc(op.note))+'</tr>'))):'')+'</div>'
+  if(p.family)return html
   const routed=m.parts.filter(o=>o.routes?.length)
   if(routed.length)html+='<div class="card order"><h2>Fresature per pezzo e faccia</h2><p>Misura da sinistra sui ripiani e dal basso sui montanti, guardando il mobile dal fronte. Le quote si riferiscono alla sede finita.</p>'+
     table(['Pezzo','Sede e riferimenti in mm'],multi(routed,o=>'<tr>'+cell(act('drawing',o.id,null,'link','data-id="'+o.id+'" data-routes="1"'))+cell(o.routes.map(r=>esc(routeLabel(r))).join('<br>'))+'</tr>'))+'</div>'
@@ -143,7 +148,7 @@ export function checkFields(p,ui){
   const v=p.load
   return section('Carico per ripiano',field('load.kg','Carico utile',v.kg,'','kg')+
     '<div class="fits">'+select('load.mode','Carico',v.mode,[['uniform','Distribuito'],['center','Al centro']])+'</div>'+
-    field('load.limit','Freccia obiettivo',v.limit)+
+    field('load.limit','Flessione obiettivo',v.limit)+
     '<p class="note">Il peso del ripiano viene aggiunto al carico utile. Il limite è un obiettivo personale.</p>'+loadAction(p,act))+
     section('Dati del pannello',field('load.E','Modulo E',v.E,'','MPa')+field('load.rho','Densità',v.rho,'','kg/m³')+
     '<p class="note">Il modulo E è comune a tutti i ripiani. La densità qui impostata vale quando manca quella della scheda Shop. Verifica i valori per il materiale e il verso di carico.</p>')+
@@ -172,6 +177,6 @@ export function analysisPage(p,m,layout,ui){
   html+='<div class="card order">'+supportTable(p,loadPath(p,m),{multi,cell,table})+'</div>'
   if(choices.length)html+='<div class="card order mountTable"><h2>Confronto dei montaggi</h2><p>Ingombro, vani e materiale restano uguali. Ogni riga ricalcola il piano con i fogli e la lama attuali. La scelta cambia anche i riferimenti DOMINO.</p>'+
     table(['Schema','Fondo','Cielo','Altezza fianchi','Fogli · tagli',''],multi(choices,q=>'<tr class="'+(q.current?'current':'')+'">'+cell(sectionFit(q.topFit,q.bottomFit,q.floorSides))+cell(caption[q.floorSides?'between':q.bottomFit])+cell(isCradle(p.builtin)?'Traverse':caption[q.topFit])+cell(fmt(q.side)+' mm')+cell(q.unplaced.length?'Fuori formato':q.sheets+' · '+q.cuts)+cell(q.current?'<b>Attuale</b>':act('variant','Applica',null,'link','data-top="'+q.topFit+'" data-bottom="'+q.bottomFit+'"'))+'</tr>'))+'</div>'
-  html+='<div class="card order checks"><h2>Controlli di costruzione</h2>'+multi(tips,tip=>'<div class="review '+(tip.alert?'priority':'')+'"><div><b>'+tip.head+'</b><p>'+tip.body+'</p></div>'+(tip.tab?act(links[tip.tab],'Apri','right','link'):'')+'</div>')+'</div>'
+  html+='<div class="card order checks"><h2>Controlli di costruzione</h2>'+multi(tips,tip=>'<div class="review '+(tip.alert?'priority':'')+'"><div><b>'+tip.head+'</b><p>'+tip.body+'</p></div>'+(tip.locate?spotLink(m):tip.tab?act(links[tip.tab],'Apri','right','link'):'')+'</div>')+'</div>'
   return html
 }

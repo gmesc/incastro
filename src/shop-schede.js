@@ -1,3 +1,4 @@
+import {openerKey,openers,openerUnit,boreSize} from './aperture.js'
 import {fittingTypes,fittingName} from './inventario-ferramenta.js'
 import {jigFor,templatesFor} from './dime-ferramenta.js'
 import {connectorKind,fastenerInfo,family,useFor,panelTrials,trialLabel} from './fissaggi.js'
@@ -68,7 +69,7 @@ export function specs(a){
     section('Identificazione e fornitore',dict(basic),a.kind==='board')+(Object.keys(a.meta).length?section('Fonte e informazioni del catalogo',dict(a.meta)):'')
 }
 import {tableKey} from './famiglie.js'
-const marks={frameFix:'fittings',topFix:'technical',plankJoin:'joint',tableFoot:'settings',appliance:'kitchen',sink:'groove',tap:'settings',hood:'kitchen',woodScrew:'joint',machineScrew:'settings',hinge:'joint',guide:'width',hanger:'technical',rail:'groove',peg:'box',connector:'joint',pin:'layers',flap:'doors',other:'settings'}
+const marks={frameFix:'fittings',topFix:'technical',plankJoin:'joint',tableFoot:'settings',appliance:'kitchen',sink:'groove',tap:'settings',hood:'kitchen',woodScrew:'joint',machineScrew:'settings',hinge:'joint',opener:'doors',guide:'width',hanger:'technical',rail:'groove',peg:'box',connector:'joint',pin:'layers',flap:'doors',other:'settings'}
 export const articleRow=(a,id)=>{
   const used=a.used?.length
   const variants=used&&a.mat==='mdf'&&!a.generic?[...new Set(a.used.map(r=>r.tint))]:[]
@@ -84,6 +85,10 @@ export const useSection=(a,m)=>a.used?.length?`<div class="sh-uses"><h3>In uso n
   <div>${join(a.used,r=>`<span>${r.unitId?esc(r.label+(a.kind==='board'?'':' × '+r.qty)):a.kind==='board'?button('piece',esc(r.label+(r.mat==='mdf'&&r.tint?' · '+toneName(r.tint):'')),'','link','data-target="'+r.target+'" title="'+esc(targetName(m,r.target))+'"'):esc(r.label)+' × '+r.qty}
     ${r.unitId?'<small>nel modulo</small>':r.device?'<small>da incasso</small>':r.requirement?'<small>da progetto</small>':r.profile?'<small>da profilo</small>':a.generic?'':button('unlink', '', 'close','sh-remove','data-target="'+r.target+'" aria-label="Scollega da '+esc(r.label)+'" title="Scollega da '+esc(r.label)+'"')}</span>`)}</div></div>`:''
 const orderFields=(a,p,m,bay,chosen)=>{
+  const product=openerKey(a.id),model=openers[product]
+  if(model&&a.kind==='opener')return '<div class="sh-order"><b>'+esc(boreSize(model))+' · '+esc(openerUnit(model))+'</b>'+
+    '<p>'+esc(model.hinge)+'. '+esc(model.plate)+'.</p>'+button('push','Prova sull’anta','doors','primary')+
+    '<p>La quantità e gli accessori si aggiornano con le ante. Cambia o rimuovi una posa per aggiornare gli acquisti.</p></div>'
   const table=tableKey(a.id)
   if(table&&table!=='inserto')return '<div class="sh-order"><p>Voce generica senza prezzo. I pezzi proposti dipendono dal progetto. Verifica misure e accessori prima dell’acquisto.</p>'+
     (p.family==='table'&&a.match.ok&&!a.used?.length?button('tableSpec','Usa nel tavolo','plus','primary'):'')+'</div>'

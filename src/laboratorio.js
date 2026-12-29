@@ -216,6 +216,13 @@ export function laboratorio(p,m,layout,assets,fonts){
     ['Taglio',sheets(p,layout)],['Pannelli',panels(p,m,layout)],
     ['Fresatura',[...grips(p,m),...grooves(p,m)]],['DOMINO',[...domino(p,m),...lockPages(m,drawings)]],['Assemblaggio',assembly(p,m)]
   ]
+  const jobs=m.parts.flatMap(o=>o.operations?panelPages(p,m,o).filter(a=>a.detail).map(a=>
+    entry('detail-'+o.id+'-'+a.number,o.id,a.face.label,o.id+' · '+a.face.label,esc(a.detail.op.note),
+      piece(o.id)+check('work-'+o.id+'-'+a.number,'Controllati riferimenti, utensile e montaggio sul campione')+zoom(a.face.label,pageSVG(a)))):[])
+  if(jobs.length){
+    const cuts=sections[2][1].filter(o=>o.id!=='no-groove')
+    sections[2][1]=[...jobs,...cuts]
+  }
   const rev=revision(p)
   return `<!doctype html><html lang="it"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">

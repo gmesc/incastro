@@ -343,8 +343,11 @@ test('Sedi locali e piste · solidi chiusi, volume netto e sezioni sugli stessi 
 })
 
 test('Sedi a T · barilotto ed eccentrico hanno un solo imbocco in costa e pareti chiuse',()=>{
-  for(const fastening of ['mixed','cam34']){
-    const m=design({...newProject(),t:18,fastening})
+  for(const variant of [{fastening:'mixed'},{fastening:'cam34'},
+    {fastening:'cam34',eccentric:{housing:'262.17.020',bolt:'262.28.188'}},
+    {fastening:'cam34',eccentric:{housing:'262.26.033',bolt:'262.27.920'}}]){
+    const m=design({...newProject(),t:18,...variant})
+    assert.ok(m.connectors.groups.length)
     const parts=new Set()
     for(const component of placedComponents(m.connectors)){
       if(parts.has(component.code))continue

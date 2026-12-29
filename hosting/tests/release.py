@@ -79,7 +79,7 @@ def test(previous_build=None):
         source = remote.content_id(current)
         saved = (private / "data/access.json").read_bytes()
         assert (active / "site/index.html").read_bytes() == (release.OUTPUT / "site/index.html").read_bytes()
-        for key in ("server/access.php", "server/limits.php", "login/marchio.svg", "login/index.html"):
+        for key in ("server/access.php", "server/mcp.php", "server/limits.php", "login/marchio.svg", "login/index.html"):
             with_error = {**current, key: current[key] + b" "}
             try:
                 remote.check_update(current, with_error)
@@ -186,5 +186,5 @@ def test(previous_build=None):
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser()
-    cli.add_argument("--precedente", type=Path, help="Build verificata precedente senza la presentazione")
+    cli.add_argument("--precedente", type=Path, help="Build verificata precedente")
     test(cli.parse_args().precedente)

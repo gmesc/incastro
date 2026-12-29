@@ -10,7 +10,7 @@ export const routeDepth=(q,source,id,face,depth)=>q.corrections?.depths?.[routeK
 // passano gli stessi nomi di campo. L'apertura, le maniglie e gli altri
 // parametri indipendenti dalla lavorazione lasciano intatta la scelta.
 const related=new Set(['t','w','h','d','base','baseOn','hasBase','floorSides','topFit','bottomFit','baseToBottom',
-  'baseDomino','plinth','thickness','board','groove','back','backMode','backInset','domino','method','stock',
+  'baseDomino','plinth','thickness','boardDepth','board','groove','back','backMode','backInset','domino','method','stock',
   'gap','frontT','mitre','mitresEnabled','fixed','uniformWidth','uniformHeight','n','bays','rows','band','shelves'])
 export const trackFields=['system','count','strip','play','depth','railW','lowCut','highCut']
 export function discardCorrections(q,field){

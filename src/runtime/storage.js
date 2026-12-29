@@ -73,8 +73,18 @@ export function createStorage(cache,warn=()=>{}){
 }
 
 // L'accesso a localStorage può generare SecurityError già al primo getter.
+let draftSpace=''
+/** @param {string} id */
+export function selectDraft(id){
+  if(draftSpace||!/^[-_A-Za-z0-9]{32}$/.test(id))throw Error('Identificatore bozza non valido.')
+  draftSpace='incastro.bozza.'+id+'.'
+}
+/** @param {string} key */
+function scoped(key){
+  return draftSpace&&/^incastro\.(progetto|cucina|cronologia)\./.test(key)?draftSpace+key:key
+}
 export const storage=createStorage({
-  getItem:key=>localStorage.getItem(key),
-  setItem:(key,value)=>localStorage.setItem(key,value),
-  removeItem:key=>localStorage.removeItem(key)
+  getItem:key=>localStorage.getItem(scoped(key)),
+  setItem:(key,value)=>localStorage.setItem(scoped(key),value),
+  removeItem:key=>localStorage.removeItem(scoped(key))
 },message=>window.dispatchEvent(new CustomEvent('incastro-storage',{detail:message})))

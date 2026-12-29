@@ -138,7 +138,7 @@ actor Store {
         let target = try folder("Risorse", edition)
         _ = try folder("Risorse", edition, "assets")
         for key in package.assets.keys {
-            guard key == "index.html" || key.range(of: #"^assets/[a-z0-9-]+\.[a-f0-9]{16}\.(webp|wasm|json|js|bin)$"#, options: .regularExpression) != nil else { throw LocalIssue.invalid }
+            guard key == "index.html" || key.range(of: #"^assets/[a-z0-9-]+\.[a-f0-9]{16}\.(webp|wasm|json|js|bin|css)$"#, options: .regularExpression) != nil else { throw LocalIssue.invalid }
             _ = try asset(key)
         }
         let local = target.appendingPathComponent("manifest.json")

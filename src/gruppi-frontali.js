@@ -1,4 +1,4 @@
-import {frontZones,zoneAt,doorHand,setDoorHand} from './spazi.js'
+import {trimSides,frontZones,zoneAt,doorHand,setDoorHand} from './spazi.js'
 import {drawerDefaults} from './ferramenta.js'
 import {drawerFields,setDrawerFields,coverFields} from './frontali-cassetti.js'
 
@@ -65,7 +65,7 @@ export function assignFronts(b,areas,opts){
       list.push({first,last,...data})
     }
   }
-  if(replaceShelves){b.n=0;b.levels=[];delete b.loads;delete b.shelfT}
+  if(replaceShelves){b.n=0;b.levels=[];delete b.loads;delete b.shelfT;delete b.shelfDepth}
   list.sort((a,b)=>a.first-b.first)
   b.doors=Math.max(0,...list.map(z=>z.doors||0))
   if(!b.doors){delete b.hinge;delete b.hand}
@@ -81,4 +81,5 @@ export function assignFronts(b,areas,opts){
     delete b.zones
     if(above?.doors===1)setDoorHand(b,0,above.hand||baseHand)
   }
+  trimSides(b)
 }

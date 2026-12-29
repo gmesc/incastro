@@ -1,76 +1,79 @@
+import {projectPins,pinLines} from './segnali-giunti.js'
+import {cause,camCut,camOptions,compareCams,evidenceText,jointCamFields,tryJointCam} from './avvisi-giunti.js'
 import {patternLibrary} from './catalogo-schemi-ui.js'
 import {positionEditor} from './posizioni-giunti.js'
 import {scene3D} from './scena.js'
 import {whenClosed} from './runtime/dialog.js'
 import {esc} from './shop-dati.js'
 import {button,join,notice,pick,row,toolDialog} from './strumenti-ui.js'
-import {fasteningModes,fasteningText,setFastening,dominoBase} from './serraggio.js'
+import {camFields,camSetting,camProfile,camDescription,camName,setCam} from './eccentrici.js'
+import {fasteningChoices,fasteningText,setFastening,dominoBase} from './serraggio.js'
 import {jointChoices,chooseFastener,localTypes} from './giunti-locali.js'
 
 const fittings={
   m6:['M','Vite a barilotto M6','Vite M6 × 50 e barilotto Ø10'],
-  cam34:['E','Tirante a eccentrico','Eccentrico Ø15 a 34 mm dalla costa'],
+  cam34:['E','Tirante a eccentrico','Eccentrico del progetto'],
   kv:['K','KV D8','DOMINO DF 500 · un solo lato'],
   msv:['S','MSV D8','DOMINO DF 500 · due lati passanti'],
   domino:['D','Solo DOMINO','Nessuna ferramenta aggiuntiva']
 }
 const code=q=>q.edge+' ↔ '+q.face
 const fitting=q=>fittings[q.dominoOnly?'domino':q.kit?.key||q.custom]
-const name=q=>q.problem?'Da verificare':q.kits.length>1?q.kits.length+' fissaggi':fitting(q)?.[1]||q.kit?.key.toUpperCase()||(q.back&&q.domino?'Schiena · solo DOMINO':'Senza connettore')
+const diameter=q=>q.kits.find(k=>k.cam)?.cam.diameter
+const name=q=>q.problem?'Da verificare':q.kits.length>1?q.kits.length+' fissaggi':diameter(q)?'Eccentrico Ø'+diameter(q):fitting(q)?.[1]||q.kit?.key.toUpperCase()||(q.back&&q.domino?'Schiena · solo DOMINO':'Senza connettore')
 const symbol=q=>q.problem||q.skipped?'!':fitting(q)?.[0]||(q.kit?'•':'+')
-const caption=q=>code(q)+' · '+name(q)+(q.custom?' · personalizzato':'')
+const caption=q=>code(q)+' · '+name(q)+(q.custom?' · personalizzato':'')+
+  (q.problem?' · '+(evidenceText(q.problem.diagnosis)||q.problem.detail||q.problem.reason):'')
 
-// La punta della linea resta sulla lavorazione. Sposta solo il pulsante
-// se due facce si sovrappongono in proiezione, anche dopo una rotazione.
-function projectPins(layer,items,project,width,height){
-  const gap=width<500?21:26,pad=gap/2+2,placed=[]
-  let lines='',selected=''
-  const inside=(x,y)=>x>=pad&&y>=pad&&x<=width-pad&&y<=height-pad
-  for(const [i,q] of items.entries()){
-    const btn=layer.children[i+1]
-    const [u,v]=project(q.point)
-    btn.hidden=u<0||v<0||u>width||v>height
-    if(btn.hidden)continue
-    const [a,b]=project(q.pin)
-    const f=Math.min(1,18/(Math.hypot(a-u,b-v)||1))
-    let x=Math.max(pad,Math.min(width-pad,u+(a-u)*f)),y=Math.max(pad,Math.min(height-pad,v+(b-v)*f))
-    const free=(x,y)=>inside(x,y)&&placed.every(([a,b])=>(x-a)**2+(y-b)**2>=gap**2)
-    if(!free(x,y)){
-      search: for(let n=1;n<=4;n++)for(let j=0;j<8*n;j++){
-        const angle=Math.atan2(b-v,a-u)+j*Math.PI/(4*n)
-        const X=x+Math.cos(angle)*n*(gap+1),Y=y+Math.sin(angle)*n*(gap+1)
-        if(free(X,Y)){x=X;y=Y;break search}
-      }
-    }
-    placed.push([x,y])
-    btn.style.left=x+'px'
-    btn.style.top=y+'px'
-    const line='M'+u+' '+v+'L'+x+' '+y
-    if(btn.getAttribute('aria-pressed')==='true'||btn.classList.contains('paired'))selected+=line
-    else lines+=line
-  }
-  const svg=layer.firstElementChild
-  svg.children[0].setAttribute('d',lines)
-  svg.children[1].setAttribute('d',selected)
-}
-
-export function jointDialog(api,initial,{kit,part,edge,face,id}={}){
+export function jointDialog(api,initial,{kit,part,edge,face,id,problem}={}){
   if(kit&&!jointChoices(initial.file,initial.model,kit).some(q=>q.kits.some(k=>k.id===kit)))
     return api.inspectKit(kit,id)
-  let ctx=initial,items=[],active,view,changes=0,orphans=[],trials,editor
+  let ctx=initial,items=[],active,view,changes=0,orphans=[],trials,editor,camTrial,localTrial
   const html='<div class="ix-view"><div><div class="ix-stage"><div data-model><svg data-dims aria-hidden="true"></svg><svg data-axes viewBox="0 0 72 72" aria-hidden="true"></svg></div>'+
     '<div class="joint-pins" role="group" aria-label="Punti di giunzione"></div></div>'+
     row(button('iso','3D')+button('front','Fronte')+button('rear','Retro')+
       button('less','−','outline','aria-label="Riduci"')+button('more','+','outline','aria-label="Ingrandisci"')+
-      '<p>Tocca un punto per scegliere il giunto. Trascina per ruotare.</p>')+
-    '<p data-totals></p></div><div class="ix-view-side">'+
-    '<div data-spacing hidden></div>'+pick('fastening','Serraggio generale',initial.file.fastening||'manual',fasteningModes)+
+      '<p>Numeri · Ø in mm. Tocca un punto per scegliere il giunto.</p>')+
+    '<div data-jump hidden data-direct-edit></div><p data-totals role="status"></p><p data-cam-preview hidden role="status"></p></div><div class="ix-view-side">'+
+    '<div data-spacing hidden></div><div data-fastening></div>'+
     '<div data-patterns></div><div data-locations></div><div data-options></div><div data-stale hidden></div>'+
     '<p data-summary role="status"></p>'+row(button('undo','Annulla modifica')+button('done','Fine','primary'))+'</div></div>'
   const form=toolDialog(api,'Giunti 3D','ixFasteners',html,(cmd,el)=>{
     if(editor&&!['more','less','iso','front','rear'].includes(cmd))return editor.handle(cmd,el)
     if(!editor&&library.handle(cmd,el))return
+    if(cmd==='standard'||cmd==='local'){
+      const input=find(cmd==='standard'?'[name=fastening]':'[name=position]')
+      input?.focus({preventScroll:true})
+      input?.scrollIntoView({block:'center',inline:'nearest'})
+      return
+    }
+    if(cmd==='change'&&['jointHousing','jointBolt'].includes(el.name))return simulateLocal(el)
+    if(cmd==='cancel-joint-cam')return cancelLocal()
+    if(cmd==='apply-joint-cam'&&localTrial&&!localTrial.blocked){
+      commit(localTrial.file)
+      find('[name=jointHousing]')?.focus({preventScroll:true})
+      return
+    }
+    if(cmd==='change'&&el.name==='camTrial'){
+      if(localTrial)cancelLocal(false)
+      return simulate()
+    }
+    if(cmd==='cancel-cam'){
+      const options=find('[name=camTrial]')
+      options.value=''
+      simulate()
+      options.focus()
+      return
+    }
+    if(cmd==='apply-cam'&&camTrial){
+      const choice=camTrial.file
+      camTrial=null
+      commit(choice)
+      find('[name=camHousing]')?.focus({preventScroll:true})
+      return
+    }
     if(cmd==='positions'){
+      if(camTrial||localTrial)clearPreview()
       const mate=active.opposite?.custom||active.opposite?.inherited
       if(mate?.[0]?.layout&&mate.some(o=>o.key==='msv'))select(active.opposite)
       editor=positionEditor(form,api,ctx,active,view,fittings,file=>{
@@ -85,8 +88,22 @@ export function jointDialog(api,initial,{kit,part,edge,face,id}={}){
     if(['iso','front','rear'].includes(cmd))return view?.fit(cmd)
     if(cmd==='inspect')return api.inspectKit(active.kit.id)
     if(cmd==='more'||cmd==='less')return view?.zoom(cmd==='more'?1.25:.8)
-    if(cmd==='pin')return select(items[+el.dataset.pin])
+    if(cmd==='pin'){
+      select(items[+el.dataset.pin])
+      revealProblem()
+      return
+    }
+    if(cmd==='next-problem'||cmd==='prev-problem'){
+      const rows=items.filter(o=>o.problem),i=rows.indexOf(active)
+      if(!rows.length)return
+      const next=i<0?0:(i+(cmd==='next-problem'?1:-1)+rows.length)%rows.length
+      select(rows[next])
+      revealProblem()
+      find('[data-jump] [data-ix="'+cmd+'"]')?.focus({preventScroll:true})
+      return
+    }
     if(cmd==='change'&&el.name==='position')return select(items[+el.value])
+    if(cmd==='change'&&camSetting(el.name))return commit(setCam(structuredClone(ctx.file),el.name,el.value))
     if(cmd==='change'&&el.name==='fastening'){
       try{commit(setFastening(structuredClone(ctx.file),el.value))}
       finally{el.value=ctx.file.fastening||'manual'}
@@ -103,21 +120,97 @@ export function jointDialog(api,initial,{kit,part,edge,face,id}={}){
       const {file,error}=trials.get(el.dataset.kind)
       if(error)throw Error(error)
       commit(file)
-      find('[data-kind="'+el.dataset.kind+'"]')?.focus({preventScroll:true})
+      const target=el.dataset.kind==='auto'?'[name=position]':'[data-kind="'+el.dataset.kind+'"]'
+      find(target)?.focus({preventScroll:true})
     }
   },{cls:'ix-wide'})
   const find=s=>form.querySelector(s),layer=find('.joint-pins')
   const library=patternLibrary(find('[data-patterns]'),()=>ctx,commit)
-  const locate=(kit,part)=>items.find(q=>q.kits.some(k=>k.id===kit)&&q.edge===part)||items.find(q=>q.kits.some(k=>k.id===kit))
+  const locate=(list,kit,part)=>list.find(q=>q.edge===part&&q.kits.some(k=>k.id===kit))||list.find(q=>q.kits.some(k=>k.id===kit))
   try{
     view=scene3D(find('[data-model]'),hit=>{
       if(editor)return
-      if(hit?.kit)select(locate(hit.kit,hit.part))
-      else if(hit?.joint!=null)select(items.find(q=>q.domino?.joint===hit.joint))
+      if(hit?.kit||hit?.joint!=null){
+        const trial=localTrial||camTrial
+        const sceneItems=trial?jointChoices(trial.file,trial.model):items
+        const hitItem=hit.kit?locate(sceneItems,hit.kit,hit.part):sceneItems.find(q=>q.domino?.joint===hit.joint)
+        if(hitItem){select(items.find(q=>q.ref===hitItem.ref));revealProblem()}
+      }
     },()=>{})
     whenClosed(form,()=>view.dispose())
   }catch{
     find('.ix-stage').textContent='Vista 3D non disponibile. Scegli il giunto dall’elenco.'
+  }
+  function simulate(){
+    const pair=find('[name=camTrial]'),result=find('[data-cam-result]')
+    camTrial=null
+    if(!pair||!pair.value||!active){result?.replaceChildren();drawScene();return}
+    try{
+      camTrial=compareCams(ctx,pair.value,active,api.preview)
+      result.innerHTML=camTrial.html
+    }catch(e){result.innerHTML=notice(e.message,true)}
+    drawScene(camTrial)
+  }
+  function simulateLocal(el){
+    if(!el.value)return cancelLocal()
+    if(camTrial)clearPreview()
+    const current=localTrial?.cam||camProfile(ctx.file,active.ref)
+    const field=el.name==='jointHousing'?'camHousing':'camBolt'
+    const c=camProfile(setCam({eccentric:current},field,el.value))
+    localTrial=tryJointCam(ctx,active,c,api.preview)
+    find('[data-local-cam]').innerHTML=jointCamFields(ctx.file,active,localTrial)
+    find('[name="'+el.name+'"]')?.focus({preventScroll:true})
+    drawScene(localTrial)
+  }
+  function cancelLocal(focus=true){
+    localTrial=null
+    find('[data-local-cam]').innerHTML=jointCamFields(ctx.file,active)
+    if(focus)find('[name=jointHousing]')?.focus({preventScroll:true})
+    drawScene()
+  }
+  function clearPreview(){
+    if(camTrial){
+      find('[name=camTrial]').value=''
+      find('[data-cam-result]').replaceChildren()
+    }
+    camTrial=localTrial=null
+    drawScene()
+  }
+  function drawScene(trial){
+    const model=trial?.model||ctx.model,plan=model.connectors
+    const draft=trial&&new Map(jointChoices(trial.file,model).map(q=>[q.ref,q]))
+    const displayed=trial?items.map(q=>draft.get(q.ref)||q):items
+    const options=form.elements.position?.options
+    if(options)for(const [i,q] of displayed.entries())options[i].textContent=(i+1)+' · '+caption(q)
+    const label=find('[data-cam-preview]')
+    label.hidden=!trial
+    form.classList.toggle('cam-preview',!!trial)
+    form.classList.toggle('local-preview',!!localTrial)
+    if(trial){
+      const q=draft.get(active.ref),n=displayed.filter(q=>q.problem).length
+      const reason=q?.problem&&(evidenceText(q.problem.diagnosis)||q.problem.detail)
+      label.textContent='Anteprima · '+(localTrial?code(active):'Intero progetto')+
+        ' · '+(n?n+(n===1?' giunto':' giunti')+' da verificare':'Nessun giunto segnalato')+(reason?' · '+reason:'')
+    }
+    layer.innerHTML=pinLines+join(displayed,(q,i)=>
+      '<button type="button" class="joint-pin" data-custom="'+!!q.custom+'" data-ix="pin" data-pin="'+i+'" data-type="'+symbol(q)+'" title="'+esc(caption(q))+'" aria-label="'+esc(caption(q))+'" tabindex="-1">'+
+      (symbol(q)==='E'&&diameter(q)?diameter(q):symbol(q))+'</button>')
+    view?.update(ctx.view,model,{preview:true,open:true,dominoOnly:new Set(plan.dominoOnly),drawPins:(...args)=>projectPins(layer,displayed,...args)},ctx.articles)
+    if(active)markSelection(displayed,displayed.find(q=>q.ref===active.ref))
+  }
+  function markSelection(displayed,q){
+    if(!q)return
+    const mate=q.kits.some(k=>k.key.startsWith('msv'))||q.custom==='msv'?q.opposite:null
+    for(const [i,t] of displayed.entries()){
+      const btn=layer.children[i+1]
+      btn.setAttribute('aria-pressed',String(t===q))
+      btn.classList.toggle('paired',t===mate)
+    }
+    view?.select(new Set([q.edge,q.face,mate?.edge]))
+  }
+  function revealProblem(){
+    const area=find('.ix-view-side'),start=find('[data-locations]')
+    area.scrollTop+=start.getBoundingClientRect().top-area.getBoundingClientRect().top-6
   }
   function commit(file){
     api.commit(file)
@@ -129,6 +222,7 @@ export function jointDialog(api,initial,{kit,part,edge,face,id}={}){
     refresh(active?.ref)
   }
   function refresh(ref){
+    camTrial=localTrial=null
     // I vecchi progetti privi di ferramenta non hanno ancora le interfacce.
     // La sola apertura del selettore non cambia il file.
     if(!ctx.model.connectors?.opposites)ctx={...ctx,model:api.preview({...ctx.file,fastening:ctx.file.fastening||'manual'}).model}
@@ -139,18 +233,24 @@ export function jointDialog(api,initial,{kit,part,edge,face,id}={}){
     stale.hidden=!orphans.length
     stale.innerHTML=orphans.length?notice('Scelte senza giunto dopo una modifica dei pannelli · '+orphans.length,true)+button('discard','Rimuovi scelte senza giunto'):''
     find('[data-ix="undo"]').disabled=!changes
-    find('[data-totals]').textContent=fasteningText(plan)||'Nessun connettore montato'
+    const pending=plan.missing.reduce((count,row)=>count+row.n,0)
+    find('[data-totals]').textContent=(fasteningText(plan)||'Nessun connettore montato')+
+      (pending?' · '+pending+(pending===1?' fissaggio da verificare':' fissaggi da verificare'):'')
     const total=items.filter(o=>o.custom).length
     library.refresh()
-    form.elements.fastening.value=file.fastening||'manual'
+    const cams=file.fastening==='cam34'||file.fastening==='mixed'||plan.groups.some(g=>g.key==='cam34')||plan.missing.some(g=>g.key==='cam34')
+    const expanded=find('[data-fastening] details')?.open
+    const fields='<div data-cam-options>'+camFields(file,pick,true)+'<p>Vale per i giunti senza coppia locale. '+esc(camDescription(camProfile(file)))+'</p><div data-cam-section></div>'+
+      (cams?camOptions(file):'')+'</div>'
+    find('[data-fastening]').innerHTML='<div class="joint-scope">Intero progetto'+(items.length?button('local','Vai al giunto','link'):'')+'</div>'+pick('fastening','Serraggio generale',file.fastening||'manual',fasteningChoices(file))+
+      (cams?fields:'<details'+(expanded?' open':'')+'><summary>Catalogo eccentrici e tiranti</summary>'+fields+'</details>')
     find('[data-summary]').textContent=total+' su '+items.length+' punti personalizzati. '+
-      (dominoBase(file)?'Ferramenta solo nei punti scelti in 3D. ':'')+'Le modifiche si applicano subito.'
-    find('[data-locations]').innerHTML=items.length?pick('position','Giunto selezionato',0,items.map((q,i)=>[i,(i+1)+' · '+caption(q)])):notice('Non ci sono contatti strutturali modificabili.')
-    layer.innerHTML='<svg aria-hidden="true"><path/><path/></svg>'+join(items,(q,i)=>
-      '<button type="button" class="joint-pin" data-custom="'+!!q.custom+'" data-ix="pin" data-pin="'+i+'" data-type="'+symbol(q)+'" title="'+esc(caption(q))+'" aria-label="'+esc(caption(q))+'" tabindex="-1">'+symbol(q)+'</button>')
-    view?.update(ctx.view,model,{preview:true,open:true,dominoOnly:new Set(plan?.dominoOnly),drawPins:(...args)=>projectPins(layer,items,...args)},ctx.articles)
-    const current=ref?items.find(q=>q.ref===ref):edge?items.find(q=>q.edge===edge&&q.face===face):kit&&locate(kit,part)
-    select(current||items[0])
+      (dominoBase(file)?'Ferramenta solo nei punti scelti in 3D. ':'')+'Conferma le prove per salvarle.'
+    find('[data-locations]').innerHTML=items.length?'<div class="joint-scope">Giunto selezionato'+button('standard','Regola generale','link')+'</div>'+pick('position','Coppia di pannelli',0,items.map((q,i)=>[i,(i+1)+' · '+caption(q)])):notice('Non ci sono contatti strutturali modificabili.')
+    drawScene()
+    const current=ref?items.find(q=>q.ref===ref):edge?items.find(q=>q.edge===edge&&q.face===face):kit&&locate(items,kit,part)
+    select(current||items.find(o=>o.problem)||items[0])
+    if(problem&&active?.problem)revealProblem()
   }
   function trial(kind){
     if(kind==='domino'&&active.dominoOnly&&!active.problem||kind===active.custom&&!active.problem||kind==='auto'&&!active.custom)return {}
@@ -166,17 +266,27 @@ export function jointDialog(api,initial,{kit,part,edge,face,id}={}){
     }catch(e){return {error:e.message}}
   }
   function select(q){
+    if(camTrial||localTrial)clearPreview()
     active=q
     if(!q){find('[data-options]').innerHTML='';return}
+    const jump=find('[data-jump]'),problems=items.filter(o=>o.problem),at=problems.indexOf(q)
+    jump.hidden=!problems.length
+    const count=at<0?problems.length+' da verificare':(at+1)+' / '+problems.length+' · '+code(q)
+    const hint=q.problem?evidenceText(q.problem.diagnosis)||q.problem.detail:'Passa a un giunto segnalato'
+    if(problems.length)jump.innerHTML=button('prev-problem','‹','outline','aria-label="Problema precedente"')+
+      '<span role="status"><b>'+esc(count)+'</b><small>'+esc(hint)+'</small></span>'+
+      button('next-problem','›','outline','aria-label="Problema successivo"')
+    const diagram=find('[data-cam-options]')
+    if(diagram){
+      const size=id=>ctx.model.parts.find(v=>v.id===id)?.t
+      const thick=size(q.edge),wall=size(q.face)
+      const sketch=diagram.querySelector('[data-cam-section]')
+      sketch.innerHTML=thick&&wall?camCut(camProfile(ctx.file),thick,wall):''
+    }
     const paired=q.kits.some(k=>k.key.startsWith('msv'))||q.custom==='msv'
     const mate=paired?q.opposite:null
     form.elements.position.value=items.indexOf(q)
-    for(const [i,t] of items.entries()){
-      const btn=layer.children[i+1]
-      btn.setAttribute('aria-pressed',String(t===q))
-      btn.classList.toggle('paired',t===mate)
-    }
-    view?.select(new Set([q.edge,q.face,mate?.edge]))
+    markSelection(items,q)
     trials=new Map([...localTypes,'auto'].map(k=>[k,trial(k)]))
     const labels=new Map(ctx.model.parts.map(o=>[o.id,o.name]))
     const other=q.opposite
@@ -186,22 +296,23 @@ export function jointDialog(api,initial,{kit,part,edge,face,id}={}){
     const unplaced=ctx.model.connectors.missing.filter(t=>!t.ref).reduce((n,t)=>n+t.n,0)
     const rows=join(localTypes,k=>{
       const [letter,title,info]=fittings[k],{error}=trials.get(k)
-      const line=error||(k==='domino'?woodNote||info:k==='msv'&&other?pairNote:info)
-      const selected=k===q.custom||k==='domino'&&q.dominoOnly&&!q.problem
+      const line=error||(k==='cam34'?camName(camProfile(ctx.file,q.ref))+' mm':k==='domino'?woodNote||info:k==='msv'&&other?pairNote:info)
+      const selected=k===q.custom||k==='domino'&&q.dominoOnly&&!q.problem||k==='cam34'&&!!q.custom?.[0]?.eccentric
       return '<button type="button" class="outline joint-choice" data-ix="choose" data-kind="'+k+'" aria-pressed="'+selected+'" '+
         (error||selected?'disabled':'')+'><span class="joint-code" data-type="'+letter+'">'+letter+'</span><span>'+title+'<small>'+esc(line)+'</small></span></button>'
     })
     find('[data-options]').innerHTML='<p>'+esc([labels.get(q.edge),labels.get(q.face)].join(' ↔ '))+'</p>'+
       '<div class="joint-current"><h3>'+esc((q.kit?q.kit.id+' · ':'')+name(q))+'</h3>'+(q.kit?button('inspect','Vedi kit','link'):'')+'</div>'+
-      '<p>'+(q.custom?'Scelta personalizzata':q.inherited?'Schema generale · '+esc(ctx.file.jointPattern.name):'Regola del progetto')+(q.back?' · Schiena da '+q.back.t+' mm':'')+'</p>'+
-      (q.problem?notice(q.problem.detail||q.problem.reason,true):q.skipped?notice('Schema non applicabile. Serraggio automatico. '+q.skipped,true):'')+
+      '<p class="joint-rule">'+(q.custom?'Scelta personalizzata':q.inherited?'Schema generale · '+esc(ctx.file.jointPattern.name):'Regola del progetto')+(q.back?' · Schiena da '+q.back.t+' mm':'')+'</p>'+
+      (q.problem?cause(q):q.skipped?notice('Schema non applicabile. Serraggio automatico. '+q.skipped,true):'')+
+      '<div data-local-cam data-direct-edit>'+jointCamFields(ctx.file,q)+'</div>'+
       button('positions','Numero e posizione','primary')+
       '<p>'+esc(q.custom?.[0]?.layout==='near'?'Accanto ai DOMINO':q.custom?.[0]?.layout==='replace'?'Sostituzione dei DOMINO':q.custom?.[0]?.layout?'Schema · '+[...q.custom[0].layout].join(' / '):'Schemi DOMINO e serraggi disponibili nel dettaglio.')+'</p>'+
       (Array.isArray(q.custom)?'<p>La scelta rapida sostituisce la serie di fissaggi.</p>':'')+
       '<div class="joint-list">'+rows+'</div>'+
       (paired&&mate?notice('MSV condiviso con '+code(mate)+'. Cambiando questo lato, l’altro segue la regola del progetto.'):'')+
-      button('choose','Usa regola del progetto','outline','data-kind="auto" '+(q.custom?'':'disabled'))+
+      (q.custom?.[0]?.eccentric?'':button('choose','Usa regola del progetto','outline','data-kind="auto" '+(q.custom?'':'disabled')))+
       (unplaced?notice('Kit manuali senza posizione · '+unplaced+'. Controlla le quantità in Ottimizza per macchina.',true):'')
   }
-  refresh()
+  refresh(problem)
 }

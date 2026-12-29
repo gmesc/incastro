@@ -76,13 +76,18 @@ if (!is_string($auth['hash'] ?? null) || $auth['hash'] === '' || $authority === 
 if (strtolower($_SERVER['HTTP_HOST'] ?? '') !== $authority) finish(421);
 $method = $_SERVER['REQUEST_METHOD'] ?? '';
 $path = explode('?', $_SERVER['REQUEST_URI'] ?? '', 2)[0];
+if ($path === '/mcp') {
+    require $release . '/server/mcp.php';
+    mcpRequest($state,$authority,$method);
+    exit;
+}
 if (!in_array($method, ['GET','HEAD','POST'], true)) finish(405);
 $submission = $method === 'POST';
-if ($submission !== in_array($path, ['/accedi','/esci'], true)) finish(405);
+if ($submission !== in_array($path, ['/accedi','/esci','/bozza'], true)) finish(405);
 if ($submission) {
     if (($_SERVER['HTTP_ORIGIN'] ?? 'https://' . $authority) !== 'https://' . $authority
         || ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? 'same-origin') !== 'same-origin') finish(403);
-    if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 4096) finish(413);
+    if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > ($path === '/bozza' ? 8192 : 4096)) finish(413);
 }
 
 $public = ['/marchio.svg','/carattere.woff2','/OFL.txt','/madia.webp','/accesso.css','/accesso.js'];
@@ -111,8 +116,8 @@ if ($path === '/robots.txt') {
 }
 
 $entry = $path === '/app';
-$asset = preg_match('~^/assets/[a-z0-9-]+\.[a-f0-9]{16}\.(?:js|wasm|webp|bin|json)$~D', $path) === 1;
-if (!$entry && !$asset && !in_array($path, ['/sessione','/manifest.json','/esci','/accedi'], true)) finish(404);
+$asset = preg_match('~^/assets/[a-z0-9-]+\.[a-f0-9]{16}\.(?:js|wasm|webp|bin|json|css)$~D', $path) === 1;
+if (!$entry && !$asset && !in_array($path, ['/sessione','/manifest.json','/esci','/accedi','/bozza'], true)) finish(404);
 if (!$entry && !isset($_COOKIE['__Host-Incastro'])) finish($path === '/accedi' ? 403 : 401);
 
 openSession($state);
@@ -159,6 +164,11 @@ if (!$signedIn) {
     finish(401);
 }
 session_write_close();
+if ($path === '/bozza') {
+    require $release . '/server/mcp.php';
+    readDraft($state);
+    exit;
+}
 if ($path === '/sessione') finish(204);
 if ($path === '/manifest.json') sendFile($release . '/app/manifest.json');
 $key = $entry ? 'index.html' : substr($path, 1);

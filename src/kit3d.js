@@ -47,10 +47,10 @@ export function kitParts(k){
     if(k.key==='cam34'||k.key==='m6'){
       const m6=k.key==='m6'
       add(anchor,m6?'VITE':'TIRANTE',m6?'Vite M6 × 50':'Tirante per eccentrico',
-        [m6?'m6':'camPin',anchor.depth],steel,0,0,[-10,0,0],[-46,0,0])
-      if(!m6)add(pin,'BOCCOLA','Boccola del tirante',['camSleeve',8],graphite,0,0,[-10,0,0],[-46,11,0])
-      add(cam,m6?'BARILOTTO':'ECCENTRICO',m6?'Barilotto M6 Ø10 × 14':'Eccentrico Ø15',
-        ['receiver',m6?10:15,height],alloy,offset,0,null,[0,height+10,0])
+        m6?['m6',anchor.depth]:['camPin',anchor.depth,offset,pin.d],steel,0,0,[-10,0,0],[-46,0,0])
+      if(!m6&&!pin.system)add(pin,'BOCCOLA','Boccola del tirante',['camSleeve',8],graphite,0,0,[-10,0,0],[-46,11,0])
+      add(cam,m6?'BARILOTTO':'ECCENTRICO',m6?'Barilotto M6 Ø10 × 14':'Eccentrico Ø'+cam.d,
+        ['receiver',cam.d,height,cam.depth,pin.d],alloy,offset,0,null,[0,height+10,0])
       continue
     }
     if(anchor&&!lr){

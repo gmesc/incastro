@@ -1,3 +1,13 @@
+import {spotLink} from './avvisi-modello.js'
+import {jointLink} from './avvisi-giunti.js'
+import {componentBoxes,componentHit} from './componenti.js'
+import {directEditor} from './quote3d.js'
+import {editContext,dimensionDraft,worldId} from './quote-modello.js'
+import {changePartition,partitionId} from './interni.js'
+import {partitionSpace} from './interni-ui.js'
+import {frontInspector,previewSide} from './frontali-composizione-ui.js'
+import {changeFront,doorCount,withoutDoors,frontTargets,finishFronts,editableFronts} from './frontali-composizione.js'
+import {zoneAt} from './spazi.js'
 import {bayTitle} from './struttura.js'
 import {discardCorrections} from './cave.js'
 import {positionDialog,patternDialog,islandDialog,coverDialog,fusionDialog} from './composizione-ui.js'
@@ -8,27 +18,34 @@ import {backOptions,insetOf,backHint,dominoMode} from './schiena.js'
 import {sharedSummary,planView} from './viste-composizione.js'
 import {slidingDialog,slideButton} from './scorrevoli-ui.js'
 import {gripSketchFront} from './scelta-maniglie.js'
+import {profileRows} from './tavola-dettagli.js'
+import {groupDialog,handleButton} from './gruppi-prese-ui.js'
+import {detailButton,detailDialog} from './dettagli-ui.js'
+import {boreCount} from './aperture.js'
+import {openerButton,openerDialog} from './aperture-ui.js'
 import {gripDialog,gripButton} from './prese-ui.js'
-import {edgeFields,edgeDialog} from './progetti-ui.js'
+import {changeFamily,familyFields,edgeFields,edgeDialog} from './progetti-ui.js'
+import {mitreOptions} from './coste.js'
 import {openProject,keepProject,historyDialog} from './runtime/projects.js'
 import {storage} from './runtime/storage.js'
 import {fitEditor,topEditor} from './editor-cucina.js'
 import {cutoutRows} from './piani.js'
 import {deviceNames,isCradle,isApplianceDoor} from './incasso.js'
 import {chf,cash} from './shop-dati.js'
-import {moduleTypes as recipes,kitchenPurchases,equippedKitchen,workshopKitchen,kitchenExample,isWall,generateModule,newKitchen,readKitchen,configure,shellOf,assemble,kitchenRows,batchDrawings} from './cucina.js'
+import {assemblyFrontLinks,moduleTypes as recipes,kitchenPurchases,equippedKitchen,workshopKitchen,kitchenExample,isWall,generateModule,newKitchen,readKitchen,configure,followStack,shellOf,assemble,previewAssembly,kitchenRows,batchDrawings} from './cucina.js'
 import {fmt,mats,round,floorSides} from './mobile.js'
 import {supportFields,setSupport,setPlinth,plinthFields,toggleHeight} from './rinforzi.js'
 import {handleOptions} from './maniglie.js'
 import {hangingFields,setHanging,isHanging} from './sospensioni.js'
 import {plinthControl,floorBottomLabel} from './officina.js'
 import {editHardware} from './frontali.js'
-import {projection} from './posa.js'
-import {hasFront,hardwareRows,ensureHinge} from './ferramenta.js'
+import {projection,frontDefaults} from './posa.js'
+import {hasFront,frontPart,hardwareRows,ensureHinge} from './ferramenta.js'
 import {scene3D} from './scena.js'
 import {drawing} from './tavola.js'
 import {standaloneDrawings} from './tavole.js'
-import {fasteningModes,fasteningHelp,fasteningText,setFastening} from './serraggio.js'
+import {camSetting,setCam,camFields} from './eccentrici.js'
+import {fasteningChoices,fasteningHelp,fasteningText,setFastening} from './serraggio.js'
 import {connectorNotice,connectorRows,connectorWarning,cutTitles} from './connettori.js'
 import {exportOBJ,encodeCSV} from './scambio.js'
 import {kitchenBook,kitchenSheets} from './rapporti.js'
@@ -51,9 +68,13 @@ export function kitchenController(ui,app){
   const {field,select,act,section,table,cell,multi,warn}=ui
   const selectK=(k,label,v,choices)=>select('k.'+k,label,v,choices)
   const fieldK=(k,label,v,unit)=>field('k.'+k,label,v,null,unit)
+  const toggleK=(k,label,v)=>ui.toggle('k.'+k,label,v)
   const choices=n=>Array.from({length:n+1},(_,i)=>[i,String(i)])
+  const defaultMode=q=>q.family||q.keepHeight?'outer':'shell'
   let file,result,active=0,mode='shell',stored=false,open=false,highlight=true,sheet=0
-  let viewer,host,failed=false,cache=null,cacheOpen,editedIndex=-1
+  let focused=false,structure=false,selectedBay=0,selectedSpace=0,fitOnOpen=false
+  let selection=null
+  let viewer,host,direct,frontViewer,failed=false,cache=null,cacheOpen,editedIndex=-1
   let aperture=0,hideDevices=false,viewerFlags,movePart=''
   const past=[],future=[]
   const snapshot=()=>({file,active,mode,editedIndex})
@@ -61,15 +82,16 @@ export function kitchenController(ui,app){
     if(!file){
       file=openProject(key,readKitchen)
       stored=!!file
-      file??={...newKitchen(app.current()),fastening:'mixed'}
+      file??={...newKitchen(app.current()),fastening:app.current().method==='none'?'manual':'domino'}
     }
     result??=assemble(file)
     return result
   }
   function restore(state,prepared=null){
+    if(active!==state.active)selection=null
     ;({file,active,mode,editedIndex}=state)
-    if(movePart){movePart='';aperture=0}
     result=prepared;sheet=0;ensure()
+    if(movePart&&(!selection?.part||!result.model.parts.some(o=>o.id===movePart&&o.drawer))){movePart='';aperture=0}
     stored=keepProject(key,file)
     app.paint()
   }
@@ -82,6 +104,33 @@ export function kitchenController(ui,app){
     future.length=0
     restore({file:clean,active:index,mode:display,editedIndex:editing},ready)
   }
+  function withHandles(updated){
+    const next=structuredClone(file)
+    for(const row of updated)next.modules[row.index].q=row.q
+    return next
+  }
+  function positionHandles(seed,placement){
+    const api={...app,previewHandles:updated=>assemble(withHandles(updated))}
+    groupDialog(api,result.units,placement?.index??active,placement?.bay??selectedBay,
+      updated=>commit(withHandles(updated)),seed,placement)
+  }
+  function opening(opts={}){
+    const src={...ensure(),file},part=selection?.part&&src.units[active].model.parts.find(o=>worldId(src.units[active],o.id)===selection.part)
+    const api={...app,front:()=>hardware({dataset:{bay:selectedBay}})}
+    openerDialog(api,src,(next,index,o)=>{
+      selectedBay=o.bay;selectedSpace=o.space;aperture=0;movePart='';open=false
+      if(focused)selection={part:worldId(src.units[index],o.id)}
+      commit(next,index,index===active?mode:defaultMode(next.modules[index].q))
+      if(focused&&!selection)selectVano(index,o.bay,o.space,{part:worldId(src.units[index],o.id)})
+    },{index:active,bay:selectedBay,target:part?.id,...opts})
+  }
+  function showDetails(wheels=false){
+    detailDialog(app,file.modules[active].q,q=>{
+      const next=structuredClone(file)
+      next.modules[active].q=q
+      commit(followStack(next,result,active))
+    },'',{group:positionHandles,wheels,opening})
+  }
   function apply(fn){
     try{fn()}catch(e){app.notify(e.message);app.fields()}
   }
@@ -90,43 +139,113 @@ export function kitchenController(ui,app){
     if(!src.length)return
     ;(redo?past:future).push(snapshot());restore(src.pop())
   }
+  function selectVano(index,bay=0,space=0,{inspect=false,editStructure=structure,part,key}={}){
+    if(!result.units[index])return
+    const q=result.units[index].q
+    if(index!==active)mode=defaultMode(q)
+    active=index
+    selectedBay=q.bays[bay]?bay:0
+    selectedSpace=space<=q.bays[selectedBay]?.n?space:0
+    structure=editStructure
+    selection=part?{part,key}:structure?null:{bay:true}
+    app.paint()
+    if(inspect){
+      document.getElementById('settings').scrollTop=0
+      app.inspect()
+    }
+  }
+  function showModel(on=true,editStructure=false){
+    ensure()
+    focused=on
+    structure=editStructure
+    selection=null
+    if(on){
+      const o=result.units[active].model.parts.find(p=>p.role==='door'||p.role==='drawerFace')
+      selectedBay=o?.bay??0;selectedSpace=o?.space??0
+      open=false;aperture=0;movePart='';mode=defaultMode(result.units[active].q);fitOnOpen=true
+      cache=null
+    }
+    app.enter()
+    document.getElementById('settings').scrollTop=0
+    document.getElementById('work').scrollTop=0
+  }
+  function frontChange(key,value){
+    const next=structuredClone(file),entry=next.modules[active]
+    entry.q=changeFront(entry.q,selectedBay,selectedSpace,key,value,!!file.sharedPanels,mode)
+    assemblyFrontLinks(next,file.modules[active].q,active)
+    selection={bay:true}
+    open=false;aperture=0;movePart=''
+    commit(next)
+  }
+  function configured(entry,k,value){
+    if(digits.includes(k))value=Number(value)
+    if(k==='fixed')value=!!Number(value)
+    if(k==='hasBase'){k='base';value=toggleHeight(entry.q,value)}
+    const support=k.startsWith('supports.'),mount=k.startsWith('hanging.'),base=k.startsWith('plinth.')
+    if(base){discardCorrections(entry.q,k);setPlinth(entry.q,k.slice(7),value)}
+    if(support)setSupport(entry.q,k.slice(9),value)
+    if(mount)setHanging(entry.q,k.slice(8),value)
+    const params=base||support||mount?{}:['offset','depth','bit','clearance'].includes(k)?{groove:{[k]:value}}:{[k]:value}
+    const locked=file.island?.finishedHeight&&underTop(result.units[active])
+    const updated=configure(entry,params,locked&&k==='base'?'outer':mode)
+    if(k==='doors'&&value)for(const b of updated.q.bays)ensureHinge(b)
+    return updated
+  }
   function change(k,value){
     apply(()=>{
-      if(k==='mode'){mode=value;app.fields();return}
+      if(k==='module')return selectVano(+value)
+      if(k==='bay')return selectVano(active,+value)
+      if(k==='spaceIndex')return selectVano(active,selectedBay,+value)
+      if(k.startsWith('front.'))return frontChange(k.slice(6),k==='front.count'?+value:value)
+      if(k==='mode'){mode=value;app.fields();selectQuote();return}
+      if(camSetting(k))return commit(setCam(structuredClone(file),k,value))
       if(k==='fastening')return commit(setFastening(structuredClone(file),value))
       if(k==='level'){commit({...file,[k]:value});return}
       const next=structuredClone(file),entry=next.modules[active]
+      if(k.startsWith('table.')||k.startsWith('volume.')){
+        const key=k.split('.')[1]
+        if(typeof entry.q.table?.[key]==='number')value=Number(value)
+        changeFamily(entry.q,k,value)
+        if(entry.q.mitres?.length&&['table.legs','volume.faces','volume.opening','volume.lid'].includes(k)){
+          const valid=new Set(mitreOptions(entry.q).map(o=>o.key))
+          entry.q.mitres=entry.q.mitres.filter(key=>valid.has(key))
+        }
+        commit(next)
+        return
+      }
       if(k==='type'){
         next.modules[active]={...entry,...generateModule(value,entry.q),space:entry.space}
         if(isWall(value)||next.modules[active].q.builtin)delete next.modules[active].side
         if(isWall(value)){delete next.modules[active].out;delete next.modules[active].rise}
-        commit(next,active,value==='custom'?'outer':'shell',-1)
+        commit(followStack(next,result,active),active,defaultMode(next.modules[active].q),-1)
         return
       }
-      if(digits.includes(k))value=Number(value)
-      if(k==='fixed')value=!!Number(value)
-      if(k==='hasBase'){k='base';value=toggleHeight(entry.q,value)}
-      const support=k.startsWith('supports.'),mount=k.startsWith('hanging.'),base=k.startsWith('plinth.')
-      if(base){discardCorrections(entry.q,k);setPlinth(entry.q,k.slice(7),value)}
-      if(support)setSupport(entry.q,k.slice(9),value)
-      if(mount)setHanging(entry.q,k.slice(8),value)
-      const params=base||support||mount?{}:['offset','depth','bit','clearance'].includes(k)?{groove:{[k]:value}}:{[k]:value}
-      const locked=file.island?.finishedHeight&&underTop(result.units[active])
-      next.modules[active]=configure(entry,params,locked&&k==='base'?'outer':mode)
-      if(k==='doors'&&value)for(const b of next.modules[active].q.bays)ensureHinge(b)
+      next.modules[active]=configured(entry,k,value)
+      if(['n','bays','doors'].includes(k))assemblyFrontLinks(next,file.modules[active].q,active)
       const changed=file.modules[active].q.corrections&&!next.modules[active].q.corrections
-      commit(next)
+      commit(followStack(next,result,active))
       if(changed)app.notify('Quote cambiate. Giunti e cave ricalcolati senza le precedenti correzioni locali.')
     })
   }
-  function hardware(button){
-    const index=+button.dataset.bay,q=file.modules[active].q,d=shellOf(q).d
-    editHardware(q,index,app.modal,next=>{
+  function hardware(button,source){
+    const index=+button.dataset.bay,q=source?.bays?source:file.modules[active].q,d=shellOf(q).d
+    const edit=structuredClone(q)
+    if(file.sharedPanels)for(const b of edit.bays){
+      b.fronts={...frontDefaults(),...b.fronts}
+      if(!b.drawers)b.fronts.drawer='inset'
+      if(!b.doors)b.fronts.door='inset'
+    }
+    editHardware(edit,index,app.modal,(next,_,bay,space)=>{
       const draft=structuredClone(file)
-      draft.modules[active].q=next
-      commit(draft)
-      app.close()
-    },next=>{if(mode==='shell')next.d=round(d+projection(next))},button.dataset.pensile?'wall':'edit',undefined,false,app.articles)
+      draft.modules[active].q=finishFronts(q,next)
+      assemblyFrontLinks(draft,q,active)
+      if(focused){
+        selectedBay=bay??index;selectedSpace=Math.max(0,space??0)
+        selection=structure?null:{bay:true}
+        open=false;aperture=0;movePart=''
+      }
+      try{commit(draft);app.close()}catch(e){app.notify(e.message)}
+    },next=>{if(mode==='shell')next.d=round(d+projection(next))},button.dataset.pensile?'wall':'edit',button.dataset.space===undefined?undefined:+button.dataset.space,false,app.articles,button.dataset.focusField)
   }
   function positionFields(u){
     return section('Posizione',fieldK('space','Spazio a sinistra',u.space)+
@@ -138,7 +257,18 @@ export function kitchenController(ui,app){
   }
   function fields(){
     ensure()
-    const {q,type,space,id}=result.units[active],r=recipes[type]
+    const q=result.units[active].q
+    if(focused&&!structure&&editableFronts(q)){
+      if(!q.bays[selectedBay])selectedBay=0
+      if(selectedSpace>q.bays[selectedBay]?.n)selectedSpace=0
+      return frontInspector(ui,file,result,active,selectedBay,selectedSpace)
+    }
+    const controls=focused?section('Modulo',selectK('module','Modulo',active,result.units.map(u=>[u.index,safe(u.id+' · '+u.q.name)]))+
+      (editableFronts(q)?act('kFronts','Vani e frontali','doors','outline'):'')):''
+    return controls+structureFields()
+  }
+  function structureFields(){
+    const {q,type,id}=result.units[active],r=recipes[type]
     const locked=file.island?.finishedHeight&&underTop(result.units[active])
     const {w,h,d}=mode==='shell'?shellOf(q):q
     const uniform=k=>q.bays.every(b=>b[k]===q.bays[0][k])
@@ -151,21 +281,25 @@ export function kitchenController(ui,app){
       (isCradle(b)?act('kWorktop','Piano di lavoro','plus','link'):'')+
       (isApplianceDoor(b)?'<p class="note">'+(b.link==='sliding'?'Frontale scorrevole':'Frontale solidale')+' · '+fmt(b.angle)+'°</p>':'')):''
 
-    if(q.family)return section(id+' · '+safe(q.name),fieldK('w','Larghezza',q.w)+fieldK('h','Altezza',q.h)+fieldK('d','Profondità',q.d)+act('kEdit','Modifica la struttura','edit','outline'))+positionFields(result.units[active])
+    if(q.family)return section(id+' · '+safe(q.name),fieldK('w','Larghezza',q.w)+fieldK('h','Altezza',q.h)+fieldK('d','Profondità',q.d)+detailButton(act,q,'kDetails'))+
+      familyFields(q,{...ui,field:(k,...args)=>field('k.'+k,...args),select:selectK,toggle:toggleK})+
+      section('Giunzioni',edgeFields(q,ui,'k.'))+positionFields(result.units[active])
     return section(id+' · Modello iniziale',selectK('type','Tipo',type,recipeOptions)+
       '<p class="note">Cambiare tipo ripristina le quote e la struttura del modulo attivo.</p>')+
-      special+section('Dimensioni',selectK('mode','Riferimento',mode,[['shell','Cassa'],['outer','Ingombro']])+
+      special+section('Dimensioni',selectK('mode','Misure di',mode,[['shell','Cassa'],['outer','Ingombro totale']])+
         fieldK('w','Larghezza',w)+
         (r.widths.length?'<div class="k-widths">'+multi(r.widths,v=>act('kWidth',v,null,'','data-width="'+v+'" aria-pressed="'+(v===w)+'"'))+'</div>':'')+
-        (locked?'<div class="line"><span>Altezza</span><b>'+fmt(h)+' mm</b></div>'+act('kIsland','Quota PT1 · '+fmt(file.island.finishedHeight)+' mm','edit','link'):fieldK('h','Altezza',h))+
-        fieldK('d','Profondità',d)+'<div class="sideMeasures">'+measureList(q,result.units[active].model)+depthBudget(q,result.units[active].model)+'</div>'+
-        (!isWall(type)?fieldK('base',dishwasher?'Sotto frontale':'Zoccolo',q.base)+(q.base?act('kCovers','Coprizoccolo comune','layers','link'):'')+(dishwasher?'':plinthControl(q,ui.toggle,'k.')+plinthFields(q,ui,'k.')+supportFields(q,ui,'k.')):'')+
+        (locked?'<div class="line"><span>Altezza</span><b>'+fmt(h)+' mm</b></div>'+act('kIsland','Quota PT1 · '+fmt(file.island.finishedHeight)+' mm','edit','link'):fieldK('h',mode==='shell'?'Altezza cassa':'Altezza totale',h))+
+        fieldK('d',mode==='shell'?'Profondità cassa':'Profondità totale',d)+'<div class="sideMeasures">'+measureList(q,result.units[active].model)+depthBudget(q,result.units[active].model)+'</div>'+
+        (q.details?.some(d=>d.id==='casters')?'<p class="note">Ruote · '+fmt(q.base)+' mm</p>':!isWall(type)?fieldK('base',dishwasher?'Sotto frontale':'Altezza zoccolo',q.base)+
+          (dishwasher?'':'<p class="note">'+(locked?'Altezza vincolata al piano PT1.':mode==='shell'?'La cassa e i moduli appoggiati seguono lo zoccolo.':'Altezza totale fissa. Lo zoccolo cambia la luce interna.')+'</p>')+(q.base?act('kCovers','Coprizoccolo comune','layers','link'):'')+(dishwasher?'':plinthControl(q,ui.toggle,'k.')+plinthFields(q,ui,'k.')+supportFields(q,ui,'k.')):'')+
         '<p class="note">'+(mode==='shell'?'Cassa con schiena, esclusi zoccolo e sporgenza dei frontali. Ingombro ':'Ingombro con schiena, zoccolo e frontali. Cassa ')+
-        '<b>'+total(mode==='shell'?q:shellOf(q))+' mm</b>. Piano di lavoro escluso.</p>')+
+        '<b data-live-total>'+total(mode==='shell'?q:shellOf(q))+' mm</b>. Piano di lavoro escluso.</p>')+
       section('Struttura',fieldK('t','Spessore',q.t)+
         selectK('mat','Materiale',q.mat,Object.entries(mats).map(([k,v])=>[k,v[0]]))+
-        (!b||isApplianceDoor(b)?selectK('handle','Applicate',q.handle||'none',handleOptions)+gripButton(q,act,'kGrips'):'')+
-        slideButton(q,act,'kSlides')+
+        (!b||isApplianceDoor(b)?selectK('handle','Maniglia predefinita',q.handle||'none',handleOptions)+gripButton(q,act,'kGrips')+openerButton(q,act,'kOpening'):'')+
+        handleButton(act,'kHandleGroups')+(!isWall(type)&&!b?act('kWheels','Ruote per mobili…','edit','outline hw-launch'):'')+
+        detailButton(act,q,'kDetails')+slideButton(q,act,'kSlides')+
         (b?'':q.rows?'<p class="note">Ripiani passanti · '+q.rows.bands.length+' file. Regola le file e i vani in Progetto.</p>':selectK('bays','Vani',q.bays.length,choices(6).slice(1))+bayField('n','Ripiani per vano',choices(12))+
         (q.sliding?'':q.bays.some(b=>b.zones)?'<p class="note">Modifica i singoli spazi in Frontali e posa.</p>':bayField('doors','Ante per vano',[[0,'Nessuna'],[1,'Singola'],[2,'Doppia']]))+
         (q.smartBack?'<p class="note">Ripiani fissi per le schiene smart.</p>':selectK('fixed','Ripiani',+q.fixed,[[0,'Mobili'],[1,'Fissi']])))+
@@ -181,7 +315,7 @@ export function kitchenController(ui,app){
         (q.backMode==='groove'?fieldK('offset',isHanging(q)?'Lembo minimo':'Lembo retro',q.groove.offset)+fieldK('depth','Profondità cava',q.groove.depth)+fieldK('bit','Fresa OF 1400',q.groove.bit)+fieldK('clearance','Gioco spessore',q.groove.clearance):'')+
         selectK('method','Tasselli scocca',q.method,[['domino','DOMINO'],['none','Esclusi']])+
         (file.sharedPanels&&file.modules.some(v=>v.q.method!=='domino')?act('kAllDomino','DOMINO su tutti i moduli','joint','link'):'')+
-        selectK('fastening','Serraggio',file.fastening||'manual',fasteningModes)+
+        selectK('fastening','Serraggio',file.fastening||'manual',fasteningChoices(file))+camFields(file,selectK)+
         '<p class="note">Vale per tutti i moduli. '+fasteningHelp(file)+'</p>'+
         (fasteningText(result.model.connectors)?'<p class="note"><b>'+fasteningText(result.model.connectors)+'</b></p>':'')+
         (q.base&&q.method==='domino'?ui.toggle('k.baseDomino','DOMINO nello zoccolo',q.baseDomino!==false)+
@@ -192,67 +326,94 @@ export function kitchenController(ui,app){
 
   function pick(i){
     if(!result.units[i]||i===active)return
-    active=i;mode=file.modules[i].type==='custom'?'outer':'shell'
+    if(focused)return selectVano(i)
+    active=i;mode=defaultMode(file.modules[i].q)
     app.paint()
+  }
+  function motion(){
+    return !failed&&app.webgl()&&!open?'<div class="k-tools k-motion">'+drawerMotion(result.model.drawers,movePart,true)+act('kPlay',aperture?'Chiudi':'Apri','doors','link')+
+      '<input id="kTravel" type="range" min="0" max="100" value="'+aperture+'" aria-label="Apertura frontali"><output id="kProgress">'+aperture+'%</output></div>':''
+  }
+  function groupCommand(cls){
+    if(failed||!app.webgl()||open||!result.model.parts.some(o=>['door','drawerFace'].includes(o.role)&&!o.bevel&&!o.drive))return ''
+    return act('kSelectHandles','Seleziona ante',null,cls,'title="Sposta insieme le maniglie · Maiusc + clic" aria-pressed="'+!!viewer?.selectingHandles()+'"')
+  }
+  const componentCommand=cls=>act('kComponents','Componenti','list',cls,'title="Cerca e rimuovi i componenti di ogni modulo"')
+  function locateProblem(compact=false){
+    const u=result.units.find(u=>u.model.hardwareSpots?.length)
+    return u?spotLink(u.model,u.index,{compact}):''
+  }
+  function modelPage(){
+    const {units,model,conflicts,layout}=result
+    const hasFronts=units.some(u=>hasFront(u.q))||model.parts.some(o=>o.travel)
+    const issues=conflicts.length||layout.unplaced.length||model.connectors?.missing.length||result.issues.length||model.hardwareIssues.length
+    return '<div class="km-view"><div class="km-tools"><div>'+
+      act('settings','Modulo','settings','outline mobileOnly')+
+      (failed||!app.webgl()?'':act('kFit','Inquadra','fit','link')+act('kFront','Fronte','box','link'))+
+      locateProblem(true)+componentCommand('link')+groupCommand('link')+(jointLink(model)||act('editJoints','Giunti 3D','joint','link'))+'</div>'+
+      act('kStructure',issues?'Struttura · verifica':'Struttura','layers','outline')+'</div>'+
+      '<div id="kStage"></div><div class="km-foot">'+
+      (hasFronts?act('kOpen',open?'Mostra frontali':'Nascondi frontali','doors','link')+motion():'<span>Seleziona un vano per aggiungere ante o cassetti.</span>')+'</div></div>'
   }
   function preview(){
     const u=result.units[active],a=u.model.mount
     const placement=a?'<p>'+(a.mode==='cleat'?'Listello L2':'Binario')+' · X '+fmt(u.x+a.margin)+'–'+fmt(u.x+a.margin+a.span)+' mm da sinistra · bordo alto a '+fmt(u.top-a.top)+' mm dal pavimento</p>':''
-    return '<div class="card k-card"><div class="k-tools"><div><b>'+u.id+' · '+safe(u.q.name)+'</b><p>'+total(u.q)+' mm · '+u.model.parts.length+' pezzi · '+(u.sharedTenons??u.model.tenons.length)+' tasselli · '+u.model.holes.length+' fori'+(u.model.notches.length?' · '+u.model.notches.length+' scassi':'')+'</p>'+placement+'</div><div>'+
-      act('editJoints','Giunti 3D','joint','outline')+
+    return '<div class="card k-card"><div class="k-tools"><div><b>'+u.id+' · '+safe(u.q.name)+'</b><p>'+total(u.q)+' mm · '+u.model.parts.length+' pezzi · '+(u.sharedTenons??u.model.tenons.length)+' tasselli · '+boreCount(u.model)+' fori'+(u.model.notches.length?' · '+u.model.notches.length+' scassi':'')+'</p>'+placement+'</div><div>'+
+      componentCommand('outline')+groupCommand('outline')+act('editJoints','Giunti 3D','joint','outline')+
       (failed||!app.webgl()?'':act('kFit','Inquadra','fit','link')+act('kFront','Fronte','box','link')+(result.units.some(o=>o.model.mount||o.side==='rear')||file.island?act('kRear','Retro','box','link'):''))+
       (u.q.builtin?act('kFitEditor','Incasso','edit','outline'):'')+
       (result.model.devices.length?act('kDevices',hideDevices?'Mostra apparecchi':'Nascondi apparecchi',null,'link'):'')+
       act('kOpen',open?'Mostra frontali':'Nascondi frontali','doors','link')+
       (result.units.length>1?act('kHighlight','Evidenzia',null,'outline','aria-pressed="'+highlight+'"'):'')+'</div></div>'+
       '<div id="kStage"></div>'+
-      (!failed&&app.webgl()&&!open?'<div class="k-tools k-motion">'+drawerMotion(result.model.drawers,movePart,true)+act('kPlay',aperture?'Chiudi':'Apri','doors','link')+
-        '<input id="kTravel" type="range" min="0" max="100" value="'+aperture+'" aria-label="Apertura frontali"><output id="kProgress">'+aperture+'%</output></div>':'')+'</div>'
+      motion()+'</div>'
   }
   function page(){
     const {view,model,units,layout,conflicts,issues,stock}=ensure()
+    if(focused)return modelPage()
     const blocked=conflicts.length||layout.unplaced.length
     const stop=blocked?'disabled title="Risolvi sovrapposizioni e pezzi fuori formato"':''
     const collisions=conflicts.length?warn(conflicts.slice(0,3).join(' ')+(conflicts.length>3?' Altre sovrapposizioni da correggere.':'')):''
     const excluded=layout.unplaced.length?warn('Fuori formato · '+layout.unplaced.join(', ')+'. Controlla il foglio di partenza.'):''
-    const warnings=(model.connectors?.missing.length?warn(safe(connectorWarning(model.connectors.missing[0]))+(model.connectors.missing.length>1?' Altri punti da verificare · '+(model.connectors.missing.length-1):'')):'')+
+    const warnings=(model.connectors?.missing.length?warn(safe(connectorWarning(model.connectors.missing[0]))+(model.connectors.missing.length>1?' Altri punti da verificare · '+(model.connectors.missing.length-1):''))+jointLink(model):'')+
       (issues.length?warn('Giunti da verificare. '+issues.slice(0,2).join(' ')):'')+
-      (model.hardwareIssues.length?warn('Forature sospese nei moduli con errori. '+model.hardwareIssues.slice(0,2).join(' ')):'')+
+      (model.hardwareIssues.length?warn('Forature sospese nei moduli con errori. '+model.hardwareIssues.slice(0,2).join(' '))+locateProblem():'')+
       (model.hardwareWarnings.length?warn(model.hardwareWarnings[0]):'')
     const activeUnit=units[active]
     const one=units.length===1
     const advice=units.some(u=>isWall(u.type)||u.model.mount)?'Verifica staffe, portata della parete e ancoraggi dei pensili. ':''
     const bound=model.coverExcess?{...view,w:model.coverExcess.w,d:model.coverExcess.d}:view
     const nav='<div class="head"><div><h1>Generatore di mobili</h1><p>'+units.length+(one?' modulo':' moduli')+' · '+total(bound)+' mm · '+model.parts.length+' pannelli</p></div><div>'+
-      act('settings','Misure','settings','outline mobileOnly')+act('kAdd','Aggiungi modulo','plus','outline')+act('kWorktop',file.island?'Modifica PT1':'Piano di lavoro',file.island?'edit':'plus','outline')+(file.island?act('kAddTop','Altro piano','plus','outline'):'')+act('kEdit','Apri '+activeUnit.id+' in Modello','box','primary')+'</div></div>'
+      act('settings','Misure','settings','outline mobileOnly')+act('kAdd','Aggiungi modulo','plus','outline')+act('kWorktop',file.island?'Modifica PT1':'Piano di lavoro',file.island?'edit':'plus','outline')+(file.island?act('kAddTop','Altro piano','plus','outline'):'')+act('kEdit','Modifica '+activeUnit.id+' nel mobile','edit','primary')+'</div></div>'
     const list=table(['Modulo','Tipo','Ingombro L × H × P','X','Y','Z','Pezzi','Tasselli'],multi(units,u=>
       '<tr data-kmodule="'+u.index+'" class="'+(u.index===active?'current':'')+'">'+cell(act('kPick',u.id,null,'link',access(u.index,active)))+
       cell(safe(u.q.name)+(u.side==='rear'?' · Retro':''))+cell(total(u.q))+cell(fmt(u.x))+cell(fmt(u.y))+cell(fmt(u.z))+cell(u.model.parts.length)+cell(u.model.issues.length?'Sospesi':(u.sharedTenons??u.model.tenons.length))+'</tr>'))
     const tools='<div class="k-tools"><h2>Composizione</h2><div>'+
       act('kLeft','Indietro',null,'link',!active?'disabled':'')+act('kRight','Avanti',null,'link',active===units.length-1?'disabled':'')+
       act('kCopy','Duplica','layers','link')+act('kRemove','Rimuovi','close','link',one?'disabled':'')+
-      act('kReplace',active===editedIndex?'Aggiorna da Modello':'Sostituisci da Modello','reset','outline')+'</div></div>'
+      act('kIsolate','Isola modulo','box','link')+act('kReplace',active===editedIndex?'Aggiorna da Modello':'Sostituisci da Modello','reset','outline')+'</div></div>'
     const status=layout.sheets.length+' fogli · '+fmt(Math.round(layout.yield*1000)/10)+'% di resa'
     const layoutTools='<div class="k-tools"><div><h2>Taglio congiunto</h2><p>'+status+' · standard '+fmt(stock.w)+' × '+fmt(stock.h)+' mm · rifilo '+fmt(stock.trim)+' mm</p></div><div>'+
       act('kStock','Formato e sega','settings','link')+act('kCSV','Distinta','download','link',stop)+
-      ((model.holes.length||model.notches.length)&&!model.hardwareIssues.length?act('kBores',model.notches.length?'CSV ferramenta':'CSV fori','download','link',stop):'')+
+      (model.parts.some(o=>o.operations)?act('kShapes','CSV sagome','download','link',stop):'')+
+      ((boreCount(model)||model.notches.length)&&!model.hardwareIssues.length&&!model.detailIssue?act('kBores',model.notches.length?'CSV ferramenta':'CSV fori','download','link',stop):'')+
       (model.connectors?.cuts.length||model.connectors?.missing.length?act('kLocksCSV','Giunti CSV','download','link',stop):'')+
       (model.connectors?.cuts.length?act('kitView','Kit K in 3D','box','link')+
         act('kCutOBJ','OBJ con sedi vuote','download','link',stop)+act('kExplodedOBJ','OBJ esploso','explode','link',stop):'')+
       act('kOBJ',model.connectors?.cuts.length?'OBJ assemblato':'OBJ','box','link',conflicts.length?'disabled':'')+act('kDraw','Tavole HTML','ruler','outline',conflicts.length?'disabled':'')+
       act('kSheetBook','Tagli HTML','download','outline',stop)+act('print','Stampa tagli','print','primary',stop)+'</div></div>'
     const bottom='<div class="card k-card">'+layoutTools+(connectorNotice(model.connectors)?'<p class="note">'+connectorNotice(model.connectors)+'</p>':'')+(!blocked?cutView(layout,stock):'')+'</div>'
-    const options='<div class="im-toolbar">'+act('kPatterns','Composizioni modulari','layers','outline')+
+    const options='<div class="im-toolbar">'+act('kModel','Modello 3D','box','outline')+act('kPatterns','Composizioni modulari','layers','outline')+
       act('kIsland','Isola e piano','kitchen','outline')+act('kCovers','Coprizoccolo','box','outline')+
       act('kJoin','Fondi moduli','joint','outline',one?'disabled':'')+act('kPosition','Disponi volumi','edit','outline')+
-      slideButton(activeUnit.q,act,'kSlides')+gripButton(activeUnit.q,act,'kGrips')+'</div>'
+      handleButton(act,'kHandleGroups')+slideButton(activeUnit.q,act,'kSlides')+gripButton(activeUnit.q,act,'kGrips')+openerButton(activeUnit.q,act,'kOpening')+'</div>'
     const joint=result.common.length?'<details class="im-common"><summary>'+safe(sharedSummary(result))+'</summary>'+
       planView(result)+(result.covers.length?planView(result,true):'')+
       table(['Pezzo comune','Descrizione','Taglio A × B × s','Quota'],multi(result.common,o=>'<tr>'+cell(o.id)+cell(safe(o.name))+cell([o.a,o.b,o.t].map(fmt).join(' × '))+cell(fmt(o.xyz[1]))+'</tr>'))+'</details>':''
     return nav+options+collisions+excluded+warnings+joint+preview()+'<div class="card k-card">'+tools+list+'</div>'+equipmentPanel()+
       '<p class="k-foot">X da sinistra, Y dal pavimento e Z dal retro della composizione. Le file nelle due direzioni sono indipendenti. '+advice+
       'Gli apparecchi sono ingombri indicativi. Verifica dime, ventilazione e ancoraggi. Configura le forature nel singolo vano.</p>'+bottom+
-      '<p class="k-foot">La composizione ha il suo salvataggio. Apri un modulo in Modello per personalizzare i vani e i giunti. Torna qui e scegli Aggiorna da Modello per riportare le modifiche.</p>'
+      '<p class="k-foot">Se isoli un modulo, puoi riportare le modifiche con «Aggiorna da Modello».</p>'
   }
   function cutView(layout,stock){
     const s=layout.sheets[sheet]
@@ -262,24 +423,149 @@ export function kitchenController(ui,app){
     return '<div class="k-cut">'+selector+'<div class="k-sheet">'+drawing(s)+'</div><details><summary>Sequenza di taglio · '+s.cuts.length+' passate dopo il rifilo</summary><p>Origini dal foglio lordo. Quota sulla singola sezione fino all’inizio del solco.</p>'+cuts+'</details></div>'
   }
 
+  function measureContext(){
+    return editContext({...result,file},active,mode)
+  }
+  const frontVisibility={file:()=>file,opening,resume:()=>selectQuote(),expand:()=>app.hideInspector(),
+    profile:(u,o)=>{
+      if(active!==u.index)selectVano(u.index,o.bay,o.space)
+      hardware({dataset:{bay:o.bay,space:o.space,focusField:o.field}},u.q)
+    },
+    confirmSpot:(next,index,o)=>{
+      selection=null;selectedBay=o.bay;selectedSpace=o.space;aperture=0;movePart='';open=false
+      commit(next,index,index===active?mode:defaultMode(next.modules[index].q))
+    },
+    remove:(next,index)=>{
+    selection=null;aperture=0;movePart='';selectedSpace=0
+    selectedBay=Math.min(selectedBay,next.modules[index].q.bays.length-1)
+    commit(next,index,index===active?mode:defaultMode(next.modules[index].q))
+  },hidden:()=>open,fronts:()=>{
+    open=!open;aperture=0;movePart='';app.paint()
+  },press:(id,value)=>{
+    viewerFlags.movePart=movePart=id
+    moveFronts(value,true)
+  },extended:id=>{
+    const item=id=>result.model.parts.find(o=>o.id===id)
+    const a=item(id),b=item(movePart)
+    return aperture>0&&(!movePart||movePart===id||a?.drawer!=null&&a.module===b?.module&&a.drawer===b?.drawer)
+  },drawer:(id,value)=>{
+    viewerFlags.movePart=movePart=id
+    moveFronts(value,false)
+  }}
+  function selectQuote(){
+    if(!direct)return
+    if(viewer?.selectingHandles())return direct.hide()
+    const u=result.units[active]
+    const part=focused&&selection?.part&&u.model.parts.find(o=>worldId(u,o.id)===selection.part)
+    if(!part)return direct.hide()
+    direct.select(measureContext(),part.id,selection.key)
+    delete selection.key
+  }
+  function findPanels(){
+    const u=ensure().units[active],b=u.q.bays[selectedBay]?selectedBay:0
+    const front=editableFronts(u.q)?frontInspector(ui,file,result,active,b,Math.min(selectedSpace,u.q.bays[b].n)):''
+    return {structure:structureFields(),front}
+  }
+  function locate(hit,key){
+    const u=ensure().units[hit.index??active],o=hit.part&&u.model.parts.find(v=>v.id===hit.part)
+    if(!focused){focused=true;fitOnOpen=true}
+    app.hideInspector()
+    open=!!o&&['shelf','partition','divider'].includes(o.role)&&hasFront(u.q)
+    aperture=o?.drawer?100:0
+    movePart=aperture?worldId(u,o.id):''
+    cache=null
+    if(!o)return selectVano(active,selectedBay,selectedSpace,{inspect:true,editStructure:hit.place!=='front'})
+    selectVano(u.index,hit.bay??0,o.space??0,{part:worldId(u,o.id),key,editStructure:!o.drawer&&!frontPart(o)&&hit.bay==null})
+  }
+  function selectInside(id){
+    const u=result.units[active],o=u.model.parts.find(o=>o.id===id)
+    if(!o)return
+    open=!o.drawer&&hasFront(u.q)
+    aperture=o.drawer?100:0
+    movePart=o.drawer?worldId(u,id):''
+    selection={part:worldId(u,id)}
+    cache=null
+    app.hideInspector()
+    app.paint()
+  }
+  function partition(button,add){
+    const next=structuredClone(file),j=partitionSpace(button)
+    changePartition(next.modules[active].q,selectedBay,j,add?{}:null)
+    commit(next)
+    if(add)selectInside(partitionId(selectedBay,j))
+  }
+  function previewField(key,number,context=measureContext()){
+    if(!Number.isFinite(number))throw Error('Inserisci una misura numerica.')
+    const u=context.unit
+    if(key.startsWith('front.')){
+      const q=changeFront(u.q,selectedBay,selectedSpace,key.slice(6),number,!!file.sharedPanels,mode)
+      return dimensionDraft(context,q)
+    }
+    const next=structuredClone(file),entry=next.modules[active]
+    if(key==='level')next.level=number
+    else if(key.startsWith('table.')||key.startsWith('volume.'))changeFamily(entry.q,key,number)
+    else next.modules[active]=configured(entry,key,number)
+    const valid=readKitchen(followStack(next,result,active)),after=previewAssembly(valid)
+    return {result:after,file:valid,unit:after.units[active]}
+  }
+  function fieldFeedback(key,title,value,number){
+    if(!direct)return
+    const context=measureContext()
+    direct.focus(context,key,selectedBay,title,value,number===undefined?null:()=>previewField(key,number,context))
+  }
+  function pickModelPart(hit,key){
+    if(direct?.items?.pick(hit))return
+    direct?.cancelPreview()
+    if(hit?.accessory)return direct?.items.accessory(measureContext(),hit)
+    if(hit?.kit)return app.editJoint(hit)
+    if(focused){
+      if(Number.isInteger(hit?.module))return selectVano(hit.module,hit.bay,hit.space,{inspect:true,editStructure:false})
+      const {units,model}=result
+      const part=model.parts.find(o=>o.id===hit)
+      if(part){
+        const ownsShared=u=>Object.values(u.shared||{}).includes(part.id)
+        const module=part.module??(ownsShared(units[active])?active:units.find(ownsShared)?.index)
+        if(module!==undefined)return selectVano(module,part.bay,part.space,{inspect:true,editStructure:!frontPart(part)&&!part.drawer,part:part.id,key})
+      }
+      if(!hit&&selection){selection=null;app.paint();return}
+    }
+    if(typeof hit!=='string')return
+    if(/^M\d\d-/.test(hit))pick(+hit.slice(1,3)-1)
+    else if(/^CZ[1-4]$/.test(hit))actions.kCovers()
+    else if(/^RL[1-4]$/.test(hit))actions.kIsland()
+    else if(/^PT\d+$/.test(hit))worktop(+hit.slice(2)-1)
+  }
+  const visible=part=>!open||part.role!=='door'&&!part.drawer
+  function selectedParts(parts){
+    if(selection?.part)return parts.filter(o=>o.id===selection.part&&visible(o)).map(o=>o.id)
+    if(!selection?.bay||open)return []
+    const bay=file.modules[active].q.bays[selectedBay],zone=bay&&zoneAt(bay,selectedSpace)
+    return zone?parts.filter(o=>o.module===active&&o.bay===selectedBay&&o.space===zone.first&&frontPart(o)).map(o=>o.id):[]
+  }
   function render(){
     const mount=document.getElementById('kStage')
     if(!mount)return
     const {units,model,view}=result
+    const targets=focused?frontTargets(result):[]
+    const selected=new Set(focused?selectedParts(model.parts):model.parts.filter(o=>highlight&&units.length>1&&o.module===active).map(o=>o.id))
+    const target=selection?.bay&&!selected.size?targets.find(o=>o.module===active&&o.bay===selectedBay&&o.space===selectedSpace):null
     if(!failed&&app.webgl()){
       try{
         if(!viewer){
+          if(frontViewer){direct.dispose();frontViewer.dispose();direct=frontViewer=null}
           host=document.createElement('div')
           host.className='k-view'
           host.innerHTML='<svg data-dims aria-hidden="true"></svg><svg data-axes viewBox="0 0 72 72" aria-hidden="true"></svg>'
           mount.append(host)
-          viewer=scene3D(host,id=>{
-            if(id?.kit)return app.editJoint(id)
-            if(typeof id==='string'&&/^M\d\d-/.test(id))pick(+id.slice(1,3)-1)
-            else if(/^CZ[1-4]$/.test(id))actions.kCovers()
-            else if(/^RL[1-4]$/.test(id))actions.kIsland()
-            else if(typeof id==='string'&&/^PT\d+$/.test(id))worktop(+id.slice(2)-1)
-          },()=>{})
+          viewer=scene3D(host,pickModelPart,()=>{},undefined,{
+            units:()=>result.units,drop:v=>apply(()=>positionHandles(null,v)),error:app.notify,
+            command:()=>document.querySelector('[data-act=kSelectHandles]'),suspend:()=>direct?.hide(),hint:app.hint,
+            edit:selection=>apply(()=>positionHandles({selection})),
+            commit:updated=>commit(withHandles(updated))
+          })
+          direct=directEditor(host,viewer,{
+            ...frontVisibility,commit:next=>commit(next),notify:app.notify,dismiss:()=>{selection=null;viewer.select(new Set())}
+          })
         }
         mount.append(host)
         viewer.resize()
@@ -298,14 +584,77 @@ export function kitchenController(ui,app){
           if(index!==-1&&index!==active)pick(index)
           moveFronts(100,true)
         }
-        viewer.select(highlight&&units.length>1?units[active].id:'')
+        viewerFlags.targets=focused?targets:null
+        viewerFlags.target=target
+        viewer.select(selected)
+        selectQuote()
+        if(fitOnOpen){viewer.fit('iso');fitOnOpen=false}
         return
-      }catch{failed=true}
+      }catch(error){
+        console.warn('Prospetto della composizione',error)
+        failed=true;viewer?.dispose();viewer=null;direct?.dispose();direct=null
+      }
     }
-    const panels=[...model.parts].sort((a,b)=>a.xyz[2]-b.xyz[2])
+    if(!frontViewer){
+      host=document.createElement('div')
+      host.className='k-view'
+      frontViewer=frontProjection(host)
+      direct=directEditor(host,frontViewer,{...frontVisibility,commit:next=>commit(next),notify:app.notify,dismiss:()=>{selection=null;app.paint()}})
+    }
+    mount.replaceChildren(host)
+    frontViewer.update({view,model,targets,selected,target})
+    selectQuote()
+  }
+  function frontProjection(host){
+    let saved,current,onMeasure
+    function refresh(){
+      if(!onMeasure||!current)return
+      const {view,model}=current,width=host.clientWidth,height=host.clientHeight
+      if(!width||!height)return
+      const margin=parseFloat(getComputedStyle(surface.firstElementChild).paddingLeft)||0
+      const zoom=Math.min((width-2*margin)/view.w,(height-2*margin)/view.h)
+      onMeasure({width,height,zoom,model,point:([x,y])=>[
+        width/2+(x-view.w/2)*zoom,height/2+(view.h/2+(model.originY||0)-y)*zoom
+      ]})
+    }
+    const observer=new ResizeObserver(refresh)
+    observer.observe(host)
+    const surface=document.createElement('div')
+    host.append(surface)
+    function paint(next){
+      current=next
+      drawFront(surface,next)
+      refresh()
+    }
+    return {
+      update(data){saved=data;paint(saved)},
+      preview(data){paint(data?{...data,selected:data.selected instanceof Set?data.selected:new Set(),targets:[]}:saved)},
+      measure(fn){onMeasure=fn;refresh()},refresh,dispose(){observer.disconnect();host.remove()}
+    }
+  }
+  function drawFront(mount,{view,model,targets,selected,target,reveal=open}){
+    const y=v=>view.h+(model.originY||0)-v
+    const rect=(x,Y,w,h,attrs)=>'<rect x="'+x+'" y="'+y(Y+h)+'" width="'+w+'" height="'+h+'" '+attrs+'/>'
+    const layers=targets.map(o=>({z:o.z,html:rect(o.x,o.y,o.w,o.h,'data-vano="'+[o.module,o.bay,o.space].join(',')+
+      '" fill="transparent" stroke="'+(o===target?'#0084bc':'none')+'" stroke-width="2" vector-effect="non-scaling-stroke"')}))
+    const parts=model.parts.filter(o=>!reveal||o.role!=='door'&&!o.drawer)
+    for(const o of parts.concat(componentBoxes({parts}))){
+      const hit=selected.has(o.id),fill=hit?'#8bc6ae':o.tint||mats[o.mat][1]
+      const attrs='data-part="'+safe(o.id)+'" fill="'+safe(fill)+'" stroke="'+(hit?'#075985':'#59432f')+'" stroke-width="2"'
+      const html=o.profile?'<polygon points="'+o.profile.map(([x,h])=>x+','+y(h)).join(' ')+'" '+attrs+'/>':
+        rect(...o.xyz.slice(0,2),...o.size.slice(0,2),attrs)+
+        (o.turned||o.parent?'':'<g pointer-events="none">'+gripSketchFront(o,v=>v,y,1)+'</g>')
+      layers.push({z:o.xyz[2]+o.size[2],html})
+    }
     mount.innerHTML='<svg viewBox="0 0 '+view.w+' '+view.h+'" aria-label="Prospetto frontale della composizione" class="k-fallback">'+
-      multi(panels,o=>(open&&(o.role==='door'||o.drawer))?'':'<rect x="'+o.xyz[0]+'" y="'+(view.h+model.originY-o.xyz[1]-o.size[1])+'" width="'+o.size[0]+'" height="'+o.size[1]+'" fill="'+(highlight&&active===o.module&&units.length>1?'#8bc6ae':o.tint||mats[o.mat][1])+'" stroke="#59432f" stroke-width="2"/>'+
-        (o.turned?'':gripSketchFront(o,v=>v,v=>view.h+model.originY-v,1)))+'</svg>'
+      multi(layers.sort((a,b)=>a.z-b.z),a=>a.html)+'</svg>'
+    mount.onclick=e=>{
+      const {vano,part}=e.target.dataset
+      if(vano){
+        const [module,bay,space]=vano.split(',').map(Number)
+        pickModelPart({module,bay,space})
+      }else pickModelPart(componentHit(part))
+    }
   }
   function worktop(index=-1,article){
     ensure()
@@ -352,7 +701,7 @@ export function kitchenController(ui,app){
       const b=document.querySelector('#work [data-act="kPlay"]')
       if(b)b.textContent=aperture?'Chiudi':'Apri'
     }
-    viewer.opening(animate,show);show(percent)
+    viewer.opening(animate,show);show(percent);direct?.syncMotion()
   }
   function equipmentPanel(){
     const {model:m,worktops}=result
@@ -385,7 +734,7 @@ export function kitchenController(ui,app){
       const next=structuredClone(file)
       const entry=type?generateModule(type,next.modules[0].q):{type:'custom',q:structuredClone(app.current()),space:0}
       next.modules.push(entry)
-      commit(next,next.modules.length-1,entry.type==='custom'?'outer':'shell')
+      commit(next,next.modules.length-1,defaultMode(entry.q))
       app.close()
     })
   }
@@ -404,15 +753,15 @@ export function kitchenController(ui,app){
     if(entry.q.name===label+fmt(original.w))entry.q.name=label+fmt(entry.q.w)
     keepStock(next.modules[0].q,file.modules[0].q)
     if(editedIndex!==active)entry.type='custom'
-    commit(next,active,'outer',active)
+    commit(followStack(next,result,active),active,'outer',active)
     app.notify('Modulo aggiornato. Per annullare usa ⌘ Z.')
   }
-  function edit(){
+  function isolate(){
     editedIndex=active
     const q=structuredClone(file.modules[active].q)
     q.stock={...file.modules[0].q.stock}
     app.edit(q)
-    app.notify('Modifica il mobile, poi torna in Cucina e scegli Aggiorna da Modello.')
+    app.notify('Premi Modello per ritrovare il mobile intero. Usa Aggiorna da Modello per riportare le modifiche del modulo isolato.')
   }
   function save(){
     saveAs('.cucina.incastro.json',JSON.stringify(file,null,2),'application/json')
@@ -465,15 +814,37 @@ export function kitchenController(ui,app){
   function load(data,index=0){
     const next=readKitchen(data)
     ensure();commit(next,Number.isInteger(index)&&next.modules[index]?index:0,'shell',-1)
-    app.enter()
+    showModel()
   }
   function status(){
     const {conflicts,layout,view,model}=ensure()
-    return {name:file.name,fastening:file.fastening,fastenerOverrides:file.fastenerOverrides,undo:!!past.length,redo:!!future.length,
-      message:conflicts.length?'Moduli sovrapposti':layout.unplaced.length?'Pezzi fuori formato':stored?'Cucina salvata sul dispositivo':'Usa Salva per conservare la cucina',
+    return {name:file.name,locate:conflicts.length||layout.unplaced.length?'':locateProblem(true)||jointLink(model),fastening:file.fastening,fastenerOverrides:file.fastenerOverrides,undo:!!past.length,redo:!!future.length,
+      message:conflicts.length?'Moduli sovrapposti':layout.unplaced.length?'Pezzi fuori formato':stored?'Composizione salvata sul dispositivo':'Usa Salva per conservare la cucina',
       dims:total(model.coverExcess?{...view,...model.coverExcess}:view)+' mm',blocked:!!(conflicts.length||layout.unplaced.length)}
   }
   const actions={
+    kModel:()=>showModel(),kStructure:()=>showModel(false),
+    kComponents:b=>direct?.items.open(measureContext(),b?.dataset?.componentKey),
+    kSpot:b=>{
+      if(!focused||!document.getElementById('kStage'))showModel()
+      direct?.problem(editContext({...ensure(),file},+b.dataset.unit,mode),+b.dataset.spot)
+    },
+    kInsideAdd:b=>apply(()=>partition(b,true)),kInsideRemove:b=>apply(()=>partition(b,false)),
+    kInsidePick:b=>selectInside(b.dataset.id),
+    kModuleStructure:()=>selectVano(active,selectedBay,selectedSpace,{inspect:true,editStructure:true}),
+    kFronts:()=>selectVano(active,selectedBay,selectedSpace,{inspect:true,editStructure:false}),
+    kFrontType:b=>apply(()=>frontChange('type',b.dataset.kind)),
+    kClearDoors:()=>{
+      const count=doorCount(file)
+      if(!count)return
+      app.modal('Rimuovere tutte le ante?', '<p>Verranno rimossi '+count+' battenti con cerniere, prese, inserti e relative lavorazioni. Cassetti, ripiani, schiene ed eventuali ante scorrevoli o di incassi resteranno al loro posto.</p>'+
+        '<div class="filebuttons">'+act('close','Annulla',null,'outline')+act('kConfirmDoors','Rimuovi ante',null,'primary')+'</div>')
+    },
+    kConfirmDoors:()=>apply(()=>{
+      if(!document.querySelector('#dialog[open] [data-act="kConfirmDoors"]'))return
+      commit(withoutDoors(file));app.close()
+      app.notify('Ante rimosse. Usa Annulla per ripristinarle.')
+    }),
     kPatterns:()=>apply(()=>{
       ensure()
       patternDialog(app,app.current(),file,(next,i)=>{commit(next,i,'outer',-1);app.close();app.enter()})
@@ -486,6 +857,11 @@ export function kitchenController(ui,app){
       const next=structuredClone(file)
       next.modules[active].q=q;commit(next)
     })),
+    kHandleGroups:()=>apply(()=>positionHandles()),
+    kSelectHandles:()=>viewer?.toggleHandles(),
+    kWheels:()=>apply(()=>showDetails(true)),
+    kDetails:()=>apply(()=>showDetails()),
+    kOpening:()=>apply(()=>opening()),
     kGrips:()=>apply(()=>gripDialog(app,file.modules[active].q,updated=>{
       const next=structuredClone(file)
       for(const a of updated)next.modules[a.index??active].q=a.q
@@ -506,14 +882,14 @@ export function kitchenController(ui,app){
     }),
     kHardware:hardware,kAdd:offer,kNewUnit:b=>include(b.dataset.type),kInclude:()=>include(),
     kPick:b=>pick(+b.dataset.index),kWidth:b=>change('w',+b.dataset.width),
-    kEdit:edit,kReplace:()=>apply(replace),kLeft:()=>move(-1),kRight:()=>move(1),
+    kEdit:()=>{showModel(true,true);app.inspect()},kIsolate:isolate,kReplace:()=>apply(replace),kLeft:()=>move(-1),kRight:()=>move(1),
     kExample:()=>{commit(kitchenExample(),0,'shell',-1);app.close()},
     kAllDomino:()=>apply(()=>{
       const next=structuredClone(file)
       for(const {q} of next.modules)q.method='domino'
       commit(next)
     }),
-    kNew:()=>{commit({...newKitchen(app.current()),fastening:'mixed'},0,'shell',-1);app.close()},
+    kNew:()=>{commit({...newKitchen(app.current()),fastening:app.current().method==='none'?'manual':'domino'},0,'shell',-1);app.close()},
     kStock:stockForm,
     kCopy:()=>apply(()=>{
       const next=structuredClone(file)
@@ -533,6 +909,7 @@ export function kitchenController(ui,app){
     kSheetBook:()=>saveAs(' - Tagli.html',kitchenSheets(result),'text/html;charset=utf-8'),
     kLocksCSV:()=>saveAs(' - Giunti.csv',encodeCSV([cutTitles,...connectorRows(result.model.connectors),
       ...result.model.connectors.missing.map(item=>['INCOMPLETO',connectorWarning(item)])]),'text/csv;charset=utf-8'),
+    kShapes:()=>saveAs(' - Sagome.csv',encodeCSV(profileRows(result.model)),'text/csv;charset=utf-8'),
     kCSV:()=>saveAs(' - Taglio.csv',encodeCSV(kitchenRows(result)),'text/csv;charset=utf-8'),
     kBores:()=>saveAs(result.model.notches.length?' - Ferramenta.csv':' - Forature.csv',encodeCSV(hardwareRows(result.model)),'text/csv;charset=utf-8'),
     kCutOBJ:()=>saveAs(' - Sedi.obj',exportOBJ(result.model,'mortises'),'text/plain;charset=utf-8'),
@@ -540,13 +917,22 @@ export function kitchenController(ui,app){
     kOBJ:()=>saveAs(' - Mobili.obj',exportOBJ(result.model,result.model.tenons.length||result.model.connectors?.cuts.length?'assembly':result.model.holes.length||result.model.notches.length?'mortises':'panels'),'text/plain;charset=utf-8'),
     kDraw:()=>saveAs(' - Tavole.html',standaloneDrawings(file,batchDrawings(result)),'text/html;charset=utf-8')
   }
-  return {fields,page,render,menu,load,status,actions,submit,change,undo,save,pick,use,
-    baseUnit:()=>{const {units}=ensure();return {...units[active],units,mode}},
+  function browse(index=active,key){
+    if(!focused)showModel()
+    direct?.items.open(editContext({...ensure(),file},index,mode),key)
+  }
+  return {fields,findPanels,locate,browse,opening,page,render,menu,load,status,actions,submit,change,undo,save,pick,use,showModel,focused:()=>focused,
+    hasProject:()=>stored||focused||past.length>0||future.length>0,
+    selectingHandles:()=>!!viewer?.selectingHandles(),fieldFeedback,previewField,clearMeasure:()=>{viewer?.endHandles();direct?.hide()},
+    endFeedback:()=>{if(direct?.fieldActive())selectQuote()},
+    previewSide:height=>previewSide(file.modules[active].q,selectedBay,selectedSpace,height),
+    inspectorTitle:()=>focused&&!structure&&editableFronts(file.modules[active].q)?'Vani e frontali':'Struttura modulo',
+    baseUnit:()=>{const {units}=ensure();return {...units[active],units,mode,locked:!!file.island?.finishedHeight&&underTop(units[active])}},
     saveUnit:(index,q)=>{
       ensure()
       const next=structuredClone(file)
       next.modules[index].q=q
-      app.enter();commit(next,index)
+      app.enter();commit(followStack(next,result,index),index)
     },
     activeKitchen:()=>{
       if(!file){try{if(!storage.getItem(key))return null}catch{return null}}

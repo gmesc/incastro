@@ -17,8 +17,14 @@ export function drawingController({act,multi,dims,warn},saveFile){
     const list=preview(p,m,sel)
     return list[Math.min(pageIndex,list.length-1)]
   }
-  function select(p,m,id,joint,hole,grip=false,routes=false){
+  function select(p,m,id,joint,hole,grip=false,routes=false,detail){
     focusHole=hole||''
+    if(detail!==undefined){
+      scope='panel'
+      const op=m.parts.find(o=>o.id===id)?.operations?.[+detail]
+      pageIndex=Math.max(0,drawingBook(p,m,id).findIndex(a=>a.detail&&a.detail.op===op))
+      return
+    }
     if(grip||routes){
       scope='panel'
       pageIndex=Math.max(0,drawingBook(p,m,id).findIndex(page=>routes?page.routes:page.grip))
@@ -56,6 +62,7 @@ export function drawingController({act,multi,dims,warn},saveFile){
       (drill.length?act('drillStrips',scope==='drill'?'Tavola quotata':'Fori 1:1','ruler','link','data-id="'+panel.id+'"'):'')+
       (bands.length&&scope!=='drill'?act('strips',scope==='strips'?'Tavola quotata':drill.length?'DF / OF 1:1':'Strisce 1:1','ruler','link','data-id="'+panel.id+'"'):'')+act('drawingZoom',zoom===1?'Ingrandisci':'Adatta',zoom===1?'plus':'fit','link')+
       act('drawingSVG','SVG','download','link','title="Scarica il disegno visibile"')+
+      act('showPart','Nel modello','eye','link','data-id="'+panel.id+'"')+
       (webgl?act('isolate','Pezzo 3D','box','link','data-id="'+panel.id+'" data-side="'+(selected.face?.side||'')+'" data-hole="'+(lock?.id||'')+'"'):'')+act('sheetPart','Nel foglio','cut','link','data-id="'+panel.id+'"')+'</div>'
     const joins=lock&&webgl?multi(selected.locks,c=>{
       const kit=m.connectors.groups.find(g=>g.id===c.kit)

@@ -8,6 +8,7 @@ import {compareFleet,headers,incompletePlan} from './confronto-officina.js'
 import {switchDomino} from './domino.js'
 import {machineSidebar,mountTools,syncMachines} from './utensili-ui.js'
 import {production,machineNames,processRows} from './processo.js'
+import {camSetting,setCam} from './eccentrici.js'
 import {processDefaults,readOptions} from './opzioni.js'
 import {fmt,round} from './misure.js'
 import {esc,chf} from './shop-dati.js'
@@ -109,6 +110,7 @@ export function programDialog(api,ctx,page){
       if(el.name==='unfinished'){unfinished=el.checked;tasks();return}
       if(el.name==='notesOnly'){notesOnly=el.checked;tasks();return}
       if(el.name==='fastening')setFastening(file,el.value)
+      else if(camSetting(el.name))setCam(file,el.name,el.value)
       else if(el.name==='domino.machine'){
         for(const u of units)switchDomino(u.domino,el.value)
       }else if(el.name.startsWith('fleet.')||el.name.startsWith('order.')){

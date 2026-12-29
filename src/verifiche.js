@@ -82,7 +82,10 @@ export function observations(p,m,layout,rows){
   else if(p.base)add('Appoggio sullo zoccolo',plinthSummary(p)+' '+(p.bottomFit==='between'?'Verifica il trasferimento dei carichi dai fianchi, soprattutto se non appoggiano direttamente sul telaio.':'Verifica come il fondo distribuisce i carichi dai fianchi al telaio.')+' Prevedi appoggi sotto i carichi principali.','model')
   if(m.parts.some(o=>o.support))add('Supporti interni allo zoccolo','Verifica l’appoggio fra pavimento e fondo B1 sotto le zone caricate, oltre al fissaggio fra i supporti e i traversi. La portata del fondo e la ripartizione delle forze tra gli appoggi richiedono una verifica separata.','model')
   else if(p.base&&p.plinth?.rails!==1&&p.supports?.mode==='dividers')add('Supporti interni allo zoccolo','Il mobile non ha divisori e lo zoccolo resta senza supporti interni. Scegli supporti equidistanti o indica le posizioni in base ai carichi previsti.','model')
-  if(m.hardwareIssues.length)add('Forature sospese',m.hardwareIssues.slice(0,3).join(' '),'model',true)
+  if(m.hardwareIssues.length){
+    add('Forature sospese',m.hardwareIssues.slice(0,3).join(' '),'model',true)
+    if(m.hardwareSpots?.length)notes.at(-1).locate=true
+  }
   for(const text of m.hardwareWarnings.slice(0,3))add('Verifica ferramenta',text,'model',true)
   if(m.compatibility?.some(q=>q.state==='unknown'))add('Limiti da compilare','In Frontali e posa → Compatibilità verifica i dati mancanti del produttore, la portata e il peso previsto.','model')
   if(!isApplianceDoor(p.builtin)&&p.bays.some(b=>b.doors))add('Ante e ferramenta',(m.hinges.length?m.hinges.length+' cerniere con basetta. ':'')+

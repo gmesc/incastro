@@ -19,6 +19,16 @@ export function toggleHeight(p,on){
   if(p.plinth)delete p.plinth.lastHeight
   return h
 }
+// Il pannello superiore resta fermo solo quando è esplicitato un vincolo.
+export function setBaseHeight(q,value,locked=false){
+  if(!locked&&!q.keepHeight&&q.builtin?.kind!=='dishwasher')q.h=round(q.h+value-q.base)
+  q.base=value
+}
+export function baseReference(q,toggle){
+  return toggle('keepHeight','Blocca altezza totale',!!q.keepHeight)+
+    '<p class="note">'+(q.keepHeight?'Totale fisso · '+fmt(q.h)+' mm. Lo zoccolo cambia la luce interna.':
+      'Cassa fissa · '+fmt(q.h-q.base)+' mm. Lo zoccolo sposta tutto il mobile.')+'</p>'
+}
 export const shortModes=[['all','Tra tutte le fasce'],['alternate','Alternati'],['front','Solo fila anteriore'],['rear','Solo fila posteriore']]
 export function plinthDimensions(p,D=depth(p)){
   const q=p.plinth||plinthDefaults(),flush=q.mode==='flush',floor=floorSides(p)

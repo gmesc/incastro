@@ -1,3 +1,4 @@
+import {openerKey} from './aperture.js'
 import {storage} from './runtime/storage.js'
 import {family,families,thread,fastenerMates,engagement,unitCount} from './fissaggi.js'
 import {pick,num,notice,toolDialog,bar,applyButton,numberOf,grid} from './strumenti-ui.js'
@@ -5,7 +6,8 @@ import {fmt} from './misure.js'
 import {shopLibrary,shopJSON,groups,makersOf,filterShop,esc,chf,cash} from './shop-dati.js'
 import {tableKey,useTableItem} from './famiglie.js'
 import {encodeCSV} from './scambio.js'
-import {assess,kitchenMatch,usage,purchases,purchaseRows,associate,unlink,hardwareDraft,bayNumber} from './shop-progetto.js'
+import {technicalSearch} from './ricerca-tecnica.js'
+import {assess,kitchenMatch,shopCup,usage,purchases,purchaseRows,associate,unlink,hardwareDraft,bayNumber} from './shop-progetto.js'
 import {options,button,articleRow,detail} from './shop-schede.js'
 import {compareDialog} from './fissaggi-confronto.js'
 import {seatDialog} from './sedi.js'
@@ -30,6 +32,7 @@ export function projectArticles(library,p,m,part='',kitchen=null){
     const used=inUse.get(a.id)||[]
     inUse.delete(a.id)
     const match=assess(a,p,m,a.kind==='board'?part:''),sites=kitchenMatch(a,kitchen)
+    if(a.kind==='opener'&&sites.length)return {...a,used,match:{...match,ok:true,sites,reason:'Ante da provare nei moduli '+sites.join(', ')+'. Verifica appoggio e cerniere.'}}
     if(sites.length)return {...a,used,match:{...match,ok:true,sites,reason:'Quote compatibili in cucina · '+sites.join(', ')+'. Verifica dima, ingombri e attacchi reali.'}}
     return {...a,used,match}
   })
@@ -185,6 +188,7 @@ export function catalogue(api){
     const {m,p,sel:selected}=state()
     const chosenPart=a.kind==='board'&&m.parts.some(o=>o.id===(part||selected))?part||selected:''
     el.innerHTML=button('back','‹  Tutti i risultati','','link sh-back')+detail(a,state(),chosen||chosenPart)
+    technicalSearch(el,{shop:true,sheet:shopCup(a,p,state().bay)})
     const pairs=el.querySelector('[data-mates]')
     if(pairs){
       if(api.activeKitchen?.())el.querySelector('[data-units]').innerHTML=button('units','Acquisti del modulo','kitchen','outline')
@@ -309,6 +313,7 @@ export function catalogue(api){
           break
         }
         case 'remove':forms.remove(a);break
+        case 'push':api.opening(openerKey(a.id));break
         case 'apply':forms.assign(a,target);break
         case 'mount':{
           const link=a.links.find(r=>r.target===b.dataset.target)

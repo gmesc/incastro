@@ -21,6 +21,7 @@ export function openings(m,fraction,selected=''){
     pose.set(box.face,Math.max(0,fraction*2-1))
   }
   for(const door of movingDoors(m))pose.set(door.id,(picked.size?!picked.has(door.id):door.slide&&!door.slide.active)?0:fraction)
+  for(const o of m.parts)if(o.travel)pose.set(o.id,picked.size&&!picked.has(o.id)?0:fraction)
   return pose
 }
 export function interpolateOpenings(m,start,final,t){
@@ -76,6 +77,8 @@ export function motions(m,fraction,selected=''){
       .multiply(new T.Matrix4().makeRotationY(angle)).multiply(new T.Matrix4().makeTranslation(-x,0,-z))
     moves.set(door.id,transform)
   }
+  for(const o of m.parts)if(o.travel)moves.set(o.id,new T.Matrix4().makeTranslation(0,0,(o.turned?-1:1)*o.travel*(pose.get(o.id)||0)))
+  for(const o of m.parts)if(o.moveWith)moves.set(o.id,moves.get(o.moveWith)||new T.Matrix4())
   return moves
 }
 

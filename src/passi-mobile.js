@@ -1,4 +1,6 @@
-import {fasteningModes,fasteningHelp} from './serraggio.js'
+import {camFields} from './eccentrici.js'
+import {fasteningChoices,fasteningHelp} from './serraggio.js'
+import {drawerElevation} from './prospetto-frontali.js'
 import {mats,floorSides} from './mobile.js'
 import {fmt,round} from './misure.js'
 import {esc} from './shop-dati.js'
@@ -67,9 +69,12 @@ function edgeEditor(q){
   return pairs.length?extra('Coste a 45° · '+(q.mitres?.length||0)+' selezionate',grid(pairs.map(x=>toggle('mitre.'+x.key,x.label,q.mitres?.includes(x.key))).join(''))+
     note('Le coste a 45° sono escluse dalle mortase a squadra.')):''
 }
-function plinth(q){
+function plinth(q,locked){
   const z=q.plinth||plinthDefaults(),s=q.supports||supportDefaults()
   return grid(toggle('baseOn','Con zoccolo',q.base>0)+(q.base?number('base','Altezza zoccolo',q.base):''))+
+    (locked||q.builtin?.kind==='dishwasher'?note('Altezza totale vincolata. La cassa si adatta allo zoccolo.'):
+      toggle('keepHeight','Blocca altezza totale',!!q.keepHeight)+
+      note((q.keepHeight?'Altezza totale fissa':'La cassa si sposta con lo zoccolo')+' · totale '+mm(q.h)+' · cassa '+mm(round(q.h-q.base))))+
     (q.base?grid(toggle('floorSides','Fianchi estesi',q.floorSides)+toggle('baseDomino','DOMINO nello zoccolo',q.baseDomino!==false)+
       (!q.floorSides&&q.baseDomino!==false?toggle('baseToBottom',z.rails===1?'Unisci Z1 al fondo':'Unisci Z1 e Z2 al fondo',q.baseToBottom):''))+
       grid(plinthFields(q,{select,field}))+
@@ -79,23 +84,27 @@ function plinth(q){
         (z.rails>2?select('plinth.short','Posizione',z.short,shortModes):''))):''):
       note('Il mobile appoggia direttamente a terra o può essere sospeso.'))
 }
-function shelfEditor(q,i){
+function boardDepth(m,id,owner,index,key){
+  const piece=m.parts.find(o=>o.id===id)
+  return inherit('boardDepth.'+id,'Profondità',owner[key]?.[index],piece?.maxDepth??piece?.size[2]??m.innerD)
+}
+function shelfEditor(q,i,m){
   const owner=q.rows||q.bays[i],n=q.rows?q.rows.bands.length-1:owner.n,levels=q.rows?rowLevels(q):spreadHeight(q,owner)
   const single=q.rows||q.bays.length===1
   const field=q.rows?'rows':'shelves.'+i
   return grid((single?'':bayOptions(q,i))+select(field,'Numero di ripiani',n,list(0,12)))+
     (n?'<div class="boardList">'+levels.map((h,j)=>{
       const code='R'+(q.rows?1:i+1)+'.'+(j+1)
-      return '<div class="boardRow"><strong>'+code+'</strong>'+number('board.'+code,'Quota dal fondo',h)+
-        inherit('thickness.'+code,'Spessore',owner.shelfT?.[j],q.t)+
+      return '<div class="boardRow depthRow"><strong>'+code+'</strong>'+number('board.'+code,'Quota dal fondo',h)+
+        boardDepth(m,code,owner,j,'shelfDepth')+inherit('thickness.'+code,'Spessore',owner.shelfT?.[j],q.t)+
         number('shelfLoad.'+(q.rows?0:i)+'.'+j,'Carico',owner.loads?.[j],'kg',fmt(q.load.kg))+'</div>'
     }).join('')+'</div>'+
       (owner.levels.length?cmd('equalHeights','Distribuisci in modo uniforme','data-value="'+i+'"','reset'):'')+
-      note('Le quote vanno dalla faccia superiore del fondo al bordo inferiore del ripiano. I campi vuoti seguono lo spessore e il carico generali.'):
+      note('Le quote vanno dalla faccia superiore del fondo al bordo inferiore del ripiano. La profondità parte dal retro del ripiano. Lascia il campo vuoto per seguire il vano. Anche spessore e carico seguono i valori generali se vuoti.'):
       note(q.rows?'Una fila alta quanto il mobile.':'Il vano è libero per tutta l’altezza.'))+
     (single?'':note('Seleziona un altro vano qui sopra per regolarne i ripiani.'))
 }
-function widths(q,row){
+function widths(q,row,m){
   const band=q.rows?q.rows.bands[row]:q,count=q.rows?band.count:q.bays.length
   const start=q.rows?q.rows.bands.slice(0,row).reduce((s,b)=>s+b.count,0):0
   const widths=spreadWidth(q,count,band)
@@ -103,12 +112,12 @@ function widths(q,row){
     const id='D'+(start+j+1),last=j===count-1
     return '<div class="boardRow widths"><strong>Vano '+(j+1)+'</strong>'+
       number('board.'+id,last?'Luce residua':'Luce netta',w,'mm','',last)+
-      (!last?inherit('thickness.'+id,id+' · spessore',band.dividerT?.[j],q.t):'<span></span>')+'</div>'
+      (!last?inherit('thickness.'+id,id+' · spessore',band.dividerT?.[j],q.t)+boardDepth(m,id,band,j,'dividerDepth'):'')+'</div>'
   }).join('')+'</div>'+
   (band.widths.length?cmd('equalWidths','Larghezze uniformi','data-value="'+row+'"','reset'):'')+
-  (count>1?note('Da sinistra a destra. La larghezza residua si aggiorna da sola. Lascia vuoto lo spessore per usare quello della scocca.'):'')
+  (count>1?note('Da sinistra a destra. La larghezza residua si aggiorna da sola. Lascia vuoti spessore e profondità dei divisori per seguire la cassa.'):'')
 }
-function columns(q,row){
+function columns(q,row,m){
   const levels=rowLevels(q),count=q.rows.bands.length
   const rows=q.rows.bands.map((b,i)=>{
     const h=round((i<count-1?levels[i]:q.h-q.base-2*q.t)-(i?levels[i-1]+shelfT(q,q.rows,i-1):0))
@@ -116,7 +125,7 @@ function columns(q,row){
       '<div><span>Altezza utile</span><b>'+mm(h)+'</b></div>'+cmd('pickRow','Larghezze','aria-pressed="'+(i===row)+'" data-value="'+i+'"','ruler')+'</div>'
   })
   return note('La fila 1 è in basso. Un solo vano lascia tutta la larghezza libera.')+
-    '<div class="columnBands">'+rows.reverse().join('')+'</div>'+group('Fila '+(row+1)+' · larghezze e divisori',widths(q,row))
+    '<div class="columnBands">'+rows.reverse().join('')+'</div>'+group('Fila '+(row+1)+' · larghezze e divisori',widths(q,row,m))
 }
 function faces(q){
   const poses=new Set(q.bays.flatMap(b=>[b.fronts?.door||'overlay',b.fronts?.drawer||'overlay']))
@@ -140,18 +149,20 @@ function slides(q,m){
       number('sliding.low','Luce inferiore',r.low)+number('sliding.high','Luce superiore',r.high)))+
     (m.sliding?note(esc(m.sliding.text)):'')+note(r.system==='rail'?'Le cave definiscono la sede del binario. Verifica il profilo reale e i giochi prima di fresare.':'Verifica pattini, fermi, antisgancio e portata sul sistema scelto.')
 }
-function drawers(q,i){
+function drawers(q,i,m){
   const r=q.bays[i].drawers,k='box.'+i+'.',ids=drawerBays(q)
   return (ids.length>1?bayOptions(q,i,ids):note(bayTitle(q,i)))+
-    grid(inherit('drawerFrontT','Frontale esterno',q.drawerFrontT,q.frontT||q.t)+number(k+'sideT','Sponde',r.sideT)+
+    grid(number(k+'depth','Profondità cassa',r.depth)+number(k+'height','Altezza sponda',r.height))+
+    note('Con 0 l’altezza e la profondità sono automatiche.'+(q.bays[i].sideHeights?.length?' Alcune sponde sono personalizzate. Cambiare l’altezza qui la imposta su tutti i cassetti del vano.':''))+
+    drawerElevation(m,m.drawers.filter(d=>d.bay===i))+
+    grid(inherit('drawerFrontT','Frontale esterno',q.drawerFrontT,q.frontT||q.t)+number(k+'sideT','Spessore sponde',r.sideT)+
       inherit(k+'innerT','Controfrontale',r.innerT,r.sideT)+inherit(k+'rearT','Retro',r.rearT,r.sideT)+
       number(k+'floorT','Fondo cassetto',r.floorT),3)+
     grid((r.concealed?'':select(k+'floorMount','Posa del fondo',r.floorMount||'applied',floorMounts))+
       select(k+'boxJoint','Assemblaggio cassa',r.boxJoint||'manual',boxJoints)+
       (!r.concealed&&r.floorMount==='inside'?number(k+'floorRise','Rialzo del fondo',r.floorRise||0):''))+
-    extra('Ingombri della cassa',grid(number(k+'depth','Profondità cassa',r.depth)+number(k+'height','Altezza sponda',r.height)+
-      number(k+'under','Gioco inferiore',r.under)+number(k+'over','Gioco superiore',r.over)+number(k+'rear','Spazio sul retro',r.rear))+
-      note('Altezza e profondità a zero usano le dimensioni automatiche.'))+
+    extra('Giochi della cassa',grid(
+      number(k+'under','Gioco inferiore',r.under)+number(k+'over','Gioco superiore',r.over)+number(k+'rear','Spazio sul retro',r.rear)))+
     (r.concealed?note('La guida a scomparsa richiede il fondo interno rialzato di '+mm(r.concealed.rise)+'.'):'')+
     note('Il frontale esterno vale per tutti i cassetti. Le altre quote valgono per il vano selezionato. Se vuoti, retro e controfrontale seguono le sponde. L’assemblaggio è annotato senza fori presunti.')
 }
@@ -167,14 +178,14 @@ function gripEditor(q,m){
       number('recess.width',s.type==='round'?'Diametro':'Larghezza',s.width)+
       (lip?'':number('recess.edge','Dalla costa',s.edge)+number('recess.shift','Spostamento',s.shift)+
         (['pocket','tray'].includes(s.type)?number('recess.depth','Profondità',s.depth):'')),3)
-  return html+(m.recessIssues?.length?alertText(m.recessIssues[0]):note(formatCount(n,'presa fresata','prese fresate')+' · controlla la corsa in apertura.'))
+  return html+(m.recessIssues?.length?alertText(m.recessIssues[0]):note(formatCount(n,'presa fresata','prese fresate')+(['pocket','tray'].includes(s.type)?' · il profilo si allarga di 6 mm per lato dietro il bordo.':' · controlla la corsa in apertura.')))
 }
 function jointEditor(q,m,file){
   const d=q.domino,xl=d.machine==='xl',back=q.smartBack?smartGroups(q).some(g=>g.kind==='domino'):dominoMode(q.backMode)
   const auto=d.mode==='auto'||q.method==='none',on=q.method==='domino'||back
   return grid(select('method','Giunti della struttura',q.method,[['domino','DOMINO'],['none','Senza DOMINO']])+
     (on?select('domino.machine','Fresatrice',d.machine,[['domino','DF 500'],['xl','DF 700 XL']]):''))+
-    (q.family?'':grid(select('common.fastening',file.modules?'Serraggio della composizione':'Serraggio',file.fastening||'manual',fasteningModes))+note(fasteningHelp(file)))+
+    (q.family?'':grid(select('common.fastening',file.modules?'Serraggio della composizione':'Serraggio',file.fastening||'manual',fasteningChoices(file))+camFields(file,(k,...args)=>select('common.'+k,...args)))+note(fasteningHelp(file)))+
     (back?note('Le schiene a DOMINO mantengono la scelta automatica, anche con la scocca senza tasselli.'):'')+
     (on?grid((q.method==='none'?'':select('domino.mode','Tasselli scocca',d.mode,[['auto','Automatici'],['manual','Manuali']]))+
       select('domino.wood','Essenza',d.wood,[['beech','Faggio'],['sipo','Sipo']])+
@@ -272,17 +283,17 @@ export function renderDecision(state){
     }
     case 'case':return caseEditor(q)
     case 'builtin':return builtin(q,state.articles())
-    case 'plinth':return plinth(q)
-    case 'bands':return shelfEditor(q,0)
-    case 'columns':return columns(q,row)
-    case 'shelves':return shelfEditor(q,bay)
-    case 'bays':return grid(select('bays','Numero di vani',q.bays.length,list(1,6)))+widths(q,0)
+    case 'plinth':return plinth(q,!!file.island?.finishedHeight&&underTop(ctx.units[index]))
+    case 'bands':return shelfEditor(q,0,m)
+    case 'columns':return columns(q,row,m)
+    case 'shelves':return shelfEditor(q,bay,m)
+    case 'bays':return grid(select('bays','Numero di vani',q.bays.length,list(1,6)))+widths(q,0,m)
     case 'smart':return backEditor(q,m,groupIndex)
     case 'faces':return faces(q)
     case 'sliding':return slides(q,m)
     case 'hardware':return (q.bays.length>1?bayOptions(q,bay):'')+'<div id="flowFittings"></div>'
     case 'wall':return '<div id="flowFittings"></div>'
-    case 'drawers':return drawers(q,bay)
+    case 'drawers':return drawers(q,bay,m)
     case 'handles':return gripEditor(q,m)
     case 'joints':return jointEditor(q,m,file)
     case 'clearance':return conflicts(q,m,options,applied)

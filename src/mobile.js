@@ -1,7 +1,11 @@
+import {checkInteriors,fitInteriors,copyInteriors} from './interni.js'
 import {retainBackCells} from './assegnazioni.js'
 import {readCorrections,routeIssues,routeDepth} from './cave.js'
 import {readSmart,buildSmart,maxSetback} from './schiene-smart.js'
 import {slidePlan,checkSliding,readSliding,addSliding} from './scorrevoli.js'
+import {bayFrame,trimDepth} from './struttura.js'
+import {readDetails} from './dettagli.js'
+import {prepareDetails,finishDetails} from './dettagli-progetto-piano.js'
 import {checkRecess,readRecess,planRecesses} from './prese.js'
 import {checkHandle} from './maniglie.js'
 // Tutte le coordinate sono in mm. Origine sul pavimento, a sinistra,
@@ -144,8 +148,10 @@ export function readProject(value){
   const src=validate(proposal)
   const copy=(source,shape)=>Object.fromEntries(Object.keys(shape).map(k=>[k,source[k]]))
   const shape=newProject(),p=copy(src,shape)
-  p.bays=src.bays.map(b=>({...copy(b,shape.bays[0]),...copyHardware(b),...(b.loads?{loads:[...b.loads]}:{}),
+  p.bays=src.bays.map(b=>({...copy(b,shape.bays[0]),...copyHardware(b),...copyInteriors(b),...(b.loads?{loads:[...b.loads]}:{}),
     ...(b.shelfT?{shelfT:[...b.shelfT]}:{})}))
+  if(src.keepHeight)p.keepHeight=true
+  if(src.dividerDepth)p.dividerDepth=src.dividerDepth.slice()
   if(src.dividerT)p.dividerT=[...src.dividerT]
   if(src.rows)p.rows=copyRows(src.rows)
   if(src.smartBack)p.smartBack=readSmart(src,range)
@@ -159,6 +165,7 @@ export function readProject(value){
   if(src.builtin)p.builtin=readBuiltin(src)
   if(src.matching)p.matching=readMatching(src.matching)
   if(src.handle!==undefined)p.handle=src.handle
+  if(src.details!==undefined)p.details=readDetails(src.details)
   if(src.recess!==undefined)p.recess=readRecess(src.recess)
   if(src.sliding!==undefined)p.sliding=readSliding(src.sliding)
   if(src.frontT!==undefined)p.frontT=src.frontT
@@ -196,6 +203,7 @@ export function resizeWidths(p,count){
 export function resizeBays(p,n,copy){
   if(!Number.isInteger(n)||n<1||n>6||p.rows)throw Error('Scegli da 1 a 6 vani verticali.')
   if(n===p.bays.length)return
+  trimDepth(p,'dividerDepth',n-1)
   if(p.dividerT)p.dividerT=p.dividerT.slice(0,n-1)
   p.widths=resizeWidths(p,n)
   p.bays=p.bays.slice(0,n)
@@ -206,6 +214,7 @@ export function resizeBays(p,n,copy){
 export function resizeShelves(p,b,n){
   if(!Number.isInteger(n)||n<0||n>12)throw Error('Scegli da 0 a 12 ripiani.')
   if(n===b.n)return
+  if(b.partitions?.some(s=>s.space>n))throw Error('Rimuovi prima il separatore nello spazio da eliminare.')
   if(b.levels.length){
     const keep=levelsOf(p,b).slice(0,n),more=n-keep.length
     const last=keep.length?keep.at(-1)+shelfT(p,b,keep.length-1)-p.t:-p.t
@@ -216,6 +225,7 @@ export function resizeShelves(p,b,n){
     b.loads=b.loads.slice(0,n)
     if(!b.loads.some(v=>v!=null))delete b.loads
   }
+  trimDepth(b,'shelfDepth',n)
   if(b.shelfT){
     b.shelfT=b.shelfT.slice(0,n)
     if(!b.shelfT.length)delete b.shelfT
@@ -226,9 +236,15 @@ export function resizeShelves(p,b,n){
 function check(cond,text){if(!cond)throw new Error(text)}
 const range=(v,min,max,label,step=.1,unit='mm')=>check(Number.isFinite(v)&&v>=min&&v<=max&&Math.abs(v/step-Math.round(v/step))<1e-6,label+' da '+fmt(min)+' a '+fmt(max)+(step===1?'':' '+unit+', passo '+fmt(step))+'.')
 export function validate(p){
+  const custom=validateFields(p)
+  if(custom)designBody(p,p,true,true)
+  return syncProfileOrders(p)
+}
+function validateFields(p){
   check(p?.v===1&&typeof p.name==='string'&&p.name.trim()&&p.name.length<=72&&typeof p.mat==='string'&&Object.hasOwn(mats,p.mat)&&
     ['domino','none'].includes(p.method)&&typeof p.grain==='boolean'&&typeof p.fixed==='boolean'&&p.stock&&['tsc','dewalt','mixed','compact'].includes(p.stock.saw),'Formato di progetto non riconosciuto.')
   readFinishes(p);readOptions(p);checkHandle(p);checkRecess(p)
+  if(p.details!==undefined)readDetails(p.details)
   range(p.w,200,6000,'Larghezza')
   range(p.h,200,4000,'Altezza')
   range(p.d,100,1800,'Profondità')
@@ -240,6 +256,7 @@ export function validate(p){
   if(p.backInset!==undefined)range(p.backInset,0,1800,'Rientro della schiena')
   if(p.backEnd!==undefined)check(['flush','proud'].includes(p.backEnd),'Scegli la finitura delle estremità dei DOMINO sul retro.')
   range(p.base,0,400,'Zoccolo')
+  check(p.keepHeight===undefined||typeof p.keepHeight==='boolean','Controlla il blocco dell’altezza totale.')
   check(p.baseToBottom===undefined||typeof p.baseToBottom==='boolean','Impostazione dei fissaggi al fondo non valida.')
   check(p.baseDomino===undefined||typeof p.baseDomino==='boolean','Impostazione dei giunti dello zoccolo non valida.')
   check(p.floorSides===undefined||typeof p.floorSides==='boolean','Impostazione dei fianchi a pavimento non valida.')
@@ -334,7 +351,7 @@ export function validate(p){
       check(round(stop-start-(doors===2?gap:0))>0,'Vano '+(i+1)+' · Fughe troppo ampie per la larghezza del frontale.')
     }
   })
-  return syncProfileOrders(p)
+  return checkInteriors(p,range)
 }
 
 function shopModel(file,model,edges){
@@ -344,7 +361,19 @@ function shopModel(file,model,edges){
   return model
 }
 export function design(p,shop=p){
-  validate(p)
+  const custom=validateFields(p)
+  if(!p.details?.length)return designBody(p,shop,custom)
+  try{return designBody(p,shop,custom)}
+  catch(e){
+    const m=designBody({...p,details:undefined},shop,custom)
+    m.detailIssue=e.message
+    if(e.openerSpot)m.openerSpot=e.openerSpot
+    m.issues.push('Dettagli sospesi · '+e.message)
+    return m
+  }
+}
+function designBody(p,shop,custom,checkOnly=false){
+  const detailBays=[]
   const {w,h,t,base,back,bays}=p, D=depth(p),H=inside(p),n=bays.length,parts=[],connections=[],openings=[],drawers=[]
   const groove=channel(p),innerD=innerDepth(p),rear=rearOf(p)
   const over=p.topFit==='cover',under=bottomMount(p)==='cover',toFloor=floorSides(p)
@@ -376,7 +405,8 @@ export function design(p,shop=p){
     const m={parts,openings:[],mount:null,mountBoxes:[],D,H,innerD,groove,rear,
       ...planDomino(p,parts,[],null,D,edges.links),...(tableHardware?{tableHardware}:{})}
     applyBands(parts,shop.fleet)
-    return shopModel(shop,{...m,...planHardware(p,m,[],[])},edges)
+    const info=prepareDetails(p,parts,edges,[])
+    return finishDetails(p,shopModel(shop,{...m,...info,...planHardware(p,m,[],[])},edges),add)
   }
   const vertical=(...args)=>add(...args,'V'),horizontal=(...args)=>add(...args,'H')
   // Una coppia è sempre descritta dal pezzo di costa al pezzo di faccia.
@@ -427,6 +457,10 @@ export function design(p,shop=p){
         link(shelf,'dx',R,'sx',y+th/2-R.xyz[1])
       }
     })
+    const fr=bayFrame(p,i)
+    const floors=[fr.low,...ys.map((v,j)=>round(base+t+v+shelfT(p,bay,j)))]
+    const ceilings=[...ys.map(v=>round(base+t+v)),fr.high]
+    floors.forEach((lo,j)=>detailBays.push({key:'V'+(i+1)+'.'+(j+1),label:'Vano '+(i+1)+' · spazio '+(j+1)+' dal basso',x,width,lo,hi:ceilings[j],left:L.id,right:R.id,depth:innerD-track}))
     const fit=bayLayout(p,i,width,ys,innerD)
     addDrawers(p,fit,x,drawer.start,drawer.stop,add)
     drawers.push(...fit.stack)
@@ -452,11 +486,14 @@ export function design(p,shop=p){
     const name=backName(p)
     add('S1','Schiena '+name[0].toLowerCase()+name.slice(1),'back',x,y,-D-rear+insetOf(p),bw,bh,back,bw>bh?'P':'F')
   }
+  if(custom)fitInteriors(p,{parts,openings,connections,track,innerD,vertical,link})
+  if(checkOnly)return
   const slide=addSliding(p,add,openings,{top,bottom})
-  addPlinth(p,D,add)
+  const wheels=p.details?.some(a=>a.id==='casters')
+  if(!wheels)addPlinth(p,D,add)
   const built=makeBuiltin(p,{parts,connections,add,link,left,right,top,bottom,D,innerD})
   const mount=suspension(p,D,add)
-  const edges=applyMitres(p,parts,connections,[...plinthLinks(p,parts),...(smart?.links||backLinks(p))])
+  const edges=applyMitres(p,parts,connections,[...(wheels?[]:plinthLinks(p,parts)),...(smart?.links||backLinks(p))])
   // Includi i listelli prima di assegnare i materiali. La massa per il
   // dimensionamento DOMINO e quella per l’analisi usano la stessa densità.
   for(const part of parts){
@@ -464,11 +501,12 @@ export function design(p,shop=p){
     finishPart(p,part)
   }
   annotateGrain(p.matching,parts,stockOf(p),shop.fleet)
-  const m={parts,openings,...built,...slide,...mount,...(smart?{smart}:{}),...planDomino(p,parts,edges.connections,groove,D,edges.links,[...(smart?.issues||[]),...routeIssues(parts,groove)]),D,H,innerD,groove,rear}
+  const info=prepareDetails(p,parts,edges,detailBays)
+  const m={...info,parts,openings,...built,...slide,...mount,...(smart?{smart}:{}),...planDomino(p,parts,edges.connections,groove,D,edges.links,[...(smart?.issues||[]),...routeIssues(parts,groove)]),D,H,innerD,groove,rear}
   const result={...m,...planHardware(p,m,walls,drawers)}
   if(p.builtin?.kind==='hood'){
     const reason=result.openingConflict||result.fitIssues[0]||result.hardwareIssues[0]
     if(reason)for(const o of parts)for(const c of o.cutouts||[]){c.checked=false;c.issue=reason}
   }
-  return planRecesses(p,shopModel(shop,result,edges))
+  return finishDetails(p,planRecesses(p,shopModel(shop,result,edges)),add,shop===p?undefined:shop.moduleY)
 }

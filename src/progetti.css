@@ -83,10 +83,16 @@
 
 #dialog:has(#projectSetup){width:min(1000px,96vw);max-height:94dvh}
 #dialog:has(#projectSetup) .modalhead{z-index:3}
-@media(min-width:880px){
-  .projectCurrent{display:flex;align-items:flex-end;gap:12px;padding-bottom:12px}
-  .projectCurrent .projectTools{flex:1;min-width:0}
-  .projectCurrent .projectAccess{padding:0;border:0;gap:6px}
+.projectCurrent .projectTools{min-width:0;margin-bottom:14px}
+.projectCurrent .projectAccess{padding:12px 0;border-top:1px solid var(--line);gap:8px}
+.projectCurrent .projectAccess .hw-launch{width:auto;margin:0}
+@media(min-width:620px){
+  .projectCurrent .projectAccess{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .projectCurrent .projectAccess .link{grid-column:1/-1;justify-self:start}
+}
+@media(max-width:415px){
+  .projectCurrent .projectTools{flex-wrap:wrap}
+  .projectCurrent #rename{flex-basis:100%}
 }
 #dialog:has(#projectSetup) .projectKinds{margin-block:8px}
 #dialog:has(#projectSetup) .models .template[aria-pressed=true]{background:var(--active);border-color:var(--accento);box-shadow:inset 0 0 0 1px var(--accento);color:var(--ink)}

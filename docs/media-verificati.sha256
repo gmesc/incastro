@@ -230,3 +230,27 @@ e082f586f9d5a09fe4b6bc5fc07332eee9aa029cbfdc7365ce18c1899cb687a9 # presentazione
 5066df2ff181ca8e89e53bcf2432bc7878b1355d40345dcc1401c0d5a2305885 # presentazione/risorse/viste/struttura.webp
 090ffb11f791eddaf6303e130def4da7140efdaa1ded69e5b74bead496f84b2a # presentazione/risorse/viste/taglio.webp
 142030bb810da4789229c99d794efb73976845c0be921315d5adc4d3797cc3ac # presentazione/risorse/viste/tavola-f1.webp
+
+# 29 dicembre 2026 · Guida alla modellazione diretta. Catture locali di Incastro in Chrome,
+# madia e moduli sintetici di src/esempi-quote.mjs. Verifica visiva, OCR italiano locale,
+# PNG con soli IHDR, IDAT e IEND. Controllo dei CRC e dell’assenza di metadati e code.
+8e9eeb83ab7904ecc971d04cb2525fbc4d817ed55b44ddd279b4de7e773fd83c # docs/immagini/ripiano.png
+1164b59c9fe44fd277a94dd61276ebce7c3e7f57b727d16747ddbe8f8435a179 # docs/immagini/separatore.png
+7522e5495002ecc6083a3cdb22036ca52f9154cf54463da4e187c25cc0ef81b5 # docs/immagini/sponda.png
+a6fdd679062da584c5a3d2166b697b70a97efebf741261f65e5dd980f70f6cc5 # docs/immagini/appoggi.png
+739567a1c5461b8a0a444af3e0cef34e3b5953022475faf6f81b184d0276019d # docs/immagini/tavole.png
+
+# Prove sintetiche di Incastro in un profilo temporaneo offline.
+# 29 dicembre 2026. Controllo visivo, OCR italiano e inglese, soli blocchi PNG IHDR/IDAT/IEND.
+53cf351678b91147e2e418f7dfe7b36d1f2415d62d0a08ad6a5c857dae8c354e # docs/immagini/interni.png
+fafa057be893353f6a23a7ef07adba9b6ef444b3902bcdf25986776395a4a6fb # docs/immagini/rimozione.png
+87aeab123458268cfe21f45e6997f4bc1c19d77b951a49caefded84abb0902f1 # docs/immagini/impatto.png
+ac52a958a3cfaff45c7f5be0b7298982ebd535472a39fce38670a34565a67ccc # docs/immagini/correzione.png
+5bac6db65335c09139825b3b79c76365b3dd7541c643660469a5d2ac22180fe4 # docs/immagini/sezione.png
+78c6e36692bdbaa605a8e152ffe4c8ee95e6ec6a26a4c9a863f7ac0fbfb48d57 # docs/immagini/giunti.png
+ecd9322fb543a93de7acb0df2935a967bd6734eb32f9d6879da2938b59029899 # docs/immagini/presa.png
+f84cf5a779c552253ff69103f72f60849d93e8746bcbf74b1be5086fd8031e38 # docs/immagini/fondello.png
+0ff11ccc2f7f359abd82821eb85f1f6eb0fb1ff0e0c0dbb5d30b28f9a7b76b83 # docs/immagini/posa.png
+59bbbe91f84d1257e0994ef6f87e7d2962d078668647b529ad0c8e2943021287 # docs/immagini/foro-in-costa.png
+d383927a1c6a386d66daba37d98c3d331053b4696f3c65b4824ae3436aa1b9a3 # docs/immagini/pressione.png
+3fab16f13c319ee59b6ff39c140362a9b1a595d5bf2397ef3d0264c2e6035c4e # docs/immagini/aperture.png

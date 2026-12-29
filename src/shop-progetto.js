@@ -1,9 +1,10 @@
+import {openerNeeds,openerOrders,openerFit,openerKey,openers} from './aperture.js'
 import {localThickness} from './struttura.js'
 import {packSize,tableNeeds,tableKinds,tableKey,tableItems} from './famiglie.js'
 import {family} from './fissaggi.js'
 import {productRef,checkFit,isApplianceDoor} from './incasso.js'
 import {design,stockOf} from './mobile.js'
-import {ensureHinge,concealedDefaults,frontThickness} from './ferramenta.js'
+import {ensureHinge,concealedDefaults,frontThickness,hingeDefaults} from './ferramenta.js'
 import {specDefaults,checkNote,wallType} from './compatibilita.js'
 import {setHanging} from './sospensioni.js'
 import {fmt,round,massOf} from './misure.js'
@@ -58,6 +59,7 @@ function fitsUnit(a,p,m){
 // esistente il filtro confronta le quote dichiarate con quel foro, senza
 // ridisegnarlo e senza cambiare gli articoli già presenti nel progetto.
 export function kitchenMatch(a,kitchen){
+  if(a.kind==='opener'&&kitchen)return kitchen.units.filter(u=>assess(a,u.q,u.model).ok).map(u=>u.id)
   if(!kitchen||!['appliance','hood','tap','sink'].includes(a.kind))return []
   let r
   try{r=productRef(a)}catch{return []}
@@ -110,6 +112,13 @@ function profileMatch(a,p,m,bays){
 export function assess(a,p,m,target=''){
   const d=a.raw.dimensioni||{},w=a.raw.lavorazioni_montaggio||{}
   const mobile=ok=>ok?['mobile']:[]
+  const product=a.kind==='opener'&&openers[openerKey(a.id)]
+  if(product){
+    const doors=m.parts.filter(o=>o.role==='door'&&!o.drive&&!o.slide&&!o.bevel)
+    const valid=doors.filter(o=>!openerFit(product,o,p))
+    return matched(valid.map(o=>o.id),product.fit+'. Prova l’appoggio e verifica la dima.',
+      doors.length?openerFit(product,doors[0],p):'Aggiungi un’anta a battente per provare l’apertura.')
+  }
   if(Object.hasOwn(tableKinds,a.kind)){
     const valid=p.family==='table'&&(a.kind!=='plankJoin'||p.table.top==='solid')
     const key=tableKey(a.id)
@@ -256,6 +265,29 @@ export function mountingType(a){
   if(/movento|tandem\b|scomparsa|sottofondo/.test(name)||a.raw?.lavorazioni_montaggio?.lavorazioni_schienale_cassetto)return 'concealed'
   return /lateral[ei]/.test(name)?'lateral':''
 }
+// Confronto locale. Una misura mancante non diventa un dato dello Shop.
+// Stessi riferimenti di hardwareDraft, anche senza un’anta nel vano attivo.
+export function shopCup(a,p,bay){
+  if(a.kind!=='hinge'||a.missing)return null
+  const w=a.raw.lavorazioni_montaggio||{},d=a.raw.dimensioni||{},profile=a.raw.profilo_incastro
+  const source=profile?.type==='hinge'?profile.values:null
+  const get=(key,fallback)=>source?Number(String(source['h.'+key]??'').replace(',','.')):fallback
+  const example=hingeDefaults(),limits=range(w.distanza_bordo_tazza_K_mm)
+  const keep=(n,min=0)=>Number.isFinite(n)&&n>min&&n<=20000
+  const size=get('cup',w.foro_tazza_diametro_mm||d.diametro_scodellino_mm)
+  const deep=get('cupDepth',w.foro_tazza_profondita_mm||d.profondita_scodellino_mm)
+  const k=limits.length===2&&limits.every(n=>keep(n,-1))&&limits[0]<=limits[1]?limits:[]
+  const current=p.bays?.[bay]?.hinge?.rim
+  const rim=get('rim',k.length?Math.min(k[1],Math.max(k[0],current??example.rim)):current)
+  const missing=[]
+  if(!keep(size))missing.push('diametro')
+  if(!keep(deep))missing.push('profondità')
+  if(!keep(rim,-1))missing.push('bordo')
+  return {d:keep(size)?size:example.cup,depth:keep(deep)?deep:example.cupDepth,
+    rim:keep(rim,-1)?rim:example.rim,t:p.frontT||p.t,limits:k,missing,
+    edge:source?'profilo dello Shop':k.length?'intervallo di origine':current!=null?'vano '+(bay+1):'esempio',
+    unchecked:!!a.raw.profilo_da_verificare}
+}
 export function mountingSize(a){
   const p=a.raw?.profilo_incastro
   if(p){
@@ -310,6 +342,7 @@ export function usage(p,m,library=[],kitchen=null){
   const refs=new Map()
   const add=(id,row)=>{if(!refs.has(id))refs.set(id,[]);refs.get(id).push(row)}
   for(const o of m.parts)add(o.offer?.id||'base:'+(o.mat||p.mat)+(o.tint||'')+(o.layers?'/'+o.layers:''),{target:o.id,label:o.id,qty:1,offer:o.offer,mat:o.mat||p.mat,tint:o.tint||'',layers:o.layers,grain:o.grain})
+  for(const a of openerNeeds(p,m))if(!a.extra)add(a.id,{target:a.target,label:a.target,qty:1,offer:a,requirement:true})
   for(const a of tableNeeds(p))add(a.id,{target:'mobile',label:'Tavolo',qty:a.qty,offer:a,profile:true,requirement:true})
   for(const a of p.fittings||[])add(a.id,{target:a.target,label:targetName(m,a.target),qty:a.qty,offer:a})
   for(const u of kitchen?.units||[]){
@@ -318,6 +351,7 @@ export function usage(p,m,library=[],kitchen=null){
     const placed=(id,local,values)=>add(id,{...values,target:u.id+'-'+local,unitId:u.id,
       label:'Cucina · '+u.id+' · '+targetName(u.model,local)})
     for(const o of u.model.parts)if(o.offer)placed(o.offer.id,o.id,{qty:1,offer:o.offer,mat:o.mat||u.q.mat,tint:o.tint})
+    for(const a of openerNeeds(u.q,u.model))if(!a.extra)placed(a.id,a.target,{qty:1,offer:a,requirement:true})
     for(const a of u.q.fittings||[])placed(a.id,a.target,{qty:a.qty,offer:a})
   }
   for(const {ref,kind,target,label} of [...deviceUsage({q:p}),...kitchenUsage(kitchen)]){
@@ -475,7 +509,7 @@ export function purchases(p,layout,composition=null){
     if(!rows.has(key))rows.set(key,{...a,unit,variant,targets:[],qty:0})
     const r=rows.get(key)
     r.qty+=qty
-    r.targets.push(target)
+    r.targets.push(...(Array.isArray(target)?target:[target]))
     r.subtotal=r.price==null?null:cash(r.qty*r.price)
   }
   for(const [i,s] of layout.sheets.entries()){
@@ -485,6 +519,9 @@ export function purchases(p,layout,composition=null){
   }
   for(const u of composition?.units||[{q:p,id:''}])for(const a of u.q.fittings||[])
     add(a,a.unit,'',(u.id?u.id+' · ':'')+(a.target==='mobile'?'Mobile':'Vano '+a.target.slice(4)),a.qty)
+  // Le confezioni si arrotondano solo dopo aver raccolto tutte le ante.
+  const units=composition?.units||(p.details?.some(s=>s.id==='opener')?[{q:p,model:design(p)}]:[])
+  for(const a of openerOrders(units))add(a,a.unit,a.variant,a.targets,a.qty)
   if(!composition)for(const a of tableNeeds(p))add(a,a.unit,'Fabbisogno da confermare','Tavolo',a.qty)
   const devices=composition?kitchenUsage(composition):deviceUsage({q:p})
   // Il modello singolo non deve duplicare gli incassi della cucina.

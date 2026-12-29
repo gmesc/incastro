@@ -2,7 +2,7 @@ import {design,fmt} from './mobile.js'
 import {discardCorrections,trackFields} from './cave.js'
 import {slideDefaults,slidingGaps,trackDefaults,slideSystems} from './scorrevoli.js'
 import {toolDialog,num,pick,patch,grid,bar,notice,applyButton,button} from './strumenti-ui.js'
-import {setRecess,recessDefaults} from './prese.js'
+import {setRecess,recessDefaults,recessTypes} from './prese.js'
 import {handleTypes} from './maniglie.js'
 
 export const slidingEligible=q=>!q.family&&!q.builtin&&!q.bays.some(b=>b.drawers||b.doors||b.zones?.length)
@@ -46,7 +46,7 @@ export function slidingDialog(api,q,save){
     const html=grid(pick('system','Guida',s.system,slideSystems)+pick('count','Ante',s.count,[[1,'Una · lascia metà aperta'],[2,'Due · doppia pista'],[3,'Tre · doppia pista']])+
       (s.count>1?pick('active','Anta da aprire',s.active,Array.from({length:s.count},(_,j)=>[j,'A1.'+(j+1)])):'')+
       ((s.count===3&&s.active===1)||s.count===1?pick('way','Direzione',s.way,[[1,'Verso destra'],[-1,'Verso sinistra']]):'')+
-      pick('style','Presa',style,[...(q.recess?[['keep','Mantieni la fresatura']]:[]),['pocket','Tasca raccordata'],['slot','Asola passante'],['round','Foro raccordato'],['tray','Vaschetta rettangolare'],['lip','Gola sul bordo libero'],...Object.entries(handleTypes)]),2)+
+      pick('style','Presa',style,[...(q.recess?[['keep','Mantieni la fresatura']]:[]),...Object.entries(recessTypes),...Object.entries(handleTypes)]),2)+
       grid((s.count>1?num('overlap','Sormonto',s.overlap):'')+num('depth','Arretramento dal filo',s.depth)+num('strip',s.system==='strips'?'Spessore listello':'Spazio tra piste',s.strip)+
         (s.system==='strips'?num('lip','Altezza listello',s.lip):num('lowCut','Profondità sul fondo',s.lowCut)+num('highCut','Profondità sul cielo',s.highCut)+(s.system==='rail'?num('railW','Larghezza sede',s.railW):''))+num('play','Gioco totale in pista',s.play)+num('low','Luce inferiore',s.low)+
         num('high','Luce superiore',s.high)+num('stop','Margine al fermo',s.stop),4)+

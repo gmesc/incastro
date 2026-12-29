@@ -1,5 +1,6 @@
 import {round} from './misure.js'
 import {bayFrame} from './struttura.js'
+import {openerGap} from './aperture.js'
 import {doorHand} from './spazi.js'
 
 // Z = 0 è il bordo anteriore della struttura. Un frontale sovrapposto
@@ -8,7 +9,7 @@ export const hasFront=p=>!!p.sliding||p.bays.some(b=>b.doors||b.drawers)
 export const frontThickness=(p,key='door')=>hasFront(p)?(key==='drawer'&&p.drawerFrontT||p.frontT||p.t):0
 export const inset=(b,key)=>b.fronts?.[key]==='inset'
 export const projection=p=>Math.max(
-  p.bays.some(b=>b.doors&&!inset(b,'door'))?frontThickness(p):0,
+  ...p.bays.map((b,i)=>b.doors&&!inset(b,'door')?round(frontThickness(p)+openerGap(p,i)):0),
   p.bays.some(b=>b.drawers&&!inset(b,'drawer'))?frontThickness(p,'drawer'):0)
 export const poseName=fit=>fit==='inset'?'A filo':fit==='overlay'?'Sovrapposta':'Da verificare'
 export const frontDefaults=()=>({door:'overlay',drawer:'overlay',hingeGap:0,sideGap:0,topGap:0,bottomGap:0,between:0,shelfGap:2})
@@ -23,9 +24,9 @@ export function checkFronts(b,range){
 export function frontPlan(p,b){
   const f=b.fronts||frontDefaults(),t=frontThickness(p)
   const door=!!b.doors&&inset(b,'door'),drawer=!!b.drawers&&inset(b,'drawer')
-  const gap=k=>f[k]||p.gap
-  return {door,drawer,doorZ:door?-t:0,drawerZ:drawer?-frontThickness(p,'drawer'):0,
-    shelfInset:door?round(t+f.shelfGap):0,hinge:gap('hingeGap'),side:gap('sideGap'),
+  const gap=k=>f[k]||p.gap,play=b.doors?openerGap(p,p.bays.indexOf(b)):0
+  return {door,drawer,doorZ:door?-t:play,drawerZ:drawer?-frontThickness(p,'drawer'):0,
+    shelfInset:door?round(t+Math.max(f.shelfGap,play)):0,hinge:gap('hingeGap'),side:gap('sideGap'),
     top:gap('topGap'),bottom:gap('bottomGap'),between:gap('between')}
 }
 export function frontSpan(p,i,x,width,style,doors=p.bays[i].doors,hand=doorHand(p.bays[i])){

@@ -2,6 +2,7 @@ import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {tenonGeometry} from './incastri.js'
 import {panelCache} from './engine/panels.js'
+import {attachDetails} from './engine/detail-solids.js'
 import {attachHandle} from './maniglie3d.js'
 import {superfici,birchEdges,tintedMDF} from './superfici.js'
 import {applianceMeshes,movingDoors} from './cucina3d.js'
@@ -10,7 +11,7 @@ import {movement,travelBox} from './movimento3d.js'
 import {simpleView} from './vista-compatibile.js'
 
 const V=T.Vector3
-export const movable=m=>!!(m.drawers?.length||movingDoors(m).length||m.parts.some(o=>o.role==='lid'))
+export const movable=m=>!!(m.drawers?.length||movingDoors(m).length||m.parts.some(o=>o.role==='lid'||o.travel))
 function fallback(host){
   const scene=simpleView(host,document.createElement('span'),()=>{},()=>{})
   let ctx
@@ -19,7 +20,7 @@ function fallback(host){
     for(const o of model.parts)if(o.role==='lid')poses.set(o.id,new T.Matrix4().makeTranslation(0,open?ctx.view.h*.22:0,0))
     scene.update(ctx.view,model,open,poses)
   }
-  return {update(next,open=false){ctx=next;show(open)},show,fit:scene.fit,dispose:scene.dispose}
+  return {update(next,open=false){ctx=next;show(open)},show,fit:scene.fit,dispose:scene.dispose,measure:scene.measure}
 }
 function shadowTexture(){
   const canvas=document.createElement('canvas')
@@ -59,7 +60,19 @@ export function preview3D(host){
   host.prepend(canvas)
   let data,animation,closed,opened,disposed=false,inBuild=false,open=false,frame=0
   const direction=new V(.56,.32,1)
-  const draw=()=>{if(!disposed&&!inBuild&&data&&host.clientWidth)renderer.render(scene,camera)}
+  let onMeasure
+  const draw=()=>{
+    if(disposed||inBuild||!data||!host.clientWidth)return
+    renderer.render(scene,camera)
+    if(!onMeasure)return
+    const width=host.clientWidth,height=host.clientHeight
+    onMeasure({width,height,model:data.model,zoom:camera.zoom,point:(v,id)=>{
+      const at=new V(...v),matrix=animation?.transforms.get(id)
+      if(matrix)at.applyMatrix4(matrix)
+      at.project(camera)
+      return [(at.x+1)*width/2,(1-at.y)*height/2]
+    }})
+  }
   const finish=superfici(renderer,draw)
   function fit(view){
     if(!closed||!host.clientHeight||!host.clientWidth)return
@@ -114,7 +127,7 @@ export function preview3D(host){
     const mobile=[]
     panels.begin()
     for(const [i,o] of m.parts.entries()){
-      const moving=!!o.drawer||o.role==='door'
+      const moving=!!o.drawer||o.role==='door'||!!o.travel||!!o.moveWith
       const milled=o.role==='back'&&m.byPart[o.id]?.some(s=>m.joints[s.joint]?.profile.through)?
         m.byPart[o.id]:o.cutouts?.length||o.notches?.length?[]:null
       const {geo,edges}=panels.panel(p,m,o,i,moving,milled)
@@ -127,6 +140,7 @@ export function preview3D(host){
       mesh.name=o.id
       mesh.position.fromArray(o.xyz.map((v,k)=>v+o.size[k]/2))
       mesh.add(new T.LineSegments(edges,new T.LineBasicMaterial({color:0x37210d,opacity:.22,transparent:true,depthWrite:false})))
+      if(o.operations)attachDetails(mesh,o)
       if(o.handle)attachHandle(mesh,o)
       if(moving)mobile.push(mesh)
       if(o.role==='lid')lids.push({mesh,home:mesh.position.y,offset:o.size[0]*.2})
@@ -166,5 +180,5 @@ export function preview3D(host){
     shadow.geometry.dispose();shadow.material.dispose();texture.dispose()
     renderer.dispose();renderer.forceContextLoss();canvas.remove()
   }
-  return {update,show,fit,dispose}
+  return {update,show,fit,dispose,measure(fn){onMeasure=fn;draw()}}
 }

@@ -1,4 +1,5 @@
 import {round} from './misure.js'
+import {firstCam,camProfile} from './eccentrici.js'
 import {contact} from './giunti-pannelli.js'
 
 export const localTypes=['m6','cam34','kv','msv','domino']
@@ -8,7 +9,7 @@ export const asRow=value=>Array.isArray(value)?value:fixingTypes.includes(value)
 const hasThrough=v=>asRow(v).some(o=>o.key==='msv')
 export const noDomino='Nessun tassello previsto su questo giunto. Attiva prima i DOMINO in legno.'
 export const hasLocal=file=>!!file?.fastenerOverrides&&Object.keys(file.fastenerOverrides).length>0
-const structural=new Set(['side','divider','top','bottom','shelf','base'])
+const structural=new Set(['side','divider','partition','top','bottom','shelf','base'])
 const part=/^(?:U[1-9]\d{0,6}-)?[A-Z][A-Z0-9.\-]{0,30}$/
 export function readFasteners(data){
   const valid=s=>s.split('+').every(id=>part.test(id))
@@ -24,11 +25,18 @@ export function readFasteners(data){
       const layout=value[0]?.layout
       if(layout!==undefined&&!['near','replace'].includes(layout)&&!(typeof layout==='string'&&/^[DS]{2,32}$/.test(layout)&&layout.includes('D')&&layout.split('S').length===value.length+1))
         throw Error('Schema del giunto non valido.')
-      result[key]=value.map((o,i)=>{
+      const entries=value.map((o,i)=>{
         if(!fixingTypes.includes(o?.key)||!(o.at===null||Number.isFinite(o.at)&&o.at>=0&&o.at<=100000&&round(o.at)===o.at))
           throw Error('Tipo o quota del fissaggio non validi.')
+        if(i&&o.eccentric!==undefined)throw Error('Indica una sola coppia per giunto.')
         return {key:o.key,at:o.at,...(!i&&layout?{layout}:{})}
       })
+      if(value[0].eccentric!==undefined){
+        if(!entries.some(o=>o.key==='cam34'))throw Error('La coppia richiede un eccentrico sul giunto.')
+        const {housing,bolt}=camProfile(value[0])
+        entries[0].eccentric={housing,bolt}
+      }
+      result[key]=entries
     }else result[key]=value
   }
   return result
@@ -130,11 +138,26 @@ export function jointChoices(file,model,focus){
   for(const q of choices)if(hasThrough(q.custom)&&hasThrough(q.opposite?.custom))q.problem??=q.opposite.problem
   return choices
 }
+// La coppia appartiene al contatto come lo schema. La posizione dei
+// fissaggi e la numerazione dei kit possono cambiare indipendentemente.
+function keepPair(row,previous){
+  const pair=previous?.[0]?.eccentric
+  if(pair&&!row[0]?.eccentric&&row.some(o=>o.key==='cam34'))row[0].eccentric={...pair}
+}
+export function chooseJointCam(file,item,{housing,bolt}){
+  const current=asRow(item.custom||item.inherited)
+  const row=current.some(o=>o.key==='cam34')?structuredClone(current):[{key:'cam34',at:null}]
+  row[0].eccentric={housing,bolt}
+  return chooseFastener(file,item,row)
+}
 export function chooseFastener(file,item,kind){
   const next=structuredClone(file)
   const map={...next.fastenerOverrides}
   const detailed=Array.isArray(kind)
-  if(detailed)kind=readFasteners({[item.ref]:kind})[item.ref]
+  if(detailed){
+    kind=readFasteners({[item.ref]:kind})[item.ref]
+    keepPair(kind,map[item.ref])
+  }
   if(!detailed&&!localTypes.includes(kind)&&kind!=='auto')throw Error('Scegli una ferramenta valida.')
   if(kind==='domino'&&!item.inherited&&!item.domino&&!item.custom?.[0]?.layout&&!item.opposite?.custom?.[0]?.layout)throw Error(noDomino)
   if(hasThrough(kind)&&!item.opposite)throw Error('Per MSV servono due elementi allineati sui lati opposti dello stesso pannello.')
@@ -149,9 +172,11 @@ export function chooseFastener(file,item,kind){
       if(at!==null&&at<0)throw Error('Quota fuori dal tratto comune del passante.')
       rest.push({key:'msv',at})
     }
+    keepPair(rest,map[mate.ref])
     if(rest.length)map[mate.ref]=rest
     else if(hasThrough(mate.custom))delete map[mate.ref]
   }
+  if(!kind[0]?.eccentric&&asRow(kind).some(o=>o.key==='cam34'))firstCam(next)
   if(kind==='auto')delete map[item.ref]
   else map[item.ref]=kind
   if(kind==='msv')map[item.opposite.ref]=kind

@@ -1,3 +1,4 @@
+import {insideControls} from './interni-ui.js'
 import {bayFrame,bayTitle} from './struttura.js'
 import {fmt} from './misure.js'
 import {measureList,depthBudget} from './ingombri.js'
@@ -14,7 +15,7 @@ export function spazio({$, $$,ui,state,setBay,fields,components,closed,hardwareL
   const deck=$('workspace'), dock=$('bayDock'), editor=$('editMeasure'), list=$('bayList')
   const titleFor={sizes:'Misure esterne',bays:'Vani',shelves:'Ripiani e frontali',build:'Struttura',material:'Materiali',parts:'Pannelli'}
   const toolButtons=$$('#tools button[data-tool]')
-  function toolFields(){
+  function toolFields(name=deck.dataset.tool){
     const {p,m,bay,sel}=state()
     const local=group=>m.parts.filter(o=>o.role===group)
     function boardFields(panels){
@@ -22,14 +23,15 @@ export function spazio({$, $$,ui,state,setBay,fields,components,closed,hardwareL
       return section('Spessori singoli',multi(panels,o=>field('thickness.'+o.id,o.name,o.t))+
         '<p class="note">Usa 0 per seguire lo spessore della scocca.</p>')
     }
-    switch(deck.dataset.tool){
+    switch(name){
       case 'sizes':
         return section('',field('w','Larghezza',p.w)+field('h','Altezza',p.h)+field('d','Profondità',p.d)+
           '<div class="sideMeasures">'+measureList(p,m)+depthBudget(p,m)+'</div>'+
           act('projectPath','Progetto','list','link'))
       case 'shelves':{
         const links=hardwareLinks(p.bays[bay])
-        return links?section('',links):''
+        const inside=insideControls(ui,p,m,bay,space)
+        return section('',p.bays[bay].drawers?links+inside:inside+links)
       }
       case 'bays':{
         const {row}=bayFrame(p,bay)
@@ -358,6 +360,7 @@ export function spazio({$, $$,ui,state,setBay,fields,components,closed,hardwareL
     const options=spaceChoices(p,bay,whole)
     spaceSelect.replaceChildren(...options.map(([i,title])=>new Option(title,i,false,space===i)))
     spaceSelect.hidden=!b.n&&!p.sliding&&!p.family
+    $('insideTools').hidden=!!p.family||!!p.builtin
     const tool=$('hardwareTools')
     tool.dataset.space=String(space)
     tool.dataset.act=p.sliding?'sliding':'hardware'
@@ -368,8 +371,9 @@ export function spazio({$, $$,ui,state,setBay,fields,components,closed,hardwareL
     $('targetBay').dataset.space=String(space)
     state().scene?.refreshOutline()
     const max=space<0||p.sliding?null:drawerLimit(p,bay,space)
+    const partition=p.bays[bay].partitions?.some(s=>s.space===space)
     addDrawer.disabled=max===0
-    addDrawer.title=space<0?'Configura i cassetti nell’editor':max?'Cassetti · massimo '+max:'Spazio insufficiente per le guide'
+    addDrawer.title=partition?'Spazio occupato dal separatore':space<0?'Configura i cassetti nell’editor':max?'Cassetti · massimo '+max:'Spazio insufficiente per le guide'
     $('spaceQuantity').hidden=!n
     if(n){
       const choices=Array.from({length:max},(_,i)=>new Option(i+1,i+1,false,n===i+1))
@@ -384,6 +388,7 @@ export function spazio({$, $$,ui,state,setBay,fields,components,closed,hardwareL
     }
     const hint=$('spaceHint')
     hint.textContent=p.sliding?'Ante scorrevoli. Usa il pulsante dei cursori per regolare il verso o rimuovere le piste.':
+      partition?'Rimuovi il separatore se vuoi inserire cassetti in questo spazio.':
       max===0?'La guida non entra. Aumenta la luce o cambia le guide nell’editor.':
       active?.last>active?.first?'Anta continua. Una modifica qui la divide in corrispondenza dei ripiani.':''
     hint.hidden=!hint.textContent
@@ -443,6 +448,7 @@ export function spazio({$, $$,ui,state,setBay,fields,components,closed,hardwareL
   let editKey
   function finishMeasure(refocus){
     editor.hidden=true
+    delete $('valueMM').dataset.measureKey
     if(refocus&&editKey)document.querySelector('[data-size="'+editKey+'"]')?.focus({preventScroll:true})
     editKey=''
   }
@@ -453,6 +459,7 @@ export function spazio({$, $$,ui,state,setBay,fields,components,closed,hardwareL
     const rect=$('stage').getBoundingClientRect(),r=b.getBoundingClientRect()
     editor.style.left=Math.min(Math.max(10,r.x-rect.x+r.width/2-editor.offsetWidth/2),rect.width-editor.offsetWidth-10)+'px'
     editor.style.top=Math.min(Math.max(10,r.y-rect.y+r.height/2-editor.offsetHeight/2),rect.height-editor.offsetHeight-10)+'px'
+    $('valueMM').dataset.measureKey=editKey
     $('valueMM').value=fmt(state().p[editKey])
     $('valueMM').select()
   }

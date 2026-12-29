@@ -1,3 +1,8 @@
+import {boreTitle} from './controllo-ferramenta.js'
+import {spotAmount} from './diagnosi-fori.js'
+import {boreSection,faultSection} from './sezione-foro.js'
+import {enablePull,formCup} from './confronto-tazza.js'
+import {focusControl} from './trova.js'
 import {floorMounts,boxJoints} from './cassa-cassetto.js'
 import {bayTitle} from './struttura.js'
 import {wallEditor,wallForm} from './editorpensili.js'
@@ -9,9 +14,10 @@ import {pdfImport,pdfPanel} from './pdfimport.js'
 import {seriesForm,guideEditor,pattern} from './editorferramenta.js'
 import {drawerDefaults,hingeDefaults,concealedDefaults,hardwareWork} from './ferramenta.js'
 import {frontDefaults,frontKeys} from './posa.js'
+import {frontLinks} from './riferimenti-pezzi.js'
 import {drawerLimit,spaceChoices,replaceZone} from './scelta-spazi.js'
-import {zoneAt,doorHand,setDoorHand,handOptions} from './spazi.js'
-import {frontView} from './prospetto-frontali.js'
+import {trimSides,zoneAt,doorHand,setDoorHand,handOptions} from './spazi.js'
+import {frontView,drawerElevation} from './prospetto-frontali.js'
 import {gripOptions,gripChoice,chooseGrip} from './scelta-maniglie.js'
 import {groupedHardware} from './scelta-ferramenta-ui.js'
 import {resizedCovers,setDrawerFields} from './frontali-cassetti.js'
@@ -48,7 +54,7 @@ export function editBay(p,i,get,space=-1){
       b.drawers.concealed=readProfile(concealedDefaults(),'c.',get)
     }
     if(!single){
-      if(mode==='full'){b.n=0;b.levels=[];delete b.loads;delete b.shelfT}
+      if(mode==='full'){b.n=0;b.levels=[];delete b.loads;delete b.shelfT;delete b.shelfDepth}
       else if(!b.n)b.n=1
     }
   }
@@ -101,8 +107,11 @@ export function editBay(p,i,get,space=-1){
     if(drawerT===0)delete next.drawerFrontT
     else next.drawerFrontT=drawerT
   }
+  if(target.drawers?.height!==p.bays[i].drawers?.height)delete target.sideHeights
+  trimSides(target)
   next.gap=readNum(get('gap'))
   if(get('handle')!=null)chooseGrip(next,get('handle'))
+  frontLinks(p,next,i)
   return next
 }
 
@@ -126,7 +135,7 @@ export function hardwareForm(p,i,space=activeSpace(p.bays[i])){
   const scheme=key=>'<div class="hw-scheme" id="hw-'+key+'-diagram"></div><div class="hw-row"><small>Trascina il centro o le viti</small><button type="button" class="link" data-pitch="'+key+'">Usa interasse</button></div>'
   const note=s=>'<p>'+s+'</p>'
   const fold=(id,title,html,open=false)=>'<details id="'+id+'"'+(open?' open':'')+'><summary>'+title+'</summary>'+html+'</details>'
-  return '<form id="hardware" autocomplete="off"><div class="hw-nav">'+
+  return '<form id="hardware" data-thickness="'+p.t+'" autocomplete="off"><div class="hw-nav">'+
     join([['edit','Ante e cassetti'],['wall','Pensili'],['catalog','Catalogo'],['pdf','Importa PDF'],['check','Compatibilità']],([id,text])=>
       '<button type="button" data-hw="'+id+'" aria-pressed="'+(id==='edit')+'">'+text+'</button>')+
     '</div>'+wallForm(p,{input,columns,opts,sequence,fold})+catalogPanel()+pdfPanel()+'<section id="hw-check" hidden></section>'+
@@ -141,7 +150,8 @@ export function hardwareForm(p,i,space=activeSpace(p.bays[i])){
       '<div id="hw-quantity">'+opts('r.count','Numero di cassetti',r.count,Array.from({length:8},(_,k)=>[k+1,k+1]))+'<small id="hw-capacity"></small></div></div>'+
     '<div class="hw-cols" id="hw-poses"><div id="hw-drawer-pose">'+opts('f.drawer','Posa frontali cassetti',f.drawer,[['overlay','Sovrapposti · sporgenti'],['inset','A filo · interni']])+'</div>'+
       '<div id="hw-door-pose">'+opts('f.door','Posa ante',f.door,[['overlay','Sovrapposte · sporgenti'],['inset','A filo · interne']])+'</div>'+
-      opts('handle','Maniglie di tutto il mobile',gripChoice(p),gripOptions(p))+'</div>'+
+      opts('handle','Maniglia di base',gripChoice(p),gripOptions(p))+'</div>'+
+    '<p class="note">Per regolare posizione e gruppi, applica e apri Struttura → Posiziona maniglie e prese.</p>'+
     '<p id="hw-scope"></p>'+
     fold('hw-inset','Spazi per la posa a filo',columns(
       '<div id="hw-inset-hinge">'+input('f.hingeGap','Fuga lato cerniera',f.hingeGap)+'</div>'+
@@ -158,8 +168,9 @@ export function hardwareForm(p,i,space=activeSpace(p.bays[i])){
       '<button id="hw-to-rear" type="button" data-jump="notches" class="link">Scassi e ganci sul retro ↓</button>'+
       libraryForm('guide',r)+
       fold('hw-box','Cassetti e frontali',columns(
-        R([['depth','Profondità cassa'],['sideT','Spessore sponde'],['height','Altezza sponde'],
-          ['floorT','Spessore fondo'],['rear','Gioco sul retro'],['under','Gioco sotto'],['over','Gioco sopra']])+
+        R([['depth','Profondità cassa'],['height','Altezza sponde']]))+
+        '<div id="hw-side-view" aria-live="polite"></div>'+
+        columns(R([['sideT','Spessore sponde'],['floorT','Spessore fondo'],['rear','Gioco sul retro'],['under','Gioco sotto'],['over','Gioco sopra']])+
         input('box.innerT','Spessore controfrontale',r.innerT||0)+input('box.rearT','Spessore retro',r.rearT||0)+
         opts('box.boxJoint','Unione delle pareti',r.boxJoint||'manual',boxJoints)+
         '<div id="hw-floor">'+opts('box.floorMount','Posa del fondo',r.floorMount||'applied',floorMounts)+'</div>'+
@@ -194,7 +205,7 @@ export function hardwareForm(p,i,space=activeSpace(p.bays[i])){
         ['count','Numero per anta','pz'],['angle','Apertura in 3D','°'],['low','Centro dal basso'],['high','Centro dall’alto']])+
         sequence('h.centers','Centri singoli dal basso',h.centers.map(fmt).join('  '),'Equidistanti fra gli estremi'))+
         note('Puoi scrivere una quota per cerniera in ordine crescente, separata da uno spazio. Per una cerniera sola vale la quota dal basso. Su due ante i profili sono speculari.'),true)+
-      fold('hw-cup','Tazza e viti sull’anta',scheme('fix')+columns(H([['cup','Ø tazza'],['cupDepth','Profondità tazza'],['rim','Bordo libero'],['fixOffset','Scarto viti'],['fixPitch','Interasse viti'],['fixD','Ø preforo viti'],['fixDepth','Profondità viti']])+
+      fold('hw-cup','Tazza e viti sull’anta',scheme('fix')+'<div id="hw-section"></div>'+columns(H([['cup','Ø tazza'],['cupDepth','Profondità tazza'],['rim','Distanza dal bordo alla tazza'],['fixOffset','Scarto viti'],['fixPitch','Interasse viti'],['fixD','Ø preforo viti'],['fixDepth','Profondità viti']])+
         sequence('h.fixHoles','Schema viti opzionale · scarti U/V',pattern(h.fixHoles),'Dallo scarto e interasse'))+
         note('Bordo libero tra costa e tazza. Lo scarto sposta le viti dal centro della tazza verso l’interno dell’anta. Un valore negativo le avvicina alla costa. Ø viti 0 esclude i prefori. Per sostituire scarto e interasse inserisci le coppie rispetto al centro tazza, ad esempio <b>9,5/-22,5 9,5/22,5</b>.'),true)+
       fold('hw-plate','Basetta sul mobile',scheme('plate')+columns(H([['plateSetback','Asse dal retro anta'],['plateShift','Scarto verticale'],['platePitch','Interasse verticale'],['plateD','Ø preforo basetta'],['plateDepth','Profondità basetta'],['envelope','Ingombro verticale']])+
@@ -210,7 +221,7 @@ export function hardwareForm(p,i,space=activeSpace(p.bays[i])){
     '<button type="submit" class="primary" id="hw-apply">Applica</button></div></form>'
 }
 
-export function editHardware(p,i,modal,accept,adjust=null,initial='edit',space=activeSpace(p.bays[i]),startDrawer=false,articles=null){
+export function editHardware(p,i,modal,accept,adjust=null,initial='edit',space=activeSpace(p.bays[i]),startDrawer=false,articles=null,focusField=''){
   if(!p.bays[i].n||p.bays[i].zones&&space<0)space=activeSpace(p.bays[i])
   modal('Frontali e posa · '+bayTitle(p,i),hardwareForm(p,i,space))
   const form=document.getElementById('hardware'),el=id=>form.querySelector('#hw-'+id)
@@ -226,7 +237,30 @@ export function editHardware(p,i,modal,accept,adjust=null,initial='edit',space=a
     return ()=>fields.some(([field,v])=>field.value!==v)
   }
   const frontsChanged=changed('edit'),wallChanged=changed('wall')
-  let view='edit'
+  const section=el('section')
+  const cutKeys={'h.rim':'rim','h.cupDepth':'depth','h.cup':'d'}
+  let view='edit',edge='h.rim'
+  function drawSection(){
+    const original=p.bays[i].hinge
+    const was=original&&{d:original.cup,depth:original.cupDepth,rim:original.rim,t:p.frontT||p.t}
+    const draft=formCup(form,p.t)
+    const changedCup=was&&Object.keys(was).some(k=>was[k]!==draft[k])
+    section.className='tc-pull'
+    section.dataset.axis=edge==='h.cupDepth'?'y':'x'
+    section.title='Trascina · '+boreTitle[edge]
+    section.innerHTML=boreSection(draft,changedCup?was:null,cutKeys[edge])
+  }
+  form.addEventListener('focusin',e=>{
+    if(Object.hasOwn(cutKeys,e.target.name)){
+      edge=e.target.name
+      drawSection()
+    }
+  })
+  enablePull(section,()=>readNum(get(edge)),value=>{
+    if(get(edge)===value)return
+    set(edge,value)
+    field(edge).dispatchEvent(new Event('input',{bubbles:true}))
+  })
   function switchView(id){
     view=id
     for(const b of form.querySelectorAll('[data-hw]')){
@@ -275,6 +309,7 @@ export function editHardware(p,i,modal,accept,adjust=null,initial='edit',space=a
   function preview(){
     const mode=get('stack'),full=mode==='full',doors=!full&&get('doors')!=='0',hinges=doors&&get('hinges')==='yes'
     const hidden=get('runner')==='hidden'
+    if(hinges)drawSection()
     const innerDoor=doors&&get('f.door')==='inset',innerBox=mode!=='none'&&get('f.drawer')==='inset'
     show('poses',doors||mode!=='none'||p.bays.some(b=>b.doors||b.drawers))
     show('door-pose',doors)
@@ -335,6 +370,7 @@ export function editHardware(p,i,modal,accept,adjust=null,initial='edit',space=a
       m=null
     }
     el('preview').innerHTML=sketch
+    el('side-view').innerHTML=m&&mode!=='none'?drawerElevation(m,m.drawers.filter(d=>d.bay===i&&(space<0||d.space===space))):''
     const state=el('state')
     state.classList.toggle('hw-error',!!problem)
     state.textContent=problem?(m?.recessIssues?.length?'Presa sospesa. ':m?'Forature sospese. ':'')+problem:warning||'Quote in mm · modifiche annullabili'
@@ -344,8 +380,21 @@ export function editHardware(p,i,modal,accept,adjust=null,initial='edit',space=a
       for(const msg of issues.slice(0,10)){
         const li=document.createElement('li')
         li.textContent=msg
+        const spot=m.hardwareSpots?.find(s=>s.bay===i&&s.text===msg&&field(s.field))
+        if(spot){
+          const button=document.createElement('button')
+          button.type='button';button.className='link hw-locate'
+          button.textContent=[boreTitle[spot.field],spotAmount(spot)].filter(Boolean).join(' · ')
+          button.onclick=()=>{
+            switchView('edit')
+            focusControl(field(spot.field))
+          }
+          li.append(button)
+        }
         ul.append(li)
       }
+      const first=m.hardwareSpots?.find(s=>s.bay===i)
+      if(first)el('preview').insertAdjacentHTML('beforeend',faultSection(next,first,null,m))
       el('preview').append(ul)
     }
     drawWall(next,m,problem)
@@ -407,6 +456,7 @@ export function editHardware(p,i,modal,accept,adjust=null,initial='edit',space=a
   })
   switchView(initial)
   if(startDrawer)choose('drawers')
+  if(focusField&&field(focusField))focusControl(field(focusField))
 }
 
 

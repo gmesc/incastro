@@ -68,6 +68,7 @@ export function motionOptions(m){
   for(const d of m.drawers||[])options.push({id:d.face,name:'Cassetto '+d.code+
     (d.coveredBy?' interno · dopo '+d.coveredBy:d.coverCount?' · frontale alto':''),
     measure:d.travel,unit:'mm',...(d.coveredBy?{coveredBy:d.coveredBy}:{})})
+  for(const o of m.parts)if(o.travel)options.push({id:o.id,name:o.name,measure:o.travel,unit:'mm'})
   return options
 }
 // Volumi di ingombro degli apparecchi. Le cornici, la vasca e il collo del
@@ -94,10 +95,11 @@ export function collisionDevices(m){
   })
 }
 function entries(m,room){
-  const boxes=m.parts.concat(m.parts.flatMap(handleParts),movingDoors(m).filter(o=>o.id.endsWith('-SPORT')),collisionDevices(m),projectingPins(m))
+  const panels=m.parts.map(o=>o.trimmedHeight?{...o,size:[o.size[0],o.trimmedHeight,o.size[2]]}:o)
+  const boxes=panels.concat(m.parts.flatMap(handleParts),movingDoors(m).filter(o=>o.id.endsWith('-SPORT')),collisionDevices(m),projectingPins(m))
   const fronts=new Map()
   for(const d of m.drawers||[])for(const key of ['face','left','right','inner','back','floor'])fronts.set(d[key],d.face)
-  const members=boxes.map(o=>({o,group:o.owner||fronts.get(o.id)||(o.role==='door'?o.id:''),home:obb(o)}))
+  const members=boxes.map(o=>({o,group:o.owner||fronts.get(o.id)||o.moveWith||(o.role==='door'||o.travel?o.id:''),home:obb(o)}))
   return {members,obstacles:roomBoxes(m,room).map(o=>obb(o)),planes:roomPlanes(m,room)}
 }
 export function roomCheck(m,room){

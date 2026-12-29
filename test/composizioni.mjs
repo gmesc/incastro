@@ -141,7 +141,7 @@ try{
   await submit()
   await action('kJoin');await submit()
   assert.equal((await workspace()).modules[0].q.bays.length,2)
-  await action('kEdit')
+  await action('kIsolate')
   await click('#tools [data-tool=build]')
   await click('#settings [data-act=grip]')
   await select('type','tray');await submit()
@@ -162,7 +162,7 @@ try{
   assert.equal(await field('width').inputValue(),'10')
   assert.match(await $('#ixGrip [data-live]').innerText(),/491140/)
   await snap('gola');await key('cancel')
-  await action('kEdit')
+  await action('kIsolate')
   const routing=async()=>{
     await click('[aria-controls=shopMenu]')
     await click('#shopMenu [data-tab=groove]')
@@ -188,6 +188,7 @@ try{
   await page.setViewportSize({width:390,height:844})
   await fileTools(page);await click('#dialog [data-act=kPatterns]')
   await snap('mobile');await submit()
+  await action('kStructure')
   await snap('mobile-page')
   for(const [act,name] of [['kCovers','cover'],['kIsland','isola'],['kGrips','prese']]){
     await action(act)

@@ -5,6 +5,10 @@ Il motore C++ viene eseguito nel browser tramite WebAssembly. Non serve Node.js 
 
 La [presentazione](https://incastro.insegnai.ch/) e la [guida](https://incastro.insegnai.ch/guida/) sono accessibili senza sessione. Il pulsante **Area riservata** apre [l’app](https://incastro.insegnai.ch/app). Lo stesso dominio conserva i progetti che il browser ha già salvato.
 
+## Bozze da foto
+
+La [guida al server MCP riservato](MCP.md) descrive il collegamento a Codex, i parametri delle bozze e il collaudo dei link cifrati.
+
 ## Accesso dal Mac
 
 1. Apri **Chiave Incastro** nella cartella `dist` del progetto.
@@ -48,7 +52,7 @@ Per gli aggiornamenti conservare la cartella privata dei dati e la precedente ve
 
 1. Ricompilare con `node hosting/build.mjs`, eseguire il collaudo locale con `node hosting/tests/local.mjs` ed eseguire `python3 -B hosting/tests/release.py` per provare installazione, aggiornamento e ripristino in una cartella temporanea.
 2. Prima di aggiornare, confrontare l'impronta della versione attiva con l'ultima versione verificata. L'impronta è lo SHA-256 dell'elenco ordinato di righe prodotte da `sha256sum` sui soli file in `site`, `app`, `login`, `server` e `deploy` (la vecchia installazione non contiene `site`), con percorsi relativi alla versione attiva e ordinamento per byte. Se l'impronta è cambiata, identificare la modifica e integrarla prima di proseguire.
-3. Per un aggiornamento autorizzato usare `python3 -B hosting/deploy/release.py --aggiorna IMPRONTA_VERIFICATA`. Il comando ricompila l’app e la presentazione in una cartella vuota. Verifica l’archivio in memoria, le sezioni interne e il comando prima di ogni trasferimento. Il canale ordinario aggiorna `app` e `site`. Solo per il passaggio dal sito di solo accesso, `PUBLIC_TRANSITION` richiede una coppia precisa di impronte vecchia e nuova sia per il router PHP sia per il logo. Il processo non legge né genera password.
+3. Per un aggiornamento autorizzato usare `python3 -B hosting/deploy/release.py --aggiorna IMPRONTA_VERIFICATA`. Il comando ricompila l’app e la presentazione in una cartella vuota. Verifica l’archivio in memoria, le sezioni interne e il comando prima di ogni trasferimento. Il canale ordinario aggiorna `app` e `site`. Solo per il passaggio dal sito di solo accesso, `PUBLIC_TRANSITION` richiede una coppia precisa di impronte vecchia e nuova sia per il router PHP sia per il logo. La migrazione MCP ha una verifica separata, `MCP_TRANSITION`, con le impronte del router, della pagina di accesso, dello script di login e del nuovo endpoint. L’aggiornamento non legge né genera password.
 4. La versione precedente resta in area privata. Il passaggio sostituisce in modo atomico il riferimento alla versione attiva. Subito dopo, il programma verifica HTTPS, il modulo, gli asset pubblici, le risposte alle richieste prive di accesso e l'inventario privato. Se un controllo fallisce, tenta il ripristino solo se lo stato del server corrisponde ancora a quello della transazione. Anche il ripristino richiede un controllo privacy superato.
 
 Il test con autenticazione completa avviene su Apache/PHP locale con una credenziale temporanea. La verifica pubblica di un aggiornamento evita di accedere al Portachiavi dell'utente. In caso di necessità, ricaricare una scheda rimasta aperta sulla versione precedente.

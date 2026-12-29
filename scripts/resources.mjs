@@ -28,5 +28,9 @@ export function assetStore(external){
     if(external)return '<script defer src="'+add('incastro','js',source)+'" integrity="'+sri(source)+'"></script>'
     return '<script>'+source+'</script>'
   }
-  return {files,nodes,resource,image,script}
+  function stylesheet(css){
+    if(external)return '<link rel="stylesheet" href="'+add('stile','css',css)+'" integrity="'+sri(css)+'">'
+    return '<style>'+css+'</style>'
+  }
+  return {files,nodes,resource,image,script,stylesheet}
 }

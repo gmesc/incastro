@@ -12,11 +12,14 @@
 | App locale per macOS | `npm run build:desktop` sul Mac | `dist/desktop/Incastro.app` |
 | Copia personale | `npm run build:personal` | `dist/personale/Incastro.html`, riservato alla postazione |
 
-Il sito conserva le funzioni del file completo. L'indice pesa circa 247 KB. Alla prima apertura la pagina di prova carica circa 2,53 MB prima della compressione HTTP, inclusi il codice, il catalogo, il motore e il rovere visibile. Il traffico può variare con i pannelli e le finiture già salvate. Il lettore PDF, i dizionari OCR e i processi di calcolo più pesanti vengono richiesti quando servono. L'intero sito pesa circa 12,9 MB. Il file portatile completo pesa circa 15,72 MB e il Lite circa 4,50 MB. MB indica un milione di byte.
+Il sito conserva le funzioni del file completo. L'indice pesa circa 396 KB. Alla prima apertura la pagina di prova carica circa 4,07 MB prima della compressione HTTP, inclusi il codice, il catalogo, i motori di geometria e il rovere visibile. Il traffico può variare con i pannelli e le finiture già salvate. Il lettore PDF, i dizionari OCR e i processi di calcolo più pesanti vengono richiesti quando servono. L'intero sito pesa circa 14,57 MB. Il file portatile completo pesa circa 17,59 MB e il Lite circa 6,37 MB. MB indica un milione di byte.
 
 ### Punti di estensione
 
 - `src/progetti-ui.js` espone il menu dei progetti. `src/famiglie.js` definisce tavoli e volumi. `src/mobile.js` e `src/cucina.js` ricostruiscono i pannelli da dati convalidati.
+- [Modellazione diretta](MODELLAZIONE-DIRETTA.md) usa `src/quote-modello.js` per ricavare le misure e validare le bozze. `src/interni.js` costruisce ripiani e separatori tenendo conto delle battute reali. `src/quote3d.js` collega lo stesso comando alla scena e alle tavole. La bozza resta in memoria fino alla conferma. `src/impatto.js` confronta la distinta e il taglio comune dopo il gesto.
+- La [rimozione](MODELLAZIONE-DIRETTA.md#rimuovere-gli-interni-di-un-vano) parte da `src/componenti.js`. `src/rimozione.js` ricostruisce solo i dati della prova e `src/riferimenti-pezzi.js` trasferisce materiali, dettagli e scelte di giunzione quando cambia la numerazione.
+- Le [aperture](APERTURE-E-PRESE.md) derivano dal catalogo in `src/aperture.js`. `src/posa-aperture.js` assegna ciascun dispositivo a un pannello e distingue il foro in costa dal semplice riferimento di posa. `src/profilo-presa.js` definisce i ritorni e i fondelli delle maniglie fresate.
 - `src/coste.js` applica le coste alle dimensioni dei grezzi. `src/giunti-pannelli.js` definisce orientamento e origini delle file. `src/interferenze.js` controlla gli ingombri rispetto ad altre lavorazioni. Sezioni e tavole riusano queste stesse quote.
 - `src/utensili.js` valida le importazioni e conserva le schede nel progetto. `src/processo.js` assegna le operazioni dopo il sezionamento. La pagina per macchina e la finestra del piano leggono la stessa sequenza.
 - `src/vista-base.css` è comune alla pagina e al fascicolo. `src/runtime/input.js` gestisce Invio all’ingresso di entrambi i documenti. Le [linee guida](LINEE-GUIDA.md) specificano le verifiche richieste per una nuova vista.
@@ -29,7 +32,7 @@ Dopo la compilazione avvia un server di prova dalla radice della repository.
 python3 -m http.server 8080 --bind 127.0.0.1 --directory dist/web
 ```
 
-Apri [Incastro in locale](http://127.0.0.1:8080/) e ferma il server con Ctrl+C. Il sito funziona anche in una sottocartella. Per ospitarlo prepara esclusivamente il contenuto di `dist/web/`. Il server deve servire JavaScript, WebP, JSON, file binari e `application/wasm` senza modificare i byte. Puoi abilitare gzip o Brotli HTTP e memorizzare a lungo i file in `assets/` che hanno un'impronta nel nome. Fai riconvalidare `index.html` e `manifest.json`. Durante un aggiornamento carica le nuove risorse prima dell'indice e mantieni disponibili quelle usate dalle schede precedenti. L'applicazione non ha un backend, non invia i progetti al server e non dipende da CDN. Per usare tutto senza rete scegli il file completo o l'app desktop.
+Apri [Incastro in locale](http://127.0.0.1:8080/) e ferma il server con Ctrl+C. Il sito funziona anche in una sottocartella. Per ospitarlo prepara esclusivamente il contenuto di `dist/web/`. Il server deve servire JavaScript, CSS (`text/css`), WebP, JSON, file binari e `application/wasm` senza modificare i byte. Il foglio di stile è una risorsa locale dell’edizione web e delle app desktop. Nelle versioni HTML singole è incorporato nel documento. Puoi abilitare gzip o Brotli HTTP e memorizzare a lungo i file in `assets/` che hanno un'impronta nel nome. Fai riconvalidare `index.html` e `manifest.json`. Durante un aggiornamento carica le nuove risorse prima dell'indice e mantieni disponibili quelle usate dalle schede precedenti. L'applicazione non ha un backend, non invia i progetti al server e non dipende da CDN. Per usare tutto senza rete scegli il file completo o l'app desktop.
 
 ### App Mac e risorse
 
@@ -101,7 +104,7 @@ npm run test:cpp
 | `npm run verify:release:mac` | Ripete le prove Mac ed esegue il controllo privacy di artefatti e sorgenti locali |
 | `npm run verify:release` | Come sopra per le sole edizioni HTML senza la parte Mac |
 
-I rapporti JSON locali si trovano in `.build/reports/`. Le soglie danno un avviso per HTML oltre 25 MB, crescita oltre il 10% rispetto a [baseline.json](../scripts/baseline.json), apertura oltre un secondo, meno di 30 fotogrammi WebGL al secondo o crescita anomala della memoria dopo 100 variazioni. I fotogrammi contano invii WebGL durante la rotazione automatizzata. Risoluzione, carico del sistema e hardware influiscono sulle misure. Aggiorna i riferimenti solo insieme a una nuova versione verificata.
+I rapporti JSON locali si trovano in `.build/reports/`. Le soglie danno un avviso per HTML oltre 25 MB, crescita oltre il 10% rispetto a [baseline.json](../scripts/baseline.json), apertura oltre un secondo, meno di 30 fotogrammi WebGL al secondo o crescita anomala della memoria dopo 100 variazioni. Il test conta gli invii WebGL durante la rotazione e il trascinamento di un ripiano. Per entrambi gli [esempi della guida](MODELLAZIONE-DIRETTA.md) registra in `prestazioni.json` le misure prima e dopo **Esc** e controlla che i programmi grafici vengano riutilizzati. Risoluzione, carico del sistema e hardware influiscono sulle misure. Aggiorna i riferimenti solo insieme a una nuova versione verificata.
 
 ### Variante Electron di sviluppo
 

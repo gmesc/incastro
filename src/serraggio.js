@@ -1,12 +1,14 @@
 import {round} from './misure.js'
+import {camProfile,camName,camDescription,firstCam} from './eccentrici.js'
 import {readOrder} from './parco.js'
 import {contactRef,structuralPair,editablePair,hasLocal,dominoContacts,noDomino,asRow} from './giunti-locali.js'
 
 export const fasteningModes=[
-  ['mixed','M6 + eccentrici Ø15'],['mixedD8','M6 + KV/MSV D8'],
-  ['cam34','Solo eccentrici Ø15'],['d8','Solo KV/MSV D8'],
-  ['domino','Solo DOMINO'],['manual','Scelta manuale']
+  ['domino','Solo DOMINO'],['cam34','Eccentrici e tiranti'],['m6','M6 con barilotto'],
+  ['d8','KV/MSV D8'],['manual','Scelta manuale'],
+  ['mixed','M6 + eccentrici · precedente'],['mixedD8','M6 + KV/MSV D8 · precedente']
 ]
+export const fasteningChoices=file=>fasteningModes.filter(([k])=>!k.startsWith('mixed')||file.fastening===k)
 export const dominoBase=p=>p?.fastening==='domino'
 export const automatic=p=>!!p?.fastening&&p.fastening!=='manual'&&!dominoBase(p)
 export const dryFit=p=>dominoBase(p)||automatic(p)||hasLocal(p)
@@ -14,6 +16,7 @@ export const dryFit=p=>dominoBase(p)||automatic(p)||hasLocal(p)
 // Solo su scelta esplicita, senza riscrivere i progetti alla lettura.
 // Le quantità manuali restano salvate per le altre modalità.
 export function setFastening(file,value){
+  if(value==='cam34')firstCam(file)
   file.fastening=value
   if(dominoBase(file)){
     for(const {q} of file.modules||[{q:file}]){
@@ -28,14 +31,23 @@ const bolts=p=>p.fastening==='mixed'||p.fastening==='mixedD8'
 export const fasteningHelp=p=>dominoBase(p)?
   'Tasselli in legno a secco. Aggiungi i fissaggi in Giunti 3D. Le scelte locali restano attive e le quantità manuali sono sospese.':
   (hasLocal(p)?'Le scelte nel 3D hanno precedenza. ':'')+(!automatic(p)?'Scegli i singoli punti in Giunti 3D o le quantità in Ottimizza per macchina.':
+  p.fastening==='m6'?'Vite M6 × 50 e barilotto Ø10. I punti senza accesso restano da verificare.':
   (bolts(p)?'M6 con barilotto dove c’è accesso. Negli altri punti usa ':'')+
   (festool(p)?'KV sugli angoli e MSV sui lati opposti allineati. DF 500, fresa Ø8 e dima BS-KV D15. Pannelli da 18 a 28 mm.':
-    (bolts(p)?'eccentrici':'Eccentrici')+' Ø15 con tirante, centro a 34 mm dalla costa e asse a 9,5 mm dalla faccia.')+
-  ' Montaggio a secco. Verifica accessi e dime su un campione.')
+    (bolts(p)?'eccentrici. ':'')+camDescription(camProfile(p)))+
+  (festool(p)||!p.eccentric?' Montaggio a secco. Verifica accessi e dime su un campione.':''))
 export const mechanical=k=>k==='m6'||k==='cam34'
 export const fasteningText=plan=>{
-  const labels={m6:'M6 con barilotto',cam34:'eccentrici Ø15',kv:'KV D8',msv:'MSV D8',kv32:'KV-LR32',msv32:'MSV-LR32',ev:'SV D14 angolo',fv:'SV D14 piano'}
+  const labels={m6:'M6 con barilotto',cam34:'eccentrici',kv:'KV D8',msv:'MSV D8',kv32:'KV-LR32',msv32:'MSV-LR32',ev:'SV D14 angolo',fv:'SV D14 piano'}
   const totals=Object.entries(labels).flatMap(([key,label])=>{
+    if(key==='cam34'){
+      const diameters=new Map()
+      for(const g of plan?.groups||[])if(g.key===key){
+        const d=g.holes[1].d
+        diameters.set(d,(diameters.get(d)||0)+1)
+      }
+      return [...diameters].map(([d,n])=>n+' × '+label+' Ø'+d)
+    }
     const n=plan?.groups.filter(g=>g.key===key).length
     return n?[n+' × '+label]:[]
   })
@@ -57,12 +69,12 @@ function accessible(parts,part,point,axis,sign,length,radius){
 
 // Due dime distinte. L'eccentrico è quotato dalla faccia di accesso,
 // il barilotto centrato a metà spessore. Il tirante entra dalla costa.
-function candidates(pair,parts,key,position,access,pocket){
+function candidates(pair,parts,key,position,access,pocket,cam){
   const {a,b,c}=pair,{axis,cross,run,sign}=c
   const screw=key==='m6'
-  const center=screw?round(50-b.t-4):34
-  const height=screw?a.t/2:9.5
-  const depth=screw?round(height+7):13.7
+  const center=screw?round(50-b.t-4):cam.center
+  const height=screw?a.t/2:cam.axis
+  const depth=screw?round(height+7):cam.depth
   const p=[...c.anchor]
   p[run]=round(p[run]+position*(run===2?-1:1))
   const side=access<0?end(a,cross):a.xyz[cross]
@@ -80,10 +92,11 @@ function candidates(pair,parts,key,position,access,pocket){
     ...pocket(o,point,k,s,run,d,t,job,{roundHole:true,through}),tool:'drill'
   })
   // Il foro in costa termina all'interno della sede trasversale.
-  const bore=drill(a,p,axis,-sign,screw?6.6:8,center,screw?'Passaggio vite M6':'Passaggio tirante')
-  const recess=drill(a,lock,cross,access,screw?10:15,depth,screw?'Barilotto M6 centrato':'Eccentrico · 34 +0,5/−0,3')
+  const bore=drill(a,p,axis,-sign,screw?6.6:cam.bore,center,screw?'Passaggio vite M6':'Passaggio tirante')
+  const recess=drill(a,lock,cross,access,screw?10:cam.diameter,depth,screw?'Barilotto M6 centrato':cam.housing?'Minifix · '+cam.housing:'Eccentrico · 34 +0,5/−0,3')
   const anchor=screw?{...drill(b,entry,axis,-sign,6.6,b.t,'Vite M6 · svaso Ø12 a 90°',true),flare:12}:
-    drill(b,entry,axis,sign,5,11.5,'Preforo tirante')
+    drill(b,entry,axis,sign,5,cam.pilot,cam.bolt?'Preforo · '+cam.bolt:'Preforo tirante')
+  if(!screw&&cam.housing)for(const h of [bore,recess,anchor])h.system=camName(cam)
   return [bore,recess,anchor]
 }
 
@@ -141,18 +154,30 @@ export function fastenerPlanner(file,m,across,groups,missing,pocket,candidate,va
   const wood=dominoBase(file)||Object.values(forced).includes('domino')?dominoContacts(m):null
   const blocked=m.issues[0]||m.hardwareIssues[0]
   const thickness=o=>o.t>=18&&o.t<=28
-  function place(pair,key,at=null,fraction=.5,near=false){
+  function place(pair,key,at=null,fraction=.5,near=false,note){
     const {a,b,c,other}=pair
+    const cam=key==='cam34'?camProfile(file,pair.ref):undefined
     const kv=key==='kv'||key==='msv'
     if(blocked)return blocked
     if(kv&&(!thickness(a)||!thickness(b)||other&&!thickness(other)))return 'KV/MSV D8 richiede pannelli da 18 a 28 mm.'
     if(key==='m6'&&(a.t<18||a.t>28||b.t<16||b.t>28))return 'Per M6 servono 18–28 mm su '+a.id+' e 16–28 mm su '+b.id+'.'
-    if(key==='cam34'&&(a.t<16||b.t<14))return 'Per l’eccentrico servono almeno 16 mm su '+a.id+' e 14 mm su '+b.id+'.'
+    if(cam&&(a.t<cam.min||b.t<Math.ceil(cam.pilot+2))){
+      const thin=a.t<cam.min
+      if(note)Object.assign(note,{label:thin?'Spessore per l’inserto':'Spessore per il tirante',
+        part:thin?a.id:b.id,actual:thin?a.t:b.t,required:thin?cam.min:Math.ceil(cam.pilot+2)})
+      return 'Per l’eccentrico servono almeno '+cam.min+' mm su '+a.id+' e '+Math.ceil(cam.pilot+2)+' mm su '+b.id+'.'
+    }
     const preferred=c.cross===0?(/(^|-)F2$/.test(a.id)?1:-1):c.cross===1?(a.role==='bottom'?-1:1):1
     const margin=kv?37:a.role==='base'&&b.role==='base'?12:35
-    if(c.length<2*margin)return 'Contatto troppo corto per il margine di '+margin+' mm a ogni estremità.'
-    if(at!==null&&(at<margin||at>c.length-margin))return 'Fuori dal tratto utile. Mantieni almeno '+margin+' mm dalle estremità.'
-    let room=false
+    if(c.length<2*margin){
+      if(note)Object.assign(note,{label:'Lunghezza del contatto',actual:c.length,required:2*margin})
+      return 'Contatto troppo corto per il margine di '+margin+' mm a ogni estremità.'
+    }
+    if(at!==null&&(at<margin||at>c.length-margin)){
+      if(note)Object.assign(note,{label:'Margine all’estremità',actual:round(Math.min(at,c.length-at)),required:margin,at})
+      return 'Fuori dal tratto utile. Mantieni almeno '+margin+' mm dalle estremità.'
+    }
+    let room=false,rejected
     let positions=at===null?centers(c.length,margin,fraction):[at]
     if(near&&at===null){
       const pegs=m.tenons.filter(t=>{
@@ -165,7 +190,7 @@ export function fastenerPlanner(file,m,across,groups,missing,pocket,candidate,va
     }
     for(const pos of positions){
       for(const access of [preferred,-preferred]){
-        const holes=kv?candidate(pair,key,pos,0,access):candidates(pair,m.parts,key,pos,access,pocket)
+        const holes=kv?candidate(pair,key,pos,0,access):candidates(pair,m.parts,key,pos,access,pocket,cam)
         if(!holes?.length)continue
         if(kv&&[a,other].some((o,i)=>{
           if(!o)return false
@@ -173,15 +198,25 @@ export function fastenerPlanner(file,m,across,groups,missing,pocket,candidate,va
           return !accessible(m.parts,o,h.point,h.axis,-h.sign,75,10)
         }))continue
         room=true
-        if(!holes.every(valid))continue
-        add(key,holes)
+        const blockedHole=holes.find(h=>!valid(h))
+        if(blockedHole){
+          if(note&&!rejected)rejected={hole:blockedHole,pos}
+          continue
+        }
+        add(key,holes,cam)
         return ''
       }
     }
     if(!room)return key==='m6'?'Accesso insufficiente per la testa della vite o per il barilotto.':'Accesso insufficiente per il serraggio.'
+    if(rejected){
+      valid(rejected.hole,note)
+      note.at=rejected.pos
+    }
     return 'Spazio insufficiente fra le sedi, i bordi o le altre lavorazioni.'
   }
-  const fail=(pair,key,reason)=>missing.push({key,n:1,ref:pair.ref,reason:pair.a.id+' ↔ '+pair.b.id+' · '+reason,detail:reason})
+  const fail=(pair,key,reason,note)=>missing.push({key,n:1,ref:pair.ref,...(key==='cam34'?{system:camName(camProfile(file,pair.ref))}:{}),
+    ...(note?.label?{diagnosis:note}:{}),
+    reason:pair.a.id+' ↔ '+pair.b.id+' · '+reason,detail:reason})
   function keepDomino(pair){
     const pegs=wood.get(pair.ref)
     if(pegs)dominoOnly.push(pegs.joint)
@@ -227,8 +262,8 @@ export function fastenerPlanner(file,m,across,groups,missing,pocket,candidate,va
   // Prima le quote vincolate. Le sedi automatiche cercano spazio fra quelle fisse.
   jobs.sort((a,b)=>Number(a.at===null)-Number(b.at===null))
   for(const {pair,key,at,index,fraction,through,near} of jobs){
-    const reason=place(through||pair,key,at,fraction,near)
-    if(reason)fail(pair,key,'Fissaggio '+(index+1)+' · '+reason)
+    const note={},reason=place(through||pair,key,at,fraction,near,note)
+    if(reason)fail(pair,key,'Fissaggio '+(index+1)+' · '+reason,note)
   }
   // Le quantità manuali sono supplementari e non devono aggiungere una
   // seconda ferramenta a un giunto scelto esplicitamente nel modello.
@@ -255,10 +290,10 @@ export function fastenerPlanner(file,m,across,groups,missing,pocket,candidate,va
         waiting.delete(mate)
       }
     }
-    const key=festool(file)?'kv':'cam34'
+    const key=festool(file)?'kv':file.fastening==='m6'?'m6':'cam34'
     for(const ref of waiting){
-      const pair=pairs.get(ref),reason=place(pair,key)
-      if(reason)fail(pair,key,reason)
+      const pair=pairs.get(ref),note={},reason=place(pair,key,null,.5,false,note)
+      if(reason)fail(pair,key,reason,note)
     }
   }
   return {finish,reserved,opposites,dominoOnly}

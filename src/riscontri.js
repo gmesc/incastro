@@ -229,14 +229,14 @@ function gripSVG(page){
     }else{
       if(r.through)for(const sign of [-1,1])svg+=stock([[edge(sign),y],...trace(sign),[edge(sign),Y]])
       else svg+=stock([[edge(-1),y],...trace(-1),...trace(1).reverse(),[edge(1),y],[edge(1),Y]])
-      svg+=text(mid,55,'Luce '+fmt(2*half)+'    /    Imbocco R'+fmt(r.ease)+(r.bottom?'    /    Fondo R'+fmt(r.bottom):'    /    Uscita R'+fmt(r.exit)),3.8,500,'middle')
+      svg+=text(mid,55,'Luce '+fmt(2*half)+'    /    Imbocco R'+fmt(r.ease)+(r.under?'    /    Ritorno a 45° di '+fmt(r.under):'    /    Uscita R'+fmt(r.exit)),3.8,500,'middle')
     }
     svg+=text(mid,132,'Spessore '+fmt(o.t)+' mm    /    '+(r.through?'Passante':'Profondità '+fmt(r.depth)+' mm    /    Residuo '+fmt(o.t-r.depth)+' mm'),4,700,'middle')+
       text(mid,141,'Verifica su un provino dello stesso pannello, con il rivestimento previsto.',3.5,500,'middle')+
       line(1,153,275,153)+text(4,160,'Frese di riferimento',3.6,700)+
       all(toolsOf(r),(bit,i)=>text(4,167+6*i,bit.title+'    /    '+bit.size,3.38))+
       text(271,160,'Da provare sul pezzo',3.6,700,'end')+
-      text(271,167,lip?'Accesso alla gola e tenuta del labbro':r.through?'Lato di uscita e spazio per la mano':'Fondo residuo, vite e cuscinetto',3.4,500,'end')+
+      text(271,167,lip?'Accesso alla gola e tenuta del labbro':r.through?'Lato di uscita e spazio per la mano':'Labbro, appiglio e fondo residuo',3.4,500,'end')+
       text(271,173,'Controlla dima, sporgenza e guida reali.',3.4,500,'end')
   }else svg+=gripFace(page)
   return svg+line(1,180,275,180)+text(4,185.5,'INCASTRO    /    '+o.id+'    /    Riscontro in mm',3.4,700)+

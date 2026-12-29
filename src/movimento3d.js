@@ -51,7 +51,7 @@ export function travelBox(m,closed,only){
   const box=closed.clone()
   for(const step of [.5,1]){
     const transforms=motions(m,step,only)
-    for(const o of [...m.parts.filter(q=>q.drawer),...movingDoors(m)]){
+    for(const o of [...m.parts.filter(q=>q.drawer||q.travel||q.moveWith),...movingDoors(m)]){
       if(!transforms.has(o.id))continue
       const lo=new V(...o.xyz)
       box.union(new Box3(lo,lo.clone().add(new V(...o.size))).applyMatrix4(transforms.get(o.id)))

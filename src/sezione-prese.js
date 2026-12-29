@@ -8,8 +8,8 @@ export function recessCenter(o){
 }
 
 // Intersezioni della stessa successione di profili usata dalla maglia.
-// Le fasce rettangolari conservano il fondo delle tasche cieche e
-// permettono di selezionare solo il legno rimasto sul piano di sezione.
+// Le fasce seguono anche il ritorno sotto il labbro e permettono di
+// selezionare solo il legno rimasto sul piano di sezione.
 export function recessSections(o,axis,c){
   const r=o.recess,center=recessCenter(o),dims=[r.w,r.h]
   const face=o.xyz[2]+(o.turned?0:o.t),dir=o.turned?1:-1

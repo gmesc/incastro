@@ -94,7 +94,17 @@
 .boardList,.columnBands{display:grid;gap:12px;min-width:0}
 .boardRow,.columnBand,.backChoice,.moduleLine{display:grid;align-items:end;gap:12px;min-width:0}
 .boardRow{grid-template-columns:56px repeat(3,minmax(0,1fr))}
-.boardRow.widths{grid-template-columns:80px repeat(2,minmax(0,1fr))}
+.boardRow.widths{grid-template-columns:80px repeat(3,minmax(0,1fr))}
+.boardRow.depthRow{grid-template-columns:48px repeat(4,minmax(0,1fr))}
+.boardList{container-type:inline-size}
+@container (max-width:535px){
+  #projectPath #flowFields .boardRow.depthRow{grid-template-columns:46px repeat(2,minmax(0,1fr));gap:7px 10px;padding-block:6px;border-bottom:1px solid var(--line)}
+  #projectPath .boardRow.depthRow>strong{grid-row:span 2;align-self:center}
+}
+@container (max-width:425px){
+  #projectPath #flowFields .boardRow.widths{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  #projectPath #flowFields .boardRow.widths>strong{grid-column:1/-1;height:auto}
+}
 .boardRow>strong{font-size:15px;font-weight:580;display:flex;height:45px;align-items:center}
 .columnBand{grid-template-columns:1.3fr 1fr auto;gap:16px}
 .columnBand>div{display:grid;gap:5px;color:var(--sub);font-size:13px}

@@ -10,6 +10,8 @@ import {assess,associate,unlink,proposeBoard,hardwareDraft,cupPattern,firstScrew
 import {projectArticles} from '../src/shop.js'
 import {specs} from '../src/shop-schede.js'
 import {sample3D} from '../src/shop3d.js'
+import {camCatalogue} from '../src/eccentrici.js'
+import {fastenerInfo} from '../src/fissaggi.js'
 import {plan} from '../src/tagli.js'
 import {evaluate,materialBalance} from '../src/assistente.js'
 import {sawWork} from '../src/seghe.js'
@@ -236,6 +238,25 @@ test('Shop · attaccaglie, binario e acquisto per coppia, retro e diametri effet
   assert.equal(design(next).mount.railHeight,30)
   assert.equal(next.fittings.length,2)
   assert.equal(readProject(next).hanging.railSpec.maxWidth,2100)
+})
+test('Shop · le varianti Minifix mostrano i solidi e le quote della ferramenta scelta',()=>{
+  const list=readShop(camCatalogue())
+  assert.equal(list.length,8)
+  for(const a of list){
+    const sample=sample3D(a),box=new Box3().setFromObject(sample)
+    const data=a.raw.lavorazioni_montaggio
+    const text=fastenerInfo(a,18).items.join(' ')
+    if(a.raw.famiglia==='cam'){
+      assert.match(text,/Asse dalla faccia/)
+      assert.ok(Math.abs(box.max.y-box.min.y-data.profondita_min_mm)<.5)
+    }else{
+      assert.match(text,/Centro B dalla costa/)
+      assert.match(text,/Lunghezza filetto/)
+      assert.equal(box.min.x,-a.raw.specifiche_tecniche.lunghezza_filetto_mm)
+      assert.equal(box.max.x,data.distanza_foratura_mm-2)
+    }
+    sample.traverse(c=>{c.geometry?.dispose();c.material?.dispose()})
+  }
 })
 test('Shop · solidi 3D finiti per famiglie note e nessuna forma inventata per oggetti sconosciuti',()=>{
   const list=readShop(source)

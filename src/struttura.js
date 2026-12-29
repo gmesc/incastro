@@ -18,6 +18,13 @@ export function setThickness(owner,key,index,value){
   if(ts.length)owner[key]=ts
   else delete owner[key]
 }
+export function trimDepth(owner,key,n){
+  if(!owner[key])return
+  const list=owner[key].slice(0,n)
+  while(list.length&&!list.at(-1))list.pop()
+  if(list.length)owner[key]=list
+  else delete owner[key]
+}
 export function netWidth(p,count,band=p){
   let w=p.w-2*p.t
   for(let j=0;j<count-1;j++)w-=dividerT(p,j,band)
@@ -101,8 +108,8 @@ export function checkRows(p,range){
   }
 }
 export function copyRows(r){
-  return {levels:r.levels.slice(),...(r.shelfT?{shelfT:r.shelfT.slice()}:{}),...(r.loads?{loads:r.loads.slice()}:{}),
-    bands:r.bands.map(b=>({count:b.count,widths:b.widths.slice(),...(b.dividerT?{dividerT:b.dividerT.slice()}:{})}))}
+  return {levels:r.levels.slice(),...(r.shelfDepth?{shelfDepth:r.shelfDepth.slice()}:{}),...(r.shelfT?{shelfT:r.shelfT.slice()}:{}),...(r.loads?{loads:r.loads.slice()}:{}),
+    bands:r.bands.map(b=>({count:b.count,widths:b.widths.slice(),...(b.dividerDepth?{dividerDepth:b.dividerDepth.slice()}:{}),...(b.dividerT?{dividerT:b.dividerT.slice()}:{})}))}
 }
 export function localThickness(p,id,value){
   const [i,j]=id.slice(1).split('.').map(x=>Number(x)-1)
@@ -153,12 +160,13 @@ export function startRows(p,n=2){
   p.widths=[]
   p.fixed=true
   delete p.dividerT
+  delete p.dividerDepth
   delete p.matching
   reindex(p,()=>null)
 }
 function reindex(p,index){
   const mapped=id=>{
-    const match=/^(vano|A|D|CF|CS|CD|CI|CB|CR)(\d+)(\.\d+)?$/.exec(id)
+    const match=/^(vano|A|D|SV|CF|CS|CD|CI|CB|CR)(\d+)(\.\d+)?$/.exec(id)
     if(!match)return id
     const [,prefix,k,tail]=match,next=index(+k-1)
     if(next==null||prefix==='D'&&bayFrame(p,next).last)return null
@@ -181,6 +189,7 @@ export function resizeRows(p,n){
     const room=p.h-p.base-2*p.t-last
     for(let i=1;i<=n-old;i++)r.levels.push(round(last+Math.round(room*10*i/(n-old+1))/10))
   }
+  trimDepth(r,'shelfDepth',n)
   for(const key of ['shelfT','loads'])if(r[key])r[key]=r[key].slice(0,n)
   r.bands=r.bands.slice(0,n+1)
   while(r.bands.length<n+1)r.bands.push(newBand())
@@ -196,6 +205,7 @@ export function resizeBand(p,row,n){
   if(!delta)return
   const start=bands.slice(0,row).reduce((v,r)=>v+r.count,0)
   if(b.dividerT)b.dividerT=b.dividerT.slice(0,n-1)
+  trimDepth(b,'dividerDepth',n-1)
   b.count=n
   if(b.widths.length){
     b.widths=b.widths.slice(0,n-1)

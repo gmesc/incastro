@@ -65,6 +65,7 @@ def package():
         "deploy/provision.php",
         "server/index.php",
         "server/access.php",
+        "server/mcp.php",
         "server/limits.php",
         "server/htaccess",
         "login/index.html",
@@ -80,7 +81,7 @@ def package():
         require(
             name == "index.html"
             or re.fullmatch(
-                r"assets/[a-z0-9-]+\.[0-9a-f]{16}\.(?:webp|wasm|bin|js|json)", name
+                r"assets/[a-z0-9-]+\.[0-9a-f]{16}\.(?:webp|wasm|bin|js|json|css)", name
             ),
             "Percorso non consentito.",
         )

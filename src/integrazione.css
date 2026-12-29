@@ -8,20 +8,20 @@
 #stage #modelExtra:not(.mt-view) > button.link{width:auto;flex:none;padding-inline:9px;font-size:12px}
 #stage #pieceCam{left:var(--edge);top:var(--edge)}
 #stage .float [hidden],#stage .float[hidden],#fronts[hidden]{display:none!important}
-#stage #selected:not(:empty){gap:5px}
+#stage #selected:not(:empty){gap:5px;height:max-content}
 #stage #moreViews{display:none}
 #extraViews{display:contents}
-#stage #editJoints,#stage #kitView,#stage #emptyLocks{white-space:nowrap;font-size:13px;padding-inline:8px}
-@media(max-width:699px){
+#stage #manageComponents,#stage #editJoints,#stage #kitView,#stage #emptyLocks{white-space:nowrap;font-size:13px;padding-inline:8px}
+@container (max-width:939px){
   #stage #moreViews{display:flex}
-  #stage #moreViews[aria-expanded=true]+#extraViews:has(:is(#kitView,#editJoints):not([hidden])){flex-wrap:wrap;width:min(315px,calc(100vw - 22px));height:auto}
-  #stage #extraViews:has(:is(#kitView,#editJoints):not([hidden])) button{height:34px}
+  #stage #moreViews[aria-expanded=true]+#extraViews:has(:is(#manageComponents,#kitView,#editJoints):not([hidden])){flex-wrap:wrap;width:min(315px,calc(100vw - 22px));height:auto}
+  #stage #extraViews:has(:is(#manageComponents,#kitView,#editJoints):not([hidden])) button{height:34px}
   #extraViews{display:none}
   #stage #options:has(#moreViews[aria-expanded=true]){z-index:6}
   #moreViews[aria-expanded=true]+#extraViews{position:absolute;display:flex;right:-1px;top:calc(100% + 6px);padding:3px;height:42px;background:white;border:1px solid var(--floatline);border-radius:12px;box-shadow:var(--lift)}
 }
 #hwSlide{min-width:40px;flex:1}
-#app[data-tab=model] #settings button.hw-launch{width:100%}
+#app[data-tab=model] #settings button.hw-launch{width:100%;height:auto;min-height:40px;padding:8px 10px;white-space:normal;line-height:1.28}
 #app[data-tab=model] #settings .line input{min-width:0}
 #app[data-tab=model] #settings .note{overflow-wrap:anywhere}
 #app[data-tab=model] #settings .block .link{white-space:normal;text-align:left}

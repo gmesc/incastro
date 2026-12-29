@@ -11,7 +11,7 @@ export async function stageWeb(target){
     throw Error('Rigenera la versione web di Incastro.')
   await mkdir(resolve(target,'assets'),{recursive:true})
   for(const [path,meta] of Object.entries(assets)){
-    if(path!=='index.html'&&!/^assets\/[a-z0-9-]+\.[a-f0-9]{16}\.(bin|webp|js|json|wasm)$/.test(path))throw Error('Risorsa non ammessa.')
+    if(path!=='index.html'&&!/^assets\/[a-z0-9-]+\.[a-f0-9]{16}\.(bin|webp|js|json|wasm|css)$/.test(path))throw Error('Risorsa non ammessa.')
     const content=await readFile(resolve(source,path))
     if(content.length!==meta.bytes||hash(content)!==meta.sha256)throw Error('Risorsa non integra.')
     await writeFile(resolve(target,path),content)

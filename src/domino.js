@@ -143,11 +143,15 @@ function proposal(p,parts,connections,groove,D,auto){
     const profile=auto?local.at(light?-2:-1):local.find(o=>o.key===cfg.size)
     if(!profile)return {error:c.edge+' ↔ '+c.face+' · Nessun DOMINO compatibile con '+fmt(a.t)+' mm in costa e '+fmt(face.t)+' mm in faccia. Controlla spessori, riferimento e frese.'}
     if((cfg.machine==='xl'||cfg.depthMode==='shallow')&&a.size[['sx','dx'].includes(c.end)?0:1]<2*profile.edgeDepth+3)return null
-    const setback=shelf||a.role==='divider'?round(-a.xyz[2]-a.size[2]):0
+    // Le distanze dei centri partono dal primo punto di contatto reale.
+    // Una faccia corta può iniziare dietro la costa del pannello accostato.
+    const fromEdge=round(-a.xyz[2]-a.size[2]),fromFace=round(-face.xyz[2]-face.size[2])
+    const setback=Math.max(fromEdge,fromFace)
+    const offsets=fromFace?{edgeOffset:round(setback-fromEdge),faceOffset:round(setback-fromFace)}:{}
     const usable=groove?Math.min(c.length,round(D-groove.offset-groove.width-setback)):c.length
     const byLoad=shelf?1+Math.ceil(total/cfg.step):2
     const pitchMin=Math.max(40,profile.width+relief+2*profile.d)
-    return {...c,setback,at:round(c.lo+profile.fromLow),profile,usable,force,kg,mass,total,light,byLoad,pitchMin,relief}
+    return {...c,setback,...offsets,at:round(c.lo+profile.fromLow),profile,usable,force,kg,mass,total,light,byLoad,pitchMin,relief}
   })
   const error=rows.find(r=>r?.error)
   if(error)return empty(error.error)

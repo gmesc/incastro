@@ -40,7 +40,7 @@ function frameParts(unit){
     throw Error(id+' · Imposta i kit per tutta la composizione, dopo l’unione dei pannelli.')
   return model.parts.filter(o=>['side','top','bottom'].includes(o.role)).map(o=>{
     const xyz=[unit.x,unit.y,unit.z+q.d-projection(q)].map((x,j)=>round(x+o.xyz[j]))
-    return {...o,mat:o.mat||q.mat,xyz,size:o.size.slice(),sources:[{unit,o}]}
+    return {...o,mat:o.mat||q.mat,xyz,size:o.size.slice(),sources:[{unit,o,xyz:xyz.slice()}]}
   })
 }
 
@@ -64,6 +64,30 @@ function runs(parts,axis){
     prev.sources.push(...p.sources)
   }
   return rows
+}
+
+// Cilindri, sagome e accessori hanno coordinate locali al pannello.
+// Il pezzo condiviso ha una nuova origine. Ogni sorgente conserva il
+// proprio intervallo di identificativi per la selezione dal modello.
+function attachOperations(panel,sources){
+  delete panel.operations
+  let offset=0
+  for(const {unit,o,xyz} of sources){
+    if(!o.operations?.length)continue
+    unit.sharedDetails??={}
+    unit.sharedDetails[o.id]={part:o,offset}
+    const delta=xyz.map((v,k)=>round(v-panel.xyz[k]))
+    const move=(v,k)=>delta[k]?v+delta[k]:v
+    for(const op of o.operations){
+      const solids=op.solids.map(s=>{
+        if(s.kind==='item')offset++
+        const [u,v]=[[2,1],[0,2],[0,1]][s.axis]
+        return {...s,lo:move(s.lo,s.axis),hi:move(s.hi,s.axis),loop:s.loop.map(([a,b])=>[move(a,u),move(b,v)])}
+      })
+      const note=unit.id+' · '+o.id+' · quote locali · '+op.note
+      ;(panel.operations??=[]).push({...op,note,solids,...(op.opening?{sourceModule:unit.id+'-'}:{})})
+    }
+  }
 }
 
 export function shareFrames(frame,options){
@@ -105,6 +129,7 @@ export function shareFrames(frame,options){
         unit.shared??={}
         unit.shared[o.id]=id
       }
+      attachOperations(panel,sources)
       panel.xyz[2]=round(panel.xyz[2]-d)
       common.push({...panel,id,name,role:axis?'divider':'shelf',a:panel.size[axis]})
     }

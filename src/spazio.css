@@ -1,4 +1,5 @@
-/* Testata. Il marchio apre i file, il nome apre il percorso corrente. */
+/* Testata. Il nome si accorcia prima di spingere le azioni fuori dalla griglia. */
+#app>header{min-width:0}
 header{padding-inline:var(--edge);border-color:var(--line);gap:var(--edge);justify-content:flex-start}
 .titlebar{gap:clamp(12px,1.4vw,22px)}
 #file.brand{flex:none;padding:0 4px;margin-left:-5px}

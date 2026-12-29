@@ -10,6 +10,20 @@ export function frontZones(b){
   return [...(r?[{first:0,last:0,count:r.count,heights:r.heights,...coverFields(r)}]:[]),
     ...(b.doors?[{first:r?1:0,last:b.n,doors:b.doors}]:[])]
 }
+// Le sponde personalizzate appartengono alla coppia (spazio, cassetto).
+// Una pila in uno spazio diverso mantiene le proprie scelte.
+export function trimSides(b){
+  if(!b.sideHeights)return
+  b.sideHeights=b.sideHeights.filter(o=>o.index<(zoneAt(b,o.space)?.count||0))
+  if(!b.sideHeights.length)delete b.sideHeights
+}
+export function sideHeight(b,space,index,value,all=false){
+  if(all){b.drawers.height=value;delete b.sideHeights;return}
+  const list=(b.sideHeights||[]).filter(o=>o.space!==space||o.index!==index)
+  if(value)list.push({space,index,height:value})
+  if(list.length)b.sideHeights=list.sort((a,b)=>a.space-b.space||a.index-b.index)
+  else delete b.sideHeights
+}
 export const zoneAt=(b,j)=>frontZones(b).find(z=>z.first<=j&&j<=z.last)
 export const handOptions=[['sx','A sinistra'],['dx','A destra']]
 export const hinged=o=>o?.role==='door'&&!o.slide&&o.drive?.type!=='drop'
@@ -62,11 +76,23 @@ export function frontBounds(p,levels,z,f,i=0){
 }
 export const shelfCovered=(b,j)=>frontZones(b).some(z=>z.doors&&z.first<=j&&j<z.last)
 export function copyZones(b){
-  return {...(b.hand?{hand:b.hand}:{}),...(b.zones?{zones:b.zones.map(({first,last,doors,count,heights,hand,covers})=>
+  return {...(b.sideHeights?{sideHeights:b.sideHeights.map(({space,index,height})=>({space,index,height}))}:{}),...(b.hand?{hand:b.hand}:{}),...(b.zones?{zones:b.zones.map(({first,last,doors,count,heights,hand,covers})=>
     doors?{first,last,doors,...(hand?{hand}:{})}:{first,last,count,heights:[...heights],...coverFields({count,covers})})}:{})}
 }
 export function checkZones(b,range){
   if(b.hand!==undefined)checkHand(b.hand)
+  if(b.sideHeights!==undefined){
+    const used=new Set()
+    if(!Array.isArray(b.sideHeights)||b.sideHeights.length>8*(b.n+1))throw Error('Controlla le altezze delle sponde.')
+    for(const o of b.sideHeights){
+      if(!o||!Number.isInteger(o.space)||o.space<0||o.space>b.n||!Number.isInteger(o.index)||o.index<0||
+        o.index>=8||used.has(o.space+'-'+o.index))throw Error('Riferimento del cassetto non valido.')
+      used.add(o.space+'-'+o.index)
+      range(o.height,10,4000,'Altezza delle sponde')
+    }
+    if(!b.drawers||b.zones&&!Array.isArray(b.zones)||b.sideHeights.some(o=>o.index>=(zoneAt(b,o.space)?.count||0)))
+      throw Error('Scegli un cassetto esistente per modificare le sponde.')
+  }
   if(b.zones===undefined)return
   const fail=()=>{throw Error('Controlla gli spazi assegnati ad ante e cassetti. Ogni spazio può avere un solo frontale o una sola pila di cassetti.')}
   if(!Array.isArray(b.zones)||!b.zones.length||b.zones.length>b.n+1)fail()

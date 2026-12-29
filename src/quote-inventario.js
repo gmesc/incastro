@@ -17,7 +17,7 @@ const labels={
   'c.clipDepth':'Profondità preforo clip','c.hookDepth':'Profondità per il gancio',
   'r.caseDepth':'Profondità sul fianco','r.boxDepth':'Profondità sulla sponda',
   'c.clipD':'Ø preforo clip','r.caseD':'Ø sul fianco','r.boxD':'Ø sulla sponda',
-  'h.plateD':'Ø basetta','h.fixD':'Ø vite tazza','h.cup':'Ø tazza','h.rim':'Margine tazza',
+  'h.plateD':'Ø basetta','h.fixD':'Ø vite tazza','h.cup':'Ø tazza','h.rim':'Distanza dal bordo alla tazza',
   'h.plateSetback':'Asse basetta dal retro anta','h.plateDepth':'Profondità basetta',
   'h.fixDepth':'Profondità viti tazza','h.cupDepth':'Profondità tazza'
 }

@@ -1,23 +1,68 @@
 import * as T from 'three'
 import {mats} from './mobile.js'
 
-// Più moduli possono usare finiture diverse. Ogni scena carica una volta
-// ciascuna delle cinque mappe, riutilizzando le immagini dei campioni.
+// Il banco, l'anteprima e lo Shop usano contesti WebGL distinti. Decodifica
+// una sola volta la venatura intera e rilasciala con l'ultima vista.
+const samples=new WeakMap()
+function sample(img){
+  let entry=samples.get(img)
+  if(!entry){
+    entry={users:0}
+    samples.set(img,entry)
+    img.loading='eager'
+    entry.ready=readSample(img).then(pixels=>{
+      if(!entry.users){pixels?.close?.();return}
+      return entry.pixels=pixels
+    })
+  }
+  entry.users++
+  return entry
+}
+async function readSample(img){
+  if(!img.complete)await new Promise(resolve=>{
+    const done=()=>{
+      img.removeEventListener('error',done)
+      img.removeEventListener('load',done)
+      resolve()
+    }
+    img.addEventListener('error',done)
+    img.addEventListener('load',done)
+  })
+  if(!img.naturalWidth)return
+  // WebGL ignora flipY se riceve un ImageBitmap. Ribalta i pixel alla lettura.
+  if(typeof createImageBitmap==='function'){
+    try{return await createImageBitmap(img,{imageOrientation:'flipY',premultiplyAlpha:'none'})}
+    catch{} // Il percorso classico usa direttamente il campione HTML.
+  }
+  return img
+}
+function plain(key){
+  const c=document.createElement('canvas')
+  c.width=c.height=1
+  const ctx=c.getContext('2d')
+  if(ctx){ctx.fillStyle=mats[key][1];ctx.fillRect(0,0,1,1)}
+  return c
+}
+
 export function superfici(renderer,draw){
   const maps=new Map()
   function texture(key){
-    if(maps.has(key))return maps.get(key)
+    if(maps.has(key))return maps.get(key).map
     const img=document.querySelector('#finishes [data-wood="'+key+'"] img')
     if(!img)return null
-    img.loading="eager"
-    const map=new T.Texture(img)
+    const entry=sample(img)
+    const map=new T.Texture(entry.pixels||plain(key))
     map.colorSpace=T.SRGBColorSpace
     map.wrapS=map.wrapT=T.MirroredRepeatWrapping
     map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
-    const ready=()=>{map.needsUpdate=true;draw()}
-    if(img.complete&&img.naturalWidth)ready()
-    else img.addEventListener('load',ready,{once:true})
-    maps.set(key,map)
+    map.needsUpdate=true
+    maps.set(key,{map,img,entry})
+    if(!entry.pixels)entry.ready.then(pixels=>{
+      if(!pixels||maps.get(key)?.map!==map)return
+      // La memoria WebGL della tinta provvisoria da 1 px non è ridimensionabile.
+      map.dispose()
+      map.image=pixels;map.needsUpdate=true;draw()
+    })
     return map
   }
   const apply=(mat,key,selected,flags,tint)=>{
@@ -26,7 +71,16 @@ export function superfici(renderer,draw){
     mat.map=map
     mat.color.set(selected?(flags.section?'#f1aa38':'#46bdf6'):flags.technical?'#fafbfa':tint||(map?0xffffff:mats[key][1]))
   }
-  apply.dispose=()=>{for(const map of maps.values())map.dispose();maps.clear()}
+  apply.dispose=()=>{
+    for(const {map,img,entry} of maps.values()){
+      map.dispose()
+      if(--entry.users===0){
+        entry.pixels?.close?.()
+        samples.delete(img)
+      }
+    }
+    maps.clear()
+  }
   return apply
 }
 // Sul bordo a vista del multistrato alterna le facce delle impiallacciature.

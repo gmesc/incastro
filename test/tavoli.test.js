@@ -20,7 +20,7 @@ test('Shop · quattro categorie e campioni per la ferramenta dei tavoli',()=>{
     assert.ok(scene.children.length)
     assert.ok(!assess(item,newProject(),design(newProject())).ok)
   }
-  const storage=new Map([['incastro.shop.v1','[]'],['incastro.shop.v1.cucina-officina-1','1'],['incastro.shop.v1.fissaggi-2','1']])
+  const storage=new Map([['incastro.shop.v1','[]'],['incastro.shop.v1.cucina-officina-1','1'],['incastro.shop.v1.fissaggi-2','1'],['incastro.shop.v1.aperture-1','1'],['incastro.shop.v1.minifix-1','1']])
   const memory={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}
   const loaded=shopLibrary(stock,memory)
   assert.equal(loaded.rows.length,8)

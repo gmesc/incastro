@@ -25,7 +25,7 @@ export function usableMeasures(q,m){
     return [['Fra le pareti',dimsMM(q.w-2*q.t,q.d-2*q.t)],['Altezza interna',mm(q.h-caps.length*q.t)]]
   }
   if(q.builtin&&m.niche)return [['Nicchia · L × H × P',dimsMM(m.niche.w,m.niche.h,m.niche.d)]]
-  const rows=[['Cassa senza zoccolo',mm(q.h-q.base)],['Luce verticale',mm(m.H)],['Profondità interna',mm(m.innerD)]]
+  const rows=[[q.details?.some(d=>d.id==='casters')?'Cassa senza ruote':'Cassa senza zoccolo',mm(q.h-q.base)],['Luce verticale',mm(m.H)],['Profondità interna',mm(m.innerD)]]
   if(m.smart&&m.smart.covered<m.smart.total)rows.push(['Vani senza schiena',mm(m.D)])
   const shelves=m.parts.filter(o=>o.role==='shelf')
   if(shelves.length)rows.push(['Profondità ripiani',span(shelves.map(o=>o.size[2]))])

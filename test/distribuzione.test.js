@@ -26,6 +26,11 @@ test('Host statico · index piccolo, risorse locali con impronta e nessun codice
   const index=files.get('index.html').toString()
   assert.ok(Buffer.byteLength(index)<400000)
   assert.ok(!index.includes('TesseractCore'))
+  const link=index.match(/<link rel="stylesheet" href="(assets\/stile\.[a-f0-9]{16}\.css)" integrity="([^"]+)">/)
+  assert.ok(link)
+  const style=files.get(link[1])
+  assert.match(style.toString(),/\.direct-quote/)
+  assert.equal(link[2],'sha256-'+createHash('sha256').update(style).digest('base64'))
   const scripts=index.match(/script-src ([^;]+)/)[1]
   assert.doesNotMatch(scripts,/'unsafe-inline'|'unsafe-eval'/)
   for(const name of ['shop-seed','ocr-worker','ocr-ita','pdf-modules','kernel']){

@@ -1,4 +1,4 @@
-import {readKitchen,assemble,isWall,moduleCode} from './cucina.js'
+import {readKitchen,assemble,isWall,moduleCode,followStack} from './cucina.js'
 import {mats,fmt,round,widthsOf} from './mobile.js'
 import {palette} from './finiture.js'
 import {plinthDefaults} from './rinforzi.js'
@@ -293,8 +293,11 @@ export function islandDialog(api,file,save){
 }
 
 export function positionDialog(api,file,active,save){
-  const next=structuredClone(file)
-  let i=active
+  let next=structuredClone(file),i=active
+  function move(trial,reflow=false){
+    const before=assemble(readKitchen(next))
+    next=readKitchen(followStack(trial,before,i,reflow))
+  }
   function draw(){
     const units=modulePositions(next,isWall),u=units[i]
     const html=pick('selected','Volume da posare',i,units.map(v=>[v.index,moduleCode(v.index)+' · '+v.q.name]))+
@@ -303,28 +306,40 @@ export function positionDialog(api,file,active,save){
         num('out','Distacco dal dorso',u.out||0)+(!u.q.base?num('rise','Quota da terra',u.rise||0):'')),2)+
       (!u.wall&&!u.q.base?row(button('floor','A terra','link')+button('stack','Sopra il volume precedente','link')):'')+
       (!u.wall?num('jointGap','Intercapedine fra le file',next.jointGap||0):'')+
-      notice('I moduli alla stessa quota si accostano da sinistra nella loro fila. Il distacco sposta la cassa verso l’esterno. Per sovrapporre una cassa togli prima il suo zoccolo.')+
+      notice('I moduli alla stessa quota si accostano da sinistra nella loro fila. Il distacco sposta la cassa verso l’esterno. Per sovrapporre una cassa togli prima il suo zoccolo. I moduli in appoggio seguono la quota del volume sottostante.')+
       '<div data-preview aria-live="polite"></div>'+bar(cancel()+applyButton('Applica posizioni'))
     const form=toolDialog(api,'Disponi i volumi','ixPosition',html,(cmd,el)=>{
       if(cmd==='save'){save(readKitchen(next),i);api.close();return}
       if(cmd==='cancel'){api.close();return}
       const entry=next.modules[i]
       if(cmd==='floor'||cmd==='stack'){
+        const trial=structuredClone(next)
         if(cmd==='stack'){
           const snapshot=modulePositions(next,isWall),prev=snapshot[i-1]
           if(!prev||prev.wall)throw Error('Serve prima un volume di appoggio.')
-          const trial=structuredClone(next)
           const rise=next.sharedPanels?round(prev.top-prev.q.t):prev.top
           Object.assign(trial.modules[i],{side:prev.side||'front',rise,out:prev.out||0,space:0})
           const place=modulePositions(trial,isWall)[i]
           const cursor=next.sharedPanels&&place.x&&place.x!==prev.x?round(place.x+entry.q.t):place.x
           if(cursor>prev.x)throw Error('Un altro volume occupa la fila sopra il precedente.')
-          Object.assign(entry,trial.modules[i],{space:round(prev.x-cursor)})
-        }else delete entry.rise
+          trial.modules[i].space=round(prev.x-cursor)
+        }else delete trial.modules[i].rise
+        move(trial,true)
         draw();return
       }
       if(cmd!=='change')return
       if(el.name==='selected'){i=Number(el.value);draw();return}
+      if(el.name==='rise'){
+        const trial=structuredClone(next)
+        trial.modules[i].rise??=0
+        try{
+          patch(trial.modules[i],el)
+          move(trial)
+          form.elements.space.value=fmt(next.modules[i].space)
+          live()
+        }catch(e){el.setCustomValidity(e.message);throw e}
+        return
+      }
       const target=['jointGap','level'].includes(el.name)?next:entry
       if(!Object.hasOwn(target,el.name))target[el.name]=0
       patch(target,el);live()

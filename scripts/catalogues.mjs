@@ -1,5 +1,7 @@
 import {readFile} from 'node:fs/promises'
 import {tableCatalogue} from '../src/famiglie.js'
+import {openerCatalogue} from '../src/aperture.js'
+import {camCatalogue} from '../src/eccentrici.js'
 import {readShop} from '../src/shop-dati.js'
 
 // Elenco esplicito: copiare un import nella cartella non lo rende distribuibile.
@@ -9,7 +11,7 @@ export async function catalogues({local=false,empty=false,personal=new URL('../D
   if(empty)return []
   const stock=await load(new URL('../src/catalogo-base.json',import.meta.url))
   for(const name of included)stock.push(await load(new URL('../Cataloghi/'+name+'.json',import.meta.url)))
-  stock.push(tableCatalogue())
+  stock.push(tableCatalogue(),camCatalogue(),openerCatalogue())
   readShop(stock)
   if(!local)return stock
   let extra

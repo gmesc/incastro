@@ -1,9 +1,10 @@
+import {frontLinks} from './riferimenti-pezzi.js'
 import {openingDepth} from './schiene-smart.js'
 import {bayTitle} from './struttura.js'
 import {levelsOf,widthsOf,innerDepth,validate,fromTemplate,newProject} from './mobile.js'
 import {drawerDefaults,drawerStack,hingeDefaults,ensureHinge,guideClearance} from './ferramenta.js'
 import {frontPlan,frontDefaults} from './posa.js'
-import {frontZones,frontBounds,zoneAt,spaceBounds,spaceName,zoneName,setDoorHand} from './spazi.js'
+import {trimSides,frontZones,frontBounds,zoneAt,spaceBounds,spaceName,zoneName,setDoorHand} from './spazi.js'
 import {setDrawerFields,drawerFields,resizedCovers} from './frontali-cassetti.js'
 import {round,fmt} from './misure.js'
 
@@ -23,9 +24,9 @@ export function spaceChoices(p,i,whole=true){
 // il frazionamento al decimo di mm e l'eventuale frontale interno.
 export function drawerLimit(p,i,j,profile=p.bays[i].drawers||drawerDefaults(),adjust){
   const b=p.bays[i]
-  if(!Number.isInteger(j)||j>b.n||j< -1)return 0
+  if(!Number.isInteger(j)||j>b.n||j< -1||b.partitions?.some(s=>s.space===j||j<0))return 0
   const current=zoneAt(b,Math.max(0,j))
-  const r={...profile,heights:profile===b.drawers?current?.heights||[]:profile.heights}
+  const r={...profile,sideHeights:b.sideHeights?.filter(o=>o.space===j),heights:profile===b.drawers?current?.heights||[]:profile.heights}
   const q={...p,bays:p.bays.map((v,k)=>i!==k?v:{...b,drawers:r,...(j<0?{n:0,doors:0,levels:[]}: {})})}
   if(adjust)adjust(q)
   const target=q.bays[i],f=frontPlan(q,target),levels=levelsOf(q,target),at=Math.max(j,0)
@@ -48,6 +49,7 @@ export function replaceZone(b,j,assignment){
   // Mantieni i codici delle ante superiori e delle finiture a loro assegnate.
   if(!b.zones&&b.drawers&&j===0&&assignment?.count){
     b.drawers=setDrawerFields({...b.drawers},assignment)
+    trimSides(b)
     return
   }
   const zones=[]
@@ -70,12 +72,14 @@ export function replaceZone(b,j,assignment){
   else b.drawers=setDrawerFields(b.drawers||drawerDefaults(),first)
   if(zones.length&&b.n)b.zones=zones
   else delete b.zones
+  trimSides(b)
 }
 export function assignSpace(p,i,j,type,count=1){
   if(p.builtin||p.family)throw Error('Usa la configurazione specifica di questo modello.')
   const next=structuredClone(p),b=next.bays[i]
   let assignment
   if(type==='drawers'){
+    if(b.partitions?.some(s=>s.space===j||j<0))throw Error('Rimuovi il separatore verticale prima di inserire cassetti nello stesso spazio.')
     const max=drawerLimit(p,i,j)
     if(!max)throw Error('Spazio insufficiente per la guida e i giochi. Aumenta la luce o modifica il profilo.')
     if(!Number.isInteger(count)||count<1)throw Error('Scegli il numero di cassetti.')
@@ -87,6 +91,7 @@ export function assignSpace(p,i,j,type,count=1){
     ensureHinge(b)
   }else if(type!=='open')throw Error('Scegli un frontale.')
   replaceZone(b,j,assignment)
+  frontLinks(p,next,i)
   return validate(next)
 }
 

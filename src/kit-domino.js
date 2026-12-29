@@ -1,3 +1,4 @@
+import {fmt} from './misure.js'
 import {connectors,caps8,caps14} from './parco.js'
 import {mechanical} from './serraggio.js'
 
@@ -10,7 +11,7 @@ export function kitInfo(plan,g){
   const sides=[[holes[0],holes[1]]]
   if(middle||flat)sides.push(holes.slice(-2))
   const wide=sides.filter(([,cam])=>cam.width===30.5).length
-  return {id:g.id,key:g.key,name:connectors[g.key][0],members:g.members,d,sides,flat,middle,lr,
+  return {id:g.id,key:g.key,name:holes[0].system||connectors[g.key][0],members:g.members,d,sides,flat,middle,lr,
     anchor:flat?null:holes[2],wide,estimated:holes.some(h=>h.estimated),cover,
     cap:mechanical(g.key)||cover==='none'?'':(d===8?'KV-AK D15 · '+caps8[cover]:'SV-AK D14 · '+caps14[cover])}
 }
@@ -20,11 +21,14 @@ export function kitInstructions(k){
   const entry=sides.map(([pin])=>pin.id+' '+pin.part).join(' e ')
   const access=sides.map(([,h])=>h.id+' '+h.part+' ('+h.side+')').join(' e ')
   const origin=anchor&&anchor.id+' '+anchor.part
-  if(k.key==='cam34')return [
-    'Verifica sul provino la dima Ø15 e il tirante abbinato. Asse a 9,5 mm dalla faccia di accesso. Centro a 34 mm dalla costa (+0,5 / −0,3).',
-    'Avvita il tirante nel preforo '+origin+' Ø5 profondo 11,5 mm. Inserisci l’eccentrico in '+access+' a 13,7 mm, con il riferimento verso il foro in costa.',
-    'Presenta i pezzi a secco, guida la testa in '+entry+' Ø8 e ruota l’eccentrico secondo la scheda del kit. Verifica la chiusura senza forzare.'
-  ]
+  if(k.key==='cam34'){
+    const [pin,cam]=sides[0],axis=Math.abs(pin.point[cam.axis]-cam.point[cam.axis])
+    return [
+      'Verifica sul provino la dima Ø'+cam.d+' e il tirante abbinato. Asse a '+fmt(axis)+' mm dalla faccia di accesso. Centro a '+fmt(pin.depth)+' mm dalla costa'+(cam.system?'. '+cam.job+' · '+anchor.job+'.':' (+0,5 / −0,3).'),
+      'Avvita il tirante nel preforo '+origin+' Ø'+anchor.d+' profondo '+fmt(anchor.depth)+' mm. Inserisci l’eccentrico in '+access+' a '+fmt(cam.depth)+' mm, con il riferimento verso il foro in costa.',
+      'Presenta i pezzi a secco, guida la testa in '+entry+' Ø'+pin.d+' e ruota l’eccentrico secondo la scheda del kit. Verifica la chiusura senza forzare.'
+    ]
+  }
   if(k.key==='m6')return [
     'Prova su scarto il barilotto centrato Ø10 × 14 e la vite M6 × 50 a testa svasata. Controlla filetto, lunghezza utile e svasatura.',
     'Inserisci il barilotto in '+access+' con il filetto allineato al passaggio '+entry+'.',

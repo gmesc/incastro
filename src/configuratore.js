@@ -4,7 +4,8 @@ import {drawerDefaults} from './ferramenta.js'
 import {drawerLimit} from './scelta-spazi.js'
 import {measureList,depthBudget,backCaption,bottomCaption,backDetail} from './ingombri.js'
 import {backHint,backOptions,dominoMode,insetOf,setBackMode,passNote} from './schiena.js'
-import {fasteningModes} from './serraggio.js'
+import {fasteningChoices,setFastening} from './serraggio.js'
+import {camFields,camSetting,setCam} from './eccentrici.js'
 import {backPass} from './domino.js'
 import {handOptions} from './spazi.js'
 import {readNum} from './quoteprofilo.js'
@@ -118,7 +119,8 @@ function formFields(q,action){
     number('w','Larghezza',q.w)+number('h','Altezza',q.h)+number('d','Profondità',q.d)+number('t','Spessore',q.t)+
     select('mat','Materiale',q.mat,Object.entries(mats).map(([id,[name]])=>[id,name]),2)+
     select('method',q.family?'Giunti':'Giunti della scocca',q.method,[['domino','DOMINO'],['none','Senza DOMINO']],2)+
-    (q.family?'':select('fastening','Serraggio',q.fastening||'mixed',fasteningModes,2))+
+    (q.family?'':select('fastening','Serraggio',q.fastening||(q.method==='none'?'manual':'domino'),fasteningChoices(q),2)+
+      '<div data-cam-fields class="setupSpan4 setupGrid" hidden></div>')+
     (q.table?number('topT','Spessore piano',q.table.topT,2)+number('inset','Sbalzo del piano',q.table.inset,2):'')+
     '</div>'+(q.family?'':'<p>Le misure esterne comprendono zoccolo, schiena e frontali. Le sporgenze di maniglie e DOMINO si aggiungono alla profondità.</p>'+
     structureFields(q)+baseFields(q)+cabinetFields(q))+'</div><div class="setupStudy"><div class="setupPreview"></div></div></div>'+
@@ -140,7 +142,7 @@ function bayChoices(q,get){
 
 // I parametri di laboratorio e le eventuali tariffe dello spessore
 // alternativo arrivano dalla stessa fabbrica che costruisce il modello.
-function readSetup(make,get){
+function readSetup(make,get,joints){
   const num=k=>readNum(get(k)),q=make(num('t'))
   q.name=get('projectTitle').trim()
   if(!q.name)throw Error('Dai un nome al nuovo progetto.')
@@ -150,7 +152,8 @@ function readSetup(make,get){
   q.grain=mats[q.mat][2]
   if(q.table)Object.assign(q.table,{topT:num('topT'),inset:num('inset')})
   if(q.family)return q
-  q.fastening=get('fastening')
+  setFastening(q,get('fastening'))
+  if(joints.eccentric)q.eccentric=joints.eccentric
   q.fixed=!!num('fixed')
   q.back=get('backMode')==='none'?0:num('back')
   if(dominoMode(get('backMode'))&&!(q.back>0))throw Error('Indica lo spessore reale di S1 in millimetri. La scelta dei tasselli è automatica.')
@@ -295,6 +298,15 @@ export function configureGallery(seed,apply,action='Crea mobile'){
     const form=setup.querySelector('form'),button=form.querySelector('#createProject')
     drafts.set(card,form)
     const get=k=>form.elements.namedItem(k).value
+    const joints={fastening:q.fastening,eccentric:q.eccentric}
+    function showJoints(){
+      const box=form.querySelector('[data-cam-fields]')
+      if(!box)return
+      setFastening(joints,get('fastening'))
+      box.innerHTML=camFields(joints,(...fields)=>select(...fields,4))
+      box.hidden=!box.childElementCount
+    }
+    showJoints()
     const status=form.querySelector('[role=status]'),drawing=form.querySelector('.setupPreview')
     form.elements.projectTitle.value=q.name
     const detail=form.querySelector('[data-back-detail]')
@@ -303,7 +315,7 @@ export function configureGallery(seed,apply,action='Crea mobile'){
       if(detail)detail.replaceChildren()
       if(!q.family)visibleFields(form,get,q)
       try{
-        const next=readSetup(make,get),ends=chooseEnds(form,next),model=design(next)
+        const next=readSetup(make,get,joints),ends=chooseEnds(form,next),model=design(next)
         for(const [i,b] of next.bays.entries())if(b.drawers&&b.drawers.count>drawerLimit(next,i,0))
           throw Error('Vano '+(i+1)+' · Spazio insufficiente per le guide. Riduci i cassetti o aumenta le misure del vano.')
         drawing.innerHTML=preview(next,model)
@@ -326,6 +338,8 @@ export function configureGallery(seed,apply,action='Crea mobile'){
     form.oninput=e=>{
       if(!q.family){
         if(e.target.name==='fastening'&&get('fastening')==='domino')form.elements.method.value='domino'
+        if(camSetting(e.target.name))setCam(joints,e.target.name,e.target.value)
+        if(e.target.name==='fastening'||e.target.name==='camHousing')showJoints()
         const ask=dominoMode(get('backMode'))
         if(e.target.name==='back'&&!ask)plainBack=get('back')
         if(e.target.name==='backMode'){

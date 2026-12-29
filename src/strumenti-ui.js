@@ -26,7 +26,7 @@ export function patch(target,element){
 }
 export const applyButton=(label='Applica')=>`<button type="submit" class="primary">${esc(label)}</button>`
 export const toolForm=(id,content,cls='')=>`<form id="${id}" class="ix ${cls}">${content}<div class="ix-error" role="alert"></div></form>`
-export function bindToolForm(form,handle,{onError,settings}={}){
+export function bindToolForm(form,handle,{onError,settings,liveNumbers=false}={}){
   const out=form.querySelector('.ix-error')
   const sideError=settings?.querySelector('.ix-error')
   if(settings){
@@ -56,12 +56,27 @@ export function bindToolForm(form,handle,{onError,settings}={}){
     }
   }
   for(const area of settings?[form,settings]:[form]){
-    area.addEventListener('input',e=>e.target.setCustomValidity?.(''))
+    // Mostra la prova mentre si scrive. Al blur si convalida comunque la
+    // misura completa. Non sostituire i campi mentre il numero è parziale.
+    let pending=0
+    area.addEventListener('input',e=>{
+      const el=e.target
+      el.setCustomValidity?.('')
+      if(!liveNumbers||!el.hasAttribute('data-n')||e.isComposing)return
+      cancelAnimationFrame(pending)
+      try{numberOf(el)}catch{return}
+      pending=requestAnimationFrame(()=>{
+        if(area.isConnected&&area.contains(el)&&document.activeElement===el)dispatch('change',el,e)
+      })
+    })
     area.addEventListener('click',e=>{
       const btn=e.target.closest('[data-ix]')
       if(btn){e.preventDefault();dispatch(btn.dataset.ix,btn,e)}
     })
-    area.addEventListener('change',e=>{if(e.target.name)dispatch('change',e.target,e)})
+    area.addEventListener('change',e=>{
+      if(pending)cancelAnimationFrame(pending)
+      if(e.target.name)dispatch('change',e.target,e)
+    })
   }
   form.onsubmit=e=>{e.preventDefault();dispatch('save',e.submitter,e)}
   return form

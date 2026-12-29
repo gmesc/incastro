@@ -60,8 +60,20 @@ export function materials(file,model,warn=[],sand=file?.process?.sand!==false){
   const count=key=>model.connectors?.groups.filter(g=>g.key===key).length||0
   add('Vite M6 × 50',count('m6'),'pz','Testa svasata Ø12 a 90° · verifica su provino')
   add('Barilotto M6 Ø10 × 14',count('m6'),'pz','Centrato · verifica con la vite scelta')
-  add('Eccentrico Ø15',count('cam34'),'pz','Centro 34 mm · profondità 13,7 mm')
-  add('Tirante per eccentrico',count('cam34'),'pz','Passaggio Ø8 · asse 9,5 mm · preforo Ø5 × 11,5')
+  // Uno stesso inserto può ricevere tiranti diversi e viceversa. Si
+  // ordinano solo le sedi realizzabili, una riga per codice di articolo.
+  const housings=new Map(),bolts=new Map()
+  for(const {cam} of model.connectors?.groups||[])if(cam){
+    for(const [list,code] of [[housings,cam.housing],[bolts,cam.bolt]]){
+      if(!list.has(code))list.set(code,{cam,n:0})
+      list.get(code).n++
+    }
+  }
+  for(const {cam,n} of housings.values())add('Eccentrico Ø'+cam.diameter,n,'pz',
+    (cam.housing?'Häfele Minifix '+cam.housing+' · ':'')+'Asse '+fmt(cam.axis)+' mm · profondità '+fmt(cam.depth)+' mm')
+  for(const {cam,n} of bolts.values())add('Tirante per eccentrico',n,'pz',
+    (cam.bolt?'Häfele S100 '+cam.bolt+' · filetto '+cam.thread+' mm · ':'')+
+    'Centro '+cam.center+' mm · passaggio Ø'+cam.bore+' · preforo Ø5 × '+fmt(cam.pilot))
   const q=connectorOrder(file)
   if(dryFit(file))for(const key of ['kv','msv','kv32','msv32'])q[key]=count(key)
   const d8=q.kv+q.kv32+2*(q.msv+q.msv32),d14=q.ev+2*q.fv

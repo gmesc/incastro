@@ -42,6 +42,8 @@ expected_embed = {
     "7f4d7a0b0f14eca3a8c778142cc0b5d9da9bb46fd5c7688afe7e1a626d0017d2": "ocr.wasm.gz",
     "9326958939aaa70c66d958b7f1e2369183d4f3c3f871380dbbecc02d1764baa4": "incastro.wasm",
     "9d560cd41a7755f7e753aee262b5d542653af7275e4a2d9fb4d438ad39fd8ef3": "rovere.webp",
+    # manifold-3d 4.0.0, package/manifold.wasm del tarball verificato col lockfile.
+    "9d749c9e04e6c2af502f2748b4f2fc667e10ecb10ed04ecd63148d8a8f001695": "manifold.wasm",
     "ac2fd51d239500721ef696accba56169438a28741aa46e3e149b99a68846e39f": "noce.webp",
     "ca1969afa9058a41ced4a08bd54f48835cfe79dc6ccf9050dca7da85c9e0a9d9": "AHNext-normal-ext.woff2",
     "de2346d09a45fba6c6dabf5c7d218a419b54e892db646df976eac862a5f74ff5": "betulla.webp",
@@ -135,6 +137,10 @@ def inspect_assets(files, add):
     madia = "a43607a83d5225b3f8c384cf08459b6a92eae38aea3960777992e51cd8d9da5a"
     sources = {**expected_embed, madia: "madia.webp"}
     found = set()
+    for fp, name in sources.items():
+        if name == "manifold.wasm":
+            asset = "app/assets/detail-engine." + fp[:16] + ".bin"
+            require(asset in files and sha(files[asset]) == fp, "Modulo dei dettagli non integro.")
 
     def examine(data, embedded=False):
         fp = sha(data)
@@ -186,6 +192,9 @@ def inspect_assets(files, add):
                 and not any(data[20 + size :]),
                 "Blocchi WebP ulteriori.",
             )
+        elif name == "manifold.wasm":
+            require(not embedded, "Atteso il modulo separato dei dettagli.")
+            wasm_sections(data, add, "manifold")
         elif name == "incastro.wasm":
             wasm_sections(data, add, "kernel")
         elif name.endswith(".gz"):
@@ -226,7 +235,14 @@ def inspect_assets(files, add):
                 examine(base64.b64decode(match[0], validate=True), True)
     require(found == set(sources), "Inventario risorse incompleto.")
     # Favicon della webapp, freccia dei menu e punto della griglia.
-    icons = re.findall(rb'data:image/svg\+xml,([^"]+)', files["app/index.html"])
+    # Il CSS dell'edizione web ha un proprio file. Ispeziona anche
+    # i vettori che contiene e conserva l'inventario complessivo esatto.
+    styles = sorted(k for k in files if k.startswith("app/assets/") and k.endswith(".css"))
+    icons = [
+        data
+        for path in ["app/index.html", *styles]
+        for data in re.findall(rb'data:image/svg\+xml,([^"]+)', files[path])
+    ]
     decoded = [unquote_to_bytes(x) for x in icons]
     require([sha(x) for x in decoded] == [
         "9fd4b543e8f3f6cc3bac0b5512cddc5c5018508dee5d6dba53b6dfe99714b8bf",

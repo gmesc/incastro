@@ -32,3 +32,55 @@
 
 
 @media(max-width:550px){.k-tools{padding:11px}.k-cut{padding:0 10px 10px}.k-tools button.outline{font-size:12px;padding-inline:10px}}
+
+/* Il modello usa tutto lo spazio di lavoro. Le opzioni di costruzione restano
+   disponibili nella pagina Struttura senza cambiare progetto o vista 3D. */
+#app.composition3D #work{scrollbar-gutter:auto}
+#app.composition3D[data-tab=kitchen] #work>.page{padding:0;height:100%;max-width:none}
+.km-view{display:grid;grid-template-rows:auto minmax(200px,1fr) auto;height:100%;background:var(--bg)}
+.km-view #kStage{height:auto;min-width:0;background:transparent}
+.km-tools,.km-tools>div,.km-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.km-tools{justify-content:space-between;padding:15px 20px 0}
+.km-tools>div,.km-foot{background:white;border:1px solid var(--floatline);border-radius:12px;box-shadow:var(--lift);padding:4px}
+.km-tools>div{gap:2px}
+.km-tools button.link,.km-foot button.link{min-height:34px;padding:0 12px;color:var(--ink);font-size:14px}
+.km-tools [data-act=kStructure]{background:white}
+.km-foot{justify-self:center;justify-content:center;margin:0 15px 18px;font-size:14px;max-width:calc(100% - 30px)}
+.km-foot>span{padding:5px 12px}
+.km-foot .k-motion{border-left:1px solid var(--line);padding:0 10px 0 4px;gap:5px}
+.km-foot .k-motion input{width:clamp(110px,15vw,260px)}
+.km-foot .k-motion select{max-width:210px}
+.km-group{padding:18px var(--pad);border-bottom:1px solid var(--line)}
+.km-panel h3{margin:0 0 12px;font-size:16px;letter-spacing:-.01em}
+.km-panel p{color:var(--sub);margin:8px 0;font-size:14px}
+.km-panel .km-measure{margin:10px 0 0}
+#app .km-panel .line select{width:62%;font-size:14px;text-overflow:ellipsis}
+.km-kinds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:16px}
+.km-kinds button{flex-direction:column;border:1px solid var(--line);border-radius:8px;padding:8px 0;gap:1px;font-size:13px;font-weight:550;min-width:0;height:auto}
+.km-kinds button[aria-pressed=true]{border-color:var(--sky)}
+.km-kinds button svg{width:32px;height:28px}
+.km-kinds button:hover{background:var(--soft)}
+.km-colour{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--sub)}
+#app .km-colour input[type=color]{height:34px;width:52px;padding:3px;border-radius:7px;cursor:pointer}
+.km-colour input::-webkit-color-swatch-wrapper{padding:0}
+.km-colour input::-webkit-color-swatch{border-radius:4px;border:1px solid var(--line)}
+.km-gaps{margin-top:12px}
+.km-gaps summary{cursor:pointer;font-size:14px;font-weight:550;padding:4px 0}
+.km-panel button.outline{width:100%;margin-top:12px}
+.km-panel [data-act=kGrips]{margin:4px 0 9px}
+.km-panel .km-clear{color:#943b1c}
+.km-view .k-fallback [data-vano],.km-view .k-fallback [data-part]{cursor:pointer}
+@media(max-width:980px){
+  .km-tools{padding:10px 10px 0}
+  .km-tools button.link,.km-foot button.link{padding:0 8px;font-size:13px}
+  .km-foot{gap:4px}
+}
+@media(max-width:560px){
+  .km-tools{gap:5px;justify-content:center}
+  .km-tools>div{justify-content:center}
+  .km-tools button.link,.km-tools button.outline{font-size:13px;padding:0 7px}
+  .km-tools button svg{display:none}
+  .km-foot .k-motion{border:0;justify-content:center;flex-wrap:wrap;max-width:100%}
+  .km-foot{margin:0 8px 10px}
+  .km-foot .k-motion input{width:30vw}
+}

@@ -33,6 +33,24 @@ test('Desktop · la copia verificata sul disco si autoripara e il protocollo ser
   await assert.rejects(installAssets(home,bundle),/integrità/)
 })
 
+test('Desktop · serve il foglio di stile verificato con il tipo CSS',async()=>{
+  const {home,bundle}=await profile()
+  const css='.prova{display:grid}'
+  const sha256=createHash('sha256').update(css).digest('hex')
+  const name='assets/stile.'+sha256.slice(0,16)+'.css'
+  const manifest=join(bundle,'manifest.json')
+  const data=JSON.parse(await readFile(manifest,'utf8'))
+  data.assets[name]={bytes:css.length,sha256}
+  await mkdir(join(bundle,'assets'))
+  await writeFile(join(bundle,name),css)
+  await writeFile(manifest,JSON.stringify(data))
+  const {respond}=await installAssets(home,bundle)
+  const response=await respond('incastro://app/'+name)
+  assert.equal(response.headers.get('Content-Type'),'text/css; charset=utf-8')
+  assert.equal(await response.text(),css)
+  assert.equal((await respond('incastro://app/assets/stile.css')).status,404)
+})
+
 test('Desktop · rifiuta la deviazione dei percorsi con collegamenti simbolici',async()=>{
   const {home,bundle}=await profile()
   await symlink(bundle,join(home,'Risorse'),'dir')

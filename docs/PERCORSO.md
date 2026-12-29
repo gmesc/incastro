@@ -26,6 +26,8 @@ Prova **Armadio a ripiani passanti**. Due ripiani generano tre file. La prima, i
 
 Specifica lo spessore solo per i ripiani e i divisori che devono differire dalla scocca. Lascialo vuoto per ereditare il valore generale. Nel modello trovi **Vani → Spessori singoli** per i divisori e **Ripiani e frontali → Quote e spessori** per i ripiani. In questi due comandi usa 0 per tornare al valore della scocca.
 
+Per arretrare una costa scegli **Profondità** sul modello o nel disegno di **Quote e spessori** / **Larghezze**. Il pannello mantiene la battuta posteriore. In **Ripiani e frontali → Interni del vano** puoi aggiungere un separatore verticale fra due piani mantenendo le ante del vano, oppure scegliere le sponde di un cassetto. Trovi le [prove sulla madia con tutte le misure](MODELLAZIONE-DIRETTA.md) nella guida illustrata.
+
 ## Schiene miste
 
 Apri **Scegli mobile → Armadi e scaffali**, cerca **Armadio con schiena mista** e premi **Progetta**. Procedi fino a **Schiena**. Puoi ricreare la stessa distribuzione su un armadio con ripiani premendo **Armadio misto**. Il comando sostituisce la distribuzione della bozza. **Ripristina passo** recupera quella iniziale.
@@ -44,6 +46,8 @@ Il programma unisce rettangoli contigui solo quando è possibile arretrare per i
 | [Armadio con giunte sui ripiani](../Esempi/Armadio%20con%20giunte%20sui%20ripiani.incastro.json) | Larghezza 2100 mm, tre pannelli, due giunte sui ripiani |
 
 ## Zoccolo e interferenze
+
+Per impostazione iniziale l’altezza della cassa resta costante e lo zoccolo alza o abbassa il mobile. Attiva **Blocca altezza totale** se hai un vincolo esterno. Nella composizione puoi scegliere fra **Cassa** e **Ingombro totale** in **Misure di**. I moduli sovrapposti seguono gli appoggi effettivi. Prova il [progetto a tre moduli](../Esempi/Moduli%20in%20appoggio.cucina.incastro.json).
 
 In **Zoccolo e appoggi** imposta **Rientro Z2 dal retro** dal bordo posteriore della cassa. Puoi tenere il fronte a filo e arretrare la traversa posteriore. Per lo zoccolo a H scegli **Traverse lunghe → 1 centrale · H**. La sola Z1 corre parallela al fronte e unisce i lati Z3 e Z4, oppure i fianchi estesi fino a terra.
 

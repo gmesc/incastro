@@ -3,7 +3,7 @@ import {checkedProfile} from './catalogo.js'
 import {mats,validTint,plyCount} from './finiture.js'
 
 import {tableKinds} from './famiglie.js'
-export const groups={board:'Legno e pannelli',hinge:'Cerniere',guide:'Guide per cassetti',hanger:'Attaccaglie',rail:'Binari e piastre',peg:'Tasselli DOMINO',appliance:'Elettrodomestici',hood:'Cappe',sink:'Lavelli',tap:'Rubinetteria',woodScrew:'Viti per legno',machineScrew:'Viti metriche',connector:'Giunzioni e connettori',pin:'Reggipiani',flap:'Aperture a ribalta',...tableKinds,other:'Altra ferramenta'}
+export const groups={board:'Legno e pannelli',hinge:'Cerniere',opener:'Aperture a pressione',guide:'Guide per cassetti',hanger:'Attaccaglie',rail:'Binari e piastre',peg:'Tasselli DOMINO',appliance:'Elettrodomestici',hood:'Cappe',sink:'Lavelli',tap:'Rubinetteria',woodScrew:'Viti per legno',machineScrew:'Viti metriche',connector:'Giunzioni e connettori',pin:'Reggipiani',flap:'Aperture a ribalta',...tableKinds,other:'Altra ferramenta'}
 const collator=new Intl.Collator('it-CH',{numeric:true,sensitivity:'base'})
 const text=v=>String(v??'').trim()
 export const fold=v=>text(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
@@ -161,7 +161,7 @@ export function shopLibrary(initial,storage){
   const edition='cucina-officina-1'
   const batches=new Map()
   for(const row of defaults)if(row.meta.incastro===edition){
-    const key=storageKey+'.'+(['fissaggi-2','tavoli-1'].includes(row.raw.aggiornamento)?row.raw.aggiornamento:edition)
+    const key=storageKey+'.'+(['fissaggi-2','tavoli-1','aperture-1','minifix-1'].includes(row.raw.aggiornamento)?row.raw.aggiornamento:edition)
     if(!batches.has(key))batches.set(key,[])
     batches.get(key).push(row)
   }

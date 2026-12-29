@@ -1,7 +1,8 @@
 import {frontDefaults} from './posa.js'
 import {discardCorrections} from './cave.js'
 import {resizeBays,resizeShelves,mats} from './mobile.js'
-import {setPlinth,setSupport,toggleHeight} from './rinforzi.js'
+import {localDepth} from './interni.js'
+import {setPlinth,setSupport,toggleHeight,setBaseHeight} from './rinforzi.js'
 import {localThickness,moveBoard,resizeRows,resizeBand} from './struttura.js'
 import {switchDomino} from './domino.js'
 import {assignFronts} from './gruppi-frontali.js'
@@ -120,7 +121,7 @@ export function useSliding(q,on,stash){
     stash.matching=copy(q.matching)
     for(const b of q.bays){
       b.doors=0
-      for(const k of ['drawers','zones','hand','hinge'])delete b[k]
+      for(const k of ['drawers','zones','hand','hinge','sideHeights'])delete b[k]
     }
     if(q.fittings)q.fittings=q.fittings.filter(o=>!['hinge','guide'].includes(o.kind))
     delete q.matching
@@ -129,7 +130,7 @@ export function useSliding(q,on,stash){
     stash.sliding=q.sliding
     delete q.sliding
     if(stash.bays?.length===q.bays.length&&q.bays.every((b,i)=>b.n===stash.bays[i].n)){
-      for(const [i,b] of q.bays.entries())for(const k of ['doors','drawers','zones','hand','hinge','fronts']){
+      for(const [i,b] of q.bays.entries())for(const k of ['doors','drawers','zones','hand','hinge','fronts','sideHeights']){
         if(stash.bays[i][k]!==undefined)b[k]=copy(stash.bays[i][k])
       }
       if(stash.fittings)q.fittings=copy(stash.fittings)
@@ -141,11 +142,14 @@ export function useSliding(q,on,stash){
 
 // Un solo punto di scrittura sulla bozza. Il lettore del progetto convalida
 // tutte le quote prima di passare al modello, anche per una composizione.
-export function decide(q,field,value){
+export function decide(q,field,value,locked=false){
   const [key,a,b]=field.split('.'),sub=field.slice(key.length+1)
   discardCorrections(q,field)
   switch(key){
-    case 'baseOn':q.base=toggleHeight(q,value);break
+    case 'keepHeight':if(value)q.keepHeight=true;else delete q.keepHeight;break
+    case 'baseOn':setBaseHeight(q,toggleHeight(q,value),locked);break
+    case 'base':setBaseHeight(q,value,locked);break
+    case 'boardDepth':localDepth(q,sub,value);break
     case 'plinth':setPlinth(q,a,value);break
     case 'supports':setSupport(q,a,value);break
     case 'rows':resizeRows(q,value);break
@@ -165,7 +169,7 @@ export function decide(q,field,value){
       if(!row.length)delete owner.loads
       break
     }
-    case 'box':q.bays[+a].drawers[b]=value;break
+    case 'box':q.bays[+a].drawers[b]=value;if(b==='height')delete q.bays[+a].sideHeights;break
     case 'mat':q.mat=value;q.grain=mats[value][2];break
     case 'backMode':editBack(q,value);break
     case 'back':q.back=value;delete q.backEnd;break

@@ -1,3 +1,4 @@
+import {boreCount,openerOrders} from './aperture.js'
 import {gripJobs} from './prese.js'
 import {processDefaults} from './opzioni.js'
 import {connectorWarning} from './connettori.js'
@@ -43,12 +44,13 @@ function splitBay(q){
   const widths=widthsOf(q)
   let i=-1
   for(const [k,b] of q.bays.entries())
-    if(!b.zones&&!b.drawers&&b.n&&b.doors!==1&&widths[k]>=200+q.t&&(i<0||widths[k]>widths[i]))i=k
+    if(!b.zones&&!b.drawers&&!b.partitions?.length&&b.n&&b.doors!==1&&widths[k]>=200+q.t&&(i<0||widths[k]>widths[i]))i=k
   if(i<0)throw Error('Serve un vano con ripiani senza cassetti, due luci da almeno 100 mm e nessuna anta singola.')
   const b=q.bays[i],width=round(widths[i]-q.t),left=scale(width/2)
   const newBay=()=>({...structuredClone(b),doors:b.doors/2})
   const a=newBay(),c=newBay()
   if(a.doors){setDoorHand(a,0,'sx');setDoorHand(c,0,'dx')}
+  if(q.dividerDepth&&i<q.dividerDepth.length)q.dividerDepth.splice(i,0,0)
   if(q.dividerT&&i<q.dividerT.length)q.dividerT.splice(i,0,0)
   q.bays.splice(i,1,a,c)
   widths.splice(i,1,left,round(width-left))
@@ -101,16 +103,22 @@ function makePlan(m,s,cache){
   return cache.get(key)
 }
 
-export function evaluate(o,cache){
-  if(o.reason)return {...o,status:'excluded'}
-  const {q:p}=o,m=design(p),s=stockOf(p),e=p.estimate,layout=makePlan(m,s,cache)
-  const rows=shelfCheck(p,m),worst=rows[0],sag=worst?.sag??null
+export function sheetEstimate(p,m,layout){
+  const e=p.estimate
   const main=new Set(m.parts.filter(o=>!o.offer&&(o.mat||p.mat)===p.mat).map(o=>o.material))
   const category=q=>main.has(q.material)&&q.t===p.t?'body':main.has(q.material)&&q.t===p.back?'back':'other'
   const sheets=layout.sheets.length,body=layout.sheets.filter(q=>category(q)==='body').length
   const backSheets=layout.sheets.filter(q=>category(q)==='back').length,otherSheets=sheets-body-backSheets
   const boardCost=key=>money(sum(layout.sheets.filter(q=>category(q)===key),q=>q.offer?.price??e[key+'Price']))
-  const hinges=m.hinges.length,slidePairs=m.drawers.length,bores=m.holes.length
+  return {sheets,body,backSheets,otherSheets,boardCost}
+}
+
+export function evaluate(o,cache,prepared){
+  if(o.reason)return {...o,status:'excluded'}
+  const {q:p}=o,m=prepared?.model??design(p),s=stockOf(p),e=p.estimate,layout=prepared?.layout??makePlan(m,s,cache)
+  const rows=shelfCheck(p,m),worst=rows[0],sag=worst?.sag??null
+  const {sheets,body,backSheets,otherSheets,boardCost}=sheetEstimate(p,m,layout)
+  const hinges=m.hinges.length,slidePairs=m.drawers.length,bores=boreCount(m)
   const {cuts,passes,trimCuts,changes:transfers,runs,longest,maxStop,bench,maxCross,crossCount}=sawWork(layout,s)
   const dowels=m.tenons.length,mortises=m.mortises.length
   const hardware=m.inventory.map(item=>({...item,unit:e['price'+item.key]||e.dowelPrice}))
@@ -140,11 +148,13 @@ export function evaluate(o,cache){
   const toolTime=sum(tools,r=>r.minutes)
   const time={setup:tools.length*e.setup,transfer:transfers*e.transfer,cutter:cutterChanges*e.cutter,fitBack:p.back?e.fitBack:0,assembly:e.assembly*m.parts.length,tools:toolTime}
   const minutes=sum(Object.values(time),v=>v)
+  const openingItems=openerOrders([{q:p,model:m}])
+  const openingCost=sum(openingItems,o=>o.qty*(o.price||0))
   const prices={body:boardCost('body'),back:boardCost('back'),other:boardCost('other'),
     hinges:money(sum(m.hinges,h=>p.bays[h.bay].hinge.spec?.price||e.hingePrice)),
     slides:money(sum(m.drawers,d=>p.bays[d.bay].drawers.spec?.price||e.slidePrice)),
     labour:money(minutes*e.rate/60),dowels:money(sum(hardware,q=>q.n*q.unit)),
-    fixing:p.back&&p.backMode==='applied'?e.backFix:0,extras:money(e.extras+(m.mount?.mode==='rail'?railCost(p.hanging):0))}
+    fixing:p.back&&p.backMode==='applied'?e.backFix:0,extras:money(e.extras+openingCost+(m.mount?.mode==='rail'?railCost(p.hanging):0))}
   const cost=money(sum(Object.values(prices),v=>v))
   const notes=observations(p,m,layout,rows)
   const blocks=[],cautions=[]
@@ -156,6 +166,8 @@ export function evaluate(o,cache){
   if(grips.size&&p.fleet?.router===false)cautions.push('Fresatrice per le prese non disponibile. Verifica la dotazione.')
   for(const part of m.parts)if(part.recessNote)cautions.push(part.recessNote)
   if(m.hardwareWarnings.length)cautions.push(m.hardwareWarnings[0])
+  const unpricedOpeners=openingItems.some(o=>o.price==null)
+  if(unpricedOpeners)cautions.push('Aperture a pressione · articoli senza prezzo esclusi dalla stima.')
   if(m.alerts.length)cautions.push('Controlla il profilo DOMINO manuale rispetto alla proposta.')
   if(worst?.high)cautions.push('Freccia oltre l’obiettivo di '+fmt(p.load.limit)+' mm.')
   const fence=s.fence??e.fence,cross=s.cross??e.cross,benchName=s.bench==='csc'?'CSC SYS 50':'DWE 7492'
@@ -167,7 +179,7 @@ export function evaluate(o,cache){
     cautions.push('Taglio più lungo di '+fmt(e.rail)+' mm utili sul binario, rifili inclusi.')
   for(const note of notes)if(note.alert&&note.tab==='groove')cautions.push(note.head+'.')
   const status=blocks.length?'excluded':cautions.length?'review':'ready'
-  return {...o,status,materialLabel:materialSummary(m),reason:blocks.join(' '),cautions,notes,sheets,body,backSheets,otherSheets,hinges,slidePairs,bores,kerf:s.kerf,support:loadPath(p,m),
+  return {...o,status,materialLabel:materialSummary(m),reason:blocks.join(' '),cautions,unpricedOpeners,notes,sheets,body,backSheets,otherSheets,hinges,slidePairs,bores,kerf:s.kerf,support:loadPath(p,m),
     cuts,passes,trimCuts,maxStop,longest,maxCross,crossCount,transfers,runs,tools,time,minutes,dowels,mortises,hardware,cutterChanges,channels,channelLength,bevels,
     parts:m.parts.length,supportCount:m.parts.filter(o=>o.support).length,innerD:m.innerD,lights:m.openings.map(r=>r.width),insideH:m.H,
     side:m.parts.find(o=>o.role==='side')?.a??null,sag,worst:worst?.ids||[],material,prices,cost:blocks.length?null:cost,

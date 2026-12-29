@@ -10,7 +10,7 @@ export function neighbours(file,i){
 }
 const stable=x=>JSON.stringify(x,(_k,v)=>v&&!Array.isArray(v)&&typeof v==='object'?
   Object.fromEntries(Object.keys(v).sort().map(key=>[key,v[key]])):v)
-const partsByBay=/^(A|R|CF|CB|CS|CD|CI|CR)(\d+)(\.\d+)$/
+const partsByBay=/^(A|R|SV|CF|CB|CS|CD|CI|CR)(\d+)(\.\d+)$/
 const partAfter=(id,n)=>id.replace(partsByBay,(_,prefix,bay,suffix)=>prefix+(+bay+n)+suffix)
 const mismatch=msg=>{throw Error('Fusione · '+msg)}
 function checkPair(a,b){
@@ -59,6 +59,7 @@ export function fuseModules(file,i,j){
   second[0]=round(second[0]+p.t-share)
   const combined={...structuredClone(p),name:(p.name+' + '+q.name).slice(0,72),w:round(p.w+q.w),
     d:Math.max(p.d,q.d),bays:structuredClone([...p.bays,...q.bays]),widths:[...first,...second].slice(0,-1)}
+  if(p.dividerDepth||q.dividerDepth)combined.dividerDepth=[...Array.from({length:n-1},(_,i)=>p.dividerDepth?.[i]||0),0,...(q.dividerDepth||[])]
   if(p.dividerT||q.dividerT)combined.dividerT=[...Array.from({length:n-1},(_,i)=>p.dividerT?.[i]||0),0,...(q.dividerT||[])]
   if(!p.bays.some(z=>z.doors||z.drawers)){
     for(const k of ['handle','frontT','drawerFrontT','recess']){

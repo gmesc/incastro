@@ -14,7 +14,7 @@ export function explodedOffsets(m,p){
     const sz=o.xyz[2]+o.size[2]/2< -m.D/2?-1:1
     const f=o.bevel?mountOffset(o):{
       side:[id==='F1'?-1:1,0,0],top:[0,1,0],worktop:[0,1.6,0],level:[0,o.kind==='H'?3:2.2,0],brace:[0,1,0],support:[0,0,1],
-      bottom:[0,-1,0],divider:[0,.32,0],shelf:[0,(y/height-.5)*spread/(height*.003+1)/120,1.5],
+      bottom:[0,-1,0],divider:[0,.32,0],partition:[0,.1,1.9],shelf:[0,(y/height-.5)*spread/(height*.003+1)/120,1.5],
       door:[0,0,3.6],drawerFace:[0,0,5.5],drawerInner:[0,0,4.2],drawerBack:[0,0,2.5],drawerBottom:[0,-.65,3.3],
       drawerSide:[id.startsWith('CS')?-.85:.85,0,3.3],back:[0,0,-1.45],base:[0,-2,o.kind==='P'?id==='Z1'?1:-1:0],
       lid:[0,1.8,0],wall:[0,0,sz],apron:[0,.12,sz],foot:[sx,-1,0],

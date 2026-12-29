@@ -38,11 +38,14 @@ Il foglio [vista-base.css](../src/vista-base.css) è incluso anche nel Laborator
 11. **Separare avvio e modifica.** Scegli mobile prepara una bozza dal catalogo, Adatta apre il modello e Progetta mantiene una decisione per volta nella finestra Progetto. Verificare la conferma, il nome del file, il ritorno e la chiusura senza scritture con [percorso.mjs](../test/percorso.mjs). La struttura interna si sceglie su un nuovo progetto.
 12. **Rispettare i pezzi effettivi.** Gli spessori locali cambiano luci, mortase e misure di taglio. Le schiene raggruppate usano appoggi reali. Provare la [distribuzione per fila](../test/struttura.test.js), la [schiena mista](../test/schiena-mista.test.js) e lo [zoccolo a H](../test/zoccolo-h.test.js).
 13. **Ricalcolare le modifiche locali.** Ogni proposta deve superare il controllo dei giunti dell’intero mobile con le frese attive. La quota accettata deve propagarsi a pannelli, tavole, sezione, modelli esportati e montaggio. Verificare [le alternative](../test/correzioni.test.js), [gli scavi](../test/fresature-locali.test.js) e [la sezione](../test/sezione-nodo.test.js).
+14. **Seguire la modifica dal campo al pezzo.** Per le [quote dirette](MODELLAZIONE-DIRETTA.md) verificare lo stesso valore dal modello, dalla ricerca e dalla tavola. Durante la prova mostrare il riferimento e i pezzi che si spostano. **Prima** confronta i due stati, **Esc** lascia intatti il progetto e la cronologia. Una conferma deve poter essere annullata con un solo comando.
 
 ## Ricerca dei difetti residui
 
 | Sintomo | Prima verifica | Prova automatica |
 | --- | --- | --- |
+| La quota non corrisponde al pezzo o il modulo sovrapposto non segue la base | Estremi della misura, battuta posteriore, appoggi prima della modifica, eventuale blocco dell’altezza | [quote-modello.test.js](../test/quote-modello.test.js), [quote3d-ui.mjs](../test/quote3d-ui.mjs) |
+| La freccia scatta durante il trascinamento | Tempi dei fotogrammi, programmi WebGL ricompilati e risorse dopo Esc | [prestazioni.mjs](../test/prestazioni.mjs) |
 | Un pannello salta, cambia larghezza o nasconde un comando | Stili locali, canale della barra, scorrimento del contenitore e dell’iframe | [coerenza.mjs](../test/coerenza.mjs), [spazio.mjs](../test/spazio.mjs), [fascicolo.mjs](../test/fascicolo.mjs) |
 | Una categoria mostra azioni o dati di un’altra | Categoria attiva, identificatori del modulo, cronologia, file riaperto | [progetti.mjs](../test/progetti.mjs), [verifiche-famiglie.test.js](../test/verifiche-famiglie.test.js) |
 | Un giunto scompare o la sua dima è invertita | Origine e orientamento della fila, entrambe le mortase, sezione in tre direzioni, passo di montaggio | [evoluzione.test.js](../test/evoluzione.test.js), [sezioni-pannelli.test.js](../test/sezioni-pannelli.test.js) |
