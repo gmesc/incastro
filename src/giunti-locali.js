@@ -2,15 +2,38 @@ import {round} from './misure.js'
 import {firstCam,camProfile} from './eccentrici.js'
 import {contact} from './giunti-pannelli.js'
 
-export const localTypes=['m6','cam34','kv','msv','domino']
+export const localTypes=['m6','cam34','kv','msv','domino','glued']
 export const maxFixings=32
-export const fixingTypes=localTypes.filter(k=>k!=='domino')
+export const woodOnly=k=>k==='domino'||k==='glued'
+export const fixingTypes=localTypes.filter(k=>!woodOnly(k))
 export const asRow=value=>Array.isArray(value)?value:fixingTypes.includes(value)?[{key:value,at:null}]:[]
 const hasThrough=v=>asRow(v).some(o=>o.key==='msv')
 export const noDomino='Nessun tassello previsto su questo giunto. Attiva prima i DOMINO in legno.'
 export const hasLocal=file=>!!file?.fastenerOverrides&&Object.keys(file.fastenerOverrides).length>0
 const structural=new Set(['side','divider','partition','top','bottom','shelf','base'])
 const part=/^(?:U[1-9]\d{0,6}-)?[A-Z][A-Z0-9.\-]{0,30}$/
+// Il rinvio è una decisione sul singolo contatto, mai un silenziamento
+// globale. Se cambiano le quote del contatto va riconfermato.
+function assemblyChoice(value){
+  const {length,edgeT,faceT,note=''}=value
+  if(typeof note!=='string'||note.length>160||/[\u0000-\u001f]/.test(note))throw Error('Nota di montaggio non valida. Usa una riga di massimo 160 caratteri.')
+  if(![length,edgeT,faceT].every(n=>Number.isFinite(n)&&n>0&&n<=100000&&round(n)===n))
+    throw Error('Quote del giunto manuale non valide.')
+  return {mode:'assembly',length,edgeT,faceT,note:note.trim()}
+}
+export const canDefer=q=>!!q.problem&&!q.kits.length&&!q.problem.orphan&&!hasThrough(q.custom)&&!hasThrough(q.opposite?.custom)
+
+export function deferJoints(file,items,note=''){
+  const next=structuredClone(file)
+  if(!items.length)throw Error('Seleziona un giunto da verificare.')
+  for(const item of items){
+    if(!canDefer(item))
+      throw Error('Controlla prima i fissaggi presenti e i collegamenti passanti.')
+    ;(next.fastenerOverrides??={})[item.ref]=assemblyChoice({...item,length:item.c.length,note})
+  }
+  next.modules?.forEach((entry,i)=>{entry.joinId??=i+1})
+  return next
+}
 export function readFasteners(data){
   const valid=s=>s.split('+').every(id=>part.test(id))
   if(!data||typeof data!=='object'||Array.isArray(data)||Object.keys(data).length>5000)
@@ -18,9 +41,10 @@ export function readFasteners(data){
   const result={}
   for(const [key,value] of Object.entries(data)){
     const pair=key.split('|')
-    if(key.length>1024||pair.length!==2||pair[0]===pair[1]||!pair.every(valid)||!(localTypes.includes(value)||Array.isArray(value)))
+    if(key.length>1024||pair.length!==2||pair[0]===pair[1]||!pair.every(valid)||!(localTypes.includes(value)||Array.isArray(value)||value?.mode==='assembly'))
       throw Error('Riferimento o ferramenta per giunto non validi.')
-    if(Array.isArray(value)){
+    if(value?.mode==='assembly')result[key]=assemblyChoice(value)
+    else if(Array.isArray(value)){
       if(!value.length||value.length>maxFixings)throw Error('Numero di fissaggi per giunto non valido.')
       const layout=value[0]?.layout
       if(layout!==undefined&&!['near','replace'].includes(layout)&&!(typeof layout==='string'&&/^[DS]{2,32}$/.test(layout)&&layout.includes('D')&&layout.split('S').length===value.length+1))
@@ -131,7 +155,7 @@ export function jointChoices(file,model,focus){
     start[c.run]=c.anchor[c.run]-(reversed?direction*c.length:0)
     const offset=p=>round((p[c.run]-start[c.run])*direction)
     const positions=kits.map(k=>({key:k.key,at:offset(k.holes.find(h=>h.part===edge&&h.axis===c.axis).point),id:k.id}))
-    choices.push({edge,face,ref,c,point,pin,kit,kits,positions,start,direction,custom,inherited:plan?.inherited?.[ref],skipped:plan?.patternSkipped?.[ref],problem,back,domino,dominoOnly:onlyWood.has(domino?.joint)})
+    choices.push({edge,face,edgeT:a.t,faceT:b.t,ref,c,point,pin,kit,kits,positions,start,direction,custom,inherited:plan?.inherited?.[ref],skipped:plan?.patternSkipped?.[ref],problem,back,domino,dominoOnly:onlyWood.has(domino?.joint),glued:!!plan?.glued?.includes(domino?.joint)})
   }
   const lookup=new Map(choices.map(o=>[o.ref,o]))
   for(const q of choices)q.opposite=lookup.get(plan?.opposites?.[q.ref])
@@ -159,7 +183,7 @@ export function chooseFastener(file,item,kind){
     keepPair(kind,map[item.ref])
   }
   if(!detailed&&!localTypes.includes(kind)&&kind!=='auto')throw Error('Scegli una ferramenta valida.')
-  if(kind==='domino'&&!item.inherited&&!item.domino&&!item.custom?.[0]?.layout&&!item.opposite?.custom?.[0]?.layout)throw Error(noDomino)
+  if(woodOnly(kind)&&!item.inherited&&!item.domino&&!item.custom?.[0]?.layout&&!item.opposite?.custom?.[0]?.layout)throw Error(noDomino)
   if(hasThrough(kind)&&!item.opposite)throw Error('Per MSV servono due elementi allineati sui lati opposti dello stesso pannello.')
   const mate=item.opposite
   if(mate&&(hasThrough(item.custom)||hasThrough(kind))){

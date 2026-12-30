@@ -1,6 +1,6 @@
 import {dryFit} from './serraggio.js'
 import {connectors,fleetDefaults,bladeFor,rails,mitreOptionsFor} from './parco.js'
-import {connectorText,connectorWarning,connectorLabel} from './connettori.js'
+import {assemblyTask,connectorText,connectorWarning,connectorLabel} from './connettori.js'
 import {cutSize} from './bordi.js'
 import {materials,lrCandidates} from './consumi.js'
 import {shortSide} from './coste.js'
@@ -138,7 +138,7 @@ export function buildOperations(ctx,opt=processDefaults()){
     if(!locks.has(h.part))locks.set(h.part,[])
     locks.get(h.part).push(h)
   }
-  const complete=[]
+  const complete=[],ready=new Map()
   for(const o of m.parts){
     if(!before.has(o.id))continue
     const code=o.id
@@ -239,6 +239,10 @@ export function buildOperations(ctx,opt=processDefaults()){
     }
     if(opt.sand)last=task('sand','Levigatura secondo finitura · '+f.grit,'Solo se adatta alla superficie · preserva spigoli, rivestimenti e piani di battuta.',code,e.sanding,[last])
     complete.push(last)
+    ready.set(code,last)
+  }
+  for(const item of m.connectors?.assembly||[]){
+    complete.push(task('bench','Fissaggio manuale',assemblyTask(item),item.edge,0,[ready.get(item.edge),ready.get(item.face)].filter(Boolean)))
   }
   for(const item of m.connectors?.missing||[]){
     const msg=connectorWarning(item)

@@ -8,6 +8,41 @@
 #app #settings .line>select:is([data-field$=camHousing],[data-field$=camBolt],[name=camHousing],[name=camBolt]){
   width:100%;max-width:100%;font-size:14px;text-overflow:ellipsis
 }
+#dialog #ixFasteners [data-type=C]{--pin:#226648}
+#dialog #ixFasteners [data-type=A]{--pin:#975b10}
+#dialog #ixFasteners [data-ix=filter-pins][hidden],#dialog #ixFasteners:is(.spacing-mode,.repair-preview,.cam-preview) [data-ix=filter-pins]{display:none}
+@media(max-width:760px){
+  #dialog.view-full #ixFasteners.has-repair:not(.spacing-mode) .ix-stage{height:clamp(190px,33dvh,350px)}
+  #dialog.view-full #ixFasteners.has-repair.repair-preview .ix-stage{height:clamp(148px,24dvh,290px)}
+  #dialog #ixFasteners.has-repair .ix-stage+.ix-row p,#dialog #ixFasteners.has-repair [data-totals]{display:none}
+  #dialog #ixFasteners.has-repair .ix-stage+.ix-row{gap:4px;justify-content:center}
+  #dialog #ixFasteners.has-repair .ix-stage+.ix-row button{padding-inline:7px;min-width:31px}
+  #dialog #ixFasteners.has-repair [data-repair]:not([hidden]){padding:10px;gap:7px}
+  #dialog #ixFasteners.repair-preview [data-repair] svg{max-height:105px}
+  #dialog #ixFasteners.repair-preview [data-repair] p{font-size:13px}
+}
+#dialog #ixFasteners .ix-stage+.ix-row p{flex:1}
+#dialog #ixFasteners.repair-preview .ix-stage+.ix-row p{visibility:hidden}
+#dialog #ixFasteners.cam-preview [data-repair]:not([hidden]){display:none}
+#dialog #ixFasteners [data-repair]:not([hidden]){
+  display:grid;align-content:start;gap:10px;padding:14px;border:1px solid #b9dbe8;
+  border-radius:12px;background:#f1f9fe;min-width:0;grid-template-columns:minmax(0,1fr)
+}
+#dialog #ixFasteners [data-repair] :is(h3,p){margin:0;line-height:1.42}
+#dialog #ixFasteners [data-repair] h3{font-size:16px;letter-spacing:-.25px;color:#0c3651}
+#dialog #ixFasteners [data-repair] p{font-size:14px;color:#264859}
+#dialog #ixFasteners [data-repair] svg{width:100%;max-height:138px;background:white;border-radius:8px}
+#dialog #ixFasteners [data-repair] label{display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}
+#dialog #ixFasteners [data-repair] :is(input,select){width:100%;min-width:0}
+#dialog #ixFasteners [data-repair] button{min-height:39px;height:auto;white-space:normal;line-height:1.3}
+#dialog #ixFasteners [data-repair] button.link{font-size:13px;min-height:26px;padding:0}
+#dialog #ixFasteners [data-repair] .ix-row{justify-content:space-between;margin:0}
+#dialog #ixFasteners [data-repair] summary{font-size:13px;cursor:pointer}
+#dialog #ixFasteners [data-repair=manual]{background:#fff7e7;border-color:#e6c997}
+#dialog #ixFasteners.repair-preview .ix-view-side>:not([data-repair]),
+#dialog #ixFasteners.repair-preview :is([data-jump],[data-totals]),#dialog #ixFasteners.spacing-mode [data-repair]{display:none}
+#dialog #ixFasteners.repair-preview .joint-pin{pointer-events:none}
+#dialog #ixFasteners.repair-preview .ix-view-side{align-content:start}
 #ixFasteners [data-fastening],#ixFasteners [data-cam-options]{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 #ixFasteners [data-fastening] summary{font-size:13px;font-weight:550;cursor:pointer}
 #ixFasteners details [data-cam-options]{margin-top:8px}

@@ -11,6 +11,8 @@ const mm=v=>fmt(v)+' mm'
 // pulsante a video, che può cambiare dopo una modifica dei moduli.
 export function jointLink(m,only){
   const list=(m.connectors?.missing||[]).filter(o=>o.ref&&!o.orphan)
+  const manual=m.connectors?.assembly
+  if(!only&&!list.length&&manual?.length)return '<button type="button" class="link hw-manual" data-act="editJoints" data-problem="'+esc(manual[0].ref)+'">'+icon('search',15)+'In montaggio · '+manual.length+'</button>'
   const first=only||list[0]
   if(!first?.ref||first.orphan)return ''
   return '<button type="button" class="link hw-locate" data-act="editJoints" data-problem="'+esc(first.ref)+

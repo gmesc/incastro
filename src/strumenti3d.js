@@ -189,7 +189,8 @@ export function guideDialog(api,ctx,initialKit='',component=''){
     row(button('prev','Indietro')+button('next','Avanti','primary'))+
     kitTools+'<div data-inspector hidden></div><div data-guide><div data-step></div>'+check('ghost','Mostra in trasparenza i pezzi successivi',false)+'</div>'+
     '<div data-counter></div>'+check('done','Passaggio verificato',false)+'</div></div>'+
-    (dryFit(ctx.file)?notice('Arancio · DOMINO in legno a secco. Azzurro · connettori del passaggio. '+kitCaution):
+    (ctx.model.connectors?.glued?.length?notice('Arancio · DOMINO in legno. Incolla solo i giunti indicati nella guida. Azzurro · connettori del passaggio. '+kitCaution):
+    dryFit(ctx.file)?notice('Arancio · DOMINO in legno a secco. Azzurro · connettori del passaggio. '+kitCaution):
     kits.length?notice('Azzurro · connettori del passaggio. Arancio · tasselli incollati. Il movimento illustra gli accoppiamenti. '+kitCaution):notice('I DOMINO del passaggio sono evidenziati in arancio anche attraverso il legno. Il movimento mostra la relazione fra i pezzi. Verifica su banco accessi, sequenza di innesto e fissaggi prima di incollare.'))+
     join(ctx.model.connectors?.missing||[],item=>notice(connectorWarning(item),true))+
     bar(button('list','Esporta sequenza')+(kits.length&&!ctx.model.tenons.length&&!dryFit(ctx.file)?'':button('glue',dryFit(ctx.file)?'Prima del serraggio':'Prima della colla')))

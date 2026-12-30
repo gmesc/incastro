@@ -11,6 +11,7 @@ export function projectPins(layer,items,project,width,height){
   const inside=(x,y)=>x>=pad&&y>=pad&&x<=width-pad&&y<=height-pad
   for(const [i,q] of items.entries()){
     const btn=layer.children[i+1]
+    if(layer.classList.contains('filtered')&&!q.problem&&q.custom?.mode!=='assembly'){btn.hidden=true;continue}
     const active=btn.getAttribute('aria-pressed')==='true',d=q.problem?.diagnosis
     const [u,v]=project(d?.point||q.point)
     if(active&&q.problem){

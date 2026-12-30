@@ -12,7 +12,15 @@ const faces=[['sx','dx'],['sotto','sopra'],['retro','fronte']]
 
 export function plinthLinks(p,parts){
   if(!p.base||p.baseDomino===false)return []
+  // Con le sponde a terra, la costa superiore della traversa può
+  // entrare direttamente sotto B1. Non forare anche le due teste.
+  const bottom=p.floorSides&&p.plinth?.floorJoint==='bottom'
+  if(bottom){
+    if(!parts.some(o=>o.id==='B1'))throw Error('Per fissare lo zoccolo dal basso serve il fondo B1.')
+    for(const o of parts)if(['Z1','Z2'].includes(o.id))o.bottomRail=true
+  }
   if(p.plinth?.rails===1){
+    if(bottom)return [['Z1','B1']]
     const pairs=[['Z1',p.floorSides?'F1':'Z3'],['Z1',p.floorSides?'F2':'Z4']]
     if(!p.floorSides&&p.baseToBottom&&parts.some(o=>o.id==='B1'))pairs.push(['Z1','B1'])
     return pairs
@@ -22,7 +30,9 @@ export function plinthLinks(p,parts){
   const pairs=parts.filter(o=>o.role==='base'&&o.kind==='T').flatMap(o=>
     rails.filter(r=>!r.innerRail&&!o.support||contact(o,r)).map(r=>[o.id,r.id]))
   for(const rail of inner)pairs.push([rail.id,p.floorSides?'F1':'Z3'],[rail.id,p.floorSides?'F2':'Z4'])
-  if(p.floorSides){
+  if(bottom){
+    for(const id of ['Z1','Z2'])pairs.push([id,'B1'])
+  }else if(p.floorSides){
     for(const id of ['Z1','Z2'])pairs.push([id,'F1'],[id,'F2'])
   }else if(p.baseToBottom&&parts.some(o=>o.id==='B1')){
     for(const id of ['Z1','Z2'])pairs.push([id,'B1'])

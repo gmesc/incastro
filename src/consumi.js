@@ -1,6 +1,6 @@
 import {edging} from './bordi.js'
 import {round,fmt} from './misure.js'
-import {dryFit,fasteningText,dryNote,connectorOrder} from './serraggio.js'
+import {hasFastening,fasteningText,dryNote,connectorOrder} from './serraggio.js'
 import {fleetDefaults,rails,connectors,caps8,caps14} from './parco.js'
 
 export {edging}
@@ -30,9 +30,10 @@ export function lrCandidates(holes,part,f){
   return result
 }
 export function connectorNote(q,plan){
-  if(dryFit(plan)){
+  if(hasFastening(plan)){
     const totals=fasteningText(plan)
-    return dryNote+(totals?' '+totals+'.':'')+(plan.groups.length?' Vedi i riferimenti K nelle tavole.':'')+
+    const note=plan.glued?.length?'Prova a secco prima dell’incollaggio. Incolla solo i DOMINO indicati nella guida e controlla i serraggi meccanici.':dryNote
+    return note+(totals?' '+totals+'.':'')+(plan.groups.length?' Vedi i riferimenti K nelle tavole.':'')+
       (plan.missing.length?' Serraggio incompleto.':'')
   }
   if(!q)return ''
@@ -53,9 +54,11 @@ export function materials(file,model,warn=[],sand=file?.process?.sand!==false){
     add('DOMINO '+(exotic?'Sipo':'faggio')+' '+item.d+' × '+item.length,item.n,'pz',
       ref?'Art. '+ref:'Da asta '+item.d+' × 750 · art. '+rod+' · '+fmt(round(item.n*item.length/1000))+' m netti, aggiungi tagli e scarti')
   }
-  if(!dryFit(file)){
-    if(model.tenons.length&&f.glue==='Nessuno')warn.push('Tasselli DOMINO senza adesivo · verifica il sistema di fissaggio.')
-    if(model.tenons.length)add('Adesivo per tasselli',f.glue==='Nessuno'?0:model.tenons.length,'giunti singoli',f.glue+' · dosaggio da verificare')
+  const bonded=new Set(model.connectors?.glued)
+  const adhesive=hasFastening(file)?model.tenons.filter(t=>bonded.has(t.joint)).length:model.tenons.length
+  if(adhesive){
+    if(f.glue==='Nessuno')warn.push('Tasselli DOMINO senza adesivo · verifica il sistema di fissaggio.')
+    add('Adesivo per tasselli',f.glue==='Nessuno'?0:adhesive,'giunti singoli',f.glue+' · dosaggio da verificare')
   }
   const count=key=>model.connectors?.groups.filter(g=>g.key===key).length||0
   add('Vite M6 × 50',count('m6'),'pz','Testa svasata Ø12 a 90° · verifica su provino')
@@ -75,7 +78,7 @@ export function materials(file,model,warn=[],sand=file?.process?.sand!==false){
     (cam.bolt?'Häfele S100 '+cam.bolt+' · filetto '+cam.thread+' mm · ':'')+
     'Centro '+cam.center+' mm · passaggio Ø'+cam.bore+' · preforo Ø5 × '+fmt(cam.pilot))
   const q=connectorOrder(file)
-  if(dryFit(file))for(const key of ['kv','msv','kv32','msv32'])q[key]=count(key)
+  if(hasFastening(file))for(const key of ['kv','msv','kv32','msv32'])q[key]=count(key)
   const d8=q.kv+q.kv32+2*(q.msv+q.msv32),d14=q.ev+2*q.fv
   for(const key of ['kv','kv32','msv','msv32'])add(connectors[key][0],q[key],'kit','Art. '+connectors[key][1])
   add('Gusci sintetici D8',d8,'pz','Inclusi nei set D8 · non riordinare')

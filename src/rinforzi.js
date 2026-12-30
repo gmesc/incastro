@@ -46,6 +46,7 @@ export function checkPlinth(p,range){
       throw Error('Configurazione dello zoccolo non valida.')
     for(const k of ['front','rear','left','right'])range(q[k],0,k==='front'||k==='rear'?1800:6000,'Rientro dello zoccolo')
     if(q.flushRear!==undefined)range(q.flushRear,0,1800,'Rientro della traversa posteriore')
+    if(q.floorJoint!==undefined&&!['sides','bottom'].includes(q.floorJoint))throw Error('Scegli una posa valida per le traverse dello zoccolo.')
     range(q.rails,1,6,'Fasce lunghe dello zoccolo',1)
     if(q.lastHeight!==undefined)range(q.lastHeight,25,400,'Ultima altezza dello zoccolo')
   }
@@ -71,7 +72,7 @@ export function railLayout(p,D=depth(p)){
 export function plinthSummary(p){
   if(!p.base)return 'Senza zoccolo.'
   const {front,rear,left,right,rails,floor}=plinthDimensions(p)
-  const side=floor?'Fianchi F1 e F2 fino a terra.':'Rientri laterali di '+sb(left)+' a sinistra e '+sb(right)+' a destra.'
+  const side=floor?'Fianchi F1 e F2 fino a terra.'+(p.plinth?.floorJoint==='bottom'&&p.baseDomino!==false?' Traverse sotto B1. Scegli il fissaggio in Giunti 3D.':''):'Rientri laterali di '+sb(left)+' a sinistra e '+sb(right)+' a destra.'
   function sb(v){return fmt(v)+' mm'}
   if(rails===1)return 'Zoccolo a H. Altezza '+sb(p.base)+'. Traversa centrale Z1 parallela al fronte, asse a '+sb(round(railLayout(p).positions[0]+p.t/2))+' dal fronte della cassa. '+side
   return 'Altezza '+sb(p.base)+'. Rientri dal corpo di '+sb(front)+' sul fronte e '+sb(rear)+' sul retro. '+side+
@@ -80,7 +81,7 @@ export function plinthSummary(p){
 export function setPlinth(p,key,value){
   const q=p.plinth??=plinthDefaults()
   if(key==='rails'&&Number(value)===1&&p.mitres)p.mitres=p.mitres.filter(k=>!/^Z/.test(k))
-  if(Object.hasOwn(q,key)||key==='flushRear')q[key]=['mode','short'].includes(key)?value:readNum(String(value))
+  if(Object.hasOwn(q,key)||key==='flushRear'||key==='floorJoint')q[key]=['mode','short','floorJoint'].includes(key)?value:readNum(String(value))
 }
 
 // Distanze assolute dal lato esterno sinistro. Con i fianchi a terra
@@ -220,11 +221,13 @@ export function plinthScheme(p,centers=supportCenters(p)){
     '<text x="132" y="74" text-anchor="middle" font-size="10" fill="#53595a">Fronte'+(dividers.length?' · ▼ asse divisorio':'')+'</text></svg>'
 }
 
+export const railFixings=[['sides','Alle sponde'],['bottom','Sotto il fondo B1']]
 export function plinthFields(p,{select,field},prefix=''){
   if(!p.base)return ''
   const q=p.plinth||plinthDefaults(),key=prefix+'plinth.'
   const h=q.rails===1
   return select(key+'rails','Traverse lunghe',q.rails,[[1,'1 centrale · H'],...[2,3,4,5,6].map(n=>[n,n+' fasce'])])+
+    (floorSides(p)&&p.method==='domino'&&p.baseDomino!==false?select(key+'floorJoint','Fissaggio traverse',q.floorJoint||'sides',railFixings):'')+
     (h&&floorSides(p)?plinthScheme(p):select(key+'mode','Posa',q.mode,[['inset','Rientrante'],['flush','A filo']])+
     (q.mode==='inset'?field(key+'front','Dal fronte',q.front)+field(key+'rear',h?'Dal retro':'Rientro Z2 dal retro',q.rear)+
       (floorSides(p)?'':field(key+'left','Da sinistra',q.left)+field(key+'right','Da destra',q.right)):h?'':field(key+'flushRear','Rientro Z2 dal retro',q.flushRear??0)))+

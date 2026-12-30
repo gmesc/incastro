@@ -346,6 +346,8 @@ export function previewAssembly(kitchen){
           other:h.other.split(' + ').map(local).join(' + '),point:h.point.map((n,k)=>round(n-shift[k]))}))
       }))
       unit.model.connectors=connectorPlan(groups,[],kitchen.fleet)
+      if(model.connectors.assembly)unit.model.connectors.assembly=model.connectors.assembly
+        .filter(o=>o.edge.startsWith(prefix)).map(o=>({...o,edge:local(o.edge),face:local(o.face)}))
     }
   }
   if(shared.some(o=>o.operations?.length)){
@@ -400,17 +402,18 @@ export function batchDrawings(result){
 }
 export function kitchenRows(result){
   const {model,layout}=result
+  const manual=model.connectors?.assembly
   const locks=!!model.connectors?.cuts.length
   const routed=model.parts.some(o=>o.routes?.length||o.groove&&o.channel?.depths)
   const details=model.parts.some(o=>o.operations)
   const band=model.parts.some(o=>o.blank||o.bandIssue),grips=model.parts.some(o=>o.recess||o.recessIssue)
   const sheets=new Map(),hasCuts=model.parts.some(o=>o.cutouts?.length),grain=model.parts.some(o=>o.sequence)
   for(const [i,s] of layout.sheets.entries())for(const c of s.items)sheets.set(c.id,[i+1,c])
-  return [['Codice','Pezzo','A mm','B mm','Spessore mm','Materiale','Vena su A','Mortase','Faccia cava','Foglio','X mm','Y mm','Rotazione 90°','Fori ferramenta',...(model.notches.length?['Scassi passanti']:[]),...(hasCuts?['Scassi in pianta','Conferma dime']:[]),...(details?['Dettagli costruttivi']:[]),...(grain?['Gruppo vena']:[]),...(grips?[...gripHead,'Verifica presa']:[]),...(routed?['Fresature locali · da sinistra o dal basso']:[]),...(band?['A finito mm','B finito mm','Bordatura']:[]),...(locks?['Sedi di serraggio']:[])],
+  return [['Codice','Pezzo','A mm','B mm','Spessore mm','Materiale','Vena su A','Mortase','Faccia cava','Foglio','X mm','Y mm','Rotazione 90°','Fori ferramenta',...(model.notches.length?['Scassi passanti']:[]),...(hasCuts?['Scassi in pianta','Conferma dime']:[]),...(details?['Dettagli costruttivi']:[]),...(grain?['Gruppo vena']:[]),...(grips?[...gripHead,'Verifica presa']:[]),...(routed?['Fresature locali · da sinistra o dal basso']:[]),...(band?['A finito mm','B finito mm','Bordatura']:[]),...(manual?.length?['Fissaggi da fare in montaggio']:[]),...(locks?['Sedi di serraggio']:[])],
     ...model.parts.map(o=>{
       const [i,c]=sheets.get(o.id)||[]
       return [o.id,o.name,fmt(cutSize(o).a),fmt(cutSize(o).b),fmt(o.t),o.material,o.grain?'Sì':'Libera',model.byPart[o.id]?.length||0,o.groove?.face||'',
-        i||'Fuori formato',c?fmt(c.x):'',c?fmt(c.y):'',c?(c.rotated?'Sì':'No'):'',(model.holesByPart[o.id]?.length||0)+edgeBores(o).length,...(model.notches.length?[o.notches?.length||0]:[]),...(hasCuts?[o.cutouts?.length||0,o.cutouts?.length?(o.cutouts.every(c=>c.checked)?'Sì':o.cutouts.some(c=>c.issue)?'Sospesa':'Da verificare'):'']:[]),...(details?[o.operations?.map(a=>a.title+' · '+a.note).join(' | ')||'']:[]),...(grain?[o.sequence||'']:[]),...(grips?[...gripCells(o.recess),o.recessIssue||o.recessNote||'']:[]),...(routed?[routesOf(o,o.channel).map(routeLabel).join(' | ')]:[]),...(band?[fmt(o.a),fmt(o.b),bandNote(o)]:[]),...(locks?[model.connectors.byPart[o.id]?.length||0]:[])]
+        i||'Fuori formato',c?fmt(c.x):'',c?fmt(c.y):'',c?(c.rotated?'Sì':'No'):'',(model.holesByPart[o.id]?.length||0)+edgeBores(o).length,...(model.notches.length?[o.notches?.length||0]:[]),...(hasCuts?[o.cutouts?.length||0,o.cutouts?.length?(o.cutouts.every(c=>c.checked)?'Sì':o.cutouts.some(c=>c.issue)?'Sospesa':'Da verificare'):'']:[]),...(details?[o.operations?.map(a=>a.title+' · '+a.note).join(' | ')||'']:[]),...(grain?[o.sequence||'']:[]),...(grips?[...gripCells(o.recess),o.recessIssue||o.recessNote||'']:[]),...(routed?[routesOf(o,o.channel).map(routeLabel).join(' | ')]:[]),...(band?[fmt(o.a),fmt(o.b),bandNote(o)]:[]),...(manual?.length?[manual.filter(a=>a.edge===o.id||a.face===o.id).map(a=>a.edge+' ↔ '+a.face+(a.note?' · '+a.note:'')).join(' / ')]:[]),...(locks?[model.connectors.byPart[o.id]?.length||0]:[])]
     })]
 }
 

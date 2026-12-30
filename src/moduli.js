@@ -47,7 +47,7 @@ import {drawing} from './tavola.js'
 import {standaloneDrawings} from './tavole.js'
 import {camSetting,setCam,camFields} from './eccentrici.js'
 import {fasteningChoices,fasteningHelp,fasteningText,setFastening} from './serraggio.js'
-import {connectorNotice,connectorRows,connectorWarning,cutTitles} from './connettori.js'
+import {connectorNotice,connectorExport,connectorWarning,cutTitles} from './connettori.js'
 import {exportOBJ,encodeCSV} from './scambio.js'
 import {kitchenBook,kitchenSheets} from './rapporti.js'
 import {passText} from './seghe.js'
@@ -390,6 +390,7 @@ export function kitchenController(ui,app){
     const collisions=conflicts.length?warn(conflicts.slice(0,3).join(' ')+(conflicts.length>3?' Altre sovrapposizioni da correggere.':'')):''
     const excluded=layout.unplaced.length?warn('Fuori formato · '+layout.unplaced.join(', ')+'. Controlla il foglio di partenza.'):''
     const warnings=(model.connectors?.missing.length?warn(safe(connectorWarning(model.connectors.missing[0]))+(model.connectors.missing.length>1?' Altri punti da verificare · '+(model.connectors.missing.length-1):''))+jointLink(model):'')+
+      (model.connectors?.assembly?.length&&!model.connectors.missing.length?jointLink(model):'')+
       (issues.length?warn('Giunti da verificare. '+issues.slice(0,2).join(' ')):'')+
       (model.hardwareIssues.length?warn('Forature sospese nei moduli con errori. '+model.hardwareIssues.slice(0,2).join(' '))+locateProblem():'')+
       (model.hardwareWarnings.length?warn(model.hardwareWarnings[0]):'')
@@ -411,7 +412,7 @@ export function kitchenController(ui,app){
       act('kStock','Formato e sega','settings','link')+act('kCSV','Distinta','download','link',stop)+
       (model.parts.some(o=>o.operations)?act('kShapes','CSV sagome','download','link',stop):'')+
       ((boreCount(model)||model.notches.length)&&!model.hardwareIssues.length&&!model.detailIssue?act('kBores',model.notches.length?'CSV ferramenta':'CSV fori','download','link',stop):'')+
-      (model.connectors?.cuts.length||model.connectors?.missing.length?act('kLocksCSV','Giunti CSV','download','link',stop):'')+
+      (model.connectors?.cuts.length||model.connectors?.missing.length||model.connectors?.assembly?.length?act('kLocksCSV','Giunti CSV','download','link',stop):'')+
       (model.connectors?.cuts.length?act('kitView','Kit K in 3D','box','link')+
         act('kCutOBJ','OBJ con sedi vuote','download','link',stop)+act('kExplodedOBJ','OBJ esploso','explode','link',stop):'')+
       act('kOBJ',model.connectors?.cuts.length?'OBJ assemblato':'OBJ','box','link',conflicts.length?'disabled':'')+act('kDraw','Tavole HTML','ruler','outline',conflicts.length?'disabled':'')+
@@ -928,8 +929,7 @@ export function kitchenController(ui,app){
     kOpen:()=>{open=!open;app.paint()},
     kHighlight:()=>{highlight=!highlight;app.paint()},
     kSheetBook:()=>saveAs(' - Tagli.html',kitchenSheets(result),'text/html;charset=utf-8'),
-    kLocksCSV:()=>saveAs(' - Giunti.csv',encodeCSV([cutTitles,...connectorRows(result.model.connectors),
-      ...result.model.connectors.missing.map(item=>['INCOMPLETO',connectorWarning(item)])]),'text/csv;charset=utf-8'),
+    kLocksCSV:()=>saveAs(' - Giunti.csv',encodeCSV([cutTitles,...connectorExport(result.model.connectors)]),'text/csv;charset=utf-8'),
     kShapes:()=>saveAs(' - Sagome.csv',encodeCSV(profileRows(result.model)),'text/csv;charset=utf-8'),
     kCSV:()=>saveAs(' - Taglio.csv',encodeCSV(kitchenRows(result)),'text/csv;charset=utf-8'),
     kBores:()=>saveAs(result.model.notches.length?' - Ferramenta.csv':' - Forature.csv',encodeCSV(hardwareRows(result.model)),'text/csv;charset=utf-8'),

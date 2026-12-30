@@ -1,3 +1,4 @@
+import {repairPanel} from './correzioni-giunti-ui.js'
 import {projectPins,pinLines} from './segnali-giunti.js'
 import {cause,camCut,camOptions,compareCams,evidenceText,jointCamFields,tryJointCam} from './avvisi-giunti.js'
 import {patternLibrary} from './catalogo-schemi-ui.js'
@@ -8,20 +9,21 @@ import {esc} from './shop-dati.js'
 import {button,join,notice,pick,row,toolDialog} from './strumenti-ui.js'
 import {camFields,camSetting,camProfile,camDescription,camName,setCam} from './eccentrici.js'
 import {fasteningChoices,fasteningText,setFastening,dominoBase} from './serraggio.js'
-import {jointChoices,chooseFastener,localTypes} from './giunti-locali.js'
+import {jointChoices,chooseFastener,localTypes,woodOnly} from './giunti-locali.js'
 
 const fittings={
   m6:['M','Vite a barilotto M6','Vite M6 × 50 e barilotto Ø10'],
   cam34:['E','Tirante a eccentrico','Eccentrico del progetto'],
   kv:['K','KV D8','DOMINO DF 500 · un solo lato'],
   msv:['S','MSV D8','DOMINO DF 500 · due lati passanti'],
-  domino:['D','Solo DOMINO','Nessuna ferramenta aggiuntiva']
+  domino:['D','Solo DOMINO · a secco','Allineamento senza blocco'],
+  glued:['C','DOMINO incollati · permanente','Tasselli in legno con adesivo']
 }
 const code=q=>q.edge+' ↔ '+q.face
-const fitting=q=>fittings[q.dominoOnly?'domino':q.kit?.key||q.custom]
+const fitting=q=>fittings[q.glued?'glued':q.dominoOnly?'domino':q.kit?.key||q.custom]
 const diameter=q=>q.kits.find(k=>k.cam)?.cam.diameter
-const name=q=>q.problem?'Da verificare':q.kits.length>1?q.kits.length+' fissaggi':diameter(q)?'Eccentrico Ø'+diameter(q):fitting(q)?.[1]||q.kit?.key.toUpperCase()||(q.back&&q.domino?'Schiena · solo DOMINO':'Senza connettore')
-const symbol=q=>q.problem||q.skipped?'!':fitting(q)?.[0]||(q.kit?'•':'+')
+const name=q=>q.problem?'Da verificare':q.custom?.mode==='assembly'?'Da fare in montaggio':q.kits.length>1?q.kits.length+' fissaggi':diameter(q)?'Eccentrico Ø'+diameter(q):fitting(q)?.[1]||q.kit?.key.toUpperCase()||(q.back&&q.domino?'Schiena · solo DOMINO':'Senza connettore')
+const symbol=q=>q.problem||q.skipped?'!':q.custom?.mode==='assembly'?'A':fitting(q)?.[0]||(q.kit?'•':'+')
 const caption=q=>code(q)+' · '+name(q)+(q.custom?' · personalizzato':'')+
   (q.problem?' · '+(evidenceText(q.problem.diagnosis)||q.problem.detail||q.problem.reason):'')
 
@@ -33,14 +35,19 @@ export function jointDialog(api,initial,{kit,part,edge,face,id,problem}={}){
     '<div class="joint-pins" role="group" aria-label="Punti di giunzione"></div></div>'+
     row(button('iso','3D')+button('front','Fronte')+button('rear','Retro')+
       button('less','−','outline','aria-label="Riduci"')+button('more','+','outline','aria-label="Ingrandisci"')+
-      '<p>Numeri · Ø in mm. Tocca un punto per scegliere il giunto.</p>')+
+      '<button type="button" class="outline" data-ix="filter-pins" hidden></button><p>Numeri · Ø in mm. Tocca un punto per scegliere il giunto.</p>')+
     '<div data-jump hidden data-direct-edit></div><p data-totals role="status"></p><p data-cam-preview hidden role="status"></p></div><div class="ix-view-side">'+
-    '<div data-spacing hidden></div><div data-fastening></div>'+
+    '<div data-spacing hidden></div><section data-repair hidden aria-live="polite"></section><div data-fastening></div>'+
     '<div data-patterns></div><div data-locations></div><div data-options></div><div data-stale hidden></div>'+
     '<p data-summary role="status"></p>'+row(button('undo','Annulla modifica')+button('done','Fine','primary'))+'</div></div>'
   const form=toolDialog(api,'Giunti 3D','ixFasteners',html,(cmd,el)=>{
     if(editor&&!['more','less','iso','front','rear'].includes(cmd))return editor.handle(cmd,el)
-    if(!editor&&library.handle(cmd,el))return
+    if(!editor){
+      if(cmd==='cancel-repair'){repair.handle(cmd);select(active);return}
+      if(repair.handle(cmd,el))return
+      if(cmd==='undo-repair')cmd='undo'
+      if(library.handle(cmd,el))return
+    }
     if(cmd==='standard'||cmd==='local'){
       const input=find(cmd==='standard'?'[name=fastening]':'[name=position]')
       input?.focus({preventScroll:true})
@@ -88,6 +95,11 @@ export function jointDialog(api,initial,{kit,part,edge,face,id,problem}={}){
     if(['iso','front','rear'].includes(cmd))return view?.fit(cmd)
     if(cmd==='inspect')return api.inspectKit(active.kit.id)
     if(cmd==='more'||cmd==='less')return view?.zoom(cmd==='more'?1.25:.8)
+    if(cmd==='filter-pins'){
+      filtered=!filtered
+      drawScene(localTrial||camTrial)
+      return
+    }
     if(cmd==='pin'){
       select(items[+el.dataset.pin])
       revealProblem()
@@ -125,11 +137,13 @@ export function jointDialog(api,initial,{kit,part,edge,face,id,problem}={}){
     }
   },{cls:'ix-wide'})
   const find=s=>form.querySelector(s),layer=find('.joint-pins')
+  let filtered=!!problem
+  const repair=repairPanel(form,api.preview,showTrial,commit)
   const library=patternLibrary(find('[data-patterns]'),()=>ctx,commit)
   const locate=(list,kit,part)=>list.find(q=>q.edge===part&&q.kits.some(k=>k.id===kit))||list.find(q=>q.kits.some(k=>k.id===kit))
   try{
     view=scene3D(find('[data-model]'),hit=>{
-      if(editor)return
+      if(editor||repair.open)return
       if(hit?.kit||hit?.joint!=null){
         const trial=localTrial||camTrial
         const sceneItems=trial?jointChoices(trial.file,trial.model):items
@@ -176,6 +190,20 @@ export function jointDialog(api,initial,{kit,part,edge,face,id,problem}={}){
     camTrial=localTrial=null
     drawScene()
   }
+  function showTrial(proposal,manual){
+    if(camTrial||localTrial)clearPreview()
+    const rows=proposal?.rails||manual
+    if(!rows)return drawScene()
+    const model=proposal?.model||ctx.model,label=find('[data-cam-preview]')
+    label.hidden=false
+    const marker=proposal?proposal.kind==='glued'?'C':fittings[proposal.kind][0]:'A'
+    label.textContent=proposal?'Anteprima · '+ctx.model.connectors.missing.length+' → '+model.connectors.missing.length+' avvisi · '+marker+' = '+(proposal.kind==='glued'?'DOMINO incollati':fittings[proposal.kind][1]):
+      'Da affidare al montaggio · '+rows.length+(rows.length===1?' giunto':' giunti')
+    layer.classList.remove('filtered')
+    layer.innerHTML=pinLines+join(rows,q=>'<span class="joint-pin" data-type="'+marker+'" title="'+esc(code(q))+'">'+marker+'</span>')
+    view?.update(ctx.view,model,{preview:true,open:true,dominoOnly:new Set(model.connectors.dominoOnly),drawPins:(...args)=>projectPins(layer,rows,...args)},ctx.articles)
+    view?.select(new Set(rows.flatMap(q=>[q.edge,q.face])))
+  }
   function drawScene(trial){
     const model=trial?.model||ctx.model,plan=model.connectors
     const draft=trial&&new Map(jointChoices(trial.file,model).map(q=>[q.ref,q]))
@@ -192,6 +220,10 @@ export function jointDialog(api,initial,{kit,part,edge,face,id,problem}={}){
       label.textContent='Anteprima · '+(localTrial?code(active):'Intero progetto')+
         ' · '+(n?n+(n===1?' giunto':' giunti')+' da verificare':'Nessun giunto segnalato')+(reason?' · '+reason:'')
     }
+    const filter=find('[data-ix=filter-pins]')
+    filter.hidden=!displayed.some(q=>q.problem||q.custom?.mode==='assembly')
+    layer.classList.toggle('filtered',!filter.hidden&&filtered&&!trial)
+    filter.textContent=layer.classList.contains('filtered')?'Tutti i punti':'Solo avvisi'
     layer.innerHTML=pinLines+join(displayed,(q,i)=>
       '<button type="button" class="joint-pin" data-custom="'+!!q.custom+'" data-ix="pin" data-pin="'+i+'" data-type="'+symbol(q)+'" title="'+esc(caption(q))+'" aria-label="'+esc(caption(q))+'" tabindex="-1">'+
       (symbol(q)==='E'&&diameter(q)?diameter(q):symbol(q))+'</button>')
@@ -210,16 +242,17 @@ export function jointDialog(api,initial,{kit,part,edge,face,id,problem}={}){
   }
   function revealProblem(){
     const area=find('.ix-view-side'),start=find('[data-locations]')
+    if(!find('[data-repair]').hidden){area.scrollTop=0;return}
     area.scrollTop+=start.getBoundingClientRect().top-area.getBoundingClientRect().top-6
   }
-  function commit(file){
+  function commit(file,ref){
     api.commit(file)
     changes=Math.min(60,changes+1)
-    reload()
+    reload(ref)
   }
-  function reload(){
+  function reload(ref){
     ctx=api.context()
-    refresh(active?.ref)
+    refresh(ref||active?.ref)
   }
   function refresh(ref){
     camTrial=localTrial=null
@@ -250,10 +283,10 @@ export function jointDialog(api,initial,{kit,part,edge,face,id,problem}={}){
     drawScene()
     const current=ref?items.find(q=>q.ref===ref):edge?items.find(q=>q.edge===edge&&q.face===face):kit&&locate(items,kit,part)
     select(current||items.find(o=>o.problem)||items[0])
-    if(problem&&active?.problem)revealProblem()
+    if(problem||!find('[data-repair]').hidden)revealProblem()
   }
   function trial(kind){
-    if(kind==='domino'&&active.dominoOnly&&!active.problem||kind===active.custom&&!active.problem||kind==='auto'&&!active.custom)return {}
+    if(woodOnly(kind)&&active.dominoOnly&&active.glued===(kind==='glued')&&!active.problem||kind===active.custom&&!active.problem||kind==='auto'&&!active.custom)return {}
     try{
       const file=chooseFastener(ctx.file,active,kind)
       const next=api.preview(file).model.connectors
@@ -261,14 +294,20 @@ export function jointDialog(api,initial,{kit,part,edge,face,id,problem}={}){
       const failed=next?.missing.find(q=>q.ref===active.ref||kind==='msv'&&q.ref===active.opposite.ref)
       if(kind!=='auto'&&failed)return {error:failed.detail||failed.reason}
       const blocked=next?.missing.find(q=>!previous.some(old=>old.ref===q.ref&&old.key===q.key&&old.n>=q.n))
-      if(kind!=='auto'&&kind!=='domino'&&blocked)return {error:'Conflitto con un altro giunto. '+blocked.reason}
+      if(kind!=='auto'&&!woodOnly(kind)&&blocked)return {error:'Conflitto con un altro giunto. '+blocked.reason}
       return {file}
     }catch(e){return {error:e.message}}
   }
   function select(q){
     if(camTrial||localTrial)clearPreview()
+    if(q&&!q.problem&&q.custom?.mode!=='assembly'&&layer.classList.contains('filtered')){
+      filtered=false
+      drawScene()
+    }
     active=q
-    if(!q){find('[data-options]').innerHTML='';return}
+    repair.select(ctx,items,q,changes)
+    form.classList.toggle('has-repair',!find('[data-repair]').hidden)
+    if(!q){find('[data-options]').innerHTML='';find('[data-jump]').hidden=true;return}
     const jump=find('[data-jump]'),problems=items.filter(o=>o.problem),at=problems.indexOf(q)
     jump.hidden=!problems.length
     const count=at<0?problems.length+' da verificare':(at+1)+' / '+problems.length+' · '+code(q)
@@ -296,8 +335,8 @@ export function jointDialog(api,initial,{kit,part,edge,face,id,problem}={}){
     const unplaced=ctx.model.connectors.missing.filter(t=>!t.ref).reduce((n,t)=>n+t.n,0)
     const rows=join(localTypes,k=>{
       const [letter,title,info]=fittings[k],{error}=trials.get(k)
-      const line=error||(k==='cam34'?camName(camProfile(ctx.file,q.ref))+' mm':k==='domino'?woodNote||info:k==='msv'&&other?pairNote:info)
-      const selected=k===q.custom||k==='domino'&&q.dominoOnly&&!q.problem||k==='cam34'&&!!q.custom?.[0]?.eccentric
+      const line=error||(k==='cam34'?camName(camProfile(ctx.file,q.ref))+' mm':woodOnly(k)?woodNote||info:k==='msv'&&other?pairNote:info)
+      const selected=k===q.custom||woodOnly(k)&&q.dominoOnly&&q.glued===(k==='glued')&&!q.problem||k==='cam34'&&!!q.custom?.[0]?.eccentric
       return '<button type="button" class="outline joint-choice" data-ix="choose" data-kind="'+k+'" aria-pressed="'+selected+'" '+
         (error||selected?'disabled':'')+'><span class="joint-code" data-type="'+letter+'">'+letter+'</span><span>'+title+'<small>'+esc(line)+'</small></span></button>'
     })
@@ -311,7 +350,7 @@ export function jointDialog(api,initial,{kit,part,edge,face,id,problem}={}){
       (Array.isArray(q.custom)?'<p>La scelta rapida sostituisce la serie di fissaggi.</p>':'')+
       '<div class="joint-list">'+rows+'</div>'+
       (paired&&mate?notice('MSV condiviso con '+code(mate)+'. Cambiando questo lato, l’altro segue la regola del progetto.'):'')+
-      (q.custom?.[0]?.eccentric?'':button('choose','Usa regola del progetto','outline','data-kind="auto" '+(q.custom?'':'disabled')))+
+      (q.custom?.[0]?.eccentric||q.custom?.mode==='assembly'&&!q.problem?'':button('choose','Usa regola del progetto','outline','data-kind="auto" '+(q.custom?'':'disabled')))+
       (unplaced?notice('Kit manuali senza posizione · '+unplaced+'. Controlla le quantità in Ottimizza per macchina.',true):'')
   }
   refresh(problem)

@@ -1,17 +1,18 @@
 import {round} from './misure.js'
 import {camProfile,camName,camDescription,firstCam} from './eccentrici.js'
 import {readOrder} from './parco.js'
-import {contactRef,structuralPair,editablePair,hasLocal,dominoContacts,noDomino,asRow} from './giunti-locali.js'
+import {contactRef,structuralPair,editablePair,hasLocal,woodOnly,dominoContacts,noDomino,asRow} from './giunti-locali.js'
 
 export const fasteningModes=[
-  ['domino','Solo DOMINO'],['cam34','Eccentrici e tiranti'],['m6','M6 con barilotto'],
+  ['domino','Solo DOMINO'],['glued','DOMINO incollati · permanente'],['cam34','Eccentrici e tiranti'],['m6','M6 con barilotto'],
   ['d8','KV/MSV D8'],['manual','Scelta manuale'],
   ['mixed','M6 + eccentrici · precedente'],['mixedD8','M6 + KV/MSV D8 · precedente']
 ]
 export const fasteningChoices=file=>fasteningModes.filter(([k])=>!k.startsWith('mixed')||file.fastening===k)
-export const dominoBase=p=>p?.fastening==='domino'
+export const dominoBase=p=>woodOnly(p?.fastening)
 export const automatic=p=>!!p?.fastening&&p.fastening!=='manual'&&!dominoBase(p)
-export const dryFit=p=>dominoBase(p)||automatic(p)||hasLocal(p)
+export const hasFastening=p=>dominoBase(p)||automatic(p)||hasLocal(p)
+export const dryFit=p=>hasFastening(p)&&p?.fastening!=='glued'&&!Object.values(p?.fastenerOverrides||{}).includes('glued')
 
 // Solo su scelta esplicita, senza riscrivere i progetti alla lettura.
 // Le quantità manuali restano salvate per le altre modalità.
@@ -28,14 +29,15 @@ export function setFastening(file,value){
 export const connectorOrder=file=>readOrder(dominoBase(file)?{}:file?.order||{})
 const festool=p=>p.fastening==='d8'||p.fastening==='mixedD8'
 const bolts=p=>p.fastening==='mixed'||p.fastening==='mixedD8'
-export const fasteningHelp=p=>dominoBase(p)?
+export const fasteningHelp=p=>p?.fastening==='glued'?
+  'Fissaggio permanente con tasselli in legno incollati. Prova gli innesti a secco. Le scelte locali in Giunti 3D hanno precedenza.':dominoBase(p)?
   'Tasselli in legno a secco. Aggiungi i fissaggi in Giunti 3D. Le scelte locali restano attive e le quantità manuali sono sospese.':
   (hasLocal(p)?'Le scelte nel 3D hanno precedenza. ':'')+(!automatic(p)?'Scegli i singoli punti in Giunti 3D o le quantità in Ottimizza per macchina.':
   p.fastening==='m6'?'Vite M6 × 50 e barilotto Ø10. I punti senza accesso restano da verificare.':
   (bolts(p)?'M6 con barilotto dove c’è accesso. Negli altri punti usa ':'')+
   (festool(p)?'KV sugli angoli e MSV sui lati opposti allineati. DF 500, fresa Ø8 e dima BS-KV D15. Pannelli da 18 a 28 mm.':
     (bolts(p)?'eccentrici. ':'')+camDescription(camProfile(p)))+
-  (festool(p)||!p.eccentric?' Montaggio a secco. Verifica accessi e dime su un campione.':''))
+  (Object.values(p.fastenerOverrides||{}).includes('glued')?' Prevedi l’incollaggio solo sui giunti indicati.':festool(p)||!p.eccentric?' Montaggio a secco. Verifica accessi e dime su un campione.':''))
 export const mechanical=k=>k==='m6'||k==='cam34'
 export const fasteningText=plan=>{
   const labels={m6:'M6 con barilotto',cam34:'eccentrici',kv:'KV D8',msv:'MSV D8',kv32:'KV-LR32',msv32:'MSV-LR32',ev:'SV D14 angolo',fv:'SV D14 piano'}
@@ -51,8 +53,11 @@ export const fasteningText=plan=>{
     const n=plan?.groups.filter(g=>g.key===key).length
     return n?[n+' × '+label]:[]
   })
-  const n=plan?.dominoOnly?.length
+  const bonded=plan?.glued?.length||0
+  if(bonded)totals.push(bonded+(bonded===1?' giunto':' giunti')+' con DOMINO incollati')
+  const n=(plan?.dominoOnly?.length||0)-bonded
   if(n)totals.push(n+(n===1?' giunto':' giunti')+' solo DOMINO')
+  if(plan?.assembly?.length)totals.push(plan.assembly.length+' da fare in montaggio')
   return totals.join(' · ')
 }
 export const dryNote='Montaggio senza colla. I DOMINO in legno allineano i pezzi. Controlla il serraggio, lo squadro e la stabilità sul mobile reale.'
@@ -150,8 +155,8 @@ export function fastenerPairs(m,across){
 export function fastenerPlanner(file,m,across,groups,missing,pocket,candidate,valid,add){
   const {pairs,twins,opposites}=fastenerPairs(m,across)
   const forced=file.fastenerOverrides||{}
-  const waiting=new Set(pairs.keys()),dominoOnly=[]
-  const wood=dominoBase(file)||Object.values(forced).includes('domino')?dominoContacts(m):null
+  const waiting=new Set(pairs.keys()),dominoOnly=[],glued=[],assembly=[]
+  const wood=dominoBase(file)||Object.values(forced).some(woodOnly)?dominoContacts(m):null
   const blocked=m.issues[0]||m.hardwareIssues[0]
   const thickness=o=>o.t>=18&&o.t<=28
   function place(pair,key,at=null,fraction=.5,near=false,note){
@@ -217,16 +222,17 @@ export function fastenerPlanner(file,m,across,groups,missing,pocket,candidate,va
   const fail=(pair,key,reason,note)=>missing.push({key,n:1,ref:pair.ref,...(key==='cam34'?{system:camName(camProfile(file,pair.ref))}:{}),
     ...(note?.label?{diagnosis:note}:{}),
     reason:pair.a.id+' ↔ '+pair.b.id+' · '+reason,detail:reason})
-  function keepDomino(pair){
+  function keepDomino(pair,kind){
     const pegs=wood.get(pair.ref)
-    if(pegs)dominoOnly.push(pegs.joint)
-    else fail(pair,'domino',noDomino)
+    if(!pegs)return fail(pair,kind,noDomino)
+    dominoOnly.push(pegs.joint)
+    if(kind==='glued')glued.push(pegs.joint)
   }
   // Una richiesta esplicita non viene sostituita da un altro sistema.
   // Se la geometria cambia segnaliamo il punto da rivedere.
   const jobs=[]
   for(const [ref,value] of Object.entries(forced)){
-    const key=Array.isArray(value)?value[0].key:value
+    const key=Array.isArray(value)?value[0].key:value.mode||value
     const pair=pairs.get(ref)
     if(!pair){
       missing.push({key,n:1,ref,orphan:true,reason:'Scelta 3D senza giunto corrispondente. Controlla i pannelli modificati.'})
@@ -235,8 +241,15 @@ export function fastenerPlanner(file,m,across,groups,missing,pocket,candidate,va
     if(!waiting.delete(ref))continue
     // Escludi questo lato sia dai kit manuali sia da quelli automatici.
     // Un eventuale lato opposto rimane libero di ricevere il proprio kit.
-    if(key==='domino'){
-      keepDomino(pair)
+    if(key==='assembly'){
+      const {a,b,c}=pair
+      if(value.length!==c.length||value.edgeT!==a.t||value.faceT!==b.t)
+        fail(pair,key,'Quote cambiate. Ricontrolla il fissaggio rinviato al montaggio.')
+      else assembly.push({ref,edge:a.id,face:b.id,note:value.note})
+      continue
+    }
+    if(woodOnly(key)){
+      keepDomino(pair,key)
       continue
     }
     const mate=opposites[ref],shared=twins.get(ref)
@@ -272,7 +285,7 @@ export function fastenerPlanner(file,m,across,groups,missing,pocket,candidate,va
   }
   function finish(){
     if(dominoBase(file)){
-      for(const ref of waiting)keepDomino(pairs.get(ref))
+      for(const ref of waiting)keepDomino(pairs.get(ref),file.fastening)
       return
     }
     if(!automatic(file))return
@@ -296,5 +309,5 @@ export function fastenerPlanner(file,m,across,groups,missing,pocket,candidate,va
       if(reason)fail(pair,key,reason,note)
     }
   }
-  return {finish,reserved,opposites,dominoOnly}
+  return {finish,reserved,opposites,dominoOnly,glued,assembly}
 }

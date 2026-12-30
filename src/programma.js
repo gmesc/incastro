@@ -1,7 +1,7 @@
 import {setFastening} from './serraggio.js'
 import {captureBench,applyBench} from './dotazioni.js'
 import {fleetDefaults,orderDefaults,sawModes,locations,rails} from './parco.js'
-import {cutTitles,connectorRows,connectorWarning,connectorNotice} from './connettori.js'
+import {cutTitles,connectorExport,connectorRows,connectorWarning,connectorNotice} from './connettori.js'
 import {cutSize} from './bordi.js'
 import {supplyHeaders} from './consumi.js'
 import {compareFleet,headers,incompletePlan} from './confronto-officina.js'
@@ -144,7 +144,7 @@ export function programDialog(api,ctx,page){
     if(cmd==='reset'){done.clear();log.save([]);tasks();count()}
     if(cmd==='locks'){
       const locks=currentTrial.model.connectors
-      api.csv('Connettori smontabili',[cutTitles,...connectorRows(locks),...locks.missing.map(q=>['INCOMPLETO',connectorWarning(q)])],file.name)
+      api.csv('Connettori smontabili',[cutTitles,...connectorExport(locks)],file.name)
     }
     if(cmd==='supplies')api.csv('Materiali di consumo',[supplyHeaders,...report.supplies],file.name)
     if(cmd==='compare')api.csv('Confronto macchine',[[...headers,'Attività per macchina','Dettagli'],...comparisons.map(r=>r.row.concat(r.load,r.issues.join(' · ')))],file.name)
@@ -227,12 +227,12 @@ export function programDialog(api,ctx,page){
       '<details '+(optimize?'open':'')+'><summary>Carico per macchina</summary>'+table(['Postazione','Attività','Serie','Tempo'],machineRows(current))+'</details>'
     const locks=trial.model.connectors
     const open=k=>node(k).querySelector('details')?.open?' open':''
-    node('locks').innerHTML=locks&&(locks.groups.length||locks.missing.length)?
+    node('locks').innerHTML=locks&&(locks.groups.length||locks.missing.length||locks.assembly?.length)?
       join(locks.missing,x=>notice(connectorWarning(x),true))+
       (connectorNotice(locks)?notice(connectorNotice(locks),locks.pockets.some(h=>h.invalidDepth)):'')+
       '<details'+open('locks')+'><summary>Forature connettori · '+locks.groups.length+' kit posizionati · '+locks.cuts.length+' lavorazioni</summary>'+
       notice('U e V sul pezzo finito dopo il rifilo. I codici K collegano le lavorazioni dello stesso kit. Verifica le dime e l’accesso al serraggio. Uso interno, giunzioni non portanti.')+
-      (locks.cuts.length?table(cutTitles,connectorRows(locks))+button('locks','Connettori CSV'):'')+'</details>':''
+      (locks.cuts.length||locks.assembly?.length?table(cutTitles,connectorExport(locks))+button('locks','Connettori CSV'):'')+'</details>':''
     const blanks=trial.model.parts.filter(o=>o.blank)
     node('blanks').innerHTML=blanks.length?'<details'+open('blanks')+'><summary>Misure prima della bordatura · '+blanks.length+' pannelli</summary>'+
       table(['Pezzo','Coste','Bordo mm','Taglio A','Taglio B','Finito A','Finito B'],blanks.map(o=>[o.id,o.blank.name,fmt(o.blank.thickness),fmt(cutSize(o).a),fmt(cutSize(o).b),fmt(o.a),fmt(o.b)]))+'</details>':''

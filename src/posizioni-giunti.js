@@ -151,7 +151,7 @@ export function positionEditor(form,api,ctx,q,view,fittings,finish){
       return o.at??length/2
     })
     get('[data-pair]').textContent=list.some(o=>o.key==='msv')?'MSV condiviso con '+q.opposite.edge+' ↔ '+q.face+'.':
-      !list.length?'Nessun fissaggio. Rimangono solo i DOMINO in legno.':''
+      !list.length?(q.glued?'Restano i DOMINO incollati.':'Nessun fissaggio. Rimangono solo i DOMINO in legno.') :''
     try{
       if(invalid)throw Error('Inserisci una quota fra 0 e '+fmt(length)+' mm, con al massimo tre decimali.')
       if(mode.value==='custom'&&!/^(?=.*S)(?=.*D)[DS]{2,32}$/.test(layout))throw Error('Schema non valido. Usa D e S.')
@@ -163,7 +163,7 @@ export function positionEditor(form,api,ctx,q,view,fittings,finish){
       for(const t of selected){
         if(t.opposite&&selected.some(s=>s.ref===t.opposite.ref)&&(shared||t.kits.some(k=>k.key==='msv')))
           throw Error('Seleziona un solo lato per ogni giunto MSV condiviso.')
-        try{file=chooseFastener(file,t,list.length?entries:'domino')}
+        try{file=chooseFastener(file,t,list.length?entries:q.glued?'glued':'domino')}
         catch(e){throw Error(t.edge+' ↔ '+t.face+' · '+e.message)}
       }
       const next=api.preview(file).model

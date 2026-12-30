@@ -3,7 +3,7 @@ import {mats,fmt,round,widthsOf} from './mobile.js'
 import {palette} from './finiture.js'
 import {coverAlign,coverSplit} from './zoccolo-comune.js'
 import {joinStructure} from './struttura-comune.js'
-import {plinthDefaults,plinthDimensions} from './rinforzi.js'
+import {plinthDefaults,plinthDimensions,railFixings} from './rinforzi.js'
 import {edgeNames,coverNames,defaultCover,defaultIsland,levelNames,modulePositions,underTop,footprint,resizeLinked,seatLabel,seatExtension,readIsland} from './composizione.js'
 import {axon,planView,sharedSummary,coverDetail} from './viste-composizione.js'
 import {patterns,makePattern} from './modelli-modulari.js'
@@ -143,7 +143,7 @@ export function coverDialog(api,file,result,index,save){
   const seed=(bases.find(u=>u.index===index)||bases[0])?.q
   if(!seed)throw Error('Imposta prima lo zoccolo in almeno un modulo a terra.')
   const z=seed.plinth||plinthDefaults()
-  const state={sync:false,height:seed.base,floor:!!seed.floorSides,settings:{...z,...plinthDimensions(seed)}}
+  const state={sync:false,height:seed.base,floor:!!seed.floorSides,settings:{...z,...plinthDimensions(seed),floorJoint:z.floorJoint||'sides'}}
   const wash=file.modules.some(o=>o.q.builtin?.kind==='dishwasher')
   const floor=()=>state.sync?state.floor:bases.some(u=>u.q.floorSides)
   options.align??=floor()&&options.mode==='none'?'flush':'frame'
@@ -158,6 +158,7 @@ export function coverDialog(api,file,result,index,save){
         const a=f.modules[i],q=a.q.plinth||plinthDefaults()
         const plinth={...q,mode:'inset',rails:+state.settings.rails,
           ...Object.fromEntries(['front','rear','left','right'].map(k=>[k,state.settings[k]]))}
+        if(state.floor)plinth.floorJoint=state.settings.floorJoint
         f.modules[i]=configure(a,{plinth,base:locked?a.q.base:state.height,floorSides:state.floor},'shell')
       }
       for(const {index:i} of bases)f=followStack(f,result,i)
@@ -172,7 +173,8 @@ export function coverDialog(api,file,result,index,save){
       check('sync','Usa lo stesso zoccolo per le basi a terra',state.sync)+
       (state.sync?grid((locked?'':num('height','Altezza',state.height))+
         pick('settings.rails','Traverse',state.settings.rails,[[1,'Una centrale'],[2,'Due'],[3,'Tre'],[4,'Quattro'],[5,'Cinque'],[6,'Sei']])+
-        check('floor','Sponde fino a terra',state.floor))+
+        check('floor','Sponde fino a terra',state.floor)+
+        (state.floor?pick('settings.floorJoint','Fissaggio traverse',state.settings.floorJoint,railFixings):''))+
         grid((flush?notice('Rientro frontale automatico'):num('settings.front','Rientro frontale',state.settings.front))+
           num('settings.rear','Rientro retro',state.settings.rear)+
           (floor()?'':num('settings.left','Sinistra',state.settings.left)+num('settings.right','Destra',state.settings.right)))+

@@ -64,7 +64,7 @@ test('Due schiene interne anche senza tasselli di scocca, quattro lati e nessuna
 })
 
 test('Scelta salvata e reversibile · M6 dove accessibile e scelta alternativa su tutto il mobile',()=>{
-  const counts={m6:{m6:4},mixed:{m6:4,cam34:4},mixedD8:{m6:4,msv:2},cam34:{cam34:8},d8:{kv:4,msv:2},domino:{},manual:{}}
+  const counts={m6:{m6:4},mixed:{m6:4,cam34:4},mixedD8:{m6:4,msv:2},cam34:{cam34:8},d8:{kv:4,msv:2},domino:{},glued:{},manual:{}}
   for(const [key] of fasteningModes){
     const file=readKitchen(JSON.parse(JSON.stringify(stack(key))))
     const ctx={...assemble(file),file,combined:true},m=ctx.model,plan=m.connectors
@@ -100,21 +100,23 @@ test('Scelta salvata e reversibile · M6 dove accessibile e scelta alternativa s
     assert.equal(kitchenRows(ctx).slice(1).reduce((n,row)=>n+row.at(-1),0),plan.cuts.length)
     const ops=buildOperations(ctx)
     assert.deepEqual(ops.supplies,materials(file,m))
-    assert.doesNotMatch(JSON.stringify(ops.supplies),/Adesivo per tasselli/)
+    if(key==='glued')assert.match(JSON.stringify(ops.supplies),/Adesivo per tasselli/)
+    else assert.doesNotMatch(JSON.stringify(ops.supplies),/Adesivo per tasselli/)
     for(const [key,title] of [['msv','MSV D8'],['kv','KV D8'],['m6','Vite M6'],['cam34','Eccentrico Ø15']])
       assert.equal(Number(ops.supplies.find(row=>row[0].startsWith(title))?.[1]||0),count[key]||0)
     const steps=assemblyGuide(ctx)
     assert.equal(steps.flatMap(s=>s.kits).length,plan.groups.length)
     assert.equal(steps.flatMap(s=>s.joints).length,m.joints.length)
     assert.deepEqual(steps.flatMap(s=>s.ids).sort(),m.parts.map(o=>o.id).sort())
-    assert.doesNotMatch(JSON.stringify([steps,glueReview(ctx,undefined,[])]),/incoll|della colla/)
+    if(key==='glued')assert.match(JSON.stringify(steps),/incoll/)
+    else assert.doesNotMatch(JSON.stringify([steps,glueReview(ctx,undefined,[])]),/incoll|della colla/)
   }
   assert.throws(()=>readProject({...box(),fastening:'errato'}),/serraggio/)
   assert.equal(design(box()).connectors,undefined)
 })
 
 test('Catalogo eccentrici · codici, quote, cambio tirante, convalida e distinta',()=>{
-  assert.deepEqual(fasteningChoices({}).map(([k])=>k),['domino','cam34','m6','d8','manual'])
+  assert.deepEqual(fasteningChoices({}).map(([k])=>k),['domino','glued','cam34','m6','d8','manual'])
   assert.ok(fasteningChoices({fastening:'mixed'}).some(([k])=>k==='mixed'))
   const file=setFastening(stack('domino'),'cam34')
   const codes=camCatalogue().prodotti.map(a=>a.codice_produttore_mpn)

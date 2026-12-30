@@ -9,6 +9,14 @@ import {readKitchen,assemble,batchDrawings,kitchenRows,configure,generateModule,
 import {defaultCover} from '../src/composizione.js'
 import {flowSteps} from '../src/decisioni.js'
 
+import {plinthDefaults} from '../src/rinforzi.js'
+import {pageSVG} from '../src/tavole.js'
+import {connectorExport} from '../src/connettori.js'
+import {similarJoints,proposeBottomJoints} from '../src/correzioni-giunti.js'
+import {jointChoices,chooseFastener,deferJoints} from '../src/giunti-locali.js'
+import {assemblyGuide} from '../src/percorso.js'
+import {buildOperations} from '../src/processo.js'
+
 const api=await init()
 setSolidKernel(api)
 const file=(...modules)=>({name:'Composizione di prova',version:1,format:'incastro-cucina',level:820,modules})
@@ -114,4 +122,94 @@ test('La fascia divisa funziona anche prima della fusione e non crea un pezzo tr
   assert.throws(()=>joinStructure(covered(joinStructure(f).file)),/già/)
   f.modules[1].q.d-=10
   assert.throws(()=>joinStructure(f),/allinea/)
+})
+
+const lowFrame=()=>{
+  const f=fixture()
+  f.fastening='mixed'
+  for(const u of f.modules.slice(0,3)){
+    u.q.base=30
+    u.q.plinth={...plinthDefaults(),front:0,rear:32}
+  }
+  return covered(joinStructure(f).file)
+}
+
+test('Zoccolo da 30 mm · passa dai dodici contatti di testa alle sei coste sotto il fondo',()=>{
+  const f=lowFrame(),before=assemble(f)
+  assert.equal(before.model.connectors.missing.length,12)
+  const moved=proposeBottomJoints({...before,file:f},preview,'glued')
+  const r=assemble(reload(moved.file)),joints=r.model.joints.filter(j=>j.family==='plinth')
+  assert.equal(joints.length,6)
+  assert.ok(joints.every(j=>j.face.endsWith('-B1')&&j.run===0&&j.marks.length>=2))
+  assert.deepEqual(r.model.parts.map(o=>[o.id,o.xyz,o.size]),before.model.parts.map(o=>[o.id,o.xyz,o.size]))
+  assert.deepEqual([...r.model.connectors.missing,...r.issues,...r.conflicts,...r.model.hardwareIssues],[])
+  assert.equal(r.model.connectors.dominoOnly.length,6)
+  assert.equal(r.model.connectors.glued.length,6)
+  assert.ok(moved.rails.every(q=>q.custom==='glued'&&q.glued))
+  const dry=preview(chooseFastener(moved.file,moved.rails[0],'domino'))
+  assert.equal(dry.model.connectors.glued.length,5)
+  const mechanical=proposeBottomJoints({...before,file:f},preview,'kv')
+  assert.equal(mechanical.rails.length,6)
+  assert.ok(mechanical.rails.every(q=>q.kit.key==='kv'&&!q.glued))
+  assert.equal(mechanical.model.connectors.missing.length,0)
+  assert.equal(mechanical.model.connectors.glued,undefined)
+  assert.doesNotMatch(JSON.stringify(assemblyGuide(mechanical)),/incollaggio/)
+  assert.deepEqual(mechanical.covers,before.covers)
+  assert.throws(()=>proposeBottomJoints({...before,file:f},preview,'cam34'),/sedi|spazio|incompatibil/i)
+  assert.equal(r.covers.length,1)
+  assert.equal(r.covers[0].b,26)
+})
+
+const preview=file=>({...assemble(readKitchen(file)),file})
+test('Correzione collettiva · rientra solo la traversa che tocca la cava e conserva gli altri fissaggi',()=>{
+  const f=lowFrame()
+  for(const u of f.modules.slice(0,3))u.q.plinth.rear=20
+  const centre=f.modules[1].q
+  centre.groove.offset=24
+  const original=structuredClone(f),ctx=preview(f)
+  const proposal=proposeBottomJoints(ctx,preview)
+  assert.deepEqual(f,original)
+  const next=reload(proposal.file),r=assemble(next)
+  assert.deepEqual(next.modules.slice(0,3).map(u=>u.q.plinth.rear),[20,32,20])
+  const guide=assemblyGuide({...r,file:next})
+  const rails=guide.filter(o=>o.title.includes('sotto il fondo'))
+  assert.equal(rails.length,3)
+  assert.ok(rails.every(o=>o.ids.length===2&&o.text.includes('incollaggio')))
+  assert.equal(proposal.count,12)
+  assert.equal(proposal.rails.length,6)
+  assert.deepEqual(r.model.connectors.missing,[])
+  assert.deepEqual(r.model.connectors.groups.map(g=>g.members),ctx.model.connectors.groups.map(g=>g.members))
+  assert.deepEqual(r.covers,ctx.covers)
+  assert.deepEqual(r.model.parts.filter(o=>o.id!=='M02-Z2').map(o=>[o.xyz,o.size]),ctx.model.parts.filter(o=>o.id!=='M02-Z2').map(o=>[o.xyz,o.size]))
+  const q=jointChoices(f,ctx.model).find(o=>o.problem)
+  const manual=chooseFastener(f,q,'m6')
+  assert.ok(!proposeBottomJoints(preview(manual),preview)?.file?.modules[0].q.plinth.floorJoint)
+})
+
+test('Intervento manuale · solo il giunto scelto, senza forature fittizie, resta in guida e distinta',()=>{
+  const f=lowFrame(),r=assemble(f),points=jointChoices(f,r.model).filter(o=>o.problem)
+  const first=points[0],file=reload(deferJoints(f,[first],'Prova su scarto'))
+  const next=assemble(file),ctx={...next,file},plan=next.model.connectors
+  assert.equal(plan.missing.length,11)
+  assert.equal(plan.assembly.length,1)
+  assert.ok(!plan.groups.some(g=>g.members.includes(first.edge)))
+  assert.deepEqual(plan.cuts,r.model.connectors.cuts)
+  assert.match(JSON.stringify(assemblyGuide(ctx)),/Prova su scarto/)
+  assert.match(JSON.stringify(buildOperations(ctx)),/Prova su scarto/)
+  assert.match(JSON.stringify(kitchenRows(next)),/Prova su scarto/)
+  assert.match(JSON.stringify(connectorExport(plan)),/Prova su scarto/)
+  const pages=batchDrawings(next)
+  for(const id of [first.edge,first.face])assert.ok(pages.some(o=>o.piece.id===id&&pageSVG(o).includes('IN MONTAGGIO')))
+  assert.ok(!pages.some(o=>o.piece.id.endsWith('-Z2')&&pageSVG(o).includes('IN MONTAGGIO')))
+  assert.equal(similarJoints(r.model,points,first).length,12)
+  assert.equal(similarJoints(r.model,points.map((o,i)=>i===1?{...o,custom:'m6'}:o),first).length,11)
+  assert.ok(!f.fastenerOverrides)
+  const q=jointChoices(file,next.model).find(o=>o.ref===first.ref)
+  assert.equal(assemble(reload(chooseFastener(file,q,'auto'))).model.connectors.missing.length,12)
+  const all=reload(deferJoints(f,points))
+  assert.equal(assemble(all).model.connectors.missing.length,0)
+  assert.equal(assemble(all).model.connectors.assembly.length,12)
+  assert.throws(()=>deferJoints(f,points,'a'.repeat(161)),/nota/i)
+  for(const u of file.modules.slice(0,3))u.q.base=32
+  assert.ok(assemble(reload(file)).model.connectors.missing.some(o=>o.ref===first.ref&&o.key==='assembly'))
 })

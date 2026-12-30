@@ -2,7 +2,7 @@ import {contact,measure,references} from './giunti-pannelli.js'
 import {faceGap,overlap,meetsChannel,meetsMitre} from './interferenze.js'
 import {connectors} from './parco.js'
 import {fmt,round} from './misure.js'
-import {automatic,dryFit,fastenerPlanner,connectorOrder} from './serraggio.js'
+import {automatic,hasFastening,fastenerPlanner,connectorOrder} from './serraggio.js'
 
 import {applyLayouts,inheritLayouts} from './schemi-giunti.js'
 
@@ -209,7 +209,7 @@ function planRows(file,m){
 function planHardware(file,m){
   const q=connectorOrder(file),requested=Object.keys(connectors).filter(k=>q[k])
   const groups=[],missing=[]
-  if(!requested.length&&!dryFit(file)&&!file.fastening)return connectorPlan(groups,missing,file.fleet)
+  if(!requested.length&&!hasFastening(file)&&!file.fastening)return connectorPlan(groups,missing,file.fleet)
   const parts=new Map(m.parts.map(o=>[o.id,o]))
   const {across,middle,flat}=joints(m,parts)
   const occupied=new Map(m.parts.map(o=>[o.id,[...m.byPart[o.id]||[],...m.holesByPart[o.id]||[]]]))
@@ -268,6 +268,8 @@ function planHardware(file,m){
   local?.finish()
   const plan=connectorPlan(groups,missing,file.fleet)
   if(local)plan.opposites=local.opposites
+  if(local?.assembly.length)plan.assembly=local.assembly
+  if(local?.glued.length)plan.glued=local.glued
   if(local?.dominoOnly.length)plan.dominoOnly=local.dominoOnly
   if(file.fastening)plan.fastening=file.fastening
   if(file.fastenerOverrides)plan.fastenerOverrides={...file.fastenerOverrides}
@@ -276,7 +278,11 @@ function planHardware(file,m){
 
 export const cutTitles=['Kit','Sistema','Pezzo','Lato','Operazione','Zero U / V','U mm','V mm','Ø mm','Apertura mm','Prof. mm / arresto','Abbinato a']
 export const connectorRows=plan=>plan.cuts.map(h=>[h.id,h.system||connectors[h.key][0],h.part,h.side,h.job,h.ref,fmt(h.u),fmt(h.v),fmt(h.d),h.round?'—':fmt(h.width)+' '+h.along,h.depthText,h.other])
-export const connectorLabel=key=>key==='domino'?'Solo DOMINO':key==='cam34'?'Eccentrico e tirante':connectors[key][0]
+export const assemblyTask=o=>o.edge+' ↔ '+o.face+' · '+(o.note||'Definire e verificare il fissaggio prima della chiusura.')
+export const connectorExport=plan=>[...connectorRows(plan),
+  ...(plan.assembly||[]).map(o=>['IN MONTAGGIO','Fissaggio manuale',o.edge,'',assemblyTask(o),'','','','','','',o.face]),
+  ...plan.missing.map(o=>['INCOMPLETO',connectorWarning(o)])]
+export const connectorLabel=key=>key==='glued'?'DOMINO incollati':key==='assembly'?'Intervento in montaggio':key==='domino'?'Solo DOMINO':key==='cam34'?'Eccentrico e tirante':connectors[key][0]
 export const connectorWarning=({key,n,reason,system})=>(system||connectorLabel(key))+' · '+(key==='domino'?'':n+' senza posizione. ')+reason
 export const connectorText=h=>h.id+' · '+h.job+' · '+h.side+' · U '+fmt(h.u)+' / V '+fmt(h.v)+' mm ('+h.ref+') · Ø '+fmt(h.d)+(h.round?'':' × '+fmt(h.width)+' lungo '+h.along)+' · '+(h.jig||'prof. '+h.depthText+' mm')
 

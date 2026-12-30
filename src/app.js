@@ -16,7 +16,7 @@ import {fleetDefaults} from './parco.js'
 import {cutSize,bandNote} from './bordi.js'
 import {setCam} from './eccentrici.js'
 import {dryFit,setFastening} from './serraggio.js'
-import {connectorRows,connectorWarning,cutTitles,connectorNotice,modelNote} from './connettori.js'
+import {connectorExport,connectorWarning,cutTitles,connectorNotice,modelNote} from './connettori.js'
 import {materials,supplyHeaders} from './consumi.js'
 import {chooseMobile} from './avvio.js'
 import {changeFamily,familyFields,edgeFields,edgeDialog} from './progetti-ui.js'
@@ -1137,8 +1137,7 @@ function csv(){
   if(m.tableHardware)rows.push([],['Ferramenta del tavolo','Quantità','Controllo'],...m.tableHardware.map(r=>[r.name,r.qty,r.note]),[movementText(p)])
   const supplies=projectSupplies()
   if(supplies.length)rows.push([],supplyHeaders,...supplies)
-  if(m.connectors?.cuts.length)rows.push([],cutTitles,...connectorRows(m.connectors))
-  for(const item of m.connectors?.missing||[])rows.push(['INCOMPLETO',connectorWarning(item)])
+  if(m.connectors?.cuts.length||m.connectors?.assembly?.length||m.connectors?.missing.length)rows.push([],cutTitles,...connectorExport(m.connectors))
   saveRows('distinta',rows)
 }
 function saveRows(label,rows){
@@ -1474,7 +1473,7 @@ const actions={
   explodedOBJ:()=>saveFile(' - DOMINO esploso.obj',exportOBJ(m,'exploded',p),'text/plain;charset=utf-8'),
   fullOBJ:()=>saveFile(' - DOMINO.obj',exportOBJ(m,'assembly'),'text/plain;charset=utf-8'),
   tryMilled:()=>openDesign(new File([exportOBJ(m,'mortises')],'Pannelli con mortase.obj')),
-  locksCSV:()=>saveRows('Connettori smontabili',[cutTitles,...connectorRows(m.connectors),...m.connectors.missing.map(q=>['INCOMPLETO',connectorWarning(q)])]),
+  locksCSV:()=>saveRows('Connettori smontabili',[cutTitles,...connectorExport(m.connectors)]),
   mortiseCSV:()=>saveRows('mortase',mortiseRows(p,m)),
   isolate:b=>isolate(b.dataset.id||sel,b.dataset.side,b.dataset.hole),section:showSection,exitDetail,technical:()=>toggleScene('technical'),
   emptyLocks:()=>{

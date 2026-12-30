@@ -126,7 +126,8 @@ export function panelPages(p,m,piece){
   const foot=piece.role==='side'&&floorSides(p)?{bottom:p.base,top:round(p.base+p.t)}:null
   const supports=piece.id==='B1'?m.parts.filter(o=>o.support):[]
   const skipped=piece.recessIssue||m.fitIssues?.find(s=>s.startsWith(piece.id+' · ')&&s.includes('Apertura sospesa'))
-  return pages.map((page,i)=>({...page,foot,supports,skipped,number:i+1,total:pages.length,drills:holes.length,blocked:m.hardwareIssues?.[0]||'',
+  const assembly=m.connectors?.assembly?.filter(o=>o.edge===piece.id||o.face===piece.id).length
+  return pages.map((page,i)=>({...page,foot,supports,skipped,assembly,number:i+1,total:pages.length,drills:holes.length,blocked:m.hardwareIssues?.[0]||'',
     // Le gole sono passanti e si lavorano una sola volta.
     grooveRepeat:!!page.groove&&pages.slice(0,i).some(other=>other.groove)}))
 }
@@ -446,7 +447,8 @@ export function pageSVG(page){
     '<title>'+esc(id+' / '+page.project)+'</title>'+
     rect(.25,.25,276.5,189.5,'white',ink,.42)+line(.25,17.25,276.75,17.25,.4)+line(.25,181.5,276.75,181.5,.34)+
     (page.routes||page.grip||page.locks||page.angled||page.holes||mount||page.cutStart!=null?'':line(172,17.25,172,115.5,.3)+line(.25,115.5,276.75,115.5,.4)+line(172,73.5,276.75,73.5,.25))+
-    txt(3.5,8.1,id,6.45,700,'start',162)+txt(3.7,14.1,page.project,3.6,500,'start',164,sub)+
+    txt(3.5,8.1,id,6.45,700,'start',162)+txt(3.7,14.1,page.project,3.6,500,'start',page.assembly?98:164,sub)+
+    (page.assembly?txt(166,14.1,'IN MONTAGGIO · '+page.assembly+'   /   Vedi distinta',3.3,700,'end',61,'#854409'):'')+
     txt(273.5,7.9,size+' mm',5.55,700,'end',99)+
     txt(273.5,14.1,o?.blank?'Finito A × B × s · '+bandNote(o):legend,3.32,500,'end',99,sub)+
     (mount?mountView(page,pen):page.routes?routeView(page):page.grip?gripView(o):page.locks?lockView(page):page.angled?bevelDiagram(page):page.cutStart!=null?cutoutView(page):page.holes?drillView(page):panelView(page)+(page.groove?section(page):sectionFlat(page))+edgeViews(page)+dataTable(page))+
