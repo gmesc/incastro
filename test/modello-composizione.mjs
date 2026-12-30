@@ -4,7 +4,7 @@ import {pathToFileURL} from 'node:url'
 import {readFile,mkdir} from 'node:fs/promises'
 import {workbench,reach,enterDecision,command} from './avvio-ui.mjs'
 import {photoDraft} from '../src/bozza-foto.js'
-import {assemble,readKitchen} from '../src/cucina.js'
+import {assemble,readKitchen,configure,generateModule} from '../src/cucina.js'
 import {doorCount} from '../src/frontali-composizione.js'
 import {newProject,tableProject} from '../src/mobile.js'
 import {drawerDefaults} from '../src/ferramenta.js'
@@ -220,6 +220,41 @@ try{
     assert.equal(assemble(readKitchen(file)).conflicts.length,0)
     console.log('Modello',index+1,'· selezione 3D, cassetti, frontali, rimozione, annullamento ed esportazione verificati')
   }
+  // Un solo comando per la struttura, uno per il rivestimento.
+  await page.setViewportSize({width:1360,height:840})
+  const base=()=>configure(generateModule('base'),{floorSides:true,base:80,doors:0})
+  const pair={format:'incastro-cucina',version:1,name:'Due basi',level:1350,modules:[base(),base()]}
+  const openFile=async data=>{
+    await get('#input').setInputFiles({name:'Basi.cucina.incastro.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))})
+    await get('.composition3D .km-view #kStage canvas').waitFor()
+    await get('#settings [data-act=kCovers]').waitFor()
+    assert.equal(await get('#work [data-act=kPatterns]').count(),0)
+  }
+  await action('kStructure')
+  await openFile(pair)
+  await action('kUnify')
+  await get('#ixUnify button[type=submit]').click()
+  assert.equal((await stored()).sharedPanels.joined,true)
+  await get('#undo').click()
+  assert.ok(!(await stored()).sharedPanels)
+  await get('#redo').click()
+  await action('kCovers')
+  const coverField=k=>get('#ixCover [name="'+k+'"]')
+  await coverField('mode').selectOption('front')
+  await coverField('align').selectOption('flush')
+  await coverField('t').fill('16')
+  await get('#ixCover [data-preview]').getByText(/1 scass.*16 × 80/).waitFor()
+  await coverField('split').selectOption('split')
+  assert.equal(await get('#ixCover [data-preview] tbody tr').count(),2)
+  await get('#ixCover button[type=submit]').click()
+  const g=await stored()
+  assert.equal(g.cover.t,16)
+  await get('#undo').click()
+  assert.ok(!(await stored()).cover)
+  await openFile(g)
+  assert.deepEqual((await stored()).cover,g.cover)
+  assert.equal(assemble(readKitchen(g)).covers.length,2)
+  console.log('Fusione, posa a filo, scassi, cronologia e riapertura del modello · OK')
   assert.deepEqual(errors,[])
 }catch(e){
   console.log((await get('#toast').innerText()).slice(0,160))

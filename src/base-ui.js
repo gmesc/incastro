@@ -17,7 +17,6 @@ export function baseFields(p,ui,k){
   const key=k?'k.':''
   const module=k?section('Modulo',select('baseModule','Mobile',k.index,k.units.map(u=>[u.index,esc(u.id+' · '+u.q.name)]))+
     (p.family?'':'<p class="note">Le misure valgono per il modulo selezionato. '+(k.mode==='shell'&&!k.locked?'Altezza cassa fissa.':'Altezza totale fissa.')+'</p>')+
-    (p.base&&!wheels(p)?act('kCovers','Coprizoccolo comune','layers','outline'):'')+
     act('toKitchen','Torna alla composizione','kitchen','link')):''
   if(wheels(p))return module+section('Ruote','<p class="note">Quattro gruppi da '+fmt(p.base)+' mm sotto il fondo.</p>'+act(k?'kWheels':'wheelLibrary','Apri libreria ruote','edit','outline'))
   if(p.family){
@@ -33,7 +32,8 @@ export function baseFields(p,ui,k){
     (p.base?section('Rinforzi interni',supportFields(p,ui,key))+
       section('Giunzioni',(p.method==='domino'?toggle(key+'baseDomino','DOMINO nello zoccolo',p.baseDomino!==false)+
         (!p.floorSides&&p.baseDomino!==false?toggle(key+'baseToBottom',p.plinth?.rails===1?'Giunta Z1 al fondo':'Giunta Z1 e Z2 al fondo',!!p.baseToBottom):''):'<p class="note">Giunti DOMINO disattivati.</p>')+
-        (!p.floorSides&&!p.builtin?act(key?'kEditEdges':'editEdges','Scegli i lati a 45°','edit','link'):'')):'')
+        (!p.floorSides&&!p.builtin?act(key?'kEditEdges':'editEdges','Scegli i lati a 45°','edit','link'):''))+
+      (k?section('Coprizoccolo',act('kCovers','Regola le fasce comuni','layers','outline')):''):'')
 }
 
 // Vista da sotto, con il fronte in basso. I rettangoli derivano dai

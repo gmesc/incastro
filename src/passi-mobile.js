@@ -21,6 +21,7 @@ import {smartGroups} from './schiene-smart.js'
 import {backEditor,endChoices} from './schiene-ui.js'
 import {cutoutEditor} from './fori-piano.js'
 import {isWall,moduleTypes,moduleCode} from './cucina.js'
+import {coverAlign,coverSplit} from './zoccolo-comune.js'
 import {coverNames,edgeNames,levelNames,underTop,defaultCover} from './composizione.js'
 import {deviceNames,linkNames} from './incasso.js'
 
@@ -215,17 +216,24 @@ function conflicts(q,m,options,applied){
   else if(blocked.length)html+=note('Nessuna modifica automatica libera tutte le sedi. Rivedi gli spessori, il rientro o il sistema di posa. La tracciatura resta sospesa.')
   return html
 }
+function coverEditor(file){
+  const c=file.cover||defaultCover('none'),floor=file.modules.some(a=>a.q.base&&a.q.floorSides)
+  return grid(select('cover.mode','Fasce comuni',c.mode,Object.entries(coverNames).filter(([k])=>!floor||k==='none'||k==='front'))+
+    (c.mode==='none'?'':select('cover.align','Posa',c.align||'frame',Object.entries(coverAlign))+
+      (floor?select('cover.split','Tra le sponde',c.split||'single',Object.entries(coverSplit)):'')+
+      number('cover.t','Spessore',c.t)+number('cover.clear','Luce da terra',c.clear)+
+      (file.modules.some(a=>a.q.builtin?.kind==='dishwasher')?number('cover.toe','Rientro',c.toe)+number('cover.toeH','Altezza rientro',c.toeH):'')))+
+    note((floor?'Solo fronte. La fascia unica crea gli scassi sulle sponde interne. ':'')+
+      (c.align==='flush'&&c.mode!=='none'?'Rientro del telaio '+fmt(c.t)+' mm.':'A filo adatta il telaio allo spessore della fascia.'))
+}
 function moduleEditor(file,index){
-  const a=file.modules[index],wall=isWall(a.type),q=a.q,c=file.cover||defaultCover('none')
+  const a=file.modules[index],wall=isWall(a.type),q=a.q
   return grid(number('module.space','Distanza dal precedente',a.space)+
     (wall?number('common.level','Quota dei pensili',file.level):
       number('module.out','Distanza dal retro',a.out||0)+
       (!q.base?number('module.rise','Da terra',a.rise||0):'')+
       (!q.builtin?select('module.side','Fila',a.side||'front',[['front','Anteriore'],['rear','Posteriore']]):'')))+
     note('Il selettore in alto cambia il modulo da regolare. Gli altri conservano le loro impostazioni.')+
-    (file.modules.some(a=>a.q.base)?extra('Coprizoccolo comune',grid(select('cover.mode','Posa',c.mode,Object.entries(coverNames))+
-      number('cover.t','Spessore',c.t)+number('cover.clear','Luce da terra',c.clear)+number('cover.toe','Rientro',c.toe)+
-      number('cover.toeH','Altezza rientro',c.toeH))):'')+
     extra('Moduli della composizione',file.modules.map((a,i)=>'<div class="moduleLine">'+
       '<b>'+moduleCode(i)+' · '+esc(moduleTypes[a.type].label)+'</b><span>'+[a.q.w,a.q.h,a.q.d].map(fmt).join(' × ')+'</span>'+
       cmd('duplicate','Duplica','data-value="'+i+'"'+(file.modules.length>=24?' disabled':''))+
@@ -283,6 +291,7 @@ export function renderDecision(state){
     }
     case 'case':return caseEditor(q)
     case 'builtin':return builtin(q,state.articles())
+    case 'cover':return coverEditor(file)
     case 'plinth':return plinth(q,!!file.island?.finishedHeight&&underTop(ctx.units[index]))
     case 'bands':return shelfEditor(q,0,m)
     case 'columns':return columns(q,row,m)

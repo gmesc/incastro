@@ -64,7 +64,7 @@ export function changeIsland(file,key,value){
 const titles={
   modules:'Composizione',tops:'Piano di lavoro',concept:'Struttura interna',sizes:'Misure esterne',
   material:'Materiale e spessore',stock:'Formato dei fogli',case:'Scocca',volume:'Facce e apertura',
-  table:'Gambe e telaio',tabletop:'Piano e fissaggi',plinth:'Zoccolo e appoggi',
+  table:'Gambe e telaio',tabletop:'Piano e fissaggi',plinth:'Zoccolo e appoggi',cover:'Coprizoccolo',
   bands:'Ripiani passanti',columns:'Vani per fila',bays:'Vani verticali',shelves:'Ripiani per vano',
   smart:'Schiena',faces:'Tipo di frontali',sliding:'Ante scorrevoli',hardware:'Frontali e ferramenta',
   drawers:'Costruzione dei cassetti',handles:'Maniglie e prese',wall:'Sospensione',builtin:'Incasso',
@@ -86,6 +86,7 @@ export function flowSteps(file,index,fresh,model){
     if(!openCase(q.builtin))steps.push('case')
     if(q.builtin)steps.push('builtin')
     if(!isHanging(q)&&!wall&&!file.modules?.[index].rise)steps.push('plinth')
+    if(steps.at(-1)==='plinth'&&q.base&&file.modules)steps.push('cover')
     if(!q.builtin)steps.push(...(q.rows?['bands','columns']:['bays','shelves']))
     if(!openCase(q.builtin))steps.push('smart')
     if(!q.builtin){

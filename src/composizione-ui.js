@@ -1,9 +1,11 @@
-import {readKitchen,assemble,isWall,moduleCode,followStack} from './cucina.js'
+import {readKitchen,assemble,isWall,moduleCode,followStack,configure} from './cucina.js'
 import {mats,fmt,round,widthsOf} from './mobile.js'
 import {palette} from './finiture.js'
-import {plinthDefaults} from './rinforzi.js'
+import {coverAlign,coverSplit} from './zoccolo-comune.js'
+import {joinStructure} from './struttura-comune.js'
+import {plinthDefaults,plinthDimensions} from './rinforzi.js'
 import {edgeNames,coverNames,defaultCover,defaultIsland,levelNames,modulePositions,underTop,footprint,resizeLinked,seatLabel,seatExtension,readIsland} from './composizione.js'
-import {axon,planView,sharedSummary} from './viste-composizione.js'
+import {axon,planView,sharedSummary,coverDetail} from './viste-composizione.js'
 import {patterns,makePattern} from './modelli-modulari.js'
 import {fuseModules,neighbours} from './fusione.js'
 import {esc} from './shop-dati.js'
@@ -72,17 +74,48 @@ export function patternDialog(api,current,file,save){
   }
   draw()
 }
+export function unifiedDialog(api,file,result,index,save){
+  let proposal
+  const form=toolDialog(api,'Fondi la struttura','ixUnify',
+    notice('I moduli restano modificabili. Divido lo spessore recuperato fra i vani e tengo fermi i bordi esterni. Il cielo e il fondo terminano tra le sponde.')+
+    check('adjust','Adatta le cave delle schiene se interferiscono con le mortase',true)+
+    '<div data-preview aria-live="polite"></div>'+bar(cancel()+applyButton('Condividi pannelli')),(cmd,el)=>{
+      if(cmd==='cancel'){api.close();return}
+      if(cmd==='change'){live(el.checked);return}
+      if(cmd==='save'&&proposal){save(proposal.file,index);api.close()}
+    })
+  function live(adjust){
+    const confirm=form.querySelector('button[type=submit]')
+    confirm.disabled=true
+    proposal=null
+    preview(form,()=>{
+      const next=joinStructure(file,adjust),r=next.result
+      const missing=r.model.connectors?.missing.length||0
+      const html='<div class="im-pair"><div>'+axon(result)+'<b>Prima · '+result.model.parts.length+' pezzi</b></div><div>'+axon(r)+'<b>Dopo · '+r.model.parts.length+' pezzi</b></div></div>'+
+        notice(dims(r.view.w,r.view.h,r.view.d)+' · '+r.units.length+' moduli')+
+        commonRows(r.shared)+next.notes.map(t=>notice(t)).join('')+notes(r)+
+        (missing?notice(missing+' giunti da verificare. '+r.model.connectors.missing[0].reason,true):'')+
+        r.issues.slice(0,2).map(t=>notice(t,true)).join('')+r.model.hardwareIssues.slice(0,2).map(t=>notice(t,true)).join('')
+      proposal=next
+      confirm.disabled=!!r.conflicts.length
+      return html
+    })
+  }
+  live(true)
+}
+
 export function fusionDialog(api,file,result,index,save){
   const choices=neighbours(file,index),current=result.units[index]
   let other=choices[0]
   const description='La fusione conserva l’ingombro e ricostruisce fondo, cielo, schiena, divisorio e, se presente, zoccolo. La luce recuperata si divide fra i due vani al giunto.'
   function draw(){
-    const html=notice(description)+(!choices.length?notice('Nessun vicino a contatto. Avvicina due casse nella stessa fila e porta a zero lo spazio tra loro.',true):
+    const html=(!file.sharedPanels?button('unify','Condividi pannelli e mantieni i moduli'):'')+notice(description)+(!choices.length?notice('Nessun vicino a contatto. Avvicina due casse nella stessa fila e porta a zero lo spazio tra loro.',true):
       pick('other','Unisci '+current.id+' con',other,choices.map(i=>[i,moduleCode(i)+' · '+file.modules[i].q.name]))+
       '<div data-preview></div>')+
       bar(cancel()+(choices.length?applyButton('Fondi in una cassa'):''))
     const form=toolDialog(api,'Fondi due moduli','ixJoin',html,(cmd,el)=>{
       if(cmd==='cancel'){api.close();return}
+      if(cmd==='unify'){unifiedDialog(api,file,result,index,save);return}
       if(cmd==='change'){other=Number(el.value);live();return}
       if(cmd==='save'){const r=fuseModules(file,index,other);save(r.file,r.index);api.close()}
     })
@@ -106,48 +139,76 @@ export function coverDialog(api,file,result,index,save){
   const fronts=[...new Set(result.units.flatMap(u=>u.model.parts.filter(o=>o.tint&&['drawerFace','door'].includes(o.role)).map(o=>o.tint)))]
   for(const hex of fronts)if(!colours.some(c=>c[0]===hex))colours.push([hex,'Frontali · '+hex.toUpperCase()])
   if(!colours.some(c=>c[0]===options.tint))colours.push([options.tint,'Attuale · '+options.tint.toUpperCase()])
-  const seed=file.modules[index].q.plinth||plinthDefaults()
-  const state={sync:false,settings:structuredClone(seed)}
+  const bases=result.units.filter(u=>u.q.base&&!u.y&&!u.wall&&!u.q.family&&u.q.builtin?.kind!=='dishwasher')
+  const seed=(bases.find(u=>u.index===index)||bases[0])?.q
+  if(!seed)throw Error('Imposta prima lo zoccolo in almeno un modulo a terra.')
+  const z=seed.plinth||plinthDefaults()
+  const state={sync:false,height:seed.base,floor:!!seed.floorSides,settings:{...z,...plinthDimensions(seed)}}
   const wash=file.modules.some(o=>o.q.builtin?.kind==='dishwasher')
+  const floor=()=>state.sync?state.floor:bases.some(u=>u.q.floorSides)
+  options.align??=floor()&&options.mode==='none'?'flush':'frame'
+  options.split??='single'
+  const locked=!!file.island?.finishedHeight
   function proposed(){
-    const f=structuredClone(file)
+    let f=structuredClone(file)
     if(options.mode==='none')delete f.cover
     else f.cover={...options}
-    if(state.sync&&options.mode!=='none')for(const a of f.modules){
-      if(!a.q.base||a.q.family||a.q.builtin?.kind==='dishwasher')continue
-      const q=a.q.plinth||plinthDefaults()
-      a.q.plinth={...q,mode:'inset',...Object.fromEntries(['front','rear','left','right'].map(k=>[k,state.settings[k]]))}
+    if(state.sync){
+      for(const {index:i} of bases){
+        const a=f.modules[i],q=a.q.plinth||plinthDefaults()
+        const plinth={...q,mode:'inset',rails:+state.settings.rails,
+          ...Object.fromEntries(['front','rear','left','right'].map(k=>[k,state.settings[k]]))}
+        f.modules[i]=configure(a,{plinth,base:locked?a.q.base:state.height,floorSides:state.floor},'shell')
+      }
+      for(const {index:i} of bases)f=followStack(f,result,i)
     }
     return readKitchen(f)
   }
   function draw(){
     const enabled=options.mode!=='none'
-    const html=pick('mode','Fasce comuni',options.mode,Object.entries(coverNames))+
+    if(floor()&&enabled)options.mode='front'
+    const flush=enabled&&options.align==='flush'
+    const html='<h3>1 · Zoccolo</h3>'+
+      check('sync','Usa lo stesso zoccolo per le basi a terra',state.sync)+
+      (state.sync?grid((locked?'':num('height','Altezza',state.height))+
+        pick('settings.rails','Traverse',state.settings.rails,[[1,'Una centrale'],[2,'Due'],[3,'Tre'],[4,'Quattro'],[5,'Cinque'],[6,'Sei']])+
+        check('floor','Sponde fino a terra',state.floor))+
+        grid((flush?notice('Rientro frontale automatico'):num('settings.front','Rientro frontale',state.settings.front))+
+          num('settings.rear','Rientro retro',state.settings.rear)+
+          (floor()?'':num('settings.left','Sinistra',state.settings.left)+num('settings.right','Destra',state.settings.right)))+
+        notice(locked?'Altezza vincolata al piano.':'L’altezza delle casse resta invariata. I moduli appoggiati seguono la base.'):
+        notice(bases.map(b=>b.id+' · '+fmt(b.q.base)+' mm').join('   /   ')))+
+      '<h3>2 · Coprizoccolo</h3>'+grid(pick('mode','Fasce',options.mode,Object.entries(coverNames).filter(([k])=>!floor()||k==='none'||k==='front'))+
+        (enabled?pick('align','Posa',options.align,Object.entries(coverAlign))+
+          (floor()?pick('split','Tra le sponde',options.split,Object.entries(coverSplit)):''):''))+
       (enabled?grid(num('t','Spessore',options.t)+num('clear','Luce dal pavimento',options.clear)+pick('mat','Materiale',options.mat,materials))+
-      row(pick('tint','Tinta uniforme',options.tint,colours)+check('sync','Allinea i rientri dei telai',state.sync))+
-      (state.sync?grid(join(['front','rear','left','right'],k=>num('settings.'+k,k==='rear'?'Retro':edgeNames[k],state.settings[k])),4)+notice('Valori dalla cassa. I fianchi a pavimento mantengono il proprio appoggio. Numero di fasce e traversi restano specifici del modulo.'):'')+
-      (wash?'<h3>Rientro sotto la lavastoviglie</h3>'+grid(num('toe','Profondità libera',options.toe)+num('toeH','Altezza libera',options.toeH),2)+notice('Riporta le due quote del costruttore. Zero mantiene l’ingombro pieno. Controlla anche la corsa dello sportello e la ventilazione.'):'')+
-      '<div data-preview aria-live="polite"></div>'+notice('La fascia uniforme segue il telaio più avanzato. I risvolti si fermano tra le facce lunghe. Verifica lo spazio per i piedi, le clip e la rimozione per manutenzione.'):
-      notice('Restano soltanto i telai dei singoli moduli.'))+
-      bar(cancel()+applyButton(enabled?'Applica coprizoccolo':'Rimuovi coprizoccolo'))
-    const form=toolDialog(api,'Coprizoccolo comune','ixCover',html,(cmd,el)=>{
+        row(pick('tint','Tinta uniforme',options.tint,colours))+
+        (wash?'<h3>Rientro sotto la lavastoviglie</h3>'+grid(num('toe','Profondità libera',options.toe)+num('toeH','Altezza libera',options.toeH),2)+notice('Riporta le due quote del costruttore. Controlla la corsa dello sportello e la ventilazione.'):'')+
+        (floor()?notice('Con sponde fino a terra la fascia è solo frontale. Le sponde esterne restano intere.'):''):'')+
+      '<div data-preview aria-live="polite"></div>'+bar(cancel()+applyButton('Applica alla composizione'))
+    const form=toolDialog(api,'Zoccolo e coprizoccolo','ixCover',html,(cmd,el)=>{
       if(cmd==='cancel'){api.close();return}
       if(cmd==='save'){save(proposed());api.close();return}
       if(cmd!=='change')return
-      if(el.name==='sync')state.sync=el.checked
-      else patch(el.name.startsWith('settings.')?state:options,el)
-      if(['sync','mode'].includes(el.name)){draw();return}
+      patch(Object.hasOwn(state,el.name.split('.')[0])?state:options,el)
+      if(['sync','mode','floor','align'].includes(el.name)){draw();return}
       live()
-    })
+    },{liveNumbers:true})
     function live(){
-      if(!enabled)return
+      const confirm=form.querySelector('button[type=submit]')
+      confirm.disabled=true
       preview(form,()=>{
-        const r=assemble(proposed())
-        const first=r.covers[0],inset=round(-first.xyz[2]-first.t)
+        const r=assemble(proposed()),first=r.covers[0]
+        const fronts=r.covers.filter(o=>o.kind==='P'&&o.id!==(options.mode==='all'?'CZ4':''))
         const tone=options.tint||mats[options.mat][1]
-        return '<div class="im-tone"><i aria-hidden="true" style="background:'+tone+'"></i>'+esc(mats[options.mat][0])+' · '+esc(colours.find(c=>c[0]===options.tint)[1])+'</div>'+
-          planView(r,true)+notice('Un solo fronte da '+fmt(first.a)+' mm · '+(inset<0?'sporgenza':'rientro')+' dal limite anteriore della composizione '+fmt(Math.abs(inset))+' mm.')+
-          commonRows(r.covers)+notes(r)+r.model.fitNotes.filter(s=>/CZ1|Coprizoccolo|Fascia esterna/.test(s)).map(q=>notice(q)).join('')
+        const inset=first?round(-first.xyz[2]-first.t):0
+        const msg=first?'<div class="im-tone"><i aria-hidden="true" style="background:'+tone+'"></i>'+esc(mats[options.mat][0])+' · '+esc(colours.find(c=>c[0]===options.tint)[1])+'</div>'+
+          notice('Fronte '+fronts.map(o=>fmt(o.a)).join(' + ')+' mm · '+(flush?'telaio arretrato di '+fmt(first.t)+' mm':(inset<0?'sporgenza ':'rientro ')+fmt(Math.abs(inset))+' mm')):''
+        const html=msg+coverDetail(r)+planView(r,true)+(first?commonRows(r.covers):'')+notes(r)+
+          r.model.fitNotes.filter(s=>/CZ1|Coprizoccolo|Fascia esterna/.test(s)).map(q=>notice(q)).join('')+
+          (r.model.connectors?.missing.length?notice(r.model.connectors.missing.length+' giunti da verificare. '+r.model.connectors.missing[0].reason,true):'')
+        confirm.disabled=!!r.conflicts.length
+        return html+r.issues.slice(0,2).map(t=>notice(t,true)).join('')
       })
     }
     live()

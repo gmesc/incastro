@@ -26,6 +26,7 @@ import {projection,frontDefaults} from './posa.js'
 import {drawerDefaults,hingeDefaults} from './ferramenta.js'
 import {specDefaults} from './compatibilita.js'
 import {checkOperations} from './dettagli-progetto-piano.js'
+import {withPlinth} from './zoccolo-comune.js'
 import {readShared,sharedContact,shareFrames,checkShared,sharedJoints} from './pannelli-condivisi.js'
 
 // Dimensioni nominali della cassa (L × H × P). H non include lo zoccolo.
@@ -112,6 +113,7 @@ export function readKitchen(data){
   }
   if(kitchen.cover&&kitchen.cover.mode!=='none'){
     const bases=modules.filter(a=>a.q.base&&!isWall(a.type)&&!a.rise)
+    if(bases.some(a=>a.q.floorSides))kitchen.cover.mode='front'
     if(!bases.some(a=>a.q.builtin?.kind!=='dishwasher'))throw Error('Prima di togliere l’ultimo telaio disattiva il coprizoccolo comune.')
     if(bases.some(a=>a.q.base<kitchen.cover.clear+10))throw Error('Riduci la luce da terra del coprizoccolo o aumenta lo zoccolo.')
   }
@@ -181,7 +183,9 @@ export function arrange(kitchen){
   const frame=frameFor(kitchen,isWall),units=[],conflicts=[]
   for(const entry of frame.units){
     const {q,x,end,y,top,z,index}=entry,id=moduleCode(index)
-    const model=design(q,{moduleY:y,fleet:kitchen.fleet||q.fleet,order:kitchen.order||kitchen.sharedPanels||kitchen.fastening||kitchen.fastenerOverrides?{}:undefined})
+    const effective=withPlinth(kitchen,entry,frame.units)
+    if(effective!==q)validate(effective)
+    const model=design(effective,{moduleY:y,joined:kitchen.sharedPanels?.joined,fleet:kitchen.fleet||q.fleet,order:kitchen.order||kitchen.sharedPanels||kitchen.fastening||kitchen.fastenerOverrides?{}:undefined})
     for(const prev of units){
       if(Math.min(prev.z+prev.q.d,z+q.d)<=Math.max(prev.z,z)+.001)continue
       const dx=round(Math.min(prev.end,end)-Math.max(prev.x,x)),dy=round(Math.min(prev.top,top)-Math.max(prev.y,y))
@@ -272,7 +276,7 @@ export function previewAssembly(kitchen){
     const {model:m,q,id,x,y,index}=unit
     const shift=[x,y,round(unit.z+q.d-frontOf(q)-d)]
     const translate=v=>v.map((n,i)=>round(n+shift[i]))
-    const label=s=>id+'-'+s,offset=joints.length
+    const label=s=>unit.shared?.[s]||id+'-'+s,offset=joints.length
     for(const a of m.devices||[])devices.push({...a,id:label('EL1'),depthOffset:shift[2],moduleX:x,module:index,xyz:translate(a.xyz),...(a.frontIds?{frontIds:a.frontIds.map(label)}:{})})
     for(const msg of m.fitIssues||[])fitIssues.push(id+' · '+msg)
     for(const msg of m.fitNotes||[])fitNotes.push(id+' · '+msg)
@@ -316,7 +320,7 @@ export function previewAssembly(kitchen){
   const model={devices,fitIssues,fitNotes,parts,mountBoxes,byPart,tenons,joints,notches,holes,holesByPart,hardwareIssues,hardwareWarnings,hinges,slides,drawers,inventory:inventory(joints),issues,D:d,rear:0,combined:true,originY}
   const blocked=units.filter(u=>u.model.detailIssue)
   if(blocked.length)model.detailIssue=blocked.map(u=>u.id+' · '+u.model.detailIssue).join(' / ')
-  if(kitchen.sharedPanels)sharedJoints(units,model)
+  if(kitchen.sharedPanels)sharedJoints(units,model,kitchen.sharedPanels.joined)
   if(kitchen.order||kitchen.fastening||kitchen.fastenerOverrides){
     model.fastenerRefs=assemblyRefs(units)
     model.interfaces??=units.flatMap(({id,model:m})=>m.interfaces.map(pair=>pair.map(v=>id+'-'+v)))

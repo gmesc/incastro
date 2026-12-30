@@ -1,6 +1,6 @@
 import {checkInteriors,fitInteriors,copyInteriors} from './interni.js'
 import {retainBackCells} from './assegnazioni.js'
-import {readCorrections,routeIssues,routeDepth} from './cave.js'
+import {readCorrections,routeIssues,routeDepth,addRoute} from './cave.js'
 import {readSmart,buildSmart,maxSetback} from './schiene-smart.js'
 import {slidePlan,checkSliding,readSliding,addSliding} from './scorrevoli.js'
 import {bayFrame,trimDepth} from './struttura.js'
@@ -418,6 +418,12 @@ function designBody(p,shop,custom,checkOnly=false){
   const bottom=horizontal('B1','Fondo','bottom',under?0:t,base,-D,under?w:w-2*t,t,D)
   if(groove){
     for(const [item,face] of [[left,'dx'],[right,'sx'],[top,'sotto'],[bottom,'sopra']]){
+      // In una struttura integrata il fianco sostiene anche la traversa
+      // posteriore. Ferma la cava al fondo, prima delle sedi nello zoccolo.
+      if(shop.joined&&toFloor&&item.kind==='V'){
+        addRoute(item,'S1','back',face,groove.offset,groove.width,routeDepth(p,'S1',item.id,face,groove.depth),base,round(item.a-base),groove.bit)
+        continue
+      }
       item.groove={face,length:item.a}
       if(groove.depths)item.channel={...groove,depth:routeDepth(p,'S1',item.id,face,groove.depth)}
     }

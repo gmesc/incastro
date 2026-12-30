@@ -27,12 +27,12 @@ const paths=names.map(name=>resolve(root,name))
 try{await Promise.all([guard,register,...paths].map(p=>access(p)))}
 catch{throw Error('Verificatore, registro o input mancante. Rilascio bloccato.')}
 const check=spawnSync(process.platform==='win32'?'python':'python3',
-  [guard,'--reviewed-media',register,'scan',...paths],
+  [guard,'--project','gmesc/incastro','--reviewed-media',register,'scan',...paths],
   {cwd:root,encoding:'utf8',maxBuffer:8*1024*1024,timeout:600000})
 // Filtra solo righe di riepilogo, mai contenuto o nomi dei file segnalati.
 const summary=[check.stdout,check.stderr].join('\n').split('\n')
 for(const line of summary){
-  if(/^(Controllo superato|Pubblicazione bloccata|Totale per regola|Lettori completati): /.test(line))
+  if(/^(Controllo superato|Pubblicazione bloccata|Totale per regola|Lettori completati|Falsi positivi riconosciuti per progetto, SHA-256 e riscontro): /.test(line))
     console.log(line.replace(': ',' · ').replace(/[a-f\d]{32,}/gi,'[impronta]').slice(0,190))
 }
 if(check.error||check.status!==0||!summary.some(line=>/^Controllo superato: \d+ payload, [1-9]\d* file o membri\./.test(line))){

@@ -2,7 +2,8 @@ import {round,fmt} from './misure.js'
 import {projection} from './posa.js'
 import {contact,measure} from './giunti-pannelli.js'
 import {solids,inventory} from './domino.js'
-import {overlap,jointConflicts} from './interferenze.js'
+import {routesOf,routeIssues,routeBox} from './cave.js'
+import {overlap,jointConflicts,meetsChannel} from './interferenze.js'
 import {isBackJoint} from './schiena.js'
 
 // I moduli descrivono le luci. Le loro quote esterne includono lo spessore
@@ -11,7 +12,9 @@ export function readShared(data){
   if(data.version===1&&data.sharedPanels===undefined)return {}
   if(data.version!==2||typeof data.sharedPanels?.fullTop!=='boolean')
     throw Error('Controlla la versione e le impostazioni dei pannelli condivisi.')
-  return {sharedPanels:{fullTop:data.sharedPanels.fullTop}}
+  const {fullTop,joined}=data.sharedPanels
+  if(joined!==undefined&&(typeof joined!=='boolean'||joined&&fullTop))throw Error('Controlla la modalità di fusione.')
+  return {sharedPanels:{fullTop,...(joined?{joined}:{})}}
 }
 
 // Confronto tra gli ingombri lordi. Lo spessore di contatto è ammesso
@@ -90,7 +93,87 @@ function attachOperations(panel,sources){
   }
 }
 
+// Nella composizione integrata si uniscono solo pannelli sovrapposti.
+// Due fondi adiacenti rimangono distinti e terminano sulle facce del montante.
+function joinedFrames({units,d}){
+  const groups=new Map(),common=[]
+  for(const unit of units){
+    const {q,model}=unit
+    if(unit.side==='rear'||unit.wall)continue
+    for(const o of model.parts){
+      if(!['side','top','bottom','base'].includes(o.role)||o.support||o.innerRail)continue
+      const axis=o.kind==='V'?1:0,xyz=[unit.x,unit.y,unit.z+q.d-projection(q)].map((x,j)=>round(x+o.xyz[j]))
+      const key=[o.kind,...xyz.flatMap((v,j)=>axis===j?[]:[v,o.size[j]])].join('/')
+      if(!groups.has(key))groups.set(key,[])
+      groups.get(key).push({unit,o,xyz,axis})
+    }
+  }
+  const counts={MP:0,RP:0,ZC:0}
+  for(const group of groups.values()){
+    const {axis}=group[0]
+    group.sort((a,b)=>a.xyz[axis]-b.xyz[axis])
+    for(let i=0;i<group.length;){
+      const first=group[i++],sources=[first]
+      let stop=round(first.xyz[axis]+first.o.size[axis])
+      while(i<group.length&&group[i].xyz[axis]<stop){
+        const s=group[i++]
+        sources.push(s)
+        stop=Math.max(stop,round(s.xyz[axis]+s.o.size[axis]))
+      }
+      if(sources.length<2)continue
+      const base=first.o.role==='base',prefix=base?'ZC':axis?'MP':'RP'
+      const n=++counts[prefix],id=prefix+n
+      const name=(base?'Zoccolo comune ':axis?'Montante condiviso ':'Ripiano condiviso ')+n
+      const {o,unit}=sources.find(s=>s.o.tint)||first
+      const panel={...o,id,name,role:base?'base':axis?'divider':'shelf',mat:o.mat||unit.q.mat,
+        xyz:first.xyz.slice(),size:o.size.slice()}
+      panel.size[axis]=round(stop-panel.xyz[axis])
+      if(o.kind!=='T')panel.a=panel.size[axis]
+      delete panel.groove
+      delete panel.routes
+      for(const s of sources){
+        const {unit:u,o:p,xyz}=s,m=u.model
+        if((p.mat||u.q.mat)!==panel.mat||p.t!==panel.t||p.notches?.length||p.layers||p.offer||
+           p.tint&&p.tint!==panel.tint||p.grain!==panel.grain)
+          throw Error(u.id+' · '+p.id+' · Uniforma materiali, finiture e lavorazioni della costa comune.')
+        if(p.id==='F1')m.sharedLeft=p
+        m.parts=m.parts.filter(piece=>piece!==p)
+        ;(u.shared??={})[p.id]=id
+        for(const route of routesOf(p,m.groove)){
+          const from=round(xyz[axis]-panel.xyz[axis])
+          const start=round(route.start+from),end=round(start+route.length)
+          const source=u.id+'-'+route.source
+          const routes=panel.routes??=[]
+          const prev=routes.find(r=>['face','offset','width','depth','type','bit'].every(k=>r[k]===route[k])&&
+            r.start<=end&&r.start+r.length>=start)
+          if(prev){
+            const lo=Math.min(prev.start,start)
+            prev.length=round(Math.max(prev.start+prev.length,end)-lo)
+            prev.start=lo
+            prev.source+=' / '+source
+          }else routes.push({...route,source,key:u.id+'-'+route.key,start,length:round(end-start)})
+        }
+      }
+      attachOperations(panel,sources)
+      panel.xyz[2]=round(panel.xyz[2]-d)
+      common.push(panel)
+    }
+  }
+  const issues=routeIssues(common)
+  if(issues.length)throw Error(issues[0])
+  return common
+}
+
+function inHousing(back,panel){
+  if(back.role!=='back')return false
+  return routesOf(panel).some(route=>{
+    const {lo,hi}=routeBox(panel,route)
+    return back.xyz.every((v,k)=>Math.max(v,panel.xyz[k])>=lo[k]-.01&&Math.min(end(back,k),end(panel,k))<=hi[k]+.01)
+  })
+}
+
 export function shareFrames(frame,options){
+  if(options.joined)return joinedFrames(frame)
   const {units,d,w,h}=frame
   const parts=units.flatMap(frameParts)
   const shelves=runs(parts,0),sides=runs(parts,1)
@@ -142,14 +225,37 @@ export function checkShared(parts){
   for(const [i,a] of ordered.entries()){
     for(let k=i+1;k<ordered.length&&ordered[k].xyz[0]<end(a,0);k++){
       const b=ordered[k]
-      if(intersects(a,b))throw Error(a.id+' e '+b.id+' si sovrappongono a quota '+fmt(Math.max(a.xyz[1],b.xyz[1]))+' mm. Controlla i pannelli condivisi.')
+      if(intersects(a,b)&&!inHousing(a,b)&&!inHousing(b,a))throw Error(a.id+' e '+b.id+' si sovrappongono a quota '+fmt(Math.max(a.xyz[1],b.xyz[1]))+' mm. Controlla i pannelli condivisi.')
+    }
+  }
+}
+
+// Le due traverse lavorano sulle facce opposte dello stesso montante.
+// Si alternano i centri, anche quando una sola delle basi cambia altezza.
+function staggerRails(rows){
+  const rails=[...rows.values()].map(x=>x.row).filter(j=>j.family==='plinth'&&j.run===1)
+  for(const a of rails.filter(j=>j.sign>0)){
+    const b=rails.find(r=>r.face===a.face&&r.sign===-1&&r.at===a.at&&r.faceOffset===a.faceOffset)
+    if(!b||a.profile.key!==b.profile.key)continue
+    const [first,second]=a.length<=b.length?[a,b]:[b,a]
+    const n=first.marks.length,m=second.marks.length
+    if(n>m||m>n+1)continue
+    const width=a.profile.width+(m>1?Math.max(a.relief,b.relief):0)
+    const guard=width/2+2*a.profile.d,gap=Math.max(width+3,a.pitchMin/2,b.pitchMin/2)
+    const firstOffset=m>n?1:0
+    const start=Math.min(first.length-guard-(2*n-2+firstOffset)*gap,second.length-guard-(2*m-1-firstOffset)*gap)
+    if(start<guard)continue
+    const origin=(start+guard)/2
+    for(const [offset,j] of (firstOffset?[second,first]:[first,second]).entries()){
+      j.marks=j.marks.map((_,i)=>round(origin+(2*i+offset)*gap))
+      j.staggered=true
     }
   }
 }
 
 // Si ricalcola il contatto dopo la fusione. Il fianco di una nicchia
 // può essere diventato il supporto di un ripiano, invertendo costa e faccia.
-export function sharedJoints(units,model){
+export function sharedJoints(units,model,joined=false){
   const parts=new Map(model.parts.map(o=>[o.id,o]))
   const pairs=new Map(),rows=new Map()
   for(const u of units){
@@ -176,6 +282,7 @@ export function sharedJoints(units,model){
       rows.set(key,{row,u})
     }
   }
+  if(joined)staggerRails(rows)
   model.interfaces=[...pairs.values()]
   const occupied=new Map(model.parts.map(o=>[o.id,[...model.holesByPart[o.id]||[]]]))
   const joints=[]
@@ -192,7 +299,7 @@ export function sharedJoints(units,model){
         const point=h.point.slice()
         point[j.run]=round(point[j.run]+(j.run===2?-1:1)*(at-target))
         const slot={...h,point,width:h.width+4,d:h.d+4}
-        return !occupied.get(h.part).some(prior=>overlap(slot,prior))
+        return !meetsChannel(parts.get(h.part),{...h,point})&&!occupied.get(h.part).some(prior=>overlap(slot,prior))
       })
       const start=Math.min(Math.max(min,target),max)
       let best

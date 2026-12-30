@@ -1364,7 +1364,7 @@ const actions={
   details:()=>showDetails(),
   opening:()=>showOpening(),
   grip:()=>gripDialog({modal,close:()=>$('dialog').close()},p,updated=>update(updated[0].q)),
-  ...kitchen.actions,toKitchen:()=>{$('dialog').close();navigate('kitchen')},
+  ...kitchen.actions,toKitchen:()=>{$('dialog').close();kitchen.resume()},
   file:menu,projectPath:openProjectPath,help,levels,widths,loads,hardware,
   groupFronts:()=>groupedHardware(p,bay,+$('shelfSpace').value,{modal,articles:()=>store.articles(),apply:next=>update(next)}),
   smartBack:()=>openProjectPath({step:'smart'}),

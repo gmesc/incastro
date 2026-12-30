@@ -25,7 +25,7 @@ function checkSeats(m,o,op,previous){
     for(const h of [...m.byPart?.[o.id]||[],...m.holesByPart?.[o.id]||[],...m.connectors?.byPart?.[o.id]||[]]){
       const range=j=>{
         const c=h.point[j],b=c+(j===h.axis?h.sign*h.depth:0)
-        const r=j===h.axis?0:Math.max(h.width||0,h.d||0,h.flare||0)/2
+        const r=j===h.axis?0:Math.max(h.run==null||j===h.run?h.width||0:0,h.d||0,h.flare||0)/2
         return [Math.min(c,b)-r,Math.max(c,b)+r]
       }
       const collision=min.every((l,j)=>{

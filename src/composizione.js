@@ -1,5 +1,6 @@
 // Coordinate di posa in millimetri. X cresce verso destra, Z dal retro al
 // fronte. In scena si sottrae la profondità totale solo all'ultimo passaggio.
+import {floorCover,coverAlign,coverSplit} from './zoccolo-comune.js'
 import {round,fmt} from './misure.js'
 import {mm} from './incasso.js'
 import {readTops} from './piani.js'
@@ -23,7 +24,8 @@ const has=(list,s,label)=>{
 const plain=a=>a&&typeof a==='object'&&!Array.isArray(a)
 export function readCover(c){
   if(!plain(c)||!validTint(c.tint))throw Error('Controlla il rivestimento dello zoccolo.')
-  return {toe:mm(c.toe??0,0,500,'Rientro sotto lavastoviglie'),toeH:mm(c.toeH??0,0,400,'Altezza libera sotto lavastoviglie'),mode:has(coverNames,c.mode,'il perimetro dello zoccolo'),t:mm(c.t,3,40,'Spessore rivestimento'),
+  return {...(c.align!==undefined?{align:has(coverAlign,c.align,'la posa del coprizoccolo')}:{}),
+    ...(c.split!==undefined?{split:has(coverSplit,c.split,'la divisione del coprizoccolo')}:{}),toe:mm(c.toe??0,0,500,'Rientro sotto lavastoviglie'),toeH:mm(c.toeH??0,0,400,'Altezza libera sotto lavastoviglie'),mode:has(coverNames,c.mode,'il perimetro dello zoccolo'),t:mm(c.t,3,40,'Spessore rivestimento'),
     clear:mm(c.clear,0,80,'Luce da terra'),mat:has(mats,c.mat,'il materiale del rivestimento'),tint:c.tint}
 }
 export function readIsland(s){
@@ -161,8 +163,8 @@ function addPiece(o,model,conflicts,extra){
   if(crossing.length)conflicts.push(o.id+' interferisce con '+crossing.map(v=>v.id).join(', ')+'. Controlla la posizione dei pezzi comuni.')
   extra.push(o);model.parts.push(o)
 }
-// Le fasce Z1…Zn portanti restano nei loro moduli. Il rivestimento è tangente
-// all'inviluppo reale dei telai, compresi traversi e fianchi a terra.
+// Si parte dalle traverse già dimensionate. Con i fianchi a pavimento
+// la fascia resta tra le due sponde esterne e segue la battuta di Z1.
 export function addCover(c,units,model,conflicts){
   const pieces=[]
   if(!c||c.mode==='none')return pieces
@@ -173,7 +175,8 @@ export function addCover(c,units,model,conflicts){
   for(const a of model.devices.filter(o=>o.kind==='dishwasher')){
     if(c.toe&&c.toeH&&c.toe<a.size[2]&&c.toeH<a.size[1]){a.toe=c.toe;a.toeH=c.toeH}
   }
-  const box=model.parts.filter(o=>bases.some(b=>o.module===b.index)&&o.xyz[1]<H&&o.role!=='door')
+  if(bases.some(b=>b.q.floorSides))return floorCover(c,bases,model,conflicts,panel)
+  const box=model.parts.filter(o=>(bases.some(b=>o.module===b.index)||o.id.startsWith('ZC'))&&o.xyz[1]<H&&o.role!=='door')
   if(!box.length)throw Error('Per il rivestimento è necessario almeno un telaio di appoggio.')
   const xmin=Math.min(...box.map(o=>o.xyz[0])),xmax=Math.max(...box.map(o=>extent(o,0)))
   const zmin=Math.min(...box.map(o=>o.xyz[2])),zmax=Math.max(...box.map(o=>extent(o,2)))
