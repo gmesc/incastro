@@ -32,18 +32,18 @@ export function chooseMobile(api,restore){
     '<div id="startCanvas" class="furniturePreview"></div><div class="chooseCaption"><div><h2 id="itemName"></h2><div id="itemDetails"></div></div><div id="startSize"></div></div>'+
     '<div class="chooseFoot"><p id="startMessage" role="status" aria-live="polite"></p>'+
     '<div class="chooseActions"><button type="button" data-start="design" class="launchPrimary"><span>Progetta</span>'+icon('next',20)+'</button>'+
-    '<button type="button" data-start="adapt" class="launchOutline"><span>Adatta</span>'+icon('cube',20)+'</button></div></div></div></div>'
+    '</div></div></div></div>'
   const name=byId('startName'),search=byId('startSearch'),list=byId('startItems'),message=byId('startMessage')
   const button=s=>root.querySelector('[data-start="'+s+'"]')
   const preview=preview3D(byId('startCanvas'))
   function hint(error=''){
     message.toggleAttribute('data-error',!!error)
-    message.textContent=error||(ctx?.combined?'Progetta passo per passo o adatta direttamente il modello 3D.':'Il modello si apre con il percorso accanto. Ogni fase resta modificabile.')
+    message.textContent=error||'Il modello si apre con il percorso accanto. Ogni fase resta modificabile.'
   }
   function confirmLabel(){
     const valid=!!name.value.trim()
     name.setAttribute('aria-invalid',String(!valid))
-    for(const id of ['design','adapt'])button(id).disabled=!valid||!ctx
+    button('design').disabled=!valid||!ctx
     hint(valid?'':'Inserisci il nome del progetto.')
   }
   function opening(){
@@ -72,7 +72,6 @@ export function chooseMobile(api,restore){
     byId('itemName').textContent=item.name
     byId('itemDetails').textContent=info.join(' · ')||item.hint||'Trascina per ruotare il modello.'
     byId('startSize').textContent=dimensions(ctx.view)
-    button('adapt').hidden=!ctx.combined
     confirmLabel()
   }
   function select(target,previous){
@@ -112,13 +111,11 @@ export function chooseMobile(api,restore){
     root.close()
     dispose()
   }
-  function launch(guided){
+  function launch(){
     if(!ctx||!name.value.trim()){name.focus();confirmLabel();return}
-    const saved={family,choice,open,source,item:item.id,renamed,name:name.value,file,filter:search.value}
     const draft={...structuredClone(file),name:name.value.trim()}
     close()
-    if(guided)api.design(draft,()=>chooseMobile(api,saved))
-    else api.adapt(draft)
+    api.design(draft)
   }
   root.onclick=e=>{
     const target=e.target.closest('button')
@@ -148,8 +145,7 @@ export function chooseMobile(api,restore){
           refresh(next)
           break
         }
-        case 'design':launch(true);break
-        case 'adapt':launch(false);break
+        case 'design':launch();break
       }
     }catch(err){hint(err.message)}
   }

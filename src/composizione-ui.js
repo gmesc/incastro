@@ -8,6 +8,7 @@ import {edgeNames,coverNames,defaultCover,defaultIsland,levelNames,modulePositio
 import {axon,planView,sharedSummary,coverDetail} from './viste-composizione.js'
 import {patterns,makePattern} from './modelli-modulari.js'
 import {fuseModules,neighbours} from './fusione.js'
+import {placeUnit} from './percorso-composizione.js'
 import {esc} from './shop-dati.js'
 import {join,toolDialog,num,button,press,grid,bar,row,notice,pick,table,patch,applyButton,check} from './strumenti-ui.js'
 
@@ -357,9 +358,9 @@ export function islandDialog(api,file,save){
 
 export function positionDialog(api,file,active,save){
   let next=structuredClone(file),i=active
-  function move(trial,reflow=false){
+  function move(trial){
     const before=assemble(readKitchen(next))
-    next=readKitchen(followStack(trial,before,i,reflow))
+    next=readKitchen(followStack(trial,before,i))
   }
   function draw(){
     const units=modulePositions(next,isWall),u=units[i]
@@ -376,18 +377,7 @@ export function positionDialog(api,file,active,save){
       if(cmd==='cancel'){api.close();return}
       const entry=next.modules[i]
       if(cmd==='floor'||cmd==='stack'){
-        const trial=structuredClone(next)
-        if(cmd==='stack'){
-          const snapshot=modulePositions(next,isWall),prev=snapshot[i-1]
-          if(!prev||prev.wall)throw Error('Serve prima un volume di appoggio.')
-          const rise=next.sharedPanels?round(prev.top-prev.q.t):prev.top
-          Object.assign(trial.modules[i],{side:prev.side||'front',rise,out:prev.out||0,space:0})
-          const place=modulePositions(trial,isWall)[i]
-          const cursor=next.sharedPanels&&place.x&&place.x!==prev.x?round(place.x+entry.q.t):place.x
-          if(cursor>prev.x)throw Error('Un altro volume occupa la fila sopra il precedente.')
-          trial.modules[i].space=round(prev.x-cursor)
-        }else delete trial.modules[i].rise
-        move(trial,true)
+        next=readKitchen(placeUnit(next,i,cmd,{...assemble(next),file:next}))
         draw();return
       }
       if(cmd!=='change')return

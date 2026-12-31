@@ -49,10 +49,13 @@ const failed=[]
 const tryOnce=async(...a)=>{try{await once(...a)}catch(e){failed.push(a[0]+'\n   '+e.message.split('\n').slice(0,6).join('\n   '))}}
 
 const all=process.argv.includes('--modelli')
+// --parte=1/3 percorre un terzo dei modelli, per lanciare le parti insieme.
+const [part,parts]=(process.argv.find(a=>a.startsWith('--parte='))?.slice(8)||'1/1').split('/').map(Number)
+let turn=0
 if(!all){
 await test('avvio: un solo ingresso per il mobile singolo',async()=>{
   await $('#chooseMobile[open]').waitFor()
-  assert.equal(await $('#chooseMobile [data-start=adapt]').isVisible(),false)
+  assert.equal(await $('#chooseMobile [data-start=adapt]').count(),0)
   await $('#chooseMobile [data-start=design]').click()
   await $('#percorso').waitFor()
   assert.equal(await $('#projectPath').isVisible(),false)
@@ -223,9 +226,10 @@ if(all)await test('ogni modello, ogni fase: si apre senza errori',async()=>{
     await $('#chooseMobile [data-family="'+family+'"]').click()
     const ids=await $('#chooseMobile [data-item]').evaluateAll(l=>l.map(b=>b.dataset.item))
     for(const id of ids){
+      if(turn++%parts!==part-1)continue
       if(!await $('#chooseMobile').isVisible()){await $('#file').click();await $('#chooseMobile [data-family="'+family+'"]').click()}
       await $('#chooseMobile [data-item="'+id+'"]').click()
-      if(await $('#chooseMobile [data-start=adapt]').isVisible()||!await $('#chooseMobile [data-start=design]').isEnabled())continue
+      if(!await $('#chooseMobile [data-start=design]').isEnabled())continue
       await $('#chooseMobile [data-start=design]').click()
       await $('#percorso').waitFor()
       for(const p of await $(root+'li:not([hidden]) [data-phase]').evaluateAll(l=>l.map(b=>b.dataset.phase))){

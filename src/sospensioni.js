@@ -9,8 +9,8 @@ export const hangingDefaults=()=>({
   plateHoles:[],cutW:0,cutH:0,cutSide:0,cutTop:0,railD:0,
   railDepth:10,railHeight:36,railTop:65,plateURear:24,plateV:45,platePitch:32,plateD:4,plateDepth:10,kitPrice:0
 })
-const systems=[['none','Nessuna'],['cleat','French cleat in legno'],['rail','Binario metallico']]
-const woods=[['rovere','Rovere'],['betulla','Multistrato di betulla'],['noce','Noce']]
+export const systems=[['none','Nessuna'],['cleat','French cleat in legno'],['rail','Binario metallico']]
+export const woods=[['rovere','Rovere'],['betulla','Multistrato di betulla'],['noce','Noce']]
 export const isHanging=p=>['cleat','rail'].includes(p.hanging?.mode)
 const automaticWood=p=>woods.find(([v])=>v===p.mat)||woods.find(([v])=>v==='betulla')
 export const cleatWood=p=>p.hanging.wood==='auto'?automaticWood(p)[0]:p.hanging.wood

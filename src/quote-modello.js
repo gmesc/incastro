@@ -172,7 +172,11 @@ export function dimensionDraft({source,unit},q){
   return assemblyDraft(source,index,next)
 }
 export function assemblyDraft(source,index,next){
-  const file=readKitchen(followStack(next,source,index))
+  return fileDraft(source,index,followStack(next,source,index))
+}
+// Il file contiene già le quote dei moduli in appoggio.
+export function fileDraft(source,index,next){
+  const file=readKitchen(next)
   const result=previewAssembly(file)
   const conflict=result.conflicts.find(s=>!source.conflicts.includes(s))
   if(conflict)throw Error(conflict)

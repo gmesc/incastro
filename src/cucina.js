@@ -194,8 +194,10 @@ export function arrange(kitchen){
     }
     units.push({...entry,id,model})
   }
-  const shared=kitchen.sharedPanels?shareFrames({...frame,units},kitchen.sharedPanels):[]
-  return {...frame,units,conflicts,shared}
+  // Un piano più profondo delle basi sposta il riferimento dei pannelli comuni.
+  const d=kitchen.sharedPanels?Math.max(frame.d,...frame.tops.map(a=>round(a.wall+a.d))):frame.d
+  const shared=kitchen.sharedPanels?shareFrames({...frame,units,d},kitchen.sharedPanels):[]
+  return {...frame,d,units,conflicts,shared}
 }
 
 function supportsOf(u,units,parts,d){

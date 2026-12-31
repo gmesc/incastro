@@ -1,3 +1,4 @@
+import {isWall} from './cucina.js'
 import './demo-isolata.js'
 import {percorsoUnico} from './percorso-unico.js'
 import {decide} from './decisioni.js'
@@ -64,7 +65,6 @@ import {setSupport,setPlinth,toggleHeight,setBaseHeight,baseReference} from './r
 import {hangingFields,isHanging,setHanging} from './sospensioni.js'
 import {sideboardExample,backComparison,frontExample} from './esempi-schiena.js'
 import {chooseBack} from './configuratore.js'
-import {projectPath} from './progetto.js'
 import {landscapeTools} from './finestre-percorso.js'
 import {measureList,depthBudget} from './ingombri.js'
 import {setBackMode,dominoMode} from './schiena.js'
@@ -158,7 +158,8 @@ const ui={act,iconAct,printTools,count,field,select,toggle,section,heading,table
 const drawings=drawingController(ui,saveFile)
 const kitchen=kitchenController(ui,{current:()=>p,articles:()=>store.articles(),mounts:(p,m,id)=>installedMap(store.mounts(p,m),id+'-'),webgl:()=>!!scene,notify,modal,fields,paint,saveFile,hint,
   editJoint:hit=>actions.editJoints({dataset:hit}),
-  inspect:()=>{if(smallScreen.matches)showPanel('settings')},
+  inspect:()=>{if(smallScreen.matches&&!inPath())showPanel('settings')},
+  path:(phase,step)=>{toPath();percorso.go(phase,step,true)},fresh:()=>percorso?.start(false),
   hideInspector:()=>{if(smallScreen.matches)closeSide()},
   enter:()=>navigate('kitchen'),close:()=>$('dialog').close(),edit:q=>{if(update(q,true))kitchenSelected=true}})
 let mounted=[]
@@ -299,7 +300,6 @@ function hardware(b,source=p,notes=[]){
     setSpace(index,chosen)
     if(!update(next))return
     $('dialog').close()
-    if(hole&&$('projectPath').open)$('projectPath').close()
     if(hole?.mount&&!hole.part){drawings.setScope('mount');navigate('draw')}
     else if(hole){sel=hole.part;drawings.select(p,m,sel,undefined,hole.id);navigate('draw')}
     else{
@@ -439,7 +439,10 @@ function panelBody(page){
   const own=!inKitchen()&&pathFields(page,p,m,ui)
   if(own)return own
   if(page==='kitchen')return kitchen.fields()
-  if(page==='plinth')return baseView((q,_,ui,k)=>baseFields(q,ui,k))
+  if(page==='plinth')return baseView((q,model,ui,k)=>{
+    const links=k&&!isWall(k.type)&&pathFields(page,q,model,ui)
+    return links?section('Modulo',select('baseModule','Modulo',k.index,k.units.map(u=>[u.index,esc(u.id+' · '+u.q.name)]))+act('toKitchen','Torna alla composizione','kitchen','link'))+links:baseFields(q,ui,k)
+  })
   if(page==='cut')return shop()
   if(page==='groove')return grooveFields(p,ui,m)
   if(page==='analysis')return checkFields(p,ui)
@@ -447,10 +450,17 @@ function panelBody(page){
   if(page==='joint')return jointProps()
   return ''
 }
+// Il percorso accompagna il 3D del mobile singolo e quello della composizione.
+const inPath=()=>tab==='model'||tab==='kitchen'&&kitchen.focused()
+function toPath(){
+  if(inKitchen()){if(tab!=='kitchen'||!kitchen.focused())kitchen.showModel()}
+  else if(tab!=='model')navigate('model')
+  expand(false)
+}
 function fields(){
   if(tab==='optimize')return
   const panel=$('settings'),top=panel.scrollTop
-  if(tab==='model'){panel.replaceChildren();percorso?.render();return}
+  if(inPath()){panel.replaceChildren();percorso?.render();return}
   const name=tab==='kitchen'?kitchen.inspectorTitle():{plinth:'Impostazioni',cut:'Impostazioni',joint:'Giunzioni',groove:'Fresatura',analysis:'Simulazione',assist:'Confronto'}[tab]
   const fresh=document.createElement('div')
   fresh.innerHTML=tab==='model'?props():name?settingsHead(name)+panelBody(tab):''
@@ -458,7 +468,7 @@ function fields(){
   panel.scrollTop=top
 }
 function findEntries(){
-  const k=inKitchen()?kitchen.baseUnit():null,tools=k?kitchen.findPanels():null
+  const k=inKitchen()?kitchen.baseUnit():null
   const rows=[],keys=new Set()
   const add=(place,title,hint,extra='',quick=false,icon='settings')=>rows.push({place,title,hint,extra,quick,icon})
   const panel=(place,title,html)=>{
@@ -469,19 +479,9 @@ function findEntries(){
       rows.push(entry)
     }
   }
-  if(k){
-    add('structure','Struttura modulo',k.id+' · Misure e costruzione','larghezza altezza profondità zoccolo',true,'ruler')
-    if(tools.front)add('front','Vani e frontali',k.id+' · Interni, ante e cassetti','inserire aggiungere separatore verticale sponde ripiani ferramenta',true,'doors')
-    add('kPosition','Disponi volumi','Composizione · Posizione dei moduli','spostare alzare sovrapporre quota posa terra',true,'move')
-    add('kWorktop','Piano di lavoro','Composizione · Dimensioni e scassi','PT1 tagli',true,'layers')
-    panel('structure',k.id+' · Struttura',tools.structure)
-    panel('front',k.id+' · Vani e frontali',tools.front)
-  }else{
-    rows.push(...percorso.entries())
-  }
+  rows.push(...percorso.entries())
   const modules=k?k.units:[singleUnit(p,m)]
   const current=k?.q||p
-  if(k&&hasFront(current))add('handles','Maniglie e prese','Frontali · Predefinita, posizione e gruppi','maniglia pomolo presa fresata asola foro passante gola ritorno 45 gradi fondo colorato',true,'edit')
   for(const [i] of current.bays.entries()){
     const pair=doorPair(current,i)
     if(pair?.index===i)rows.push({place:'meeting',bay:i,title:pair.across?'Ante e divisore '+pair.id:'Larghezza e fuga delle ante',
@@ -517,9 +517,13 @@ function findSelect(hit,key){
   if(place==='percorso'){
     leaveMount()
     Object.assign(flags,{single:'',explode:false,xray:false,section:false})
-    expand(false)
-    if(tab!=='model')navigate('model')
+    toPath()
     if(!field||!percorso.reveal(field))percorso.go(hit.phase,hit.step,true)
+    return
+  }
+  if(inKitchen()&&['structure','front','kPosition','kWorktop'].includes(place)){
+    toPath()
+    if(!field||!percorso.reveal(field.replace(/^k\./,'')))percorso.route(place)
     return
   }
   if(place==='opening')return showOpening({product:hit.product})
@@ -560,7 +564,7 @@ function findSelect(hit,key){
     if(smallScreen.matches)showPanel('settings')
   }
   if(!field)return
-  if(tab==='model'&&percorso.reveal(field))return
+  if(inPath()&&percorso.reveal(field))return
   const control=Array.from($('settings').querySelectorAll('[data-field]')).find(el=>el.dataset.field===field)
   if(control)focusControl(control)
   else notify('Il parametro dipende dalle scelte attive in questo pannello.')
@@ -1016,6 +1020,7 @@ function renderWork(refresh=false){
     target?.focus({preventScroll:true})
   }
 }
+let painting=false
 function paint(){
   $('app').dataset.tab=tab
   const composition3D=tab==='kitchen'&&kitchen.focused()
@@ -1040,7 +1045,8 @@ function paint(){
   syncNavigation()
   $('partCount').textContent=m.parts.length
   showPanel()
-  percorso?.show(tab==='model')
+  painting=true
+  try{percorso?.show(inPath(),tab==='kitchen'?'kitchen':'model')}finally{painting=false}
   fields()
   if(tab==='model')modelView()
   work()
@@ -1186,7 +1192,7 @@ function modal(name,content){
   const keepSeats=dialog.open&&!!dialog.querySelector('#ixIsland .pathSeats[open]')
   const pane=dialog.open&&dialog.querySelector('form[data-pane]')
   dialog.innerHTML='<div class="modalhead"><h2>'+name+'</h2>'+iconAct('close','Chiudi','close')+'</div><div class="modalbody">'+content+'</div>'
-  const tool=dialog.querySelector('.ix,#studio,.sh-form'),overPath=$('projectPath').open
+  const tool=dialog.querySelector('.ix,#studio,.sh-form'),overPath=false
   const landscape=overPath||!!dialog.querySelector('#chooseBack,#fittingEditor,#fittingChoice')
   dialog.classList.toggle('pathOverlay',landscape)
   if(landscape)landscapeTools(dialog,keepSeats,pane?[pane.id,pane.dataset.pane]:null)
@@ -1215,8 +1221,8 @@ function menu(){
   chooseMobile({
     current:p,currentName:inKitchen()?kitchen.status().name:p.name,
     family:inKitchen()||p.builtin?'kitchen':p.family||'cabinet',
-    load:()=>actions.open(),manage:fileTools,adapt:file=>launchModel(file),
-    design:(file,back)=>file.format==='incastro-cucina'?openProjectPath({file,back,fresh:true}):launchModel(file)
+    load:()=>actions.open(),manage:fileTools,
+    design:file=>launchModel(file)
   })
 }
 function fileTools(){
@@ -1366,23 +1372,12 @@ function projectContext(){
 
 function openProjectPath(options={}){
   if($('dialog').open)$('dialog').close()
-  if(!options.file&&!inKitchen()){
-    if(tab!=='model')navigate('model')
-    expand(false)
-    return percorso.go(options.step==='smart'?'scocca':'tipo',options.step,true)
-  }
-  const k=!options.file&&inKitchen()
-  try{
-    projectPath({
-      file:options.file||projectContext().file,fresh:!!options.fresh,step:options.step,back:options.back,
-      index:k?kitchen.baseUnit().index:0,bay:k||options.file?0:bay,articles:()=>store.articles(),
-      commit:(next,index)=>launchModel(next,true,index)
-    })
-  }catch(e){notify(e.message)}
+  toPath()
+  percorso.go(options.step==='smart'?'scocca':'tipo',options.step,true)
 }
 
 const actions={
-  pathStep:b=>{if($('dialog').open)$('dialog').close();if(tab!=='model')navigate('model');percorso.go(b.dataset.fase,b.dataset.passo,true)},
+  pathStep:b=>{if($('dialog').open)$('dialog').close();toPath();percorso.go(b.dataset.fase,b.dataset.passo,true)},
   goSetting:b=>findSelect({place:b.dataset.place,field:b.dataset.setting}),
   find:()=>finder({modal,entries:findEntries,select:findSelect}),
   meeting:b=>meetingDialog({modal,close:()=>$('dialog').close()},p,+b.dataset.bay,next=>update(next)),
@@ -1576,7 +1571,7 @@ const actions={
   sheet:b=>{sheet=+b.dataset.index;cut=-1;sel='';work()},
   cutrow:b=>showPass(+b.dataset.index),jointrow:b=>showJoint(+b.dataset.index),
   prevCut:()=>showPass(cut-1),nextCut:()=>showPass(cut+1),endCut:()=>showPass(-1),
-  settings:()=>tab==='model'?showInspector('sizes'):showPanel('settings'),
+  settings:()=>tab==='kitchen'&&kitchen.focused()?percorso.route('sizes'):tab==='model'?showInspector('sizes'):showPanel('settings'),
   components:()=>showInspector('parts'),closeSide,
   modelSpot:b=>{
     if(!m.hardwareSpots?.length)return hardware({dataset:{}})
@@ -1634,7 +1629,7 @@ function editBaseField(e){
   const key=(plinthKitchen?'k.':'')+panel.dataset.baseEdit
   const input=$('settings').querySelector('[data-field="'+key+'"]')
   if(!input){
-    if(panel.dataset.baseEdit==='base'||!plinthKitchen)findSelect({place:plinthKitchen?'structure':'build',field:key})
+    findSelect({place:plinthKitchen?'structure':'build',field:key})
     return
   }
   if(smallScreen.matches)showPanel('settings')
@@ -1900,7 +1895,7 @@ document.addEventListener('click',e=>{
 })
 document.addEventListener('keydown',e=>{
   if(localSearch(e))return
-  if($('dialog').open||$('projectPath').open||$('chooseMobile').open)return
+  if($('dialog').open||$('chooseMobile').open)return
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'&&!e.altKey&&!document.querySelector('dialog[open]')){
     e.preventDefault()
     if(!e.repeat)actions.find()
@@ -1944,28 +1939,57 @@ const {work,syncBench,alignMenu,syncNavigation,setActiveView,hideInspector,showI
   spazio({$, $$,ui,state:()=>({p,m,bay,sel,scene}),setBay:i=>{bay=i},fields,components,closed,hardwareLinks,smallScreen,
     closeSide,showPanel,highlight,modelView,renderWork,change,update,notify,number,expand,route:name=>percorso?.route(name)})
 // Anteprima nel 3D mentre si scrive. La cronologia cambia solo alla conferma.
-function pathFeedback(el,live){
-  if(!direct||tab!=='model'||flags.install||flags.section||flags.single||flags.explode||flags.xray)return
+function pathFeedback(el,draft){
+  const combined=tab==='kitchen'&&kitchen.focused()
+  if(combined&&!el)return kitchen.endFeedback()
+  if(!combined&&(!direct||tab!=='model'||flags.install||flags.section||flags.single||flags.explode||flags.xray))return
   if(!el){if(direct.fieldActive())selectQuote();return}
-  const key=el.dataset.decision,numeric=el.matches('input[inputmode=decimal]'),context=measureContext()
+  const key=el.dataset.decision.replace(/^(shell|module|common)\./,''),numeric=el.matches('input[inputmode=decimal]')
   const text=el.type==='checkbox'?(el.checked?'Sì':'No'):el.matches('select')?el.selectedOptions[0]?.textContent:
     (el.value||el.placeholder)+(numeric?' '+(el.parentElement.querySelector('small')?.textContent||''):'')
-  const n=live?number(el.value):undefined
-  direct.focus(context,key,bay,el.closest('label').querySelector('span').textContent,text,n===undefined?null:()=>{
+  const title=el.closest('label').querySelector('span').textContent
+  const next=draft&&(()=>{
+    const n=number(el.value)
     if(!Number.isFinite(n))throw Error('Inserisci una misura in millimetri.')
-    const q=structuredClone(p)
-    decide(q,key,n)
-    return dimensionDraft(context,q)
+    return draft(n)
   })
+  if(combined)return kitchen.pathFeedback(key,title,text,next)
+  const context=measureContext()
+  direct.focus(context,key,bay,title,text,next&&(()=>dimensionDraft(context,next())))
 }
-percorso=percorsoUnico({root:$('percorso'),deck:$('workspace'),state:()=>({p,m,layout,bay}),context:projectContext,articles:()=>store.articles(),
-  update,undo:()=>undo(false),setBay:i=>pickBay(i),space:()=>activeSpace(),wheels:()=>showDetails(true),feedback:pathFeedback,
-  canHide:()=>hasFront(p)&&!flags.open&&!flags.install&&!flags.single&&!flags.section&&!flags.explode&&!flags.xray,
-  hideFronts:on=>{if(flags.open===on)return;flags.open=on;flags.aperture=0;flags.movePart='';if(tab==='model')modelView()},
+// Lo stesso percorso legge il mobile sul banco oppure la composizione aperta.
+// Entrambi scrivono nella propria cronologia, con un solo passaggio per conferma.
+percorso=percorsoUnico({root:$('percorso'),deck:$('workspace'),articles:()=>store.articles(),
+  state:()=>{
+    const ctx=projectContext()
+    if(!inKitchen())return {file:p,index:0,combined:false,ctx,m,bay}
+    const spot=kitchen.spot()
+    return {file:ctx.file,index:spot.index,combined:true,ctx,m:ctx.units[spot.index].model,bay:spot.bay,mode:spot.mode}
+  },
+  update:(file,index,order)=>inKitchen()?kitchen.apply(file,index,order):update(file),undo:()=>undo(false),
+  pickUnit:i=>kitchen.select(i),setMeasure:value=>kitchen.setMeasure(value),
+  setBay:i=>inKitchen()?kitchen.select(kitchen.spot().index,i):pickBay(i),
+  setSpace:j=>{const {index,bay}=kitchen.spot();kitchen.select(index,bay,j)},
+  space:()=>inKitchen()?kitchen.spot().space:activeSpace(),
+  wheels:()=>inKitchen()?kitchen.actions.kWheels():showDetails(true),feedback:pathFeedback,
+  canHide:()=>inKitchen()?!kitchen.fronts()&&kitchen.context().units.some(u=>hasFront(u.q)):
+    hasFront(p)&&!flags.open&&!flags.install&&!flags.single&&!flags.section&&!flags.explode&&!flags.xray,
+  hideFronts:(on,kind)=>{
+    if(kind==='kitchen'){
+      if(kitchen.fronts()===on)return
+      kitchen.setFronts(on)
+      if(!painting&&inPath())paint()
+      return
+    }
+    if(flags.open===on)return
+    flags.open=on;flags.aperture=0;flags.movePart=''
+    if(tab==='model')modelView()
+  },
   phase:id=>{
-    const tool=!p.family&&!p.builtin&&{interni:'bays',frontali:'shelves'}[id]
+    const tool=tab==='model'&&!p.family&&!p.builtin&&{interni:'bays',frontali:'shelves'}[id]
     if(tool)$('workspace').dataset.tool=tool
     else delete $('workspace').dataset.tool
+    if(tab!=='model')return
     if(m)syncBench()
     scene?.refreshOutline()
   }})

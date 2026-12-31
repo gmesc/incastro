@@ -42,10 +42,11 @@ function concept(q){
     choice('concept','rows','Ripiani passanti (orizzontali)','I ripiani vanno da fianco a fianco. Prima i ripiani, poi i vani di ogni fila.',!!q.rows,structureArt(true))+'</div>'+
     note('Cambiando schema restano misure, schiena e numero di vani. Frontali, quote dei ripiani e larghezze ripartono da zero. Annulla ripristina tutto.')
 }
-export function loadEditor(q){
+export function loadEditor(q,combined=false){
   return grid(number('load.kg','Carico per ripiano',q.load.kg,'kg')+
     select('load.mode','Distribuzione',q.load.mode,[['uniform','Uniforme'],['center','Al centro']])+
-    number('load.limit','Flessione massima ammessa',q.load.limit))+note('Densità e modulo elastico stanno in Verifiche › Analisi dei ripiani.')
+    number('load.limit','Flessione massima ammessa',q.load.limit)+
+    (combined?number('load.rho','Densità',q.load.rho,'kg/m³')+number('load.E','Modulo elastico',q.load.E,'MPa'):''))+(combined?'':note('Densità e modulo elastico stanno in Verifiche › Analisi dei ripiani.'))
 }
 export function fixedEditor(q){
   return grid(switchRow('fixed','Ripiani fissi',q.fixed,!!q.smartBack))+(q.smartBack?note('Le schiene per gruppi richiedono ripiani fissi.'):'')
