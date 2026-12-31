@@ -33,3 +33,15 @@ export function partitionSpace(button){
   const picker=button.closest('.dq-insert')?.querySelector('[data-partition-space]')
   return Number(picker?.value??button.dataset.space)
 }
+
+// Solo i separatori: ripiani, divisori e sponde hanno già la propria sezione.
+export function insideList(q,m,i){
+  const b=q.bays[i],own=m.parts.filter(o=>o.role==='partition'&&o.bay===i)
+  const free=Array.from({length:b.n+1},(_,n)=>n).filter(n=>!zoneAt(b,n)?.count&&!b.partitions?.some(s=>s.space===n))
+  const button=(key,label,extra)=>'<button type="button" class="decisionCmd" data-act="'+key+'" '+extra+'>'+label+'</button>'
+  return '<p class="decisionNote">Vano '+(i+1)+'. Un separatore divide in verticale un solo spazio, anche dietro le ante.</p>'+
+    own.map(o=>'<div class="puItem"><b>'+o.id+'</b><span>'+spaceName(o.space,b.n)+'</span>'+button('insidePick','Quote','data-id="'+o.id+'"')+
+      button('insideRemove','Rimuovi','data-bay="'+i+'" data-space="'+o.space+'"')+'</div>').join('')+
+    (free.length?'<div class="puActions">'+free.map(n=>button('insideAdd','+ '+spaceName(n,b.n),'data-bay="'+i+'" data-space="'+n+'" aria-label="Aggiungi separatore: '+spaceName(n,b.n)+'"')).join('')+'</div>':
+      '<p class="decisionNote">Nessuno spazio libero in questo vano.</p>')
+}

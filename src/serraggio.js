@@ -30,9 +30,9 @@ export const connectorOrder=file=>readOrder(dominoBase(file)?{}:file?.order||{})
 const festool=p=>p.fastening==='d8'||p.fastening==='mixedD8'
 const bolts=p=>p.fastening==='mixed'||p.fastening==='mixedD8'
 export const fasteningHelp=p=>p?.fastening==='glued'?
-  'Fissaggio permanente con tasselli in legno incollati. Prova gli innesti a secco. Le scelte locali in Giunti 3D hanno precedenza.':dominoBase(p)?
-  'Tasselli in legno a secco. Aggiungi i fissaggi in Giunti 3D. Le scelte locali restano attive e le quantità manuali sono sospese.':
-  (hasLocal(p)?'Le scelte nel 3D hanno precedenza. ':'')+(!automatic(p)?'Scegli i singoli punti in Giunti 3D o le quantità in Ottimizza per macchina.':
+  'Fissaggio permanente con tasselli in legno incollati. Prova gli innesti a secco. Le scelte locali in Serraggio per singolo giunto hanno precedenza.':dominoBase(p)?
+  'Tasselli in legno a secco. Aggiungi i fissaggi in Serraggio per singolo giunto. Le scelte locali restano attive e le quantità manuali sono sospese.':
+  (hasLocal(p)?'Le scelte nel 3D hanno precedenza. ':'')+(!automatic(p)?'Scegli i singoli punti in Serraggio per singolo giunto o le quantità in Ottimizza per macchina.':
   p.fastening==='m6'?'Vite M6 × 50 e barilotto Ø10. I punti senza accesso restano da verificare.':
   (bolts(p)?'M6 con barilotto dove c’è accesso. Negli altri punti usa ':'')+
   (festool(p)?'KV sugli angoli e MSV sui lati opposti allineati. DF 500, fresa Ø8 e dima BS-KV D15. Pannelli da 18 a 28 mm.':

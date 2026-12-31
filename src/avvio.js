@@ -26,7 +26,7 @@ export function chooseMobile(api,restore){
     '<div class="chooseItems"><div class="chooseFilter"><input id="startSearch" type="search" autocomplete="off" placeholder="Cerca un modello" aria-label="Cerca tra i modelli della famiglia"></div>'+
     '<div id="startItems" role="group" aria-label="Modelli disponibili"></div></div>'+
     '<div class="chooseStage"><div class="chooseControls">'+
-    '<button type="button" role="switch" data-start="extend"><i></i>Fianchi estesi</button>'+
+    '<button type="button" role="switch" data-start="extend"><i></i>Fianchi a terra</button>'+
     '<button type="button" data-start="random" title="Prova un’altra combinazione di ante e cassetti">'+icon('random')+'Casuale</button>'+
     '<button type="button" data-start="open"></button>'+tool('reset','Ripristina modello e vista iniziali','reset')+'</div>'+
     '<div id="startCanvas" class="furniturePreview"></div><div class="chooseCaption"><div><h2 id="itemName"></h2><div id="itemDetails"></div></div><div id="startSize"></div></div>'+
@@ -38,7 +38,7 @@ export function chooseMobile(api,restore){
   const preview=preview3D(byId('startCanvas'))
   function hint(error=''){
     message.toggleAttribute('data-error',!!error)
-    message.textContent=error||'Progetta passo per passo o adatta direttamente il modello 3D.'
+    message.textContent=error||(ctx?.combined?'Progetta passo per passo o adatta direttamente il modello 3D.':'Il modello si apre con il percorso accanto. Ogni fase resta modificabile.')
   }
   function confirmLabel(){
     const valid=!!name.value.trim()
@@ -72,6 +72,7 @@ export function chooseMobile(api,restore){
     byId('itemName').textContent=item.name
     byId('itemDetails').textContent=info.join(' · ')||item.hint||'Trascina per ruotare il modello.'
     byId('startSize').textContent=dimensions(ctx.view)
+    button('adapt').hidden=!ctx.combined
     confirmLabel()
   }
   function select(target,previous){

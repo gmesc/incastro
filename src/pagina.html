@@ -27,9 +27,9 @@
           <button data-tab="cut"><span data-i="cut"></span>Piano di taglio</button>
           <button data-tab="groove"><span data-i="groove"></span>Fresatura</button>
           <button data-tab="plinth"><span data-i="plinth"></span>Zoccolo</button>
-          <button data-tab="joint"><span data-i="joint"></span>Giunti DOMINO</button>
+          <button data-tab="joint"><span data-i="joint"></span>Tracciatura giunti</button>
           <button data-tab="lab"><span data-i="lab"></span>Laboratorio</button>
-          <button data-tab="draw"><span data-i="ruler"></span>Tavole dei pannelli</button>
+          <button data-tab="draw"><span data-i="ruler"></span>Tavole dei singoli pezzi</button>
           <button data-act="matching"><span data-i="layers"></span>Venatura continua</button>
           <button data-act="production"><span data-i="list"></span>Piano di lavorazione</button>
           <button data-tab="optimize"><span data-i="settings"></span>Ottimizza per macchina e utensili</button>
@@ -42,7 +42,7 @@
         <button aria-expanded="false" aria-controls="testMenu" class="drop">Verifiche</button>
         <div id="testMenu" class="menu" hidden>
           <button data-tab="analysis"><span data-i="chart"></span>Analisi dei ripiani</button>
-          <button data-tab="assist"><span data-i="assist"></span>Assistente</button>
+          <button data-tab="assist"><span data-i="assist"></span>Confronta varianti</button>
           <button data-act="survey"><span data-i="ruler"></span>Rilievo del locale</button>
           <button data-act="collisions"><span data-i="doors"></span>Collisioni dinamiche</button>
           <button data-act="tolerances"><span data-i="width"></span>Tolleranze</button>
@@ -61,6 +61,7 @@
     </div>
   </header>
   <main id="workspace">
+    <aside id="percorso" aria-label="Percorso di progetto" hidden></aside>
     <div id="toolbox">
       <div id="toolSurface" aria-hidden="true"></div>
       <div id="tools" role="group" aria-label="Strumenti di progetto">
@@ -147,7 +148,7 @@
       <div id="options" class="float" role="group" aria-label="Visualizzazione">
         <button data-act="dims" title="Quote esterne" data-i="ruler"></button>
         <button data-act="explode" title="Vista esplosa" data-i="explode"></button>
-        <button data-act="xray" title="Mostra i giunti in trasparenza" data-i="joint"></button>
+        <button data-act="xray" title="Trasparenza" data-i="joint"></button>
         <button id="moreViews" title="Altre opzioni di visualizzazione" aria-expanded="false" aria-controls="extraViews">
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><circle cx="4" cy="10" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="16" cy="10" r="1.5"/></svg>
         </button>

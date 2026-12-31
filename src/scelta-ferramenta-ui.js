@@ -131,7 +131,7 @@ export function chooseHardware(ctx,index,bay,api,wall=false){
       (wall?'':hingeFields(b))+'<p data-scope></p><p>Specifiche tecniche in <b>Shop → Editor ferramenta</b>.</p>'+
       (notice?'<p>'+notice+'</p>':'')+'</div>'+
       '<div class="pickStudy"><div id="hw-preview"></div></div></div>'+buttonBar+'</form>')
-    const form=document.getElementById('fittingChoice'),field=k=>form.elements.namedItem(k),get=k=>field(k).value
+    const form=(api.host?.querySelector('#fittingChoice')||[...document.querySelectorAll('#fittingChoice')].at(-1)),field=k=>form.elements.namedItem(k),get=k=>field(k).value
     const status=form.querySelector('[role=status]'),submit=form.querySelector('[type=submit]')
     const study=form.querySelector('#hw-preview'),scope=form.querySelector('[data-scope]'),stack=form.querySelector('[data-stack]')
     const group=k=>form.querySelector('[data-family="'+k+'"]')
@@ -313,7 +313,7 @@ export function chooseHardware(ctx,index,bay,api,wall=false){
     form.onsubmit=e=>{
       e.preventDefault()
       const result=preview()
-      try{if(result&&api.apply(result.file)!==false)form.closest('dialog').close()}
+      try{if(result&&api.apply(result.file)!==false)form.closest('dialog')?.close()}
       catch(error){status.textContent=error.message}
     }
     api.placeStudy?.(study.parentElement,form)

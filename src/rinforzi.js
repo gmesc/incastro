@@ -229,8 +229,8 @@ export function plinthFields(p,{select,field},prefix=''){
   return select(key+'rails','Traverse lunghe',q.rails,[[1,'1 centrale · H'],...[2,3,4,5,6].map(n=>[n,n+' fasce'])])+
     (floorSides(p)&&p.method==='domino'&&p.baseDomino!==false?select(key+'floorJoint','Fissaggio traverse',q.floorJoint||'sides',railFixings):'')+
     (h&&floorSides(p)?plinthScheme(p):select(key+'mode','Posa',q.mode,[['inset','Rientrante'],['flush','A filo']])+
-    (q.mode==='inset'?field(key+'front','Dal fronte',q.front)+field(key+'rear',h?'Dal retro':'Rientro Z2 dal retro',q.rear)+
-      (floorSides(p)?'':field(key+'left','Da sinistra',q.left)+field(key+'right','Da destra',q.right)):h?'':field(key+'flushRear','Rientro Z2 dal retro',q.flushRear??0)))+
+    (q.mode==='inset'?field(key+'front','Rientro dal fronte',q.front)+field(key+'rear','Rientro dal retro',q.rear)+
+      (floorSides(p)?'':field(key+'left','Rientro a sinistra',q.left)+field(key+'right','Rientro a destra',q.right)):h?'':field(key+'flushRear','Rientro dal retro',q.flushRear??0)))+
     '<p class="note">'+(h?plinthSummary(p):'Quote dal bordo della cassa. Z2 può rientrare anche con il fronte a filo.')+'</p>'
 }
 

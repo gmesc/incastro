@@ -10,10 +10,10 @@ import {allowSmart} from './decisioni.js'
 import {isHanging} from './sospensioni.js'
 
 function grooveFields(g,key){
-  return grid(number(key+'depth','Profondità cava',g.depth)+number(key+'offset','Lembo dal retro',g.offset)+
+  return grid(number(key+'depth','Profondità cava',g.depth)+number(key+'offset','Distanza della cava dal retro',g.offset)+
     number(key+'bit','Ø fresa',g.bit),3)+
-    extra('Giochi e distacco dei ripiani',grid(number(key+'play','Gioco sul formato',g.play)+
-      number(key+'clearance','Gioco spessore',g.clearance)+number(key+'relief','Distacco',g.relief),3))
+    extra('Giochi e distacco dei ripiani',grid(number(key+'play','Gioco sul formato (totale)',g.play)+
+      number(key+'clearance','Gioco sullo spessore',g.clearance)+number(key+'relief','Distacco dai ripiani',g.relief),3))
 }
 function pinArt(excess,proud){
   const end=proud?117:97
@@ -35,10 +35,10 @@ const attribute=(i,active)=>'data-value="'+i+'" aria-pressed="'+(i===active)+'" 
 const tint=i=>i<0?'#74828c':['#096f9f','#167457','#8657a9','#b75b27','#416c90','#975678'][i%6]
 export function backEditor(q,m,index){
   const mode=activeBack(q),smart=mode==='smart'
-  const options=isHanging(q)?[['groove','In scanalatura']]:[...backOptions,...(allowSmart(q)?[['smart','Smart · scegli i vani']]:[])]
+  const options=isHanging(q)?[['groove','In scanalatura']]:[...backOptions,...(allowSmart(q)?[['smart','Divisa per vani']]:[])]
   const multi=allowSmart(q)&&(q.rows?q.rows.bands.length>1:q.bays.some(b=>b.n>0))
   let html='<div class="backChoice">'+select('backMode','Montaggio',mode,options,isHanging(q))+
-    (multi?cmd('mixed','Armadio misto','title="DOMINO nella fila bassa e schiena leggera in cava sopra"','layers'):'')+'</div>'
+    (multi?cmd('mixed','DOMINO in basso, leggera in alto','title="DOMINO nella fila bassa e schiena leggera in cava sopra"','layers'):'')+'</div>'
   if(!smart){
     html+=note(backHint(mode))
     if(mode!=='none')html+=grid(number('back','Spessore schiena',q.back,'mm','Indica spessore')+
@@ -47,7 +47,7 @@ export function backEditor(q,m,index){
     if(dominoMode(mode)){
       html+=note('Scelta automatica dei tasselli in base allo spessore e alle frese disponibili.')+endChoices(q)
     }
-    if(multi&&!backPass(q))html+=note('Con Armadio misto scegli una schiena DOMINO in basso e una leggera in scanalatura sopra. Puoi cambiare ogni gruppo.')
+    if(multi&&!backPass(q))html+=note('Con DOMINO in basso, leggera in alto scegli una schiena DOMINO in basso e una leggera in scanalatura sopra. Puoi cambiare ogni gruppo.')
     return html
   }
   const groups=smartGroups(q),group=groups[index],key='smart.'+index+'.'

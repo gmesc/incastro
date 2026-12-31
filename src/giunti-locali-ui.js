@@ -40,7 +40,7 @@ export function jointDialog(api,initial,{kit,part,edge,face,id,problem}={}){
     '<div data-spacing hidden></div><section data-repair hidden aria-live="polite"></section><div data-fastening></div>'+
     '<div data-patterns></div><div data-locations></div><div data-options></div><div data-stale hidden></div>'+
     '<p data-summary role="status"></p>'+row(button('undo','Annulla modifica')+button('done','Fine','primary'))+'</div></div>'
-  const form=toolDialog(api,'Giunti 3D','ixFasteners',html,(cmd,el)=>{
+  const form=toolDialog(api,'Serraggio per singolo giunto','ixFasteners',html,(cmd,el)=>{
     if(editor&&!['more','less','iso','front','rear'].includes(cmd))return editor.handle(cmd,el)
     if(!editor){
       if(cmd==='cancel-repair'){repair.handle(cmd);select(active);return}

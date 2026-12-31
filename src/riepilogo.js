@@ -42,8 +42,8 @@ function unitSummary(q,m){
   }))
   const pieces=m.parts.filter(o=>['shelf','divider'].includes(o.role))
   const options=q.corrections
-  return kv([['Misure esterne',measure(q)],['Struttura',signature(q,m)],['Materiale',mats[q.mat][0]+' · '+mm(q.t)],
-    q.base&&['Zoccolo',mm(q.base)+(q.floorSides?' · fianchi estesi':'')+(q.plinth?.rails===1?' · a H':'')],
+  return kv([['Misure esterne',measure(q)],['Vani e ripiani',signature(q,m)],['Materiale',mats[q.mat][0]+' · '+mm(q.t)],
+    q.base&&['Zoccolo',mm(q.base)+(q.floorSides?' · fianchi a terra':'')+(q.plinth?.rails===1?' · a H':'')],
     !q.family&&['Schiena',backCaption(q)],
     !q.family&&['Frontali',q.sliding?count(doors,'anta','ante')+' · '+names(q.sliding.system||'strips',slideSystems):
       doors.length||boxes.length?count(doors,'anta','ante')+' · '+count(boxes,'cassetto','cassetti'):'Vani aperti'],
@@ -53,8 +53,8 @@ function unitSummary(q,m){
   ])+backResult(q,m)+
     extra('Quote e scelte di montaggio',
       (q.base?note(esc(plinthSummary(q))):'')+kv([
-        !q.family&&['Cielo',q.topFit==='cover'?'Copre i fianchi':'Tra i fianchi'],
-        !q.family&&['Fondo',q.floorSides||q.bottomFit==='between'?'Tra i fianchi':'Copre i fianchi'],
+        !q.family&&['Cielo',q.topFit==='cover'?'Sopra i fianchi':'Tra i fianchi'],
+        !q.family&&['Fondo',q.floorSides||q.bottomFit==='between'?'Tra i fianchi':'Sotto i fianchi'],
         ...machining(q),
         q.sliding&&['Piste',q.sliding.system&&q.sliding.system!=='strips'?'Fondo '+mm(q.sliding.lowCut)+' · cielo '+mm(q.sliding.highCut):'Listelli applicati'],
         ...pieces.map(o=>[o.id+' · '+o.name,dimsMM(o.a,o.b,o.t)]),

@@ -1,3 +1,7 @@
+import './demo-isolata.js'
+import {percorsoUnico} from './percorso-unico.js'
+import {decide} from './decisioni.js'
+import {pathFields} from './percorso-officina.js'
 import {spotLink} from './avvisi-modello.js'
 import {jointLink} from './avvisi-giunti.js'
 import {componentEntries} from './componenti.js'
@@ -110,7 +114,7 @@ function baseView(render){
   const k=inKitchen()?kitchen.baseUnit():null
   return render(k?.q||p,k?.model||m,ui,k)
 }
-let simpleScene,direct
+let simpleScene,direct,percorso
 let p={...newProject(),fastening:'domino'},m,layout,area,storeOK=false,tab='model',bay=0,sheet=0,cut=-1,joint=0,sel='',scene,toastTimer
 let expanded=new Set(),past=[],future=[],flags={dims:true,explode:false,open:false,xray:false}
 const chose=id=>m.parts.find(a=>a.id===id),stock=()=>stockOf(p)
@@ -199,7 +203,7 @@ function update(next,reset=false){
     tab='model';panelMode='settings';expand(false);$('settings').scrollTop=0
   }
   recalc()
-  if(reset)cam('iso')
+  if(reset){percorso?.start();cam('iso')}
   if(changed)notify('Giunti e cave ricalcolati senza le precedenti correzioni locali.')
   return true
 }
@@ -432,6 +436,8 @@ function settingsHead(name){
   return '<div class="asidehead"><h2>'+name+'</h2>'+iconAct('closeSide','Chiudi pannello','close','sideClose')+'</div>'
 }
 function panelBody(page){
+  const own=!inKitchen()&&pathFields(page,p,m,ui)
+  if(own)return own
   if(page==='kitchen')return kitchen.fields()
   if(page==='plinth')return baseView((q,_,ui,k)=>baseFields(q,ui,k))
   if(page==='cut')return shop()
@@ -444,6 +450,7 @@ function panelBody(page){
 function fields(){
   if(tab==='optimize')return
   const panel=$('settings'),top=panel.scrollTop
+  if(tab==='model'){panel.replaceChildren();percorso?.render();return}
   const name=tab==='kitchen'?kitchen.inspectorTitle():{plinth:'Impostazioni',cut:'Impostazioni',joint:'Giunzioni',groove:'Fresatura',analysis:'Simulazione',assist:'Confronto'}[tab]
   const fresh=document.createElement('div')
   fresh.innerHTML=tab==='model'?props():name?settingsHead(name)+panelBody(tab):''
@@ -470,27 +477,17 @@ function findEntries(){
     panel('structure',k.id+' · Struttura',tools.structure)
     panel('front',k.id+' · Vani e frontali',tools.front)
   }else{
-    add('sizes','Misure esterne','Modello · Larghezza, altezza e profondità','dimensioni ingombro',true,'ruler')
-    if(!p.family&&!p.builtin){
-      add('shelves','Ripiani e frontali','Modello · Ante, cassetti e separatori','sponde ferramenta cerniere',true,'doors')
-      add('inside','Interni del vano '+(bay+1),'Ripiani, sponde e separatori verticali','aggiungere inserire separatore verticale nascosto dietro anta divisorio',true,'layers')
-      add('bays','Vani','Modello · Numero e larghezze','colonne divisioni')
-    }
-    add('material','Materiali','Modello · Pannelli e venatura','colore essenza finitura',true,'material')
-    add('build','Struttura','Modello · Costruzione e montaggio','ruote dettagli accessori giunti')
-    for(const [place,title] of [['sizes','Misure esterne'],['material','Materiali'],['build','Struttura'],['bays','Vani']]){
-      if(place!=='bays'||!p.family&&!p.builtin)panel(place,title,props(place))
-    }
+    rows.push(...percorso.entries())
   }
   const modules=k?k.units:[singleUnit(p,m)]
   const current=k?.q||p
-  if(hasFront(current))add('handles','Maniglie e prese','Frontali · Predefinita, posizione e gruppi','maniglia pomolo presa fresata asola foro passante gola ritorno 45 gradi fondo colorato',true,'edit')
+  if(k&&hasFront(current))add('handles','Maniglie e prese','Frontali · Predefinita, posizione e gruppi','maniglia pomolo presa fresata asola foro passante gola ritorno 45 gradi fondo colorato',true,'edit')
   for(const [i] of current.bays.entries()){
     const pair=doorPair(current,i)
     if(pair?.index===i)rows.push({place:'meeting',bay:i,title:pair.across?'Ante e divisore '+pair.id:'Larghezza e fuga delle ante',
       hint:'Vano '+(i+1)+(pair.across?' e '+(i+2):''),extra:'larghezza ante gap fuga centrale battuta unifica profondità separatore',icon:'ruler'})
   }
-  if(!current.family&&!current.builtin&&!current.sliding&&hasFront(current)){
+  if(k&&!current.family&&!current.builtin&&!current.sliding&&hasFront(current)){
     for(const [focusField,title] of [['gap','Fuga generale'],['frontT','Spessore ante'],['drawerFrontT','Spessore frontali cassetti']])
       rows.push({place:'pose',title,focusField,hint:'Posa e ferramenta · '+(k?.id||'Mobile'),extra:'frontali modulo comune',icon:'ruler'})
   }
@@ -517,6 +514,14 @@ function findEntries(){
 function findSelect(hit,key){
   const {place,field,part,index,node}=hit
   if(node)return node.click()
+  if(place==='percorso'){
+    leaveMount()
+    Object.assign(flags,{single:'',explode:false,xray:false,section:false})
+    expand(false)
+    if(tab!=='model')navigate('model')
+    if(!field||!percorso.reveal(field))percorso.go(hit.phase,hit.step,true)
+    return
+  }
   if(place==='opening')return showOpening({product:hit.product})
   if(place==='pose'){
     const active=inKitchen()?kitchen.baseUnit():null
@@ -555,6 +560,7 @@ function findSelect(hit,key){
     if(smallScreen.matches)showPanel('settings')
   }
   if(!field)return
+  if(tab==='model'&&percorso.reveal(field))return
   const control=Array.from($('settings').querySelectorAll('[data-field]')).find(el=>el.dataset.field===field)
   if(control)focusControl(control)
   else notify('Il parametro dipende dalle scelte attive in questo pannello.')
@@ -633,6 +639,11 @@ function components(){
     act('toCut','Piano di taglio','next','primary wide')+'</div>'
   el.querySelector('.tree').scrollTop=top
 }
+function phaseOf(o){
+  const [phase,step]=tab!=='model'?[]:({side:['scocca','material'],top:['scocca','case'],bottom:['scocca','case'],back:['scocca','smart'],base:['scocca','plinth'],
+    divider:['interni',p.rows?'columns':'bays'],shelf:['interni',p.rows?'bands':'shelves'],partition:['interni','separatori'],door:['frontali',p.sliding?'sliding':'hardware']})[o.drawer?'door':o.role]||[]
+  return phase&&!p.family&&!p.builtin?'data-fase="'+phase+'" data-passo="'+step+'"':''
+}
 const canFlip=o=>o?.slide?p.sliding.count===1||p.sliding.count===3&&o.slide.track===1:
   hinged(o)&&(p.builtin?.kind==='fridge'||p.bays[o.bay]&&zoneAt(p.bays[o.bay],o.space??0)?.doors===1)
 function syncPartBay(o){
@@ -668,7 +679,7 @@ function highlight(id,keep=false,key){
       o.bay!=null?iconAct('hardware','Ante e cassetti','edit','','data-bay="'+o.bay+'" data-space="'+(o.space??-1)+'"'):'')+
     (o.role==='door'&&!o.slide&&!o.drive?iconAct('opening','Apertura a pressione','doors'):'')+
     iconAct('finish','Materiale del pannello','material')+
-    (scene?iconAct('isolate','Isola il pannello','box'):'')+iconAct('drawing','Tavola del pannello','ruler')+
+    (phaseOf(o)?iconAct('pathStep','Modifica nel percorso','settings','',phaseOf(o)):'')+(scene?iconAct('isolate','Isola il pannello','box'):'')+iconAct('drawing','Tavola del pannello','ruler')+
     iconAct('locate','Mostra nel foglio di taglio','cut')+iconAct('unpick','Deseleziona','close'):''
   if(tab==='model'){
     if(o&&key&&smallScreen.matches)closeSide()
@@ -842,7 +853,7 @@ function sceneButtons(){
       b.setAttribute('aria-label',b.title)
     }
     if(k==='openDoors')b.title=b.ariaLabel=flags.open?'Mostra ante e cassetti':'Nascondi ante e cassetti'
-    if(k==='aperture')b.textContent=flags.aperture?'Chiudi':'Apri'
+    if(k==='aperture')b.textContent=flags.aperture?'Chiudi ante':'Apri ante'
     if(flags.install){b.hidden=k!=='technical'&&!(k==='dims'&&markers);continue}
     b.hidden=!!flags.single&&['section','openDoors','xray','explode'].includes(k)||flags.section&&['openDoors','xray','explode'].includes(k)||k==='openDoors'&&!hasFront(p)||k==='aperture'&&(!hasFront(p)&&!m.parts.some(o=>o.travel)||!!flags.single||flags.section)||k==='xray'&&!m.tenons.length&&!m.connectors?.groups.length
   }
@@ -1029,6 +1040,7 @@ function paint(){
   syncNavigation()
   $('partCount').textContent=m.parts.length
   showPanel()
+  percorso?.show(tab==='model')
   fields()
   if(tab==='model')modelView()
   work()
@@ -1204,7 +1216,7 @@ function menu(){
     current:p,currentName:inKitchen()?kitchen.status().name:p.name,
     family:inKitchen()||p.builtin?'kitchen':p.family||'cabinet',
     load:()=>actions.open(),manage:fileTools,adapt:file=>launchModel(file),
-    design:(file,back)=>openProjectPath({file,back,fresh:true})
+    design:(file,back)=>file.format==='incastro-cucina'?openProjectPath({file,back,fresh:true}):launchModel(file)
   })
 }
 function fileTools(){
@@ -1248,12 +1260,12 @@ function pickRow(i){
 }
 function widths(){editBoards(p,m,bay,true,{modal,update,act})}
 function help(){
-  modal('Guida rapida','<p><b>1. Scegli mobile.</b> Premi il logo. A sinistra assegna il nome e scegli una famiglia. Al centro cerca un modello o un design modulare. A destra ruota l’anteprima, prova Fianchi estesi, Casuale e Apri. Adatta porta subito al modello. Progetta ti accompagna nelle scelte. Per riprendere o salvare il mobile corrente usa File e cronologia.</p>'+
-  '<p><b>Progetto.</b> Premi il nome accanto al logo per modificare il progetto aperto. Procedi con Avanti, torna con Indietro e annulla le modifiche del passo con Ripristina passo. Esci chiude la bozza. Nelle composizioni scegli il modulo in alto. In Riepilogo controlla il mobile e premi Salva e apri modello per confermare.</p>'+
-  '<p><b>2. Scegli la struttura.</b> All’avvio decidi tra divisori verticali interi e ripiani passanti. Nel secondo caso indica i ripiani, poi i vani di ogni fila dal basso. Puoi riservare l’intera fila centrale agli abiti. Cambia le quote e gli spessori quando vuoi. Per cambiare lo schema di partenza crea un nuovo mobile.</p>'+
+  modal('Guida rapida','<p><b>1. Scegli mobile.</b> Premi il logo. A sinistra assegna il nome e scegli una famiglia. Al centro cerca un modello o un design modulare. A destra ruota l’anteprima, prova Fianchi a terra, Casuale e Apri. Progetta apre il modello con il percorso accanto. Per riprendere o salvare il mobile corrente usa File e cronologia.</p>'+
+  '<p><b>Percorso.</b> Le sette fasi a sinistra sono sempre raggiungibili, in ogni ordine. Tipologia, Ingombro, Scocca, Interni, Frontali, Giunti e accessori, Riepilogo. Ogni conferma cambia il modello ed è un solo passaggio di Annulla. Un numero sulla fase indica avvisi da risolvere. Nelle composizioni scegli il modulo in alto. In Riepilogo controlla il mobile e premi Salva e apri modello per confermare.</p>'+
+  '<p><b>2. Scegli la struttura.</b> In Tipologia decidi tra divisori passanti e ripiani passanti. Nel secondo caso indica i ripiani, poi i vani di ogni fila dal basso. Puoi riservare l’intera fila centrale agli abiti. Cambia le quote e gli spessori quando vuoi. Lo schema si può cambiare anche dopo. Frontali e quote interne ripartono da zero.</p>'+
   '<p><b>Schiena.</b> B1 è il fondo orizzontale. S1 è la schiena verticale. La schiena esterna copre i quattro bordi della cassa. Quella interna è a filo con rientro 0 oppure arretrata. Per ogni nuova schiena a DOMINO specifica lo spessore. Se i tasselli sporgono scegli il rifilo a filo o la sporgenza. Prevedi chiodini o viti per mantenere l’aderenza.</p>'+
-  '<p><b>Schiene per gruppi.</b> In Schiena scegli Smart e spunta i vani sul prospetto dal fronte. Con Armadio misto parti da una fila bassa a DOMINO e una schiena in scanalatura sopra. Per ogni gruppo scegli un pannello continuo sugli appoggi o uno per vano. Verifica il formato dei fogli e gli appoggi delle giunte. I vani senza gruppo restano aperti sul retro.</p>'+
-  '<p><b>3. Distribuisci i frontali.</b> In Progetto, al passo Frontali e ferramenta, spunta le aperture anche sul prospetto. I ripiani si contano dal basso. Scegli ante separate o un’anta unica per ogni gruppo contiguo. Usa Mantieni e scegli altri spazi per completare il vano. In Costruzione dei cassetti regola spessori, fondo e assemblaggio della cassa.</p>'+
+  '<p><b>Schiene per gruppi.</b> In Scocca › Schiena scegli Divisa per vani e spunta i vani sul prospetto dal fronte. Con DOMINO in basso, leggera in alto parti da una fila bassa a DOMINO e una schiena in scanalatura sopra. Per ogni gruppo scegli un pannello continuo sugli appoggi o uno per vano. Verifica il formato dei fogli e gli appoggi delle giunte. I vani senza gruppo restano aperti sul retro.</p>'+
+  '<p><b>3. Distribuisci i frontali.</b> In Frontali › Frontale per spazio spunta le aperture anche sul prospetto. I ripiani si contano dal basso. Scegli ante separate o un’anta unica per ogni gruppo contiguo. Usa Mantieni e scegli altri spazi per completare il vano. In Costruzione dei cassetti regola spessori, fondo e assemblaggio della cassa.</p>'+
   '<p><b>Frontale alto.</b> Apri l’esempio Madia con frontale alto. Nel vano 2 il primo cassetto nasconde il secondo e il terzo, mentre il quarto resta indipendente. In Cassetti imposta il numero di casse e scegli il gruppo da coprire. In Prova l’apertura estrai il portante, poi scegli un interno. Controlla il gioco davanti ai cassetti interni e la corsa delle guide.</p>'+
   '<p><b>Inverti apertura.</b> Seleziona l’anta singola e premi le due frecce nella bolla. Puoi anche premere il lato cerniere in Ripiani oppure sceglierlo in Frontali e posa. Guarda il mobile di fronte. Il tratto blu nell’anteprima indica il lato delle cerniere. Invertire un’anta continua la mantiene intera.</p>'+
   '<p><b>Cerca nel progetto.</b> Premi la lente in alto o usa ⌘ K su Mac e Ctrl K su Windows. Scrivi un codice come R1.1, una parte come sponda o una misura come altezza zoccolo. Usa le frecce e Invio per aprire il risultato.</p>'+
@@ -1354,6 +1366,11 @@ function projectContext(){
 
 function openProjectPath(options={}){
   if($('dialog').open)$('dialog').close()
+  if(!options.file&&!inKitchen()){
+    if(tab!=='model')navigate('model')
+    expand(false)
+    return percorso.go(options.step==='smart'?'scocca':'tipo',options.step,true)
+  }
   const k=!options.file&&inKitchen()
   try{
     projectPath({
@@ -1365,6 +1382,7 @@ function openProjectPath(options={}){
 }
 
 const actions={
+  pathStep:b=>{if($('dialog').open)$('dialog').close();if(tab!=='model')navigate('model');percorso.go(b.dataset.fase,b.dataset.passo,true)},
   goSetting:b=>findSelect({place:b.dataset.place,field:b.dataset.setting}),
   find:()=>finder({modal,entries:findEntries,select:findSelect}),
   meeting:b=>meetingDialog({modal,close:()=>$('dialog').close()},p,+b.dataset.bay,next=>update(next)),
@@ -1616,7 +1634,7 @@ function editBaseField(e){
   const key=(plinthKitchen?'k.':'')+panel.dataset.baseEdit
   const input=$('settings').querySelector('[data-field="'+key+'"]')
   if(!input){
-    if(panel.dataset.baseEdit==='base')findSelect({place:plinthKitchen?'structure':'build',field:key})
+    if(panel.dataset.baseEdit==='base'||!plinthKitchen)findSelect({place:plinthKitchen?'structure':'build',field:key})
     return
   }
   if(smallScreen.matches)showPanel('settings')
@@ -1922,9 +1940,35 @@ document.addEventListener('keydown',e=>{
   }
 })
 renderIcons()
-const {work,syncBench,alignMenu,syncNavigation,setActiveView,hideInspector,showInspector,toolFields,pickBay,setSpace,referenceHighlight}=
+const {work,syncBench,alignMenu,syncNavigation,setActiveView,hideInspector,showInspector,toolFields,pickBay,setSpace,referenceHighlight,activeSpace}=
   spazio({$, $$,ui,state:()=>({p,m,bay,sel,scene}),setBay:i=>{bay=i},fields,components,closed,hardwareLinks,smallScreen,
-    closeSide,showPanel,highlight,modelView,renderWork,change,update,notify,number,expand})
+    closeSide,showPanel,highlight,modelView,renderWork,change,update,notify,number,expand,route:name=>percorso?.route(name)})
+// Anteprima nel 3D mentre si scrive. La cronologia cambia solo alla conferma.
+function pathFeedback(el,live){
+  if(!direct||tab!=='model'||flags.install||flags.section||flags.single||flags.explode||flags.xray)return
+  if(!el){if(direct.fieldActive())selectQuote();return}
+  const key=el.dataset.decision,numeric=el.matches('input[inputmode=decimal]'),context=measureContext()
+  const text=el.type==='checkbox'?(el.checked?'Sì':'No'):el.matches('select')?el.selectedOptions[0]?.textContent:
+    (el.value||el.placeholder)+(numeric?' '+(el.parentElement.querySelector('small')?.textContent||''):'')
+  const n=live?number(el.value):undefined
+  direct.focus(context,key,bay,el.closest('label').querySelector('span').textContent,text,n===undefined?null:()=>{
+    if(!Number.isFinite(n))throw Error('Inserisci una misura in millimetri.')
+    const q=structuredClone(p)
+    decide(q,key,n)
+    return dimensionDraft(context,q)
+  })
+}
+percorso=percorsoUnico({root:$('percorso'),deck:$('workspace'),state:()=>({p,m,layout,bay}),context:projectContext,articles:()=>store.articles(),
+  update,undo:()=>undo(false),setBay:i=>pickBay(i),space:()=>activeSpace(),wheels:()=>showDetails(true),feedback:pathFeedback,
+  canHide:()=>hasFront(p)&&!flags.open&&!flags.install&&!flags.single&&!flags.section&&!flags.explode&&!flags.xray,
+  hideFronts:on=>{if(flags.open===on)return;flags.open=on;flags.aperture=0;flags.movePart='';if(tab==='model')modelView()},
+  phase:id=>{
+    const tool=!p.family&&!p.builtin&&{interni:'bays',frontali:'shelves'}[id]
+    if(tool)$('workspace').dataset.tool=tool
+    else delete $('workspace').dataset.tool
+    if(m)syncBench()
+    scene?.refreshOutline()
+  }})
 const directApi={file:()=>p,resume:()=>selectQuote(),
   profile:(unit,o)=>hardware({dataset:{bay:o.bay,space:o.space,focusField:o.field}},unit.q),
   confirmSpot:(q,index,o)=>{sel='';bay=o.bay;setSpace(o.bay,o.space);return update(q)},

@@ -9,7 +9,7 @@ import {names,opposite} from './viste.js'
 import {hoverBars,reducedMotion,selectionMarker,slideHighlight,switchTiming} from './selezione.js'
 
 export function spazio({$, $$,ui,state,setBay,fields,components,closed,hardwareLinks,smallScreen,
-  closeSide,showPanel,highlight,modelView,renderWork,change,update,notify,number,expand}){
+  closeSide,showPanel,highlight,modelView,renderWork,change,update,notify,number,expand,route=()=>false}){
   hoverBars()
   const {act,section,count,field,toggle,multi,dims}=ui
   // Un solo pannello di progetto. La sua apertura non chiama mai il renderer.
@@ -232,6 +232,7 @@ export function spazio({$, $$,ui,state,setBay,fields,components,closed,hardwareL
   window.addEventListener('resize',cancelSelectionMotion)
   reducedMotion.addEventListener('change',cancelSelectionMotion)
   function hideInspector(fromEscape){
+    if(deck.hasAttribute('data-percorso')){openBays(false);return}
     const name=deck.dataset.tool
     if(!name)return
     const returnHome=prepareToolMotion(false)
@@ -253,6 +254,7 @@ export function spazio({$, $$,ui,state,setBay,fields,components,closed,hardwareL
     returnHome?.()
   }
   function showInspector(name){
+    if(route(name))return
     if(deck.dataset.tool===name){closeSide();return}
     const reveal=prepareToolMotion(true)
     openBays(false)
@@ -496,5 +498,5 @@ export function spazio({$, $$,ui,state,setBay,fields,components,closed,hardwareL
   })
 
   function setSpace(i,j){lastBay=i;space=j}
-  return {work,syncBench,alignMenu,syncNavigation,setActiveView,hideInspector,showInspector,toolFields,pickBay,setSpace,referenceHighlight}
+  return {work,syncBench,alignMenu,syncNavigation,setActiveView,hideInspector,showInspector,toolFields,pickBay,setSpace,referenceHighlight,activeSpace:()=>space}
 }
