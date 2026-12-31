@@ -9,7 +9,6 @@ import {gripGuide} from './sezione-maniglia.js'
 import {handleParts} from './maniglie.js'
 import {scene3D} from './scena.js'
 
-export const handleButton=(act,key='handleGroups')=>act(key,'Posiziona maniglie e prese…','edit','outline hw-launch')
 const variants=Object.values(types).filter(t=>t.group===0).map(t=>[t.id,t.name])
 function moduleView(u,keys,scale){
   const faces=frontFaces(u)

@@ -1,3 +1,4 @@
+import {meetingButton} from './battuta-ui.js'
 import {insideControls} from './interni-ui.js'
 import {bayFrame,bayTitle} from './struttura.js'
 import {fmt} from './misure.js'
@@ -31,7 +32,7 @@ export function spazio({$, $$,ui,state,setBay,fields,components,closed,hardwareL
       case 'shelves':{
         const links=hardwareLinks(p.bays[bay])
         const inside=insideControls(ui,p,m,bay,space)
-        return section('',p.bays[bay].drawers?links+inside:inside+links)
+        return section('',meetingButton(act,p,m,bay)+(p.bays[bay].drawers?links+inside:inside+links))
       }
       case 'bays':{
         const {row}=bayFrame(p,bay)

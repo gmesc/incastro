@@ -7,7 +7,6 @@ import {fmt} from './misure.js'
 import {hasFront} from './posa.js'
 import {esc} from './shop-dati.js'
 export const eligible=p=>!p.family&&hasFront(p)&&!['dishwasher','fridge'].includes(p.builtin?.kind)
-export const gripButton=(p,act,key='grip')=>eligible(p)?act(key,p.recess?recessTypes[p.recess.type]+' · Regola':'Presa fresata…','edit','outline hw-launch'):''
 export function gripDialog(api,q,save,fleet){
   let s=structuredClone(q.recess||recessDefaults()),all=false,preview=''
   const current=()=>all?fleet.filter(a=>eligible(a.q)):[{id:'',q}]

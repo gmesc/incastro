@@ -1,3 +1,4 @@
+import {constructionLink,settingLink} from './rinvii.js'
 import {spotLink} from './avvisi-modello.js'
 import {routeLabel,backSeats} from './cave.js'
 import {gripLabel,gripNote,toolsOf} from './prese.js'
@@ -57,10 +58,11 @@ export function backType(p,{select,field,act},m){
 }
 export function grooveFields(p,ui,m){
   if(p.family)return projectRoutingFields(p,ui)
-  const {act,section,field,select}=ui
-  if(openCase(p.builtin))return section('Montaggio',construction(p,{act,select})+backType(p,ui,m))
-  if(dominoMode(p.backMode))return section('Schiena',backType(p,ui,m))+section('Montaggio',construction(p,ui))
-  return section('Schiena',backType(p,ui,m)+
+  const {act,section,field}=ui
+  if(openCase(p.builtin))return section('Montaggio',constructionLink(p,act)+backType(p,ui,m))
+  const back=settingLink(act,'build',isHanging(p)?'back':'backMode',p.smartBack?'Schiene smart':p.back?'Schiena · '+fmt(p.back)+' mm':'Aggiungi schiena')
+  if(dominoMode(p.backMode))return section('Schiena',back)
+  return section('Schiena',back+
     (p.backMode==='groove'?'<p class="note">Intervallo della cava misurato dal bordo posteriore del corpo.</p>':'<p class="note">Scegli In scanalatura per ricavare la sede sui quattro lati.</p>'))+
     section(p.backMode==='groove'?'Festool OF 1400':'Parametri proposti',field('groove.bit','Ø taglio fresa',p.groove.bit)+
      field('groove.offset',isHanging(p)?'Lembo minimo':'Margine dietro la cava',p.groove.offset)+field('groove.depth','Profondità cava',p.groove.depth)+
@@ -68,7 +70,7 @@ export function grooveFields(p,ui,m){
      '<p class="note">Il gioco sullo spessore si somma allo spessore reale della schiena.</p>')+
      section('Inserimento',field('groove.play','Gioco totale di S1',p.groove.play)+field('groove.relief','Dalla cava ai ripiani',p.groove.relief)+
      '<p class="note">Il gioco formato è totale per ogni dimensione. Il distacco si misura tra il bordo anteriore della cava e il retro di ripiani e divisori.</p>')+
-     section('Montaggio',construction(p,{act,select}))
+     section('Montaggio',constructionLink(p,act))
 }
 export function groovePage(p,m,ui){
   const {act,heading,dims,table,cell,multi,warn}=ui
@@ -152,7 +154,7 @@ export function checkFields(p,ui){
     '<p class="note">Il peso del ripiano viene aggiunto al carico utile. Il limite è un obiettivo personale.</p>'+loadAction(p,act))+
     section('Dati del pannello',field('load.E','Modulo E',v.E,'','MPa')+field('load.rho','Densità',v.rho,'','kg/m³')+
     '<p class="note">Il modulo E è comune a tutti i ripiani. La densità qui impostata vale quando manca quella della scheda Shop. Verifica i valori per il materiale e il verso di carico.</p>')+
-    section('Montaggio',construction(p,{act,select}))
+    section('Montaggio',constructionLink(p,act))
 }
 export function analysisPage(p,m,layout,ui){
   if(p.family)return projectAnalysis(p,m,layout,ui)

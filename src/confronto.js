@@ -1,5 +1,6 @@
 import {isHanging} from './sospensioni.js'
-import {loadCaption,loadNotes,loadAction,shelfLoad} from './misure.js'
+import {settingLink} from './rinvii.js'
+import {loadCaption,loadNotes,shelfLoad} from './misure.js'
 import {fleetDefaults} from './parco.js'
 import {sizesFor,inventoryText} from './domino.js'
 import {esc} from './shop-dati.js'
@@ -80,14 +81,10 @@ export function assistantFields(p,ui){
     options('Tempi di lavoro',[['setup','Preparazione per utensile'],['tsc','TSC per taglio'],['dewalt','DWE per taglio'],['csc','CSC per taglio'],
       ['transfer','Cambio sega'],['mortise','DF 500 per mortasa'],['channel','OF per cava'],['fitBack','Posa schiena'],['sanding','ETS per pannello'],['assembly','Montaggio per pezzo']]
       .map(([k,t])=>c(k,t,'min')).join('')+field('fleet.xlTime','DF 700 per mortasa',p.fleet?.xlTime??fleetDefaults().xlTime,'','min')+'<p class="note">Inserisci tempi medi comprensivi di posizionamento. Per escludere la levigatura imposta 0.</p>')+
-    options('Taglio e recupero',c('offcut','Lato minimo avanzo','mm')+c('rail','TSC utile','mm')+
-      c('fence','Guida DWE','mm')+c('cross','Trasversale DWE','mm')+c('benchMax','Al banco fino a','mm')+field('stock.tsc','Solco TSC',p.stock.tsc)+field('stock.dewalt','Solco DWE',p.stock.dewalt)+
-      '<p class="note">TSC a 0 se la corsa utile sul binario è da verificare. Al banco usa il limite effettivo della guida, fino a 825 mm.</p>'+
-      '<p class="note">Al banco fino a indica il lato massimo della sezione da spostare sul banco. Inserisci a parte la corsa trasversale verificata. Con 0 la modalità mista assegna questi tagli alla TSC.</p>'+act('toCut','Formato e rifilo','cut','link'))+
-    options('Carico e materiale',field('load.kg','Carico per ripiano',p.load.kg,'','kg')+
-      '<div class="fits">'+select('load.mode','Carico',p.load.mode,[['uniform','Distribuito'],['center','Al centro']])+'</div>'+
-      field('load.limit','Freccia obiettivo',p.load.limit)+field('load.E','Modulo E',p.load.E,'','MPa')+
-      field('load.rho','Densità',p.load.rho,'','kg/m³')+loadAction(p,act)+act('toAnalysis','Analisi del mobile','chart','link'))+
+    options('Taglio e recupero',c('offcut','Lato minimo avanzo','mm')+
+      settingLink(act,'cut','stock.saw','Sega, solco e corse · '+sawNames[p.stock.saw]))+
+    options('Carico e materiale','<p class="note">'+loadCaption(p)+' · '+fmt(p.load.rho)+' kg/m³</p>'+
+      settingLink(act,'analysis','load.kg','Carico e flessione'))+
     section('',act('costMethod','Come confronto i progetti','help','link'))
 }
 

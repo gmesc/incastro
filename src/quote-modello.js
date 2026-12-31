@@ -1,5 +1,6 @@
 import {round,fmt} from './misure.js'
 import {boardSlot,localDepth,changePartition} from './interni.js'
+import {widthControl,changeWidth} from './battuta.js'
 import {sideHeight} from './spazi.js'
 import {localThickness,moveBoard,rowLevels,shelfT} from './struttura.js'
 import {discardCorrections} from './cave.js'
@@ -16,7 +17,7 @@ const tenth=x=>Math.round(x*10)/10
 const card=(key,label,value,axis,limits,more={})=>({key,label,value:round(value),axis,min:limits[0],max:limits[1],...more})
 export const directionTitle={depth:'Profondità',level:'Quota dal fondo',thick:'Spessore',left:'Luce a sinistra',
   rise:'Quota da terra',side:'Altezza sponde',boxDepth:'Profondità cassetto',w:'Larghezza',h:'Altezza totale',d:'Profondità totale',base:'Altezza zoccolo',back:'Spessore schiena',
-  frontT:'Spessore ante',drawerFrontT:'Spessore frontali',t:'Spessore cassa'}
+  doorWidth:'Larghezza anta',frontT:'Spessore ante',drawerFrontT:'Spessore frontali',t:'Spessore cassa'}
 const mm=v=>fmt(v)+' mm'
 const allDepth=o=>o.maxDepth??o.size[2]
 const board=o=>o.role==='shelf'||o.role==='divider'
@@ -72,6 +73,8 @@ export function dimensions(u,id,{locked=false,mode='shell',supports=[]}={}){
       auto:!!r.depth,reset:'Automatica',note:'Tutti i cassetti del vano '+(d.bay+1)})
     if(o.role==='drawerFace')add('drawerFrontT','Frontale',o.t,2,[4,50],{shellDepth:!!u.id&&mode==='shell',note:'Tutti i frontali dei cassetti',auto:!!p.drawerFrontT,reset:'Come le ante'})
   }else if(o.role==='door'&&!p.builtin&&!p.sliding){
+    const width=widthControl(p,o,m.parts)
+    if(width)add('doorWidth','Larghezza',o.size[0],0,[width.min,width.max],width)
     add('frontT','Spessore',o.t,2,[4,50],{shellDepth:!!u.id&&mode==='shell',note:'Tutte le ante del mobile',auto:!!p.frontT,reset:'Come la cassa'})
   }else if(o.role==='back'&&!p.smartBack&&!p.builtin){
     add('back','Spessore',p.back,2,[.1,50],{note:'Sul retro della cassa'})
@@ -119,6 +122,7 @@ export function editDimension(u,d,value,all=false,reset=false){
     const key={thick:'t',left:'left',depth:'depth'}[d.key]
     changePartition(q,o.bay,o.space,{[key]:v})
   }else switch(d.key){
+    case 'doorWidth':changeWidth(q,o,v);break
     case 'depth':for(const id of all&&d.group?d.group:[o.id])localDepth(q,id,v);break
     case 'level':case 'left':moveBoard(q,o.id,v);break
     case 'thick':localThickness(q,o.id,v);break
@@ -208,6 +212,7 @@ export function dimensionSpan(u,m,d){
   }
   const end=start.slice()
   end[axis]+=d.value*sign
+  if(d.key==='doorWidth'&&d.right)return {start:end,end:start,id,o,axis}
   if(d.key==='boxDepth'){
     const front=o.xyz[axis]+(reverse?0:o.size[axis])
     start[axis]=front;end[axis]=front-sign*d.value

@@ -62,7 +62,7 @@ export function directEditor(host,viewer,api){
   // Un clic sul riepilogo non deve far perdere il fuoco al campo numerico
   // (il cambio di fuoco confermerebbe il valore prima del confronto).
   fieldBox.onmousedown=e=>e.preventDefault()
-  const groupEdit=()=>!!all.checked||['t','boxDepth','frontT','drawerFrontT'].includes(active?.key)
+  const groupEdit=()=>!!all.checked||!!active?.partner||['t','boxDepth','frontT','drawerFrontT'].includes(active?.key)
   const pressure=pressureControl(layer,api,viewer,guides,panel,arrow,chip)
   const remove=get('[data-direct=remove]')
   let removable,resumeQuote=false
@@ -110,6 +110,10 @@ export function directEditor(host,viewer,api){
       if(!o)continue
       const from=el.textContent,to=piece?[o.a,o.b,o.t].map(fmt).join(' × ')+(from.endsWith(' mm')?' mm':''):mm(o.size[o.drawer?1:2])
       showValue(el,to)
+    }
+    for(const el of document.querySelectorAll('#settings [data-meeting]')){
+      const [a,b]=el.dataset.meeting.split(' ').map(k=>parts.get(k))
+      if(a&&b)showValue(el,fmt(a.size[0])+' + '+mm(b.size[0])+' · fuga '+mm(round(b.xyz[0]-a.xyz[0]-a.size[0])))
     }
     const {q,model}=unit,composed=!!unit.id,prefix=composed?'k.':''
     const shell=composed&&context.options.mode==='shell',outer=shell?shellOf(q):q
@@ -241,6 +245,7 @@ export function directEditor(host,viewer,api){
   function showDraft(next,change){
     const ids=all.checked&&change.group||change.ids||[change.id]
     const selected=new Set(ids.map(k=>worldId(next.unit,k)))
+    if(change.partner)selected.add(worldId(next.unit,change.partner))
     viewer.preview({...sceneFor(next),selected})
     captionsFor(next.unit)
   }
@@ -399,7 +404,7 @@ export function directEditor(host,viewer,api){
     if(!span){guides.innerHTML='';arrow.hidden=chip.hidden=true;return}
     const ids=current.key==='rise'?frame.model.parts.filter(o=>o.module===unit.index&&o.role==='bottom').map(o=>o.id):
       (all.checked&&current.group||current.ids||[current.target||id]).map(v=>worldId(unit,v))
-    const outlineSide=['left','level','rise','boxDepth'].includes(current.key)?-1:1
+    const outlineSide=['left','level','rise','boxDepth'].includes(current.key)||current.key==='doorWidth'&&current.right?-1:1
     const marks=frame.model.parts.filter(o=>ids.includes(o.id)).map(o=>outline(frame,o,current.axis,
       o.turned&&current.axis!==1?-outlineSide:outlineSide,true)).join('')
     const line=lineGeometry(frame,span,current)

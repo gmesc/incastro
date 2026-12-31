@@ -137,10 +137,13 @@ function ceilingRail(s,panel){
   info(panel,s,'Asta Ø '+fmt(diam)+' × '+fmt(length)+' · asse '+fmt(drop)+' sotto il piano. Verifica staffe, fissaggi e portata.',solids)
 }
 function sideShelves(s,m,board){
-  const bay=m.detailBays.find(a=>a.key===s.target),right=s.edge==='right'
-  const wall=m.parts.find(o=>o.id===bay[right?'right':'left'])
+  const bay=m.detailBays.find(a=>a.key===s.target),right=s.edge==='right'||s.edge==='partitionLeft'
+  const inner=s.edge.startsWith('partition')
+  const wall=m.parts.find(o=>o.id===(inner?'SV'+s.target.slice(1):bay[right?'right':'left']))
+  ensure(wall,'Aggiungi prima il separatore verticale nello spazio scelto.')
   const {length:w,thick:t,depth:d,start,step,count,setback}=s
-  const x=right?bay.x+bay.width-w:bay.x,z=-setback-d
+  const x=inner?(right?wall.xyz[0]-w:wall.xyz[0]+wall.size[0]):(right?bay.x+bay.width-w:bay.x),z=-setback-d
+  if(inner)ensure(x>=bay.x&&round(x+w)<=round(bay.x+bay.width)&&z>=wall.xyz[2]&&round(z+d)<=round(wall.xyz[2]+wall.size[2]),'I ripiani devono rimanere entro la profondità e la luce del separatore.')
   ensure(w>=100&&w<bay.width&&d+setback<=bay.depth&&step>t&&start+(s.slots?.at(-1)??count-1)*step+t<bay.hi-bay.lo,'I ripiani laterali superano lo spazio disponibile.')
   const levels=range(count,i=>round(bay.lo+start+(s.slots?.[i]??i)*step))
   const existing=m.parts.slice()

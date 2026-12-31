@@ -3,13 +3,18 @@ import {design,validate} from './mobile.js'
 import {groups,bounds,colors,targets,catalogueDetails as types,initialDetail,editableParams} from './dettagli.js'
 import {detailSVG,detailPages} from './tavola-dettagli.js'
 import {fmt} from './misure.js'
+import {localGrip} from './maniglie-ui.js'
 import {wheelFields} from './ruote-ui.js'
 import {setWheel} from './ruote.js'
 import {effectiveHandle} from './posizione-prese.js'
 import {gripGuide} from './sezione-maniglia.js'
 import {gripNote} from './prese.js'
 
-export const detailButton=(act,p,key='details')=>act(key,'Dettagli'+(p.details?.length?' · '+p.details.length:'')+'…','edit','outline hw-launch')
+const accessory=(d,p)=>!localGrip(d)&&(d.id!=='casters'||p.family)
+export const detailButton=(act,p,key='details')=>{
+  const n=p.details?.filter(d=>accessory(d,p)).length
+  return act(key,'Giunti e accessori'+(n?' · '+n:''),'edit','outline hw-launch')
+}
 function joinedView(pieces,s){
   const [a,b]=s.target.split('|').map(id=>pieces.find(o=>o.id===id))
   const gap=b.xyz[0]-a.xyz[0]-a.size[0]
@@ -26,6 +31,8 @@ function joinedView(pieces,s){
 
 export function detailDialog(api,p,save,selected='',actions={}){
   const list=p.details||[],base=design({...p,details:undefined})
+  const records=list.map((d,i)=>[i,d]).filter(([,d])=>actions.handles?localGrip(d):accessory(d,p))
+  const variants=k=>Object.values(types).filter(t=>t.group===k&&(actions.wheels||p.family||t.id!=='casters'))
   let edit=-1,s,group=0,page=0
   const label=d=>types[d.id].name+' · '+d.target.replace('|',' + ')
   function choose(id){
@@ -38,10 +45,10 @@ export function detailDialog(api,p,save,selected='',actions={}){
   }
   function changeGroup(k){
     group=k
-    const entries=Object.values(types).filter(v=>v.group===k)
+    const entries=variants(k)
     choose((entries.find(v=>targets(base,initialDetail(v.id,'')).length)||entries[0]).id)
   }
-  changeGroup(p.family||actions.wheels?2:0)
+  changeGroup(actions.handles?0:2)
   if(actions.wheels){
     edit=list.findIndex(d=>d.id==='casters')
     if(edit>=0)s={...list[edit]}
@@ -88,14 +95,14 @@ export function detailDialog(api,p,save,selected='',actions={}){
       return name
     }
     const controls=s.id==='casters'?wheelFields(s):grid(editableParams(s).map(([k,[name,,values,max]])=>max===undefined?pick(k,name,s[k],Object.entries(values)):num(k,fieldLabel(k,name),s[k],['teeth','level','count','cols'].includes(k)?'':'mm')).join(''),3)
-    const html=(actions.wheels?'':(list.length?grid(pick('edit','Dettagli salvati',edit,[[-1,'Aggiungi dettaglio'],...list.map((d,i)=>[i,label(d)])]),1):'')+
-      grid(pick('group','Categoria',group,groups.map((g,i)=>[i,g]))+
-      pick('id','Variante',s.id,Object.values(types).filter(t=>t.group===group).map(t=>[t.id,t.name])),2)+
+    const html=(actions.wheels?'':(records.length?grid(pick('edit',actions.handles?'Prese salvate':'Dettagli salvati',edit,[[-1,actions.handles?'Aggiungi presa':'Aggiungi dettaglio'],...records.map(([i,d])=>[i,label(d)])]),1):'')+
+      grid((actions.handles?'':pick('group','Categoria',group,groups.map((g,i)=>[i,g]).slice(1)))+
+      pick('id','Variante',s.id,variants(group).map(t=>[t.id,t.name])),actions.handles?1:2)+
       grid(pick('target','Dove applicarlo',s.target,[...available?[]:[['','Seleziona un elemento']],...options]),1))+
       (group===0&&actions.group?button('batch',s.anchor?'Modifica il gruppo '+s.anchor.batch+'…':'Posiziona su un gruppo di ante…','outline'):'')+
       notice(s.anchor?'Le quote qui valgono per il solo elemento. Se le modifichi, lo separi dal gruppo.':info)+controls+(s.slots?notice('Posizioni conservate dopo la rimozione. Cambiando il numero, i ripiani tornano a passo uniforme.'):'')+'<div data-preview aria-live="polite"></div>'+
       bar((edit<0?'':button('remove','Rimuovi dettaglio','link'))+button('cancel','Annulla')+applyButton(edit<0?'Aggiungi':'Salva modifiche'))
-    const form=toolDialog(api,actions.wheels?'Ruote per mobili':'Dettagli · maniglie, giunti e accessori','ixDetails',html,(cmd,el)=>{
+    const form=toolDialog(api,actions.wheels?'Ruote per mobili':actions.handles?'Maniglie e prese · singolo o coppia':'Giunti e accessori','ixDetails',html,(cmd,el)=>{
       if(cmd==='pickWheel'){setWheel(s,el.dataset.key);page=0;draw();return}
       if(cmd==='batch')return actions.group(s)
       if(cmd==='cancel')return api.close()

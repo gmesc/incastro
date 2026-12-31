@@ -1,7 +1,8 @@
 import {round,fmt} from './misure.js'
 import {bayFrame,setThickness} from './struttura.js'
 import {spaceBounds,zoneAt} from './spazi.js'
-import {frontPlan} from './posa.js'
+import {frontPlan,frontThickness} from './posa.js'
+import {openerGap} from './aperture.js'
 import {discardCorrections} from './cave.js'
 
 // La profondità è riferita al retro effettivo del pezzo. Lo zero eredita
@@ -18,10 +19,14 @@ export function localDepth(p,id,depth){
   setThickness(owner,key,index,depth)
 }
 export const partitionId=(i,j)=>'SV'+(i+1)+'.'+(j+1)
+export const supportedBy=(d,id)=>d.id==='sideShelves'&&d.edge.startsWith('partition')&&'SV'+d.target.slice(1)===id
+export const partitionInUse=(p,id)=>p.details?.some(d=>supportedBy(d,id))
 export function changePartition(p,i,j,patch){
   const b=p.bays[i]
   if(!b||!Number.isInteger(j)||j<0||j>b.n||p.builtin||p.family)throw Error('Scegli uno spazio tra due piani.')
   const list=b.partitions||[],current=list.find(o=>o.space===j)
+  if(!patch&&partitionInUse(p,partitionId(i,j)))
+    throw Error('Questo separatore sostiene ripiani laterali. Spostali in Giunti e accessori o usa Componenti per rimuoverli insieme.')
   discardCorrections(p,'board')
   const kept=list.filter(o=>o!==current)
   if(patch)kept.push({space:j,left:0,t:0,depth:0,...current,...patch})
@@ -30,6 +35,8 @@ export function changePartition(p,i,j,patch){
 }
 export function copyInteriors(b){
   return {
+    ...(b.meeting?{meeting:{offset:b.meeting.offset,gap:b.meeting.gap}}:{}),
+    ...(b.leafOffset?{leafOffset:b.leafOffset}:{}),
     ...(b.shelfDepth?{shelfDepth:b.shelfDepth.slice()}:{}),
     ...(b.partitions?{partitions:b.partitions.map(({space,left,t,depth})=>({space,left,t,depth}))}:{})
   }
@@ -48,6 +55,7 @@ export function checkInteriors(p,range){
     for(const b of p.rows.bands)check(b.dividerDepth,b.count-1)
   }
   for(const [i,b] of p.bays.entries()){
+    if(b.meeting)custom=true
     check(b.shelfDepth,b.n)
     if(b.partitions===undefined)continue
     custom=true
@@ -79,9 +87,13 @@ export function fitInteriors(p,{parts,openings,connections,track,innerD,vertical
   const byId=new Map(parts.map(o=>[o.id,o]))
   for(const o of parts){
     if(o.role!=='shelf'&&o.role!=='divider')continue
-    const {owner,index,key}=boardSlot(p,o.id)
+    const {owner,index,key,bay}=boardSlot(p,o.id)
     const value=owner[key]?.[index]
-    if(value)depthOf(o,value,o.size[2])
+    if(o.role==='divider'&&p.bays[bay].meeting){
+      const limit=round(-o.xyz[2]-frontThickness(p)-Math.max(openerGap(p,bay),openerGap(p,bay+1)))
+      if(limit<40)throw Error(o.id+' · Profondità insufficiente dietro le ante.')
+      depthOf(o,value||limit,limit)
+    }else if(value)depthOf(o,value,o.size[2])
   }
   for(const [i,b] of p.bays.entries())for(const s of b.partitions||[]){
     const j=s.space,{x,width,ys}=openings[i],id=partitionId(i,j)

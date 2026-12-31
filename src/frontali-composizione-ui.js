@@ -1,4 +1,5 @@
 import {spotLink} from './avvisi-modello.js'
+import {meetingButton} from './battuta-ui.js'
 import {insideControls} from './interni-ui.js'
 import {frontType,doorCount} from './frontali-composizione.js'
 import {drawerElevation} from './prospetto-frontali.js'
@@ -6,11 +7,11 @@ import {design} from './mobile.js'
 import {handOptions,zoneAt,doorHand,spaceBounds,zoneName} from './spazi.js'
 import {bayTitle} from './struttura.js'
 import {drawerLimit,spaceChoices} from './scelta-spazi.js'
-import {gripOptions,gripChoice} from './scelta-maniglie.js'
+import {handlesButton} from './maniglie-ui.js'
 import {frontPart} from './ferramenta.js'
 import {colourOf} from './finiture.js'
 import {fmt} from './misure.js'
-import {frontPlan} from './posa.js'
+import {frontPlan,continuousDoors} from './posa.js'
 import {esc} from './shop-dati.js'
 
 const kinds=[
@@ -67,30 +68,32 @@ export function frontInspector(ui,file,result,active,i,j){
     options+='<label class="line"><span>Colore frontale</span><span class="km-colour">'+colour.toUpperCase()+
       '<input type="color" aria-label="Colore frontale" value="'+colour+'" data-field="k.front.colour"></span></label>'
   }
+  const inside=insideControls(ui,q,model,i,j,true)
+  const behind=z?.doors===2&&!b.n&&q.bays.length===1
+  if(z?.doors)options+=meetingButton(act,q,model,i,true)
+  if(behind)options+='<div class="km-behind">'+inside+'</div>'
   const fit=frontPlan(q,b)
   const flush=leaf&&(z?.count?fit.drawer:fit.door)
   if(flush){
+    const linked=!!(b.meeting||q.bays[i-1]?.meeting)
     const gap=(key,label,value)=>field('k.front.'+key,label,value)
     options+='<details class="km-gaps"><summary>Fughe del vano</summary>'+
       gap('topGap','Sopra',fit.top)+gap('bottomGap','Sotto',fit.bottom)+
       (z.doors?gap('hingeGap','Lato cerniere',fit.hinge):'')+
-      (z.doors===2?'':gap('sideGap',z.count?'Ai lati':'Lato libero',fit.side))+
-      (z.doors===2||z.count>1?gap('between','Tra i frontali',fit.between):'')+
+      (linked||z.doors===2?'':gap('sideGap',z.count?'Ai lati':'Lato libero',fit.side))+
+      (z.doors===2&&!continuousDoors(b,2)||z.count>1?gap('between','Tra i frontali',fit.between):'')+
       '<p>Inserisci 0 per usare la fuga del modulo ('+fmt(q.gap)+' mm).</p></details>'
   }
-  const frontSettings=leaf?'<div class="km-group"><h3>Frontali del modulo '+id+'</h3>'+
-    act('kHandleGroups','Posiziona maniglie e prese…','edit','outline hw-launch')+
-    select('k.front.grip','Presa di base',gripChoice(q),gripOptions(q))+
-    (z?.doors?act('kOpening','Apertura a pressione…','doors','outline hw-launch'):'')+
-    (q.recess?act('kGrips','Regola presa fresata','edit','link'):'')+
-    field('k.front.thickness',z?.count?'Spessore frontali':'Spessore ante',z?.count?q.drawerFrontT||q.frontT||q.t:q.frontT||q.t)+
-    (flush?'':field('k.front.gap','Fuga',q.gap))+'</div>':''
+  const handles=handlesButton(act,q,true)
+  const frontSettings=handles?'<div class="km-handles" role="group" aria-label="Frontali del modulo '+id+'">'+handles+
+    (q.bays.some(b=>b.doors)?act('kOpening','Apertura a pressione','doors','outline hw-launch'):'')+'</div>':''
   const issue=model.recessIssues?.[0]||model.hardwareIssues?.[0]||leaf?.recessNote||model.hardwareWarnings?.[0]
   return '<div class="km-panel"><div class="km-group">'+controls+pickBay+space+
     '<p class="km-measure">Luce netta · '+fmt(width)+' × '+fmt(high-low)+' mm</p></div>'+
     '<div class="km-group"><h3>Frontale del vano</h3>'+choices(act,type)+
     (z?.last>z?.first?'<p>La modifica interessa questo spazio e divide l’anta continua.</p>':'')+options+
     act('kHardware','Posa e ferramenta','edit','outline','data-bay="'+i+'" data-space="'+j+'"')+
-    (issue?ui.warn(String(issue).replaceAll('&','&amp;').replaceAll('<','&lt;')):'')+spotLink(model,active)+'</div>'+
-    '<div class="km-group km-inside">'+insideControls(ui,q,model,i,j,true)+'</div>'+frontSettings+'<div class="km-group">'+act('kModuleStructure','Modifica struttura','edit','outline')+remove+'</div></div>'
+    frontSettings+(issue?ui.warn(esc(String(issue))):'')+spotLink(model,active)+'</div>'+
+    (behind?'':'<div class="km-group km-inside">'+inside+'</div>')+
+    '<div class="km-group">'+act('kModuleStructure','Modifica struttura','edit','outline')+remove+'</div></div>'
 }

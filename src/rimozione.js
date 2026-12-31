@@ -1,3 +1,4 @@
+import {supportedBy} from './interni.js'
 import {components,detailBay,interiors,selection} from './componenti.js'
 import {changed,links,partLinks} from './riferimenti-pezzi.js'
 import {design,readProject} from './mobile.js'
@@ -7,7 +8,7 @@ import {setDrawerFields} from './frontali-cassetti.js'
 import {bayFrame,spreadWidth,rowLevels} from './struttura.js'
 import {setBackMode} from './schiena.js'
 import {backCells,smartGroups,setSmart,planSmart} from './schiene-smart.js'
-import {projection} from './posa.js'
+import {projection,trimMeetings} from './posa.js'
 import {round} from './misure.js'
 import {catalogueDetails} from './dettagli.js'
 import {syncProfileOrders} from './finiture.js'
@@ -143,6 +144,9 @@ function mapSpace(ctx,i,shift){
 function removePartition(ctx,action=ctx.action){
   const {q,u,ids}=ctx,b=q.bays[action.bay]
   const space=u.model.parts.find(v=>v.id===action.code).space
+  for(const [index,d] of (q.details||[]).entries()){
+    if(supportedBy(d,action.code))ctx.removed.add(index)
+  }
   b.partitions=b.partitions.filter(s=>s.space!==space)
   compact(b,'partitions')
   ids.set(action.code,null)
@@ -316,6 +320,7 @@ function reconcile(ctx){
     ids.set(o.id,drop?null:'AC'+(++next))
   }
   if(bayMap)for(const f of q.fittings||[])if(/^vano\d+$/.test(f.target))f.target='vano'+(bayMap(+f.target.slice(4)-1)+1)
+  trimMeetings(q)
   partLinks(q,ids)
   if(old.corrections&&!q.corrections)notes.push('Le correzioni delle lavorazioni saranno ricalcolate.')
   if(u.id)q.d=round(old.d-projection(old)+projection(q))

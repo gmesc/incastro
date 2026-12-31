@@ -13,12 +13,12 @@ import {libraryForm,profileLibrary,readSpec,catalogPanel} from './catalogo.js'
 import {pdfImport,pdfPanel} from './pdfimport.js'
 import {seriesForm,guideEditor,pattern} from './editorferramenta.js'
 import {drawerDefaults,hingeDefaults,concealedDefaults,hardwareWork} from './ferramenta.js'
-import {frontDefaults,frontKeys} from './posa.js'
+import {frontDefaults,frontKeys,continuousDoors} from './posa.js'
+import {chooseGrip} from './scelta-maniglie.js'
 import {frontLinks} from './riferimenti-pezzi.js'
 import {drawerLimit,spaceChoices,replaceZone} from './scelta-spazi.js'
 import {trimSides,zoneAt,doorHand,setDoorHand,handOptions} from './spazi.js'
 import {frontView,drawerElevation} from './prospetto-frontali.js'
-import {gripOptions,gripChoice,chooseGrip} from './scelta-maniglie.js'
 import {groupedHardware} from './scelta-ferramenta-ui.js'
 import {resizedCovers,setDrawerFields} from './frontali-cassetti.js'
 import {readNum,readProfile} from './quoteprofilo.js'
@@ -110,6 +110,7 @@ export function editBay(p,i,get,space=-1){
   if(target.drawers?.height!==p.bays[i].drawers?.height)delete target.sideHeights
   trimSides(target)
   next.gap=readNum(get('gap'))
+  // Compatibilità con le bozze precedenti del generatore.
   if(get('handle')!=null)chooseGrip(next,get('handle'))
   frontLinks(p,next,i)
   return next
@@ -150,8 +151,7 @@ export function hardwareForm(p,i,space=activeSpace(p.bays[i])){
       '<div id="hw-quantity">'+opts('r.count','Numero di cassetti',r.count,Array.from({length:8},(_,k)=>[k+1,k+1]))+'<small id="hw-capacity"></small></div></div>'+
     '<div class="hw-cols" id="hw-poses"><div id="hw-drawer-pose">'+opts('f.drawer','Posa frontali cassetti',f.drawer,[['overlay','Sovrapposti · sporgenti'],['inset','A filo · interni']])+'</div>'+
       '<div id="hw-door-pose">'+opts('f.door','Posa ante',f.door,[['overlay','Sovrapposte · sporgenti'],['inset','A filo · interne']])+'</div>'+
-      opts('handle','Maniglia di base',gripChoice(p),gripOptions(p))+'</div>'+
-    '<p class="note">Per regolare posizione e gruppi, applica e apri Struttura → Posiziona maniglie e prese.</p>'+
+      '</div>'+
     '<p id="hw-scope"></p>'+
     fold('hw-inset','Spazi per la posa a filo',columns(
       '<div id="hw-inset-hinge">'+input('f.hingeGap','Fuga lato cerniera',f.hingeGap)+'</div>'+
@@ -221,11 +221,11 @@ export function hardwareForm(p,i,space=activeSpace(p.bays[i])){
     '<button type="submit" class="primary" id="hw-apply">Applica</button></div></form>'
 }
 
-export function editHardware(p,i,modal,accept,adjust=null,initial='edit',space=activeSpace(p.bays[i]),startDrawer=false,articles=null,focusField=''){
+export function editHardware(p,i,modal,accept,adjust=null,initial='edit',space=activeSpace(p.bays[i]),startDrawer=false,articles=null,focusField='',quickGaps=false){
   if(!p.bays[i].n||p.bays[i].zones&&space<0)space=activeSpace(p.bays[i])
   modal('Frontali e posa · '+bayTitle(p,i),hardwareForm(p,i,space))
   const form=document.getElementById('hardware'),el=id=>form.querySelector('#hw-'+id)
-  const field=key=>form.elements.namedItem(key),get=key=>field(key).value
+  const field=key=>form.elements.namedItem(key),get=key=>field(key)?.value
   const set=(key,value)=>{field(key).value=String(value)}
   for(const id of ['box','rails','drill','notches','cup','plate','inset'])el(id).open=false
   for(const id of ['space','bay'])el(id).disabled=el(id).options.length<2||!!p.builtin
@@ -317,6 +317,13 @@ export function editHardware(p,i,modal,accept,adjust=null,initial='edit',space=a
     show('inset',innerDoor||innerBox)
     for(const key of ['inset-hinge','inset-shelf','inset-plate','hinge-internal','plate-space'])show(key,innerDoor)
     for(const key of ['inset-guide','guide-internal'])show(key,innerBox)
+    const b=p.bays[i],joined=b.meeting||p.bays[i-1]?.meeting
+    const inline=quickGaps&&!focusField&&(innerDoor&&b.fronts?.door==='inset'||innerBox&&b.fronts?.drawer==='inset')
+    const hideGap=(key,hide)=>{field('f.'+key).closest('label').hidden=!!hide}
+    for(const key of ['hingeGap','topGap','bottomGap'])hideGap(key,inline)
+    hideGap('sideGap',inline||!innerBox&&(joined||get('doors')==='2'))
+    hideGap('between',inline||!innerBox&&(get('doors')!=='2'||continuousDoors(b,2)))
+    if(inline&&!innerDoor)show('inset',false)
     show('drawers',mode!=='none')
     show('side',!hidden)
     show('under',hidden)
@@ -418,7 +425,7 @@ export function editHardware(p,i,modal,accept,adjust=null,initial='edit',space=a
     const {next,m}=preview()
     if(!m){el(id).value=String(id==='space'?space:i);return}
     const k=id==='bay'?value:i
-    editHardware(next,k,modal,accept,adjust,'edit',id==='space'?value:activeSpace(next.bays[k]),false,articles)
+    editHardware(next,k,modal,accept,adjust,'edit',id==='space'?value:activeSpace(next.bays[k]),false,articles,'',quickGaps)
     document.getElementById('hw-'+id).focus({preventScroll:true})
   }
   if(articles&&!p.sliding&&!p.builtin&&!p.family){

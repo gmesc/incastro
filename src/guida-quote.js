@@ -25,7 +25,7 @@ function section(frame,at,d,sign){
   const w=Math.min(210,frame.width-26),rail=w-64
   const x=bound(at[0]-w/2,10,frame.width-w-10)
   const y=bound(at[1]+(at[1]>frame.height*.52?-112:30),10,frame.height-88)
-  const max=['depth','side','boxDepth','thick','t','frontT','drawerFrontT','back','left','level'].includes(d.key)?d.max:d.value
+  const max=['depth','side','boxDepth','thick','t','frontT','drawerFrontT','doorWidth','back','left','level'].includes(d.key)?d.max:d.value
   const scale=rail/Math.max(1,max,d.value),length=scale*d.value
   const a=sign>0?x+18:x+w-18,b=a+sign*length,cy=y+55
   const anchor=[b+sign*24,cy],label=[x+w-56,y+21]
@@ -48,7 +48,7 @@ export function lineGeometry(frame,span,d){
   // Una misura vista di punta non ha una direzione leggibile. Si può
   // comunque scrivere la quota o usare un asse orizzontale in sezione.
   const short=length<Math.max(.01,.15*frame.zoom*d.value)
-  const sign=d.key==='boxDepth'?-1:1
+  const sign=d.key==='boxDepth'||d.key==='doorWidth'&&d.right?-1:1
   if(short)return section(frame,b,d,sign)
   const along=[dx/length,dy/length]
   const normal=[-along[1],along[0]]

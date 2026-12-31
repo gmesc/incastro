@@ -4,7 +4,9 @@ import {jointLink} from './avvisi-giunti.js'
 import {componentBoxes,componentHit} from './componenti.js'
 import {directEditor} from './quote3d.js'
 import {editContext,dimensionDraft,worldId} from './quote-modello.js'
-import {changePartition,partitionId} from './interni.js'
+import {changePartition,partitionId,partitionInUse} from './interni.js'
+import {insideIds} from './battuta.js'
+import {meetingDialog} from './battuta-ui.js'
 import {partitionSpace} from './interni-ui.js'
 import {frontInspector,previewSide} from './frontali-composizione-ui.js'
 import {changeFront,doorCount,withoutDoors,frontTargets,finishFronts,editableFronts} from './frontali-composizione.js'
@@ -20,11 +22,12 @@ import {sharedSummary,planView} from './viste-composizione.js'
 import {slidingDialog,slideButton} from './scorrevoli-ui.js'
 import {gripSketchFront} from './scelta-maniglie.js'
 import {profileRows} from './tavola-dettagli.js'
-import {groupDialog,handleButton} from './gruppi-prese-ui.js'
+import {handlesButton,handlesDialog} from './maniglie-ui.js'
+import {groupDialog} from './gruppi-prese-ui.js'
 import {detailButton,detailDialog} from './dettagli-ui.js'
 import {boreCount} from './aperture.js'
 import {openerButton,openerDialog} from './aperture-ui.js'
-import {gripDialog,gripButton} from './prese-ui.js'
+import {gripDialog} from './prese-ui.js'
 import {changeFamily,familyFields,edgeFields,edgeDialog} from './progetti-ui.js'
 import {mitreOptions} from './coste.js'
 import {openProject,keepProject,historyDialog} from './runtime/projects.js'
@@ -35,10 +38,10 @@ import {deviceNames,isCradle,isApplianceDoor} from './incasso.js'
 import {chf,cash} from './shop-dati.js'
 import {assemblyFrontLinks,moduleTypes as recipes,kitchenPurchases,equippedKitchen,workshopKitchen,kitchenExample,isWall,generateModule,newKitchen,readKitchen,configure,followStack,shellOf,assemble,previewAssembly,kitchenRows,batchDrawings} from './cucina.js'
 import {fmt,mats,round,floorSides} from './mobile.js'
-import {supportFields,setSupport,setPlinth,plinthFields,toggleHeight} from './rinforzi.js'
-import {handleOptions} from './maniglie.js'
+import {settingLink} from './rinvii.js'
+import {setSupport,setPlinth,toggleHeight} from './rinforzi.js'
 import {hangingFields,setHanging,isHanging} from './sospensioni.js'
-import {plinthControl,floorBottomLabel} from './officina.js'
+import {floorBottomLabel} from './officina.js'
 import {editHardware} from './frontali.js'
 import {projection,frontDefaults} from './posa.js'
 import {hasFront,frontPart,hardwareRows,ensureHinge} from './ferramenta.js'
@@ -125,12 +128,12 @@ export function kitchenController(ui,app){
       if(focused&&!selection)selectVano(index,o.bay,o.space,{part:worldId(src.units[index],o.id)})
     },{index:active,bay:selectedBay,target:part?.id,...opts})
   }
-  function showDetails(wheels=false){
+  function showDetails(wheels=false,handles=false){
     detailDialog(app,file.modules[active].q,q=>{
       const next=structuredClone(file)
       next.modules[active].q=q
       commit(followStack(next,result,active))
-    },'',{group:positionHandles,wheels,opening})
+    },result.units[active].model.parts.find(o=>worldId(result.units[active],o.id)===selection?.part)?.id||'',{group:positionHandles,wheels,handles,opening})
   }
   function apply(fn){
     try{fn()}catch(e){app.notify(e.message);app.fields()}
@@ -246,7 +249,7 @@ export function kitchenController(ui,app){
         open=false;aperture=0;movePart=''
       }
       try{commit(draft);app.close()}catch(e){app.notify(e.message)}
-    },next=>{if(mode==='shell')next.d=round(d+projection(next))},button.dataset.pensile?'wall':'edit',button.dataset.space===undefined?undefined:+button.dataset.space,false,app.articles,button.dataset.focusField)
+    },next=>{if(mode==='shell')next.d=round(d+projection(next))},button.dataset.pensile?'wall':'edit',button.dataset.space===undefined?undefined:+button.dataset.space,false,app.articles,button.dataset.focusField,focused&&!structure&&editableFronts(q))
   }
   function positionFields(u){
     return section('Posizione',fieldK('space','Spazio a sinistra',u.space)+
@@ -305,19 +308,19 @@ export function kitchenController(ui,app){
         (locked?'<div class="line"><span>Altezza</span><b>'+fmt(h)+' mm</b></div>'+act('kIsland','Quota PT1 · '+fmt(file.island.finishedHeight)+' mm','edit','link'):fieldK('h',mode==='shell'?'Altezza cassa':'Altezza totale',h))+
         fieldK('d',mode==='shell'?'Profondità cassa':'Profondità totale',d)+'<div class="sideMeasures">'+measureList(q,result.units[active].model)+depthBudget(q,result.units[active].model)+'</div>'+
         (q.details?.some(d=>d.id==='casters')?'<p class="note">Ruote · '+fmt(q.base)+' mm</p>':!isWall(type)?fieldK('base',dishwasher?'Sotto frontale':'Altezza zoccolo',q.base)+
-          (dishwasher?'':'<p class="note">'+(locked?'Altezza vincolata al piano PT1.':mode==='shell'?'La cassa e i moduli appoggiati seguono lo zoccolo.':'Altezza totale fissa. Lo zoccolo cambia la luce interna.')+'</p>')+(dishwasher?'':plinthControl(q,ui.toggle,'k.')+plinthFields(q,ui,'k.')+supportFields(q,ui,'k.'))+(q.base?act('kCovers','Zoccolo e coprizoccolo','layers','link'):''):'')+
+          (dishwasher?'':'<p class="note">'+(locked?'Altezza vincolata al piano PT1.':mode==='shell'?'La cassa e i moduli appoggiati seguono lo zoccolo.':'Altezza totale fissa. Lo zoccolo cambia la luce interna.')+'</p>')+(dishwasher?'':settingLink(act,'plinth','k.hasBase','Zoccolo, rinforzi e giunzioni')):'')+
         '<p class="note">'+(mode==='shell'?'Cassa con schiena, esclusi zoccolo e sporgenza dei frontali. Ingombro ':'Ingombro con schiena, zoccolo e frontali. Cassa ')+
         '<b data-live-total>'+total(mode==='shell'?q:shellOf(q))+' mm</b>. Piano di lavoro escluso.</p>')+
       section('Struttura',fieldK('t','Spessore',q.t)+
         selectK('mat','Materiale',q.mat,Object.entries(mats).map(([k,v])=>[k,v[0]]))+
-        (!b||isApplianceDoor(b)?selectK('handle','Maniglia predefinita',q.handle||'none',handleOptions)+gripButton(q,act,'kGrips')+openerButton(q,act,'kOpening'):'')+
-        handleButton(act,'kHandleGroups')+(!isWall(type)&&!b?act('kWheels','Ruote per mobili…','edit','outline hw-launch'):'')+
-        detailButton(act,q,'kDetails')+slideButton(q,act,'kSlides')+
+        (focused&&!editableFronts(q)&&(!b||isApplianceDoor(b))?handlesButton(act,q,true)+openerButton(q,act,'kOpening'):'')+
+        (!isWall(type)&&!b?act('kWheels','Ruote per mobili…','edit','outline hw-launch'):'')+
+        detailButton(act,q,'kDetails')+(focused?slideButton(q,act,'kSlides'):'')+
         (b?'':q.rows?'<p class="note">Ripiani passanti · '+q.rows.bands.length+' file. Regola le file e i vani in Progetto.</p>':selectK('bays','Vani',q.bays.length,choices(6).slice(1))+bayField('n','Ripiani per vano',choices(12))+
-        (q.sliding?'':q.bays.some(b=>b.zones)?'<p class="note">Modifica i singoli spazi in Frontali e posa.</p>':bayField('doors','Ante per vano',[[0,'Nessuna'],[1,'Singola'],[2,'Doppia']]))+
+        (q.sliding?'':q.bays.some(b=>b.zones)?'<p class="note">Modifica i singoli spazi in Frontali e posa.</p>':bayField('doors','Ante in tutti i vani',[[0,'Nessuna'],[1,'Singola'],[2,'Doppia']]))+
         (q.smartBack?'<p class="note">Ripiani fissi per le schiene smart.</p>':selectK('fixed','Ripiani',+q.fixed,[[0,'Mobili'],[1,'Fissi']])))+
-        (hasFront(q)?fieldK('gap','Fuga frontali',q.gap):'')+
-        (q.sliding||b&&(b.kind==='oven'||dishwasher||b.kind==='fridge'&&b.link==='fixed')?'':multi(q.bays,(b,i)=>act('kHardware','Frontali e posa'+(q.bays.length>1?' · '+bayTitle(q,i):''),'edit','outline hw-launch','data-bay="'+i+'"')))+
+        (hasFront(q)&&(b||q.sliding)?fieldK('gap','Fuga frontali',q.gap):'')+
+        (q.sliding||focused&&editableFronts(q)||b&&(b.kind==='oven'||dishwasher||b.kind==='fridge'&&b.link==='fixed')?'':multi(q.bays,(b,i)=>act('kHardware','Frontali e posa'+(q.bays.length>1?' · '+bayTitle(q,i):''),'edit','outline hw-launch','data-bay="'+i+'"')))+
         (dishwasher?'':(floorSides(q)?floorBottomLabel:selectK('bottomFit','Fondo',q.bottomFit,fits))+(isCradle(b)?'':selectK('topFit','Cielo',q.topFit,fits)))+
         (b?'':'<p class="note">Le quote manuali e i carichi dei ripiani rimasti si conservano. I ripiani in automatico si ridistribuiscono.</p>'))+
       (!q.base&&!dishwasher&&!isCradle(b)?section('Sospensione',hangingFields(q,ui,'k.')):'')+
@@ -331,8 +334,6 @@ export function kitchenController(ui,app){
         selectK('fastening','Serraggio',file.fastening||'manual',fasteningChoices(file))+camFields(file,selectK)+
         '<p class="note">Vale per tutti i moduli. '+fasteningHelp(file)+'</p>'+
         (fasteningText(result.model.connectors)?'<p class="note"><b>'+fasteningText(result.model.connectors)+'</b></p>':'')+
-        (q.base&&q.method==='domino'?ui.toggle('k.baseDomino','DOMINO nello zoccolo',q.baseDomino!==false)+
-          (!q.floorSides&&q.baseDomino!==false&&!q.builtin?ui.toggle('k.baseToBottom',q.plinth?.rails===1?'Giunta Z1 al fondo':'Giunta Z1 e Z2 al fondo',!!q.baseToBottom):''):'')+
         edgeFields(q,ui,'k.')))+
       positionFields(result.units[active])
   }
@@ -420,8 +421,7 @@ export function kitchenController(ui,app){
     const bottom='<div class="card k-card">'+layoutTools+(connectorNotice(model.connectors)?'<p class="note">'+connectorNotice(model.connectors)+'</p>':'')+(!blocked?cutView(layout,stock):'')+'</div>'
     const options='<div class="im-toolbar">'+act('kModel','Modello 3D','box','outline')+act('kPatterns','Composizioni modulari','layers','outline')+
       act('kIsland','Isola e piano','kitchen','outline')+act('kCovers','Coprizoccolo','box','outline')+
-      act('kJoin','Fondi moduli','joint','outline',one?'disabled':'')+act('kPosition','Disponi volumi','edit','outline')+
-      handleButton(act,'kHandleGroups')+slideButton(activeUnit.q,act,'kSlides')+gripButton(activeUnit.q,act,'kGrips')+openerButton(activeUnit.q,act,'kOpening')+'</div>'
+      act('kJoin','Fondi moduli','joint','outline',one?'disabled':'')+act('kPosition','Disponi volumi','edit','outline')+handlesButton(act,activeUnit.q,true)+slideButton(activeUnit.q,act,'kSlides')+openerButton(activeUnit.q,act,'kOpening')+'</div>'
     const joint=result.common.length?'<details class="im-common"><summary>'+safe(sharedSummary(result))+'</summary>'+
       planView(result)+(result.covers.length?planView(result,true):'')+
       table(['Pezzo comune','Descrizione','Taglio A × B × s','Quota'],multi(result.common,o=>'<tr>'+cell(o.id)+cell(safe(o.name))+cell([o.a,o.b,o.t].map(fmt).join(' × '))+cell(fmt(o.xyz[1]))+'</tr>'))+'</details>':''
@@ -505,7 +505,12 @@ export function kitchenController(ui,app){
   }
   function partition(button,add){
     const next=structuredClone(file),j=partitionSpace(button)
-    changePartition(next.modules[active].q,selectedBay,j,add?{}:null)
+    const q=next.modules[active].q
+    if(!add&&partitionInUse(q,partitionId(selectedBay,j))&&direct){
+      app.hideInspector()
+      return direct.items.open(measureContext(),partitionId(selectedBay,j),true)
+    }
+    changePartition(q,selectedBay,j,add?{}:null)
     commit(next)
     if(add)selectInside(partitionId(selectedBay,j))
   }
@@ -850,6 +855,12 @@ export function kitchenController(ui,app){
     },
     kInsideAdd:b=>apply(()=>partition(b,true)),kInsideRemove:b=>apply(()=>partition(b,false)),
     kInsidePick:b=>selectInside(b.dataset.id),
+    kMeeting:b=>apply(()=>meetingDialog(app,file.modules[active].q,+b.dataset.bay,q=>{
+      const next=structuredClone(file),old=file.modules[active].q
+      next.modules[active].q=q
+      if(q.bays.length!==old.bays.length)assemblyFrontLinks(next,old,active,insideIds())
+      commit(next)
+    })),
     kModuleStructure:()=>selectVano(active,selectedBay,selectedSpace,{inspect:true,editStructure:true}),
     kFronts:()=>selectVano(active,selectedBay,selectedSpace,{inspect:true,editStructure:false}),
     kFrontType:b=>apply(()=>frontChange('type',b.dataset.kind)),
@@ -879,7 +890,11 @@ export function kitchenController(ui,app){
       const next=structuredClone(file)
       next.modules[active].q=q;commit(next)
     })),
-    kHandleGroups:()=>apply(()=>positionHandles()),
+    kHandles:()=>apply(()=>handlesDialog(app,file.modules[active].q,q=>{
+      const next=structuredClone(file)
+      next.modules[active].q=q
+      commit(next)
+    },{profile:actions.kGrips,groups:()=>positionHandles(),local:()=>showDetails(false,true)},result.units[active].id)),
     kSelectHandles:()=>viewer?.toggleHandles(),
     kWheels:()=>apply(()=>showDetails(true)),
     kDetails:()=>apply(()=>showDetails()),
@@ -948,7 +963,7 @@ export function kitchenController(ui,app){
     endFeedback:()=>{if(direct?.fieldActive())selectQuote()},
     previewSide:height=>previewSide(file.modules[active].q,selectedBay,selectedSpace,height),
     inspectorTitle:()=>focused&&!structure&&!selection?'Modello completo':focused&&!structure&&editableFronts(file.modules[active].q)?'Vani e frontali':'Struttura modulo',
-    baseUnit:()=>{const {units}=ensure();return {...units[active],units,mode,locked:!!file.island?.finishedHeight&&underTop(units[active])}},
+    baseUnit:()=>{const {units}=ensure();return {...units[active],units,mode,selectedBay,locked:!!file.island?.finishedHeight&&underTop(units[active])}},
     saveUnit:(index,q)=>{
       ensure()
       const next=structuredClone(file)

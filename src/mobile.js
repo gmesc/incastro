@@ -23,7 +23,7 @@ import {round,fmt} from './misure.js'
 import {checkSupports,addPlinth,supportDefaults,checkPlinth,plinthDefaults} from './rinforzi.js'
 import {checkHanging,copyHanging,cleatWood,backOffset,suspension} from './sospensioni.js'
 import {specDefaults} from './compatibilita.js'
-import {frontPlan,frontSpan,frontDefaults,projection} from './posa.js'
+import {frontPlan,frontSpan,frontDefaults,projection,doorSizes,checkMeeting} from './posa.js'
 import {frontThickness,checkHardware,copyHardware,bayLayout,addDrawers,planHardware,hingeDefaults,drawerDefaults,concealedDefaults} from './ferramenta.js'
 export {round,fmt} from './misure.js'
 import {defaultDomino,checkDomino,planDomino,toolDefaults,switchDomino} from './domino.js'
@@ -337,6 +337,8 @@ function validateFields(p){
   checkPlinth(p,range)
   checkSupports(p,range)
   check(!p.base||p.base>=25,'Altezza zoccolo minima di progetto 25 mm. Inserisci 0 per toglierlo.')
+  const widths=widthsOf(p)
+  let x=p.t
   p.bays.forEach((b,i)=>{
     let prev=0
     for(const [j,y] of [...levelsOf(p,b),inside(p)].entries()){
@@ -344,13 +346,16 @@ function validateFields(p){
       check(round(y-prev)>=40,'Vano '+(i+1)+' troppo basso. Lascia almeno 40 mm di luce, riduci i ripiani o ripristina le quote uniformi.')
       prev=y+shelfT(p,b,j)
     }
-    const width=widthsOf(p)[i],innerD=innerDepth(p),f=frontPlan(p,b)
+    checkMeeting(p,i,range)
+    const width=widths[i],innerD=innerDepth(p),f=frontPlan(p,b),frame=bayFrame(p,i)
     const layout=bayLayout(p,i,width,levelsOf(p,b),innerD)
     if(f.door&&layout.leaves.some(z=>z.first<z.last))check(round(innerD-f.shelfInset)>=40,'Vano '+(i+1)+' · Il ripiano arretrato richiede almeno 40 mm utili.')
     for(const {doors,hand} of [...layout.leaves,...(b.drawers?[{doors:0}]:[])]){
-      const {start,stop,gap}=frontSpan(p,i,0,width,doors?'door':'drawer',doors,hand)
-      check(round(stop-start-(doors===2?gap:0))>0,'Vano '+(i+1)+' · Fughe troppo ampie per la larghezza del frontale.')
+      const face=doors?null:frontSpan(p,i,x,width,'drawer')
+      const valid=face?face.stop>face.start:doorSizes(p,i,x,width,doors,hand).every(d=>d.w>0)
+      check(valid,'Vano '+(i+1)+' · Controlla la larghezza delle ante e le fughe del frontale.')
     }
+    x=frame.last?p.t:round(x+width+frame.rightT)
   })
   return checkInteriors(p,range)
 }
@@ -472,11 +477,9 @@ function designBody(p,shop,custom,checkOnly=false){
     addDrawers(p,fit,x,drawer.start,drawer.stop,add)
     drawers.push(...fit.stack)
     for(const z of fit.leaves){
-      const face=frontSpan(p,i,x,width,'door',z.doors,z.hand)
-      const doorW=round((face.stop-face.start-(z.doors-1)*face.gap)/z.doors)
-      for(let j=0;j<z.doors;j++){
+      for(const [j,leaf] of doorSizes(p,i,x,width,z.doors,z.hand).entries()){
         const code=(i+1)+'.'+(z.offset+j+1)
-        const door=add('A'+code,'Anta '+code,'door',face.start+j*(doorW+face.gap),z.y,plan.doorZ,doorW,z.height,frontThickness(p),'F')
+        const door=add('A'+code,'Anta '+code,'door',leaf.x,z.y,plan.doorZ,leaf.w,z.height,frontThickness(p),'F')
         if(plan.door)door.inset=true
         door.bay=i
         door.space=z.first

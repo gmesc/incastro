@@ -15,7 +15,7 @@ const roles={
   divider:'separatore strutturale luce larghezza vano sinistra spessore profondità',
   partition:'divisorio verticale interno rientro arretramento profondità sinistra spessore',
   drawerSide:'sponda costa cassetto altezza profondità',drawerFace:'cassetto spessore frontale',
-  door:'anta battente spessore',base:'altezza zoccolo basamento',back:'retro schiena spessore'
+  door:'anta battente spessore larghezza',base:'altezza zoccolo basamento',back:'retro schiena spessore'
 }
 const clues={
   w:'larghezza totale esterna',h:'altezza totale esterna',d:'profondità totale esterna',t:'spessore pannello cassa',
@@ -39,7 +39,7 @@ export function requestedMode(role,query){
   if(role==='shelf'&&(has('quot')||has('alt')||has('fond')))return 'level'
   if(['divider','partition'].includes(role)&&(has('sini')||has('larg')||has('luce')))return 'left'
   if(has('prof')||has('rient')||has('arret'))return ['shelf','partition','divider'].includes(role)?'depth':'d'
-  if(has('larg'))return 'w'
+  if(has('larg'))return role==='door'?'doorWidth':'w'
   if(has('alt'))return 'h'
 }
 

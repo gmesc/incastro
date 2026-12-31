@@ -31,21 +31,24 @@ function projection(o,axis,c,draw){
   const loop=clipBevels(o,{axis,u,v},c,[o.xyz[u],o.xyz[v],o.xyz[u]+o.size[u],o.xyz[v]+o.size[v]])
   return loop.length<3?'':'<polygon data-tq-part="'+o.id+'" points="'+loop.map(draw).join(' ')+'"/>'
 }
-function front(p,m,s,bay,part,mode){
+function front(p,m,s,bay,part,mode,doors){
   const W=p.w*s,H=p.h*s
   const panels=m.parts.filter(q=>!q.drawer&&!['door','back','cleat'].includes(q.role)&&(q.role!=='base'||q.id==='Z1')&&
       (p.family!=='volume'||intersects(q,2,-p.d/2)))
     .sort((a,b)=>a.xyz[2]-b.xyz[2])
     .map(o=>projection(o,2,o.xyz[2]+o.size[2]/2,([x,y])=>[x*s,H-y*s])).join('')
   const openings=m.openings.filter(o=>!p.rows||o.row===m.openings[bay]?.row)
-  const lights=openings.every(o=>fits(o.width,s))?openings.map((o,i)=>
+  const faces=doors.map(o=>panel(o.xyz[0]*s,H-(o.xyz[1]+o.size[1])*s,o.size[0]*s,o.size[1]*s,o.id)).join('')
+  const lights=doors.length?doors.map(o=>fits(o.size[0],s)?
+    dimension(o.xyz[0]*s,0,o.size[0]*s,o.size[0],false,-1,'doorWidth.'+o.id):'').join(''):
+    openings.every(o=>fits(o.width,s))?openings.map((o,i)=>
     dimension(o.x*s,0,o.width*s,o.width,false,-1,i<openings.length-1?'left.D'+(m.openings.indexOf(o)+1):'')).join(''):''
   const left=part?.role==='partition'&&mode?.key==='left'?
     dimension((part.xyz[0]-mode.value)*s,H-(part.xyz[1]+part.size[1]/2)*s,mode.value*s,mode.value,false,1,'left.'+part.id):''
   const thick=part&&mode?.key==='thick'&&mode.axis===0?
     dimension(part.xyz[0]*s,H-(part.xyz[1]+part.size[1]/2)*s,part.t*s,part.t,false,1,'thick.'+part.id):''
   return `<g transform="translate(${(600-W)/2} ${(400-H)/2})">
-    ${panels}${lights}${left}${thick}
+    ${panels}${faces}${lights}${left}${thick}
     ${dimension(0,H,W,p.w,false,1,'w')}${dimension(0,H,H,p.h,true,-1,'h')}
     ${p.family?'':dimension(W,H-(p.base+p.t)*s,m.H*s,m.H,true)}
   </g>`
@@ -110,7 +113,8 @@ export function sheetViews(p,m,ui,{id,mode,bay:chosen}={}){
   const frontBay=p.bays.findIndex(b=>b.doors||b.drawers)
   const part=m.parts.find(o=>o.id===id)
   const bay=m.openings[chosen]?chosen:Math.max(0,frontBay)
-  const cut=part&&!p.family&&(part.drawer||['partition','divider','shelf'].includes(part.role))
+  const doors=mode?.key==='doorWidth'?m.parts.filter(o=>o.id===id||o.id===mode.partner).sort((a,b)=>a.xyz[0]-b.xyz[0]):[]
+  const cut=part&&!p.family&&(part.drawer||doors.length||['partition','divider','shelf'].includes(part.role))
   const sectionY=cut?part.xyz[1]+part.size[1]/2:null
   const rows=p.family?[
     ['Ingombro L × H × P',ui.dims(p.w,p.h,p.d)],
@@ -125,10 +129,12 @@ export function sheetViews(p,m,ui,{id,mode,bay:chosen}={}){
     ['Schiena',p.back?backName(p)+' · '+fmt(p.back):'Assente'],
     ['Zoccolo',p.base?fmt(p.base):'Assente'],
     ['Profondità utile',fmt(m.innerD)],
-    ['Luci da sinistra',m.openings.map(o=>fmt(o.width)).join(' · ')]
+    ['Luci da sinistra',m.openings.map(o=>fmt(o.width)).join(' · ')],
+    ...(doors.length?[[doors.length===2?'Larghezza ante':'Larghezza anta',doors.map(o=>fmt(o.size[0])).join(' · ')]]:[]),
+    ...(doors.length===2?[['Fuga centrale',fmt(doors[1].xyz[0]-doors[0].xyz[0]-doors[0].size[0])]]:[])
   ]
   return `
-      ${view(1,'Fronte',p.volume?'Sezione a metà profondità':frontBay===-1?'Prospetto':'Solo struttura','600 400',front(p,m,scale,bay,part,mode))}
+      ${view(1,'Fronte',p.volume?'Sezione a metà profondità':doors.length?doors.map(o=>o.id).join(' · '):frontBay===-1?'Prospetto':'Solo struttura','600 400',front(p,m,scale,bay,part,mode,doors))}
       ${view(2,'Fianco',p.table?'Sezione sulla gamba':p.volume?'Sezione in mezzeria':cut?'Sezione · '+part.id:'Sezione del vano '+(bay+1),'400 400',side(p,m,scale,bay,part,mode))}
       ${view(3,'Pianta',p.table?'Sotto il piano':p.volume?'Sezione a metà altezza':cut?'Sezione · '+part.id:'Sezione sotto il cielo','600 200',plan(p,m,scale,sectionY))}
       <figure>${caption(4,'Dati costruttivi','mm')}

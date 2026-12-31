@@ -67,8 +67,13 @@
 .km-gaps{margin-top:12px}
 .km-gaps summary{cursor:pointer;font-size:14px;font-weight:550;padding:4px 0}
 .km-panel button.outline{width:100%;margin-top:12px}
-.km-panel [data-act=kGrips]{margin:4px 0 9px}
 .km-panel .km-clear{color:#943b1c}
+.km-handles{display:flex;gap:7px}
+.km-panel .km-handles button.outline{flex:1;min-width:0;white-space:normal;line-height:1.2;padding:7px;height:auto;min-height:44px}
+.km-panel .km-handles button svg{flex-shrink:0}
+.km-behind .dq-inside{padding:0}
+.km-panel .km-behind h3{display:none}
+.km-panel .meet-link button.outline{margin:0}
 .km-view .k-fallback [data-vano],.km-view .k-fallback [data-part]{cursor:pointer}
 @media(max-width:980px){
   .km-tools{padding:10px 10px 0}

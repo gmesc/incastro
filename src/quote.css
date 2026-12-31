@@ -324,3 +324,22 @@
   #finder .find-help{display:none}
   #findList{max-height:min(45dvh,calc(100dvh - 192px))}
 }
+
+.meet-link{display:grid;gap:4px;margin:9px 0 12px}
+.meet-link small{color:var(--sub);font-variant-numeric:tabular-nums}
+#ixMeeting .meet-layout{display:grid;grid-template-columns:1fr 1.15fr;align-items:center;gap:22px}
+#ixMeeting .meet-edit,#ixMeeting [data-linked]:not([hidden]){display:grid;gap:12px;min-width:0}
+#ixMeeting .ix-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;margin:0}
+#ixMeeting .ix-grid button{width:100%;padding-inline:3px}
+#ixMeeting .meet-view{min-width:0;text-align:center;line-height:1.55;font-size:14px;font-variant-numeric:tabular-nums}
+#ixMeeting svg{display:block;width:100%;max-width:390px;margin:0 auto 6px;fill:#183c53;text-anchor:middle;font:600 12px system-ui}
+#ixMeeting .meet-help{color:var(--sub);font-size:13px;margin:0}
+@media(max-width:730px){#ixMeeting .meet-layout{grid-template-columns:minmax(0,1fr);gap:10px}#ixMeeting svg{max-height:124px}#ixMeeting .meet-view{font-size:13px}}
+
+#ixHandles .handle-base,#ixHandles .handle-path{display:flex;align-items:end;gap:14px}
+#ixHandles .handle-base label{flex:1}
+#ixHandles [data-base-hint],#ixHandles .handle-path span{color:var(--sub);font-size:13px;line-height:1.45}
+#ixHandles .handle-path{align-items:center;margin-top:12px}
+#ixHandles .handle-path button{flex:0 0 170px}
+#ixHandles h3{margin:18px 0 0;border-top:1px solid var(--line);padding-top:16px}
+@media(max-width:540px){#ixHandles :is(.handle-base,.handle-path){display:grid;grid-template-columns:1fr;gap:6px}}

@@ -1,7 +1,7 @@
 import {fmt,round} from './misure.js'
 import {plinthControl} from './officina.js'
-import {baseReference,plinthFields,supportFields,plinthSummary,supportStats} from './rinforzi.js'
-import {familyFields,edgeFields} from './progetti-ui.js'
+import {settingLink,constructionLink} from './rinvii.js'
+import {plinthFields,supportFields,plinthSummary,supportStats} from './rinforzi.js'
 import {familyCaption} from './famiglie.js'
 import {isHanging} from './sospensioni.js'
 import {isWall} from './cucina.js'
@@ -13,7 +13,7 @@ const wheels=p=>p.details?.find(d=>d.id==='casters')
 export const baseName=p=>wheels(p)?'Ruote':p.table?'Piedi':p.volume?'Base':'Zoccolo'
 const suspended=(p,k)=>isHanging(p)||k&&isWall(k.type)
 export function baseFields(p,ui,k){
-  const {section,field,toggle,select,act}=ui
+  const {section,toggle,select,act}=ui
   const key=k?'k.':''
   const module=k?section('Modulo',select('baseModule','Mobile',k.index,k.units.map(u=>[u.index,esc(u.id+' · '+u.q.name)]))+
     (p.family?'':'<p class="note">Le misure valgono per il modulo selezionato. '+(k.mode==='shell'&&!k.locked?'Altezza cassa fissa.':'Altezza totale fissa.')+'</p>')+
@@ -22,13 +22,13 @@ export function baseFields(p,ui,k){
   if(p.family){
     const group=p.table?'Sottostruttura':'Forma della base'
     if(k)return module+section(group,act('kEdit','Modifica '+k.id+' nel mobile','edit','outline'))
-    return section(group,familyFields(p,ui))+section('Giunzioni',edgeFields(p,ui))
+    return section(group,constructionLink(p,act))
   }
   if(suspended(p,k))return module+section('Sospensione','<p class="note">Il pensile è sospeso. Lo zoccolo è disattivato.</p>')
-  if(p.builtin?.kind==='dishwasher')return module+section('Vano libero',field(key+'base','Sotto il frontale',p.base))
+  const height=settingLink(act,k?'structure':'build',key+'base','Altezza · '+fmt(p.base)+' mm')
+  if(p.builtin?.kind==='dishwasher')return module+section('Vano libero',height)
   return module+section('Appoggio',toggle(key+'hasBase','Con zoccolo',!!p.base)+
-    (k?(k.locked?'<p class="note">Altezza fissata dal piano PT1.</p>':select('k.mode','Mantieni',k.mode,[['shell','Altezza cassa'],['outer','Altezza totale']])):baseReference(p,toggle))+
-    (p.base?field(key+'base','Altezza zoccolo',p.base)+plinthControl(p,toggle,key)+plinthFields(p,ui,key):''))+
+    (p.base?height+plinthControl(p,toggle,key)+plinthFields(p,ui,key):''))+
     (p.base?section('Rinforzi interni',supportFields(p,ui,key))+
       section('Giunzioni',(p.method==='domino'?toggle(key+'baseDomino','DOMINO nello zoccolo',p.baseDomino!==false)+
         (!p.floorSides&&p.baseDomino!==false?toggle(key+'baseToBottom',p.plinth?.rails===1?'Giunta Z1 al fondo':'Giunta Z1 e Z2 al fondo',!!p.baseToBottom):''):'<p class="note">Giunti DOMINO disattivati.</p>')+

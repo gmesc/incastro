@@ -11,6 +11,11 @@ page.on('pageerror',e=>{errors.push(e.message);console.error(e.message,e.stack?.
 page.on('console',e=>{if(e.type()==='error')console.error(e.text().slice(0,220))})
 page.setDefaultTimeout(18000)
 const $=s=>page.locator(s),click=s=>$(s+':visible').first().click()
+const local=async()=>{
+  if(!await $('#workspace[data-tool=shelves]').count())await click('#tools [data-tool=shelves]')
+  await click('[data-act=handles]')
+  await click('#ixHandles [data-ix=local]')
+}
 const open=async()=>{
   if(!await $('#workspace[data-tool=build]').count())await click('#tools [data-tool=build]')
   await click('[data-act=details]')
@@ -28,13 +33,13 @@ try{
   const cabinet=hardwareExample()
   await $('#input').setInputFiles({name:'Prova.incastro.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(cabinet))})
   await page.waitForFunction(name=>document.getElementById('projectName').textContent===name,cabinet.name)
-  await open()
+  await local()
   await $('#ixDetails [aria-label="Ante chiuse, dettaglio sulla fuga"]').waitFor()
   await snap('dialog')
   await save()
   assert.equal((await stored()).details[0].id,'circle')
   await snap('circle')
-  await open()
+  await local()
   await $('#ixDetails [name=edit]').selectOption('0')
   await $('#ixDetails [name=id]').selectOption('corner')
   await save()
@@ -51,8 +56,8 @@ try{
   q.details=[initialDetail('hidden','V1.1'),initialDetail('vent','S1'),initialDetail('cable','R3.1')]
   await $('#input').setInputFiles({name:'Prova.incastro.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(q))})
   await page.waitForFunction(()=>document.getElementById('projectName').textContent==='Prova accessori')
-  await open()
-  await $('#ixDetails [name=group]').selectOption('2')
+  await click('#tools [data-tool=build]')
+  await click('[data-act=wheelLibrary]')
   await save()
   assert.equal((await stored()).details[3].id,'casters')
   await click('[data-act=aperture]')

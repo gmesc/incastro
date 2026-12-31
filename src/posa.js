@@ -1,7 +1,7 @@
 import {round} from './misure.js'
 import {bayFrame} from './struttura.js'
 import {openerGap} from './aperture.js'
-import {doorHand} from './spazi.js'
+import {doorHand,frontZones} from './spazi.js'
 
 // Z = 0 è il bordo anteriore della struttura. Un frontale sovrapposto
 // termina a Z = s, uno interno termina a Z = 0. La luce è tra i montanti.
@@ -39,7 +39,51 @@ export function frontSpan(p,i,x,width,style,doors=p.bays[i].doors,hand=doorHand(
   const door=style==='door',pair=doors===2,right=hand==='dx'
   const leftGap=door&&(pair||!right)?f.hinge:f.side
   const rightGap=door&&(pair||right)?f.hinge:f.side
-  return {start:round(x+leftGap),stop:round(x+width-rightGap),gap:f.between}
+  let start=x+leftGap,stop=x+width-rightGap
+  if(door&&doors===1){
+    const l=p.bays[i-1]?.meeting,r=b.meeting
+    if(l)start=x-bayFrame(p,i).leftT/2+l.offset+(l.gap||p.gap)/2
+    if(r)stop=x+width+bayFrame(p,i).rightT/2+r.offset-(r.gap||p.gap)/2
+  }
+  return {start:round(start),stop:round(stop),gap:f.between}
+}
+// L'asse della fuga segue il divisore anche al variare delle luci dei vani.
+export function continuousDoors(b,n){
+  if(!b)return false
+  const zones=frontZones(b),z=zones[0]
+  return zones.length===1&&z.doors===n&&z.first===0&&z.last===b.n
+}
+export function across(p,i){
+  const a=p.bays[i],b=p.bays[i+1]
+  return !p.sliding&&!p.family&&!p.builtin&&continuousDoors(a,1)&&continuousDoors(b,1)&&
+    !bayFrame(p,i).last&&inset(a,'door')&&inset(b,'door')&&
+    doorHand(a,frontZones(a)[0])==='sx'&&doorHand(b,frontZones(b)[0])==='dx'
+}
+export function trimMeetings(p){
+  for(const [i,b] of p.bays.entries()){
+    if(b.meeting&&!across(p,i))delete b.meeting
+    if(b.leafOffset&&!continuousDoors(b,2))delete b.leafOffset
+  }
+}
+export function checkMeeting(p,i,range){
+  const b=p.bays[i],link=b.meeting
+  if(link!==undefined){
+    if(!link||!across(p,i))throw Error('Separa prima le ante sul divisore D'+(i+1)+'. Servono due ante a filo con cerniere esterne nella stessa fila.')
+    range(link.gap,0,50,'Fuga centrale')
+    range(link.offset,-25,25,'Spostamento fuga',.001)
+    if(2*Math.abs(link.offset)+(link.gap||p.gap)>=bayFrame(p,i).rightT)
+      throw Error('La fuga deve restare dentro il divisore D'+(i+1)+'. Riduci la fuga o centra le ante.')
+  }
+  if(b.leafOffset!==undefined){
+    range(b.leafOffset,-3000,3000,'Spostamento fuga',.001)
+    if(!continuousDoors(b,2))throw Error('Ripristina le larghezze delle due ante prima di dividere il frontale.')
+  }
+}
+export function doorSizes(p,i,x,width,n,hand){
+  const {start,stop,gap}=frontSpan(p,i,x,width,'door',n,hand)
+  if(n===1)return [{x:start,w:round(stop-start)}]
+  const w=round((stop-start-gap)/2+(p.bays[i].leafOffset||0)),second=round(start+w+gap)
+  return [{x:start,w},{x:second,w:round(stop-second)}]
 }
 export function frontSummary(p){
   if(p.sliding)return 'Scorrevoli interne · '+p.sliding.count+' ante'

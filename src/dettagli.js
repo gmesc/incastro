@@ -79,7 +79,7 @@ register(2,{
  ceilingRail:['Asta sotto un piano','horizontal',{length,diam:def('Ø asta',25,10,55),x,
    offset:def('Centro dal fronte',200,20,1600),drop:def('Asse sotto il piano',90,35,300)}],
  sideShelves:['Ripiani laterali','bay',{length:def('Larghezza',220,100,1500),thick,depth:def('Profondità',220,80,900),
-   edge:['Lato','right',{left:'Sinistra',right:'Destra'}],start:def('Primo ripiano dal basso',120,85,3600),
+   edge:['Appoggio','right',{left:'Fianco sinistro',right:'Fianco destro',partitionLeft:'Separatore · lato sinistro',partitionRight:'Separatore · lato destro'}],start:def('Primo ripiano dal basso',120,85,3600),
    step:def('Passo verticale',298,40,1200),count:def('Ripiani',1,1,8),setback:def('Rientro dal fronte',60,25,1000)}],
  desk:['Scrittoio regolabile','bay',{thick,step,level}],
  opener:['Apertura a pressione','door',openerParams]

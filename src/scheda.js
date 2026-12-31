@@ -7,9 +7,9 @@ import {isBackJoint,passNote,hasBackDomino} from './schiena.js'
 import {references,startOf} from './giunti-pannelli.js'
 import {shelfCheck} from './verifiche.js'
 import {design} from './mobile.js'
-import {plinthDefaults,plinthDimensions} from './rinforzi.js'
+import {settingLink} from './rinvii.js'
 import {sizesFor,machineFor,xlDiameters,markLabels,inventoryText,availableProfiles,diameters,edgeReference,playOf} from './domino.js'
-import {fmt,loadAction} from './misure.js'
+import {fmt,loadCaption} from './misure.js'
 import {depthChoices,locatingChoices} from './impostazioni-domino.js'
 
 const dec=v=>fmt(Math.round(v*10)/10)
@@ -29,27 +29,21 @@ const title=(j,n)=>'G'+(n+1)+'  ·  '+j.edge+' '+j.end+' → '+j.face+' '+j.side
 export function dominoFields(p,m,{section,select,field,toggle,act,count}){
   const d=p.domino,back=hasBackDomino(p),on=p.method==='domino'||back,auto=d.mode==='auto'||p.method==='none'
   const types=availableProfiles(p),xl=d.machine==='xl'
-  const z=p.plinth||plinthDefaults()
   return (p.corrections?act('resetCorrections','Rimuovi correzioni locali','reset','outline'):'')+section('Festool '+machineFor(d),select('method',back?'Scocca':'Sistema',p.method,[['domino','DOMINO'],['none','Nessuno']])+
     (p.family?'':select('fastening','Serraggio',p.fastening||'manual',fasteningChoices(p))+camFields(p,select)+'<p class="note">'+fasteningHelp(p)+'</p>')+
     (back&&p.smartBack?'<p class="note">Giunti automatici per i soli pannelli a DOMINO e i loro appoggi.</p>':back?'<p class="note">Giunti S1 automatici sui quattro lati, indipendenti da quelli della scocca.</p>':'')+
-    (on?select('domino.machine','Fresatrice',d.machine,[['domino','DF 500'],['xl','DF 700 XL']])+select('domino.wood','Tassello',d.wood,[['beech','Faggio'],['sipo','Sipo']])+(p.method==='none'?'':select('domino.mode','Scelta',d.mode,[['auto','Automatica'],['manual','Manuale']]))+
-      (auto?'':select('domino.size','Tassello',d.size,sizesFor(d).map(o=>[o.key,o.label]))+
+    (on?select('domino.machine','Fresatrice',d.machine,[['domino','DF 500'],['xl','DF 700 XL']])+select('domino.wood','Legno tassello',d.wood,[['beech','Faggio'],['sipo','Sipo']])+(p.method==='none'?'':select('domino.mode','Scelta',d.mode,[['auto','Automatica'],['manual','Manuale']]))+
+      (auto?'':select('domino.size','Misura tassello',d.size,sizesFor(d).map(o=>[o.key,o.label]))+
         count('count','Per giunto',p.count,2,12))+
       '<div class="machine"><b>'+(m.inventory.length?inventoryText(m.inventory)+' mm':m.issues.length?'Tracciatura sospesa':'Nessuna mortasa prevista')+'</b>'+
       '<small>'+(types.length?'Formati per '+mm(p.t)+' · '+types.map(o=>o.key.replace('x','×')).join(', '):'Rivedi spessore e frese')+'</small></div>':'')+
-    (p.family||p.rows||p.smartBack?'':toggle('fixed','Ripiani fissi',p.fixed))+(p.base&&p.method==='domino'?toggle('baseDomino','DOMINO nello zoccolo',p.baseDomino!==false)+
-      (!p.floorSides&&p.baseDomino!==false&&m.parts.some(o=>o.id==='B1')?
-        toggle('baseToBottom',p.plinth?.rails===1?'Giunta Z1 al fondo':'Giunta Z1 e Z2 al fondo',!!p.baseToBottom):'')+
-      (p.baseDomino!==false&&z.rails!==1?
-        field('plinth.'+(z.mode==='flush'?'flushRear':'rear'),'Rientro Z2 dal retro',plinthDimensions(p).rear)+
-        (m.rearSuggestion?act('rearClearance','Prova '+mm(m.rearSuggestion)+' dal retro','ruler','outline'):''):''):''))+
+    (p.base&&p.method==='domino'&&!p.family&&!p.details?.some(d=>d.id==='casters')?settingLink(act,'plinth','baseDomino','Giunti dello zoccolo')+
+      (m.rearSuggestion?act('rearClearance','Prova '+mm(m.rearSuggestion)+' dal retro','ruler','outline'):''):''))+
     (on?section('Frese disponibili','<div class="dfBits">'+(xl?xlDiameters:diameters).map(v=>'<label><input type="checkbox" data-field="domino.'+(xl?'xl':'bit')+v+'" aria-label="Fresa Ø '+v+' mm" '+(d[(xl?'xl':'bit')+v]?'checked':'')+'><span>Ø '+v+'</span></label>').join('')+
       '</div><p class="note">Lascia attivi solo i diametri che possiedi. '+(xl?'Frese dedicate alla DF 700 XL.':'Ø 4 richiede la fresa corta dedicata.')+'</p>')+
-      section(p.family?'Pannelli':'Pannelli e carichi',field('t','Spessore',p.t)+field('d','Profondità',p.d)+
-      (p.family?'':field('load.kg','Carico generale',p.load.kg,'','kg')+field('load.rho','Densità',p.load.rho,'','kg/m³')+
-      '<p class="note">Il peso proprio si aggiunge al carico. Gli stessi dati alimentano l’analisi della freccia.</p>')+
-      '<div class="dfLine">'+loadAction(p,act)+act('toAnalysis','Analisi','chart','link')+'</div>')+
+      section(p.family?'Pannelli':'Pannelli e carichi',settingLink(act,'material','t','Spessore · '+mm(p.t))+
+        settingLink(act,'sizes','d','Profondità · '+mm(p.d))+
+        (p.family?'':settingLink(act,'analysis','load.kg','Carico · '+loadCaption(p))))+
       section('Regolazioni e tracciatura',
       select('domino.depthMode','Ripartizione affondi',d.depthMode||'balanced',depthChoices)+
       '<p class="note">La scelta equilibrata usa la coppia di tacche più simmetrica che entra nei due pezzi. L’altra dà priorità alla mortasa meno profonda in faccia.</p>'+

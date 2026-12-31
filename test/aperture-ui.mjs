@@ -33,7 +33,7 @@ async function drag(selector,dx,dy,cancel=false){
 }
 async function grip(){
   await startDoor('Fondello e passante')
-  await find('presa fresata','#ixGrip')
+  await find('presa fresata','#ixHandles');await click('#ixHandles [data-ix=profile]')
   const original=await project()
   const axis=k=>'#ixGrip [data-grip-axis='+k+']'
   await gf('finish').selectOption('green')
@@ -66,7 +66,7 @@ async function grip(){
   assert.deepEqual([r.type,r.width,r.depth,r.edge,r.shift,r.finish],['pocket',width-.5,depth,edge,shift,'green'])
   assert.equal(design(saved).parts.find(o=>o.id==='A1.1').recess.under,6)
   await tool('shelves')
-  await click('#settings [data-act=grip]')
+  await click('#settings [data-act=handles]');await click('#ixHandles [data-ix=profile]')
   await gf('depth').fill('1');await tick()
   assert.ok(await g('[type=submit]').isDisabled())
   await g('[data-ix=through]').click()
@@ -80,8 +80,8 @@ async function grip(){
 
 async function localGrip(){
   await startDoor('Presa locale')
-  await tool('build')
-  await click('[data-act=details]:visible')
+  await tool('shelves')
+  await click('#settings [data-act=handles]');await click('#ixHandles [data-ix=local]')
   const d=k=>loc('#ixDetails [name='+k+']')
   await d('id').selectOption('hole')
   await d('diam').fill('42');await tick()
@@ -93,6 +93,7 @@ async function localGrip(){
   await click('#ixDetails [type=submit]');await tick()
   const saved=await project()
   assert.equal(saved.details[0].finish,'rust')
+  await tool('build')
   await click('[data-act=details]:visible')
   await d('group').selectOption('2')
   await d('id').selectOption('opener')
@@ -239,7 +240,7 @@ async function mobile(){
   assert.equal(saved.details.length,2)
   assert.ok(saved.details.every(v=>v.product==='ikeaUtrusta'&&v.offset===57&&v.play===3.5))
   await startDoor('Profilo su telefono')
-  await find('gola','#ixGrip')
+  await find('gola','#ixHandles');await click('#ixHandles [data-ix=profile]')
   assert.ok(await g('[data-grip-axis=depth]').isVisible())
   await tap('#ixGrip [data-ix=face]')
   assert.ok(await g('[data-grip-axis=center]').isVisible())

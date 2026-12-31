@@ -1,3 +1,4 @@
+import {trimMeetings} from './posa.js'
 import {frontZones,doorHand} from './spazi.js'
 
 export const changed=(ids,id)=>ids.has(id)?ids.get(id):id
@@ -78,6 +79,7 @@ export function frontChanges(previous,q,bay){
 }
 
 export function frontLinks(previous,q,bay){
+  trimMeetings(q)
   const ids=frontChanges(previous,q,bay)
   if(ids.size){
     if(q.details){

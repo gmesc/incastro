@@ -9,7 +9,8 @@ import {parameterPanel} from './riscontro-parametri.js'
 import {directEditor} from './quote3d.js'
 import {singleUnit,editContext,dimensionDraft} from './quote-modello.js'
 import {fieldTitle} from './guida-quote.js'
-import {changePartition,partitionId} from './interni.js'
+import {changePartition,partitionId,partitionInUse} from './interni.js'
+import {meetingDialog} from './battuta-ui.js'
 import {partitionSpace,insideControls} from './interni-ui.js'
 import {routeLabel,discardCorrections} from './cave.js'
 import {fleetDefaults} from './parco.js'
@@ -54,7 +55,8 @@ import {exportOBJ,encodeCSV} from './scambio.js'
 import {compare} from './assistente.js'
 import {assistantPage,assistantFields,assistantDetails,comparisonRows,comparisonMethod} from './confronto.js'
 import {basePage,baseFields,baseName} from './base-ui.js'
-import {supportFields,setSupport,setPlinth,plinthFields,toggleHeight,setBaseHeight,baseReference} from './rinforzi.js'
+import {settingLink,constructionLink} from './rinvii.js'
+import {setSupport,setPlinth,toggleHeight,setBaseHeight,baseReference} from './rinforzi.js'
 import {hangingFields,isHanging,setHanging} from './sospensioni.js'
 import {sideboardExample,backComparison,frontExample} from './esempi-schiena.js'
 import {chooseBack} from './configuratore.js'
@@ -65,20 +67,22 @@ import {setBackMode,dominoMode} from './schiena.js'
 import {frontLinks} from './riferimenti-pezzi.js'
 import {mixedExample,changeHand} from './scelta-spazi.js'
 import {handText,hinged,zoneAt} from './spazi.js'
-import {handleList,handleOptions,handleNote} from './maniglie.js'
-import {construction,plinthControl,backType,grooveFields,checkFields,analysisPage,groovePage} from './officina.js'
+import {handleList,handleNote} from './maniglie.js'
+import {construction,backType,grooveFields,checkFields,analysisPage,groovePage} from './officina.js'
 import {plan} from './tagli.js'
 import {kerfText,passText,sawWork} from './seghe.js'
 import {drawing} from './tavola.js'
 import {workTools} from './strumenti.js'
 import {gripCells,gripHead,gripNote} from './prese.js'
 import {slidingDialog,slideButton} from './scorrevoli-ui.js'
-import {groupDialog,handleButton} from './gruppi-prese-ui.js'
+import {handlesButton,handlesDialog} from './maniglie-ui.js'
+import {doorPair} from './battuta.js'
+import {groupDialog} from './gruppi-prese-ui.js'
 import {detailButton,detailDialog} from './dettagli-ui.js'
 import {detailNote,profileRows} from './tavola-dettagli.js'
 import {boreCount,edgeBores,openers,boreSize} from './aperture.js'
 import {openerDialog,openerButton} from './aperture-ui.js'
-import {gripButton,gripDialog,eligible as gripEligible} from './prese-ui.js'
+import {gripDialog} from './prese-ui.js'
 import {kitchenController} from './moduli.js'
 import {drawingController} from './schedetecniche.js'
 import {book} from './stampa.js'
@@ -259,8 +263,8 @@ function showOpening(opts={}){
     if(tab==='model')highlight(o.id)
   },{target:sel,bay,...opts})
 }
-function showDetails(wheels=false){
-  detailDialog({modal,close:()=>$('dialog').close()},p,q=>update(q),sel,{group:positionHandles,wheels,opening:showOpening})
+function showDetails(wheels=false,handles=false){
+  detailDialog({modal,close:()=>$('dialog').close()},p,q=>update(q),sel,{group:positionHandles,wheels,handles,opening:showOpening})
 }
 function hardwareLinks(b){
   const items=hardwareWork(m).filter(h=>h.bay===bay&&!h.mount&&!['hanger','threaded'].includes(h.kind))
@@ -278,8 +282,7 @@ function hardwareLinks(b){
   const demo=itemsMenu?'<label class="hw-demo">Prova l’apertura'+itemsMenu+'</label>':''
   const range=(hasFront(p)||m.parts.some(o=>o.travel))&&scene?'<div class="hw-row"><label class="hw-slide">'+(demo?'Corsa':'Apertura')+
     '<input id="hwSlide" type="range" min="0" max="100" value="'+(flags.aperture||0)+'"><span>'+(flags.aperture||0)+'%</span></label></div>':''
-  const handles=hasFront(p)?handleButton(act)+
-    (b?.doors||b?.drawers?gripButton(p,act):'')+(b?.doors?openerButton(p,act):''):''
+  const handles=handlesButton(act,p)+(b?.doors?openerButton(p,act):'')
   return (demo?demo+range+handles+info:handles+info+range)+openerInfo
 }
 function hardware(b,source=p,notes=[]){
@@ -359,23 +362,23 @@ function props(name=$('workspace').dataset.tool){
   if(name!=='build')return opening+toolFields(name)
   if(p.family)return section('Dettagli',detailButton(act,p)+(m.detailIssue?warn(esc(m.detailIssue)):''))+familyFields(p,ui)+section('',edgeFields(p,ui))
   if(b?.kind==='dishwasher')return opening+section('Montaggio',construction(p,ui)+field('base','Altezza zoccolo',p.base)+field('gap','Fuga frontale',p.gap))
-  return opening+section('Dettagli',handleButton(act)+act('wheelLibrary','Ruote per mobili…','edit','outline hw-launch')+detailButton(act,p)+(m.detailIssue?warn(esc(m.detailIssue)):'')+'<p class="note">Maniglie, giunti a vista e accessori</p>')+section('Costruzione',
+  return opening+section('Dettagli',act('wheelLibrary','Ruote per mobili…','edit','outline hw-launch')+detailButton(act,p)+(m.detailIssue?warn(esc(m.detailIssue)):'')+'<p class="note">Giunti a vista e accessori</p>')+section('Costruzione',
     '<div class="sideMeasures">'+measureList(p,m)+depthBudget(p,m)+'</div>'+
     (p.details?.some(d=>d.id==='casters')?'<p class="note">Ruote · '+fmt(p.base)+' mm. Regola il gruppo in Dettagli.</p>':
-      field('base','Altezza zoccolo',p.base)+baseReference(p,toggle)+plinthControl(p,toggle)+plinthFields(p,ui)+supportFields(p,ui))+
+      field('base','Altezza zoccolo',p.base)+baseReference(p,toggle)+settingLink(act,'plinth','hasBase','Zoccolo, rinforzi e giunzioni'))+
     construction(p,ui)+backType(p,ui,m)+
     (openCase(b)?'':hangingFields(p,ui)+act('toGroove','Scanalature OF 1400','groove','link'))+
     edgeFields(p,ui))+
     section('Montaggio',(b?'':p.rows||p.smartBack?'<p class="note">I ripiani di questa struttura sono fissi.</p>':select('fixed','Ripiani',+p.fixed,[[1,'Fissi'],[0,'Mobili']]))+
-      select('handle','Maniglia predefinita',p.handle||'none',handleOptions)+gripButton(p,act)+openerButton(p,act)+slideButton(p,act)+
+      (b?handlesButton(act,p)+openerButton(p,act):'')+slideButton(p,act)+
       (m.sliding?'<p class="note">'+esc(m.sliding.text)+'</p>':'')+
-      (m.recessIssues?.length?warn(esc(m.recessIssues[0])):'')+(hasFront(p)?field('gap','Fuga frontali',p.gap):''))
+      (m.recessIssues?.length?warn(esc(m.recessIssues[0])):'')+(hasFront(p)&&(b||p.sliding)?field('gap','Fuga frontali',p.gap):''))
 }
 function shop(){
   const s=stock()
   const mixed=s.saw==='mixed',usage=sawWork(layout,s)
   return section('Foglio standard',field('stock.w','Lunghezza',s.w)+field('stock.h','Larghezza',s.h)+field('stock.trim','Rifilo per lato',s.trim)+
-    '<p class="note">Utile '+dims(s.w-2*s.trim,s.h-2*s.trim)+' mm. Per lo Shop vale il formato della scheda. Il rifilo vale per tutti i fogli.</p>'+toggle('grain','Rispetta la vena',p.grain))+
+    '<p class="note">Utile '+dims(s.w-2*s.trim,s.h-2*s.trim)+' mm. Per lo Shop vale il formato della scheda. Il rifilo vale per tutti i fogli.</p>'+settingLink(act,'material','grain',p.grain?'Rispetta la vena · Sì':'Rispetta la vena · No'))+
     section('Sega','<div class="fits">'+select('stock.saw','Macchina',p.stock.saw,[['tsc','TSC 55 KEB'],['dewalt','DWE7492'],['mixed','TSC + DWE'],['compact','TSC + CSC SYS 50']])+'</div>'+
       (mixed?field('stock.tsc','Solco TSC',s.tsc)+(s.bench==='csc'?field('stock.csc','Solco CSC',s.csc):field('stock.dewalt','Solco DWE',s.dewalt))+field('estimate.benchMax','Al banco fino a',s.benchMax)+
         '<p class="note">Rifili e prima divisione con la TSC. Per i tagli successivi assegno il banco solo se il lato maggiore della sezione rientra nel limite scelto e la quota e il solco lo permettono.</p>'+
@@ -393,7 +396,7 @@ function shop(){
 }
 function jointProps(){
   return dominoFields(p,m,ui)+
-    section('Montaggio',(p.family?'':construction(p,ui))+edgeFields(p,ui))+
+    section('Montaggio',constructionLink(p,act))+
     section('Altri utensili',act('toGroove',p.family?'Fresatura':'Schiena e OF 1400','groove','link')+'<br>'+act('tools','Vedi utensili','settings','link'))
 }
 // Mantieni i campi nel DOM quando cambia una sola misura, così il passaggio
@@ -474,14 +477,23 @@ function findEntries(){
       add('bays','Vani','Modello · Numero e larghezze','colonne divisioni')
     }
     add('material','Materiali','Modello · Pannelli e venatura','colore essenza finitura',true,'material')
-    add('build','Struttura','Modello · Costruzione e montaggio','maniglie ruote dettagli accessori giunti')
+    add('build','Struttura','Modello · Costruzione e montaggio','ruote dettagli accessori giunti')
     for(const [place,title] of [['sizes','Misure esterne'],['material','Materiali'],['build','Struttura'],['bays','Vani']]){
       if(place!=='bays'||!p.family&&!p.builtin)panel(place,title,props(place))
     }
   }
   const modules=k?k.units:[singleUnit(p,m)]
-  if(gripEligible(k?.q||p))
-    add('grip','Presa fresata','Frontali · Prospetto e sezione','maniglia asola foro passante gola ritorno 45 gradi fondo colorato',false,'edit')
+  const current=k?.q||p
+  if(hasFront(current))add('handles','Maniglie e prese','Frontali · Predefinita, posizione e gruppi','maniglia pomolo presa fresata asola foro passante gola ritorno 45 gradi fondo colorato',true,'edit')
+  for(const [i] of current.bays.entries()){
+    const pair=doorPair(current,i)
+    if(pair?.index===i)rows.push({place:'meeting',bay:i,title:pair.across?'Ante e divisore '+pair.id:'Larghezza e fuga delle ante',
+      hint:'Vano '+(i+1)+(pair.across?' e '+(i+2):''),extra:'larghezza ante gap fuga centrale battuta unifica profondità separatore',icon:'ruler'})
+  }
+  if(!current.family&&!current.builtin&&!current.sliding&&hasFront(current)){
+    for(const [focusField,title] of [['gap','Fuga generale'],['frontT','Spessore ante'],['drawerFrontT','Spessore frontali cassetti']])
+      rows.push({place:'pose',title,focusField,hint:'Posa e ferramenta · '+(k?.id||'Mobile'),extra:'frontali modulo comune',icon:'ruler'})
+  }
   if(modules.some(u=>u.q.bays.some(b=>b.doors)&&!u.q.sliding)){
     add('opening','Apertura a pressione · TIP-ON e altri','Inserto e riscontro per anta','tipon blum hettich salice push magnete cricchetto ikea apertura chiusura',false,'doors')
     for(const [product,a] of Object.entries(openers))
@@ -506,7 +518,12 @@ function findSelect(hit,key){
   const {place,field,part,index,node}=hit
   if(node)return node.click()
   if(place==='opening')return showOpening({product:hit.product})
-  if(place==='grip')return inKitchen()?kitchen.actions.kGrips():actions.grip()
+  if(place==='pose'){
+    const active=inKitchen()?kitchen.baseUnit():null
+    return (active?kitchen.actions.kHardware:hardware)({dataset:{bay:active?.selectedBay??bay,focusField:hit.focusField}})
+  }
+  if(place==='handles')return inKitchen()?kitchen.actions.kHandles():actions.handles()
+  if(place==='meeting')return (inKitchen()?kitchen.actions.kMeeting:actions.meeting)({dataset:{bay:hit.bay}})
   if(place==='contents'){
     if(inKitchen()){
       if(tab!=='kitchen')navigate('kitchen')
@@ -700,6 +717,11 @@ function insideMenu(){
 function partition(button,add){
   try{
     const i=+button.dataset.bay,j=partitionSpace(button),q=structuredClone(p)
+    if(!add&&partitionInUse(q,partitionId(i,j))&&direct){
+      if(button.closest('dialog'))$('dialog').close()
+      if(smallScreen.matches)closeSide()
+      return direct.items.open(measureContext(),partitionId(i,j),true)
+    }
     changePartition(q,i,j,add?{}:null)
     if(update(q)){
       if(button.closest('dialog'))$('dialog').close()
@@ -1242,7 +1264,8 @@ function help(){
   '<p><b>Appoggi.</b> Aumentando lo zoccolo alzi la cassa. Attiva Blocca altezza totale per cambiare la luce interna a ingombro costante. Nelle composizioni scegli Cassa oppure Ingombro totale. I moduli che poggiano su quello modificato ne seguono lo spostamento. Il tratteggio indica quali si muovono.</p>'+
   '<p><b>Zoccolo.</b> Regola il rientro della traversa posteriore Z2 dal retro della cassa, anche con il fronte a filo. Per lo zoccolo a H scegli una sola traversa centrale parallela al fronte. Fianchi estesi porta i fianchi fino a terra. Controlla la pianta e premi il codice del pezzo per aprire la tavola.</p>'+
   '<p><b>Frontali e posa.</b> Dal modello premi il pulsante con i cursori in Ripiani o la matita sul ripiano o sul frontale. Seleziona il vano e lo spazio anche dal disegno. Profili e posa sono comuni al vano. In Struttura scegli Posiziona maniglie e prese per personalizzare gruppi di frontali. La presa generale resta sugli altri frontali. Applica registra le modifiche insieme.</p>'+
-  '<p><b>Prese.</b> In Presa fresata trascina il centro sul prospetto. In sezione sposta il bordo per la luce o il fondo per la profondità. Scegli un profilo a 45°, una gola o una presa passante. In Dettagli il colore serve anche a scegliere un fondello a filo. Prova l’appiglio e lo spessore residuo su uno scarto.</p>'+
+  '<p><b>Ante e divisori.</b> Con due ante a filo e cerniere esterne, scegli Ante e divisore per arretrarlo e regolare la fuga. In un vano con due ante aggiungi il separatore da Interni del vano.</p>'+
+  '<p><b>Maniglie e prese.</b> Apri Ripiani e frontali oppure Vani e frontali nel modello composto. In Presa fresata trascina il centro sul prospetto. In sezione sposta il bordo per la luce o il fondo per la profondità. Scegli un profilo a 45°, una gola o una presa passante. In Singolo o coppia il colore serve anche a scegliere un fondello a filo. Prova l’appiglio e lo spessore residuo su uno scarto.</p>'+
   '<p><b>Apertura a pressione.</b> Seleziona un’anta o cerca la marca o il codice. Scegli una o due ante. Regola il punto di pressione nel prospetto e controlla la luce in sezione. Premi il punto sul modello per aprire o richiudere. Verifica cerniere e dima prima della foratura.</p>'+
   '<p><b>Forature sospese.</b> Premi la segnalazione per vedere dove manca spazio. Prova la quota sulla sezione, confronta con Prima e applica. Nello Shop o nella scheda della ferramenta usa Cerca e scrivi “distanza dal bordo”. Il confronto nello Shop lascia invariato il progetto.</p>'+
   '<p><b>Shop → Editor ferramenta.</b> Inserisci prodotto, produttore, codice e prezzo. In Dima e ricalco scrivi le misure o apri un PDF o una scansione. Indica due punti di una quota nota, imposta l’origine e verifica la scala con una seconda quota. Ricalca i fori, la tazza o gli angoli dello scasso. Controlla le profondità dalla scheda. Con Salva nello Shop conservi le quote. In Progetto scegli il prodotto e regoli la posa. Le modifiche all’inventario lasciano intatti i progetti precedenti.</p>'+
@@ -1342,7 +1365,9 @@ function openProjectPath(options={}){
 }
 
 const actions={
+  goSetting:b=>findSelect({place:b.dataset.place,field:b.dataset.setting}),
   find:()=>finder({modal,entries:findEntries,select:findSelect}),
+  meeting:b=>meetingDialog({modal,close:()=>$('dialog').close()},p,+b.dataset.bay,next=>update(next)),
   insideMenu,insideAdd:b=>partition(b,true),insideRemove:b=>partition(b,false),insidePick:b=>{
     if(b.closest('dialog'))$('dialog').close()
     selectInside(b.dataset.id)
@@ -1357,7 +1382,9 @@ const actions={
     commit:next=>{if(next.format==='incastro-cucina')kitchen.commit(next);else if(!update(readProject(next)))throw Error('Modifica non applicata. Controlla le quote.')}}),
   sliding:()=>slidingDialog({modal,close:()=>$('dialog').close()},p,q=>update(q)),
   detailsCSV:()=>saveRows('Sagome',profileRows(m)),
-  handleGroups:()=>positionHandles(),
+  handles:()=>handlesDialog({modal,close:()=>$('dialog').close()},p,q=>update(q),{
+    profile:actions.grip,groups:()=>positionHandles(),local:()=>showDetails(false,true)
+  }),
   selectHandles:()=>scene?.toggleHandles(),
   wheelLibrary:()=>showDetails(true),
   details:()=>showDetails(),
@@ -1588,7 +1615,10 @@ function editBaseField(e){
   e.preventDefault()
   const key=(plinthKitchen?'k.':'')+panel.dataset.baseEdit
   const input=$('settings').querySelector('[data-field="'+key+'"]')
-  if(!input)return
+  if(!input){
+    if(panel.dataset.baseEdit==='base')findSelect({place:plinthKitchen?'structure':'build',field:key})
+    return
+  }
   if(smallScreen.matches)showPanel('settings')
   input.focus();input.select?.()
 }
