@@ -290,9 +290,14 @@ await test('9 · «Altro spessore» scritto e non confermato, poi uno spessore d
   assert.equal((await project()).back,9)
   await undo()
   assert.deepEqual(await project(),before)
-  // Il campo libero confermato con Invio resta una conferma a sé.
+  // Il campo libero confermato con Invio resta una conferma a sé, anche subito dopo un clic sul listino.
+  await section('scocca','material')
+  await $(root+'[data-do=sheet][data-value="t:24"]').click();await frames()
+  assert.equal((await project()).t,24)
   await field('t').fill('19');await field('t').press('Enter');await frames()
   assert.equal((await project()).t,19)
+  await undo()
+  assert.equal((await project()).t,24)
   await undo()
   assert.deepEqual(await project(),before)
 })

@@ -707,15 +707,17 @@ export function percorsoUnico(api){
   }
   // Uno spessore di listino premuto mentre il suo campo libero ha un valore scritto e non confermato:
   // vale il pulsante. Il campo perde il fuoco prima del clic e non deve confermare per conto suo.
-  let sheetKey=''
+  // `sheetField` è quel campo, se al momento della pressione ha il fuoco; tasti e clic chiudono il gesto.
+  let sheetField=null
   root.addEventListener('pointerdown',e=>{
-    const v=e.target.closest?.('[data-do=sheet]')?.dataset.value
-    sheetKey=v?v.slice(0,v.lastIndexOf(':')):''
+    const v=e.target.closest?.('[data-do=sheet]')?.dataset.value,at=document.activeElement
+    sheetField=v&&root.contains(at)&&at.dataset.decision===v.slice(0,v.lastIndexOf(':'))?at:null
   })
+  for(const type of ['keydown','click'])root.addEventListener(type,()=>{sheetField=null})
   root.addEventListener('change',e=>{
     if(!e.target.dataset.decision)return
     e.stopPropagation()
-    if(sheetKey&&e.target.dataset.decision===sheetKey){sheetKey='';e.target.value=e.target.defaultValue;return}
+    if(e.target===sheetField){sheetField=null;e.target.value=e.target.defaultValue;return}
     apply(e.target)
   })
   root.addEventListener('keydown',e=>{
