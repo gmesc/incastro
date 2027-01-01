@@ -294,7 +294,7 @@ export function secchiello(api){
       '<div class="decisionGrid" style="--cols:1"><label class="decisionField"><span>Pezzo</span><select data-paint="piece">'+
         pieces.map(o=>'<option value="'+esc(o.id)+'"'+(o.id===picked?' selected':'')+'>'+esc(o.id+' · '+o.name)+'</option>').join('')+'</select></label></div>'+
       '<div class="puActions" role="group" aria-label="'+(erasing?'Togli il colore dal pezzo scelto':'Colora il pezzo scelto')+'">'+[...faceKeys,'all'].map(k=>
-        '<button type="button" class="decisionCmd puQuiet" data-paint="stroke" data-value="'+k+'">'+esc(strokeName(chosen,k))+'</button>').join('')+'</div></details>':''
+        '<button type="button" class="decisionCmd" data-paint="stroke" data-value="'+k+'">'+esc(strokeName(chosen,k))+'</button>').join('')+'</div></details>':''
     const byHand='<section class="decisionGroup pcWay"><h3>'+icon('bucket',16)+'A mano · secchiello</h3>'+
       '<p class="decisionNote">Il pezzo si taglia dal foglio grezzo e si dipinge dopo: in distinta resta la nota «Da dipingere».</p>'+
       '<div class="pcScopes" role="group" aria-label="Il secchiello colora">'+scopes.filter(([k])=>k!=='vano'||bays).map(([k,name])=>
