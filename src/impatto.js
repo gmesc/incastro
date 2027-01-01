@@ -29,7 +29,7 @@ function panel(m,o){
   const slots=[]
   for(const h of seats)(h.round?holes:slots).push(stamp(trace(o,h)))
   const operations=o.operations?.map(v=>[v.variant,v.solids])
-  const shape=stamp([o.xyz,o.size,o.a,o.b,o.t,o.material,o.mat,o.offer,o.grain,o.blank,o.tint,o.recess,
+  const shape=stamp([o.xyz,o.size,o.a,o.b,o.t,o.material,o.mat,o.offer,o.grain,o.blank,o.tint,o.paint,o.recess,
     o.groove,o.routes,o.notches,o.cutouts,o.mitres,operations,holes.sort(),mortises,slots.sort()])
   const cuts=[]
   for(const op of o.operations||[])for(const v of op.solids)if(v.kind==='remove'){

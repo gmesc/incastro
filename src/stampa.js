@@ -107,7 +107,7 @@ function overview(p, m, layout) {
 function partsTable(p, parts, reference) {
   const rows = parts.map(q => {
     const ref = reference.get(q.id)
-    return `<tr data-print-piece="${escape(q.id)}">${tick}<td><b>${escape(q.id)}</b></td><td>${escape(q.name)}${q.mitres?.length?' · 45°':''}${p.finishes||p.mdfTint?'<br><small>'+escape(q.material)+' · '+(q.grain?'Vena su A':'Libera')+'</small>':''}</td>
+    return `<tr data-print-piece="${escape(q.id)}">${tick}<td><b>${escape(q.id)}</b></td><td>${escape(q.name)}${q.mitres?.length?' · 45°':''}${p.finishes||p.mdfTint||p.sheetTint?'<br><small>'+escape(q.material)+' · '+(q.grain?'Vena su A':'Libera')+'</small>':''}${q.finishNote?'<br><small>'+escape(q.finishNote)+'</small>':''}</td>
       <td>${cutLabel(q)}</td><td>${fmt(q.t)}</td><td>${axis[q.kind]}</td>
       <td>${ref.number}</td><td>${ref.rotated ? '90°' : '—'}</td></tr>`
   })
@@ -291,7 +291,7 @@ export function book(p, m, layout) {
   const firstLimit = 20 - m.openings.length - extraLines - notes - 3 * m.issues.length
   let capacity = Math.max(1,firstLimit-(m.hardwareIssues.length?4:m.holes.length||m.notches.length?2:0))
   for (let i = 0; i < m.parts.length;) {
-    const mixed=!!p.finishes||!!p.mdfTint||!!p.table
+    const mixed=!!p.finishes||!!p.mdfTint||!!p.table||!!p.sheetTint||!!p.paint
     const rows = m.parts.slice(i,i+(mixed?Math.max(1,Math.floor(capacity*.5)):capacity))
     const heading = i === 0 ? overview(p,m,layout) : title('Distinta dei pannelli', 'Segue')
     pages.push(heading + partsTable(p,rows,reference))

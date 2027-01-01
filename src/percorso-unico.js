@@ -41,6 +41,7 @@ import {plinthDefaults,plinthDimensions,railCount} from './rinforzi.js'
 import {moduleCode} from './cucina.js'
 export {supportOf,changeSupport}
 import {conflictItems,groupConflicts} from './conflitti-giunti.js'
+import {colourStep,colourValue} from './secchiello.js'
 
 const copy=structuredClone
 const mm=v=>fmt(v)+' mm'
@@ -123,6 +124,7 @@ export const phases=[
   ]},
   {id:'scocca',name:'Scocca',symbol:'box',aim:'misure',steps:[
     step('material','Materiale e spessore',{value:q=>materialName(q)+' · '+mm(q.t)}),
+    step('colore','Colore e finitura',{aim:'colore',when:(q,m,s)=>!s.combined,value:colourValue,html:colourStep}),
     step('volume','Facce e apertura',{when:q=>q.family==='volume'}),
     step('table','Gambe e telaio',{when:q=>q.family==='table'}),
     step('tabletop','Piano e fissaggi',{when:q=>q.family==='table'}),
@@ -141,6 +143,7 @@ export const phases=[
     step('cutouts','Fori e scassi del piano',{whole:true,when:(q,m,s)=>s.combined&&!!s.file.tops?.length,
       value:(q,m,s)=>formatCount(s.file.tops.reduce((n,t)=>n+t.cuts.length,0),'apertura','aperture'),
       html:s=>cutoutEditor(s)+'<div class="puPlan">'+cutPlan(s.ctx,s.cut)+'</div>'+cutStatus(s.ctx,s.cut)+row(act('kWorktop','Posiziona trascinando sul disegno','move','data-top="'+s.cut.top+'"'))}),
+    step('colori','Colore e finitura',{aim:'colore',whole:true,when:many,value:colourValue,html:colourStep}),
   ]},
   {id:'interni',name:'Interni',symbol:'list',aim:'vani',keep:'interni',steps:[
     step('bays','Vani e divisori',{when:q=>inner(q)&&!q.rows,value:q=>formatCount(q.bays.length,'vano','vani')}),
@@ -187,6 +190,7 @@ export const phases=[
 const words={controlli:'da risolvere da verificare avvisi problemi conflitti',fronte:'tinta colore fuga ante',moduli:'aggiungi duplica elimina riordina modulo base pensile colonna',tipoModulo:'base pensile colonna forno lavello',posizione:'spostare alzare sovrapporre quota posa terra fila retro',cover:'fascia zoccolo comune coprizoccolo scasso fianchi a terra',tops:'PT1 top isola penisola sbalzo',cutouts:'lavello piano cottura rubinetto passacavi',unione:'fianco in comune una cassa sola fondere fusione condividere pannelli integra sospensione separare',sizes:'dimensioni ingombro esterne',appoggio:'zoccolo base ruote piedini sospeso pensile fianchi a terra traverse coprizoccolo',case:'cielo fondo coperchio montaggio',smart:'schiena retro cava scanalatura',plinth:'zoccolo traverse traversi di rinforzo rientro fianchi a terra fissaggio',
   bays:'divisorio colonne larghezza',shelves:'mensola quota',bands:'mensola quota fila',separatori:'separatore verticale interni',carichi:'peso flessione carico',faces:'ante cassetti fuga posa scorrevoli',
   hardware:'anta cassetti cerniere guide ferramenta frontali',handles:'maniglia pomolo presa fresata gola',apertura:'push tip-on',joints:'domino tasselli serraggio',coste:'coste 45 gradi',accessori:'passacavi asta code di rondine denti',material:'legno essenza vena colore spessore scocca listino multistrato betulla'}
+words.colore=words.colori='tinta vernice secchiello dipingere dipinto laccato foglio finito gomma interno del vano'
 const homes=Object.fromEntries(phases.flatMap(p=>p.steps.map(s=>[s.id,p.id])))
 // Modo di puntamento: che cosa risponde al puntatore sul modello.
 //   misure  superfici con la loro quota          vani   vani e spazi, nessuna superficie

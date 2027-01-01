@@ -32,6 +32,44 @@ export const palette=[
   ['Arancio','#cc7136'],['Rosso','#ac4239'],['Viola','#664764'],['Cachi','#87825c'],['Grigio bianco','#d4d2c6']
 ]
 export const toneName=c=>palette.find(x=>x[1]===c)?.[0]||c?.toUpperCase()
+// Colori con cui nascono alcuni modelli: hanno un nome solo nell'elenco dei colori e nelle note di finitura.
+const modelTones={'#35675f':'Verde bosco','#363c3a':'Grafite','#b35c36':'Terracotta','#d1a046':'Ocra'}
+export const colourName=c=>palette.find(x=>x[1]&&x[1]===c)?.[0]||modelTones[c]||c?.toUpperCase()||''
+// Campioni proposti dove si sceglie un colore: la gamma dell'MDF e i toni dei modelli.
+// Il Grafite dei modelli è quasi l'Antracite: resta un solo scuro.
+export const tones=[...palette.slice(1).map(a=>a[1]),...Object.keys(modelTones).filter(c=>c!=='#363c3a')]
+// Il colore si applica in due modi distinti.
+//   dal foglio  il materiale arriva già finito: `mdfTint` o `sheetTint` per il mobile,
+//               `finishes[id].tint` per il pezzo. Il colore resta nella chiave del piano di taglio.
+//   a mano      `paint[id]={lo?,hi?,edge?}`: il pezzo si taglia dal foglio grezzo e si
+//               dipinge dopo. `lo` e `hi` sono le due facce sull'asse dello spessore
+//               (sinistra/destra, sotto/sopra, dietro/davanti), `edge` le quattro coste.
+export const faceKeys=['lo','hi','edge']
+export const thicknessAxis=o=>({V:0,T:0,H:1,F:2,P:2})[o.kind]
+// Mappe con chiave il codice del pezzo: seguono insieme ogni rinumerazione.
+export const partMaps=['finishes','paint']
+export const sheetColour=p=>(p.mat==='mdf'?p.mdfTint:p.sheetTint)||''
+const sides=[['sinistra','destra'],['sotto','sopra'],['dietro','davanti']]
+// Nome della faccia per chi legge la distinta: interno ed esterno dove il ruolo lo dice, altrimenti il lato.
+export function faceLabel(o,key){
+  if(key==='edge')return 'coste'
+  const hi=key==='hi'
+  if(o.role==='door'||o.role==='drawerFace')return hi?'esterno':'interno'
+  if(o.role==='back')return hi?'interno':'retro'
+  if(o.role==='top')return hi?'sopra':'interno'
+  if(o.role==='bottom')return hi?'interno':'sotto'
+  if(o.role==='side'&&/(^|-)F[12]$/.test(o.id))return hi===o.id.endsWith('F1')?'interno':'esterno'
+  return sides[thicknessAxis(o)??2][+hi]
+}
+// «interno + coste · Verde bosco»: le facce dipinte di un pezzo, per colore.
+export function paintFaces(o,paint){
+  const keys=faceKeys.filter(k=>paint[k])
+  if(keys.length===3&&new Set(keys.map(k=>paint[k])).size===1)return 'tutto il pezzo · '+colourName(paint.lo)
+  const groups=new Map()
+  for(const k of keys)groups.set(paint[k],[...(groups.get(paint[k])||[]),faceLabel(o,k)])
+  return [...groups].map(([c,names])=>names.join(' + ')+' · '+colourName(c)).join(' / ')
+}
+export const paintNote=(o,paint)=>'Da dipingere · '+paintFaces(o,paint)
 export const colourOf=(o,p)=>o.tint||mats[o.mat||p.mat][1]
 export const plyCount=t=>Math.max(3,Math.round((t/1.45-1)/2)*2+1)
 export const materialSummary=m=>{
@@ -53,6 +91,12 @@ const common=a=>{
   const row={id,name,maker,code,price}
   for(const k of ['seller','sku'])if(a[k]!=null){if(!text(a[k],100))fail();row[k]=a[k]}
   return row
+}
+function cleanPaint(a){
+  if(!plain(a))fail()
+  const keys=Object.keys(a)
+  if(!keys.length||!keys.every(k=>faceKeys.includes(k)&&typeof a[k]==='string'&&/^#[\da-f]{6}$/i.test(a[k])))fail()
+  return Object.fromEntries(faceKeys.filter(k=>a[k]).map(k=>[k,a[k].toLowerCase()]))
 }
 function cleanFinish(a){
   if(!plain(a)||!Object.hasOwn(mats,a.mat)||typeof a.mat!=='string'||typeof a.grain!=='boolean'||
@@ -100,6 +144,18 @@ export function readFinishes(p){
   if(p.mdfTint!==undefined){
     if(!validTint(p.mdfTint))fail()
     if(p.mdfTint)data.mdfTint=p.mdfTint.toLowerCase()
+  }
+  if(p.sheetTint!==undefined){
+    if(!validTint(p.sheetTint))fail()
+    if(p.sheetTint)data.sheetTint=p.sheetTint.toLowerCase()
+  }
+  if(p.paint!==undefined){
+    if(!plain(p.paint)||Object.keys(p.paint).length>700)fail()
+    const rows=Object.entries(p.paint).map(([id,a])=>{
+      if(!validPart(id))fail()
+      return [id,cleanPaint(a)]
+    })
+    if(rows.length)data.paint=Object.fromEntries(rows)
   }
   if(p.finishes!==undefined){
     if(!plain(p.finishes)||Object.keys(p.finishes).length>700)fail()
@@ -152,11 +208,18 @@ export function finishPart(p,o){
     }
   }
   const key=o.mat||p.mat
-  const tint=f?f.tint:key==='mdf'?p.mdfTint:null
+  // Senza finitura propria il pezzo segue il foglio del mobile, colore compreso.
+  const tint=f?f.tint:key==='mdf'?p.mdfTint:key===p.mat?p.sheetTint:null
   if(tint)o.tint=tint
   if(f||tint){
     const base=f?.offer?.name||(tint&&key==='mdf'?'MDF':mats[key][0])
     o.material=base+(tint?' · '+toneName(tint):'')
+  }
+  // Dipinto a mano: il foglio resta quello grezzo, in distinta va la nota per faccia.
+  const paint=p.paint?.[o.id]
+  if(paint){
+    o.paint=paint
+    o.finishNote=paintNote(o,paint)
   }
   return o
 }

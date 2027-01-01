@@ -91,7 +91,7 @@ const makeRows=()=>convertLayout(newProject(),true)
 test('Puntamento · ogni fase e sezione del mobile singolo ha il modo della tabella',()=>{
   const s=single(newProject())
   const table={tipo:['misure',''],ingombro:['misure',''],scocca:['misure',''],interni:['vani','interni'],frontali:['vani',''],giunti:['giunti',''],verifica:['vista','']}
-  const own={handles:['vani','maniglie'],accessori:['giunti','accessori']}
+  const own={handles:['vani','maniglie'],accessori:['giunti','accessori'],colore:['colore',''],colori:['colore','']}
   for(const p of phases){
     assert.deepEqual(aimOf(p.id,[],'',s),{mode:table[p.id][0],keep:table[p.id][1]},p.id)
     for(const o of p.steps){
@@ -128,8 +128,8 @@ test('Puntamento · i modi dichiarati sono fra i cinque ammessi',()=>{
       assert.ok(['','interni','maniglie','accessori'].includes(o.keep),o.id)
     }
   }
-  // Il colore è previsto ma nessuna sezione lo chiede finché manca lo strumento.
-  assert.ok(!phases.some(p=>p.aim==='colore'||p.steps.some(o=>o.aim==='colore')))
+  // Il colore lo chiede solo «Colore e finitura», sul mobile singolo e nella composizione.
+  assert.deepEqual(phases.flatMap(p=>[...(p.aim==='colore'?[p.id]:[]),...p.steps.filter(o=>o.aim==='colore').map(o=>p.id+'/'+o.id)]),['scocca/colore','scocca/colori'])
 })
 test('Puntamento · senza vani il clic torna alle misure: famiglie, incassi, sole scorrevoli',()=>{
   for(const q of [tableProject(newProject()),volumeProject(newProject())]){

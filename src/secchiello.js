@@ -1,0 +1,287 @@
+import {icon} from './icons.js'
+import {esc} from './shop-dati.js'
+import {tones,mats,colourName,sheetColour,faceKeys,faceLabel} from './finiture.js'
+import {faceKey,bayBox,bayAt,facesInside,brush,paintDiff,withPaint,setSheet,colouredRows,dropColour,clearColours} from './colore.js'
+
+// Secchiello: colora a mano facce e pezzi toccati nel modello. Le pennellate
+// restano in una bozza di sessione, visibile nel 3D; «Applica colore» le scrive
+// nel progetto in un solo passaggio di cronologia, «Annulla bozza» le scarta.
+// Lo stesso strumento serve il mobile sul banco e la composizione: riceve il
+// contesto di chi lo ospita e non conosce né la scena né la pagina.
+//   context()  {file,units:[{q,model,id,index,shared?}],model,combined}
+//   index()    modulo scelto nel pannello (0 per il mobile singolo)
+//   commit(f)  scrive il progetto: un passaggio, falso se rifiutato
+//   coats(map) mostra la bozza nel modello; senza mappa torna al progetto
+//   fronts(on) nasconde i frontali mentre si colora l'interno di un vano
+//   tell(text) dice la pennellata appena data, dove non copre il modello
+
+const scopes=[['face','Faccia'],['piece','Pezzo intero'],['vano','Interno del vano']]
+const hows={
+  face:'Tocca una faccia nel modello: si colora solo quella. Le quattro coste valgono insieme.',
+  piece:'Tocca un pezzo nel modello: si colorano le due facce e le coste.',
+  vano:'Tocca dentro un vano, o il suo frontale: si colorano tutte le facce che guardano dentro. Cielo, fondo e schiena che passano da un vano all’altro prendono il colore su tutta la faccia.'
+}
+const erases={
+  face:'Gomma: tocca una faccia dipinta a mano per toglierle il colore.',
+  piece:'Gomma: tocca un pezzo per togliergli tutto il colore dato a mano.',
+  vano:'Gomma: tocca dentro un vano per togliere il colore a mano dalle facce che guardano dentro.'
+}
+// Codice del pezzo nel modello mostrato: nella composizione porta il modulo, o il nome del pannello in comune.
+const label=(ctx,u,id)=>ctx.combined?u.shared?.[id]||u.id+'-'+id:id
+// A chi appartiene un pezzo del modello: un pannello in comune ha più moduli; piani e fasce nessuno.
+export function owners(ctx,id){
+  if(!ctx.combined)return [{unit:0,id}]
+  const u=ctx.units.find(u=>id.startsWith(u.id+'-'))
+  if(u)return [{unit:u.index,id:id.slice(u.id.length+1)}]
+  return ctx.units.flatMap(u=>Object.entries(u.shared||{}).filter(([,name])=>name===id).map(([local])=>({unit:u.index,id:local})))
+}
+// Scostamento di un modulo nella composizione, letto da un suo pezzo.
+function shiftOf(ctx,u){
+  if(!ctx.combined)return [0,0,0]
+  for(const o of u.model.parts){
+    const twin=ctx.model.parts.find(a=>a.id===u.id+'-'+o.id)
+    if(twin)return twin.xyz.map((v,k)=>v-o.xyz[k])
+  }
+  return null
+}
+// Il vano a cui guarda la faccia toccata. Un frontale vale il vano che chiude.
+export function vanoAt(ctx,face){
+  const {part}=face,own=owners(ctx,face.id)
+  if(part.bay!=null&&(part.role==='door'||part.drawer)&&own.length===1)return {unit:own[0].unit,bay:part.bay}
+  for(const u of ctx.units){
+    const shift=u.q.family||u.q.builtin||!u.model.openings?.length?null:shiftOf(ctx,u)
+    if(!shift)continue
+    const at=face.point.map((v,k)=>v-shift[k])
+    if(at[2]<-u.model.D-1||at[2]>1)continue
+    // Un passo dentro l'aria su cui la faccia si affaccia.
+    if(face.axis===0||face.axis===1)at[face.axis]+=face.side*5
+    const bay=bayAt(u.q,u.model,at)
+    if(bay>=0)return {unit:u.index,bay}
+  }
+  return null
+}
+export function vanoFaces(ctx,{unit,bay}){
+  const u=ctx.units[unit],shift=shiftOf(ctx,u),box=bayBox(u.q,u.model,bay)
+  if(!shift||!box)return []
+  const world={min:box.min.map((v,k)=>v+shift[k]),max:box.max.map((v,k)=>v+shift[k])}
+  return facesInside(world,ctx.model.parts).flatMap(({id,face})=>owners(ctx,id).filter(o=>o.unit===unit).map(o=>({...o,face})))
+}
+const paintsOf=ctx=>Object.fromEntries(ctx.units.map(u=>[u.index,structuredClone(u.q.paint||{})]))
+// Vernice per codice del pezzo mostrato: su un pannello in comune si sommano i moduli.
+export function coatsOf(ctx,paints){
+  const map=new Map()
+  for(const u of ctx.units)for(const [id,a] of Object.entries(paints[u.index]||{})){
+    const name=label(ctx,u,id)
+    map.set(name,{...map.get(name),...a})
+  }
+  return map
+}
+const known=u=>new Set([...u.model.parts.map(o=>o.id),...Object.keys(u.shared||{})])
+// Le voci colorate di tutto il progetto, con il modulo davanti nelle composizioni.
+function rowsOf(ctx){
+  const byId=new Map(ctx.model.parts.map(o=>[o.id,o])),rows=[]
+  for(const u of ctx.units){
+    const lead=ctx.combined?u.id+' · ':''
+    for(const r of colouredRows(u.q,u.model,id=>byId.get(label(ctx,u,id))))
+      rows.push({...r,key:u.index+'|'+r.key,title:r.key==='sheet'?(ctx.combined?'Foglio di '+u.id:r.title):lead+r.title})
+  }
+  const c=ctx.combined&&ctx.file.cover
+  if(c&&c.mode!=='none'&&c.tint)rows.push({via:'sheet',key:'cover',title:'Coprizoccolo',detail:mats[c.mat][0]+' · fascia delle basi',colours:[c.tint]})
+  return rows
+}
+const count=(n,one,many)=>n+' '+(n===1?one:many)
+
+let tool=null
+export function secchiello(api){
+  let colour='',scope='face',erasing=false,draft=null,aimed=false,last=''
+  const drafted=()=>{
+    let faces=0,pieces=0
+    for(const k of Object.keys(draft.paints)){
+      const d=paintDiff(draft.base[k],draft.paints[k])
+      faces+=d.faces;pieces+=d.pieces
+    }
+    return {faces,pieces}
+  }
+  // Annulla, un altro file o una modifica fatta altrove prevalgono sulla bozza.
+  function sync(ctx=api.context()){
+    if(draft&&draft.source!==ctx.file){
+      const lost=drafted().faces
+      draft=null
+      api.coats(null)
+      if(lost)api.notify('Bozza del colore scartata: il progetto è cambiato.')
+    }
+    return ctx
+  }
+  function show(text){
+    api.coats(draft?coatsOf(api.context(),draft.paints):null)
+    api.refresh()
+    if(text)api.notify(text)
+  }
+  // La pennellata si legge nella bozza; l'avviso a comparsa solo dove non copre il modello.
+  function stroke(text){
+    last=text
+    api.coats(coatsOf(api.context(),draft.paints))
+    api.refresh()
+    api.tell(text+' · in bozza')
+  }
+  const tone=()=>erasing?'gomma':colourName(colour)
+  function paint(face,event){
+    const ctx=sync(),own=owners(ctx,face.id)
+    if(!own.length)return api.notify(face.id+' · '+face.part.name+': il secchiello colora i pezzi dei moduli. Il colore di questo pezzo si sceglie con il suo materiale.')
+    const now=draft?.paints||paintsOf(ctx)
+    // Alt + clic prende il colore già dato a quella faccia.
+    if(event?.altKey){
+      const got=now[own[0].unit]?.[own[0].id]?.[faceKey(face.part,face.axis,face.side)]
+      if(!got)return api.notify('Su questa faccia non c’è colore a mano da prendere.')
+      colour=got;erasing=false
+      api.refresh()
+      return api.notify('Colore preso · '+colourName(got))
+    }
+    if(!erasing&&!colour)colour=first(ctx)
+    let faces,said
+    if(scope==='vano'){
+      const spot=vanoAt(ctx,face)
+      if(!spot)return api.notify('Tocca una faccia interna del vano, oppure il suo frontale.')
+      faces=vanoFaces(ctx,spot)
+      said=(ctx.combined?ctx.units[spot.unit].id+' · ':'')+'Interno del vano '+(spot.bay+1)+' · '+count(faces.length,'faccia','facce')
+    }else{
+      const keys=scope==='piece'?faceKeys:[faceKey(face.part,face.axis,face.side)]
+      faces=own.flatMap(o=>keys.map(k=>({...o,face:k})))
+      said=face.id+' · '+face.part.name+' · '+(scope==='piece'?'tutto il pezzo':faceLabel(face.part,keys[0]))
+    }
+    const next={...now}
+    for(const k of new Set(faces.map(f=>f.unit)))next[k]=brush(now[k],faces.filter(f=>f.unit===k),erasing?'':colour)
+    if(!Object.keys(next).some(k=>paintDiff(now[k],next[k]).faces))
+      return api.notify(erasing?said+' · nessun colore a mano da togliere':said+' · è già '+tone())
+    draft??={source:ctx.file,base:now,paints:now,past:[]}
+    draft.past.push(draft.paints)
+    draft.paints=next
+    api.reveal()
+    stroke(said+' · '+(erasing?'colore tolto':tone()))
+  }
+  function apply(){
+    const ctx=sync()
+    if(!draft)return
+    const {faces,pieces}=drafted(),kept=draft
+    let next
+    if(ctx.combined){
+      next=structuredClone(ctx.file)
+      for(const u of ctx.units)next.modules[u.index].q=withPaint(u.q,draft.paints[u.index],known(u))
+    }else next=withPaint(ctx.file,draft.paints[0],known(ctx.units[0]))
+    draft=null
+    if(api.commit(next)===false){draft=kept;return}
+    api.coats(null)
+    api.refresh()
+    api.notify('Colore applicato · '+count(faces,'faccia','facce')+' su '+count(pieces,'pezzo','pezzi')+'. Annulla lo toglie in un passaggio.')
+  }
+  function cancel(){
+    if(!draft)return
+    draft=null
+    show('Bozza annullata: il progetto non è cambiato.')
+  }
+  function back(){
+    if(!draft)return
+    draft.paints=draft.past.pop()
+    if(!draft.past.length)draft=null
+    last=''
+    show('Ultima pennellata tolta.')
+  }
+  // Scelte che scrivono subito: un passaggio ciascuna. Con una bozza aperta aspettano.
+  function direct(make,done){
+    const ctx=sync()
+    if(draft)return api.notify('Applica o annulla prima la bozza del secchiello.')
+    const next=make(ctx)
+    if(next&&api.commit(next)!==false)api.notify(done)
+    api.refresh()
+  }
+  const inUnit=(ctx,index,change)=>{
+    if(!ctx.combined)return change(ctx.file)
+    const next=structuredClone(ctx.file)
+    next.modules[index].q=change(next.modules[index].q)
+    return next
+  }
+  function run(key,value){
+    switch(key){
+      case 'colour':colour=value;erasing=false;return api.refresh()
+      case 'scope':scope=value;api.fronts(aimed&&scope==='vano');return api.refresh()
+      case 'eraser':erasing=!erasing;return api.refresh()
+      case 'apply':return apply()
+      case 'cancel':return cancel()
+      case 'back':return back()
+      case 'sheet':return direct(ctx=>inUnit(ctx,api.index(),q=>setSheet(q,value)),
+        value?'Foglio in '+colourName(value)+': i pezzi che seguono il materiale del mobile si tagliano da quel foglio.':'Foglio senza colore.')
+      case 'drop':return direct(ctx=>{
+        if(value==='cover')return {...structuredClone(ctx.file),cover:{...ctx.file.cover,tint:''}}
+        const at=value.indexOf('|')
+        return inUnit(ctx,+value.slice(0,at),q=>dropColour(q,value.slice(at+1)))
+      },'Colore tolto. Annulla lo rimette.')
+      case 'clear':return direct(ctx=>clearColours(ctx.file),'Tolti tutti i colori. Annulla li rimette in un passaggio.')
+    }
+  }
+  const first=ctx=>rowsOf(ctx).flatMap(r=>r.colours)[0]||tones[0]
+  const swatch=c=>'<i class="pcDot" style="--tone:'+c+'"></i>'
+  function html(s){
+    const ctx=sync(s.ctx),rows=rowsOf(ctx),unit=ctx.units[s.index]||ctx.units[0],q=unit.q
+    if(!colour)colour=first(ctx)
+    const used=[...new Set([...rows.flatMap(r=>r.colours),...(draft?[...coatsOf(ctx,draft.paints).values()].flatMap(a=>Object.values(a)):[])])]
+    const chipTones=[...new Set([...used,...tones,colour])]
+    const chips='<div class="pcChips" role="group" aria-label="Colore">'+chipTones.map(c=>'<button type="button" class="pcChip" data-paint="colour" data-value="'+c+'" aria-pressed="'+(c===colour)+
+      '" title="'+esc(colourName(c))+'" aria-label="'+esc(colourName(c))+'">'+swatch(c)+'</button>').join('')+
+      '<label class="pcOther"><span>Altro colore…</span><input type="color" data-paint="custom" value="'+colour+'"></label></div>'+
+      '<p class="decisionNote pcChosen">Colore scelto: '+swatch(colour)+'<b>'+esc(colourName(colour))+'</b></p>'
+    const sheet=sheetColour(q),who=ctx.combined?'di '+unit.id:'del mobile',busy=draft?' disabled':''
+    const fromSheet='<section class="decisionGroup pcWay"><h3>'+icon('layers',16)+'Dal foglio già finito</h3>'+
+      '<p class="decisionNote">Il colore arriva con il materiale: il pezzo intero si taglia da quel foglio.</p><div class="puActions">'+
+      '<button type="button" class="decisionCmd" data-paint="sheet" data-value="'+colour+'" aria-pressed="'+(sheet===colour)+'"'+busy+'>'+swatch(colour)+'Foglio '+who+' in '+esc(colourName(colour))+'</button>'+
+      '<button type="button" class="decisionCmd" data-paint="sheet" data-value="" aria-pressed="'+!sheet+'"'+busy+'>Nessun colore</button>'+
+      (ctx.combined?'':'<button type="button" class="decisionCmd" data-act="finish">'+icon('material',16)+'Un solo pannello…</button>')+'</div></section>'
+    const bays=ctx.units.some(u=>!u.q.family&&!u.q.builtin&&u.model.openings?.length)
+    if(scope==='vano'&&!bays)scope='face'
+    const d=draft&&drafted()
+    const byHand='<section class="decisionGroup pcWay"><h3>'+icon('bucket',16)+'A mano · secchiello</h3>'+
+      '<p class="decisionNote">Il pezzo si taglia dal foglio grezzo e si dipinge dopo: in distinta resta la nota «Da dipingere».</p>'+
+      '<div class="pcScopes" role="group" aria-label="Il secchiello colora">'+scopes.filter(([k])=>k!=='vano'||bays).map(([k,name])=>
+        '<button type="button" class="decisionCmd" data-paint="scope" data-value="'+k+'" aria-pressed="'+(k===scope)+'">'+name+'</button>').join('')+
+      '<button type="button" class="decisionCmd pcEraser" data-paint="eraser" aria-pressed="'+erasing+'">'+icon('eraser',16)+'Gomma</button></div>'+
+      '<p class="decisionNote pcHow">'+(erasing?erases:hows)[scope]+'</p>'+
+      '<div class="pcDraft"'+(d?' data-open':'')+'><p role="status">'+(d?'<b>Bozza</b> · '+count(d.faces,'faccia','facce')+' su '+count(d.pieces,'pezzo','pezzi')+', non ancora nel progetto.'+(last?'<br>Ultima: '+esc(last)+'.':''):'Nessuna pennellata in bozza.')+'</p>'+
+      '<div class="puActions"><button type="button" class="decisionCmd puQuiet" data-paint="back"'+(d?'':' disabled')+'>'+icon('undo',16)+'Togli l’ultima</button>'+
+      '<button type="button" class="decisionCmd" data-paint="cancel"'+(d?'':' disabled')+'>Annulla bozza</button>'+
+      '<button type="button" class="decisionCmd pcApply" data-paint="apply"'+(d?'':' disabled')+'>'+icon('check',16)+'Applica colore</button></div></div></section>'
+    const line=r=>'<li>'+r.colours.map(swatch).join('')+'<span><b>'+esc(r.title)+'</b><small>'+esc(r.detail+(r.via==='sheet'?' · '+colourName(r.colours[0]):''))+'</small></span>'+
+      (r.fixed?'':'<button type="button" class="decisionCmd puQuiet" data-paint="drop" data-value="'+esc(r.key)+'" aria-label="Togli il colore: '+esc(r.title)+'"'+busy+'>'+icon('close',14)+'Togli</button>')+'</li>'
+    const block=(via,name,hint)=>{
+      const list=rows.filter(r=>r.via===via)
+      return list.length?'<h4>'+name+' · '+list.length+'</h4>'+(hint?'<p class="decisionNote">'+hint+'</p>':'')+'<ul class="pcRows" data-via="'+via+'">'+list.map(line).join('')+'</ul>':''
+    }
+    const list='<section class="decisionGroup pcList"><h3>'+(ctx.combined?'Colorato in questa composizione':'Colorato in questo mobile')+'</h3>'+
+      (rows.length?block('sheet','Dal foglio','Sono fogli già finiti: nel piano di taglio questi pezzi stanno su un foglio a parte. Se li dipingi tu, togli il colore qui e usa il secchiello.')+
+        block('hand','A mano','')+(draft?'<p class="decisionNote">Per togliere un colore dall’elenco applica o annulla prima la bozza.</p>':'')+
+        '<div class="puActions"><button type="button" class="decisionCmd" data-paint="clear"'+busy+'>'+icon('eraser',16)+'Togli tutti i colori</button></div>':
+        '<p class="decisionNote">Nessun colore: ogni pezzo ha la finitura del suo materiale.</p>')+'</section>'
+    return '<div class="pcColour">'+chips+fromSheet+byHand+list+'</div>'
+  }
+  function value(s){
+    const rows=rowsOf(s.ctx),sheet=rows.filter(r=>r.via==='sheet').length,hand=rows.filter(r=>r.via==='hand').length
+    return ([sheet&&'Dal foglio: '+count(sheet,'voce','voci'),hand&&'A mano: '+count(hand,'pezzo','pezzi')].filter(Boolean).join(' · ')||'Nessun colore')+
+      (draft&&draft.source===s.ctx.file?' · bozza da applicare':'')
+  }
+  if(api.root){
+    api.root.addEventListener('click',e=>{
+      const b=e.target.closest?.('button[data-paint]')
+      if(b&&!b.disabled)run(b.dataset.paint,b.dataset.value)
+    })
+    api.root.addEventListener('change',e=>{
+      if(e.target.dataset?.paint!=='custom')return
+      e.stopPropagation()
+      run('colour',e.target.value)
+    })
+  }
+  return tool={paint,html,value,run,sync:()=>{sync()},
+    // Il modo «colore» è attivo o no: l'interno del vano si colora a frontali nascosti.
+    aim(on){aimed=on;api.fronts(on&&scope==='vano')},
+    state:()=>({colour,scope,erasing,draft:draft?drafted():null})}
+}
+// Agganci del percorso: la sezione «Colore e finitura» e il suo valore in testata.
+export const colourStep=s=>tool?tool.html(s):'<p class="decisionNote">Colore non disponibile in questa vista.</p>'
+export const colourValue=(q,m,s)=>tool?tool.value(s):''

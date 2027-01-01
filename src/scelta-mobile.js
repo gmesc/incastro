@@ -3,7 +3,7 @@ import {editBack,changeGroup} from './schiene-progetto.js'
 import {setSmart} from './schiene-smart.js'
 import {plinthDefaults} from './rinforzi.js'
 import {templates,newProject,fromTemplate,dominoExample,hardwareExample,concealedExample,insetExample,readProject,design,mats} from './mobile.js'
-import {predefinito,storico} from './finiture.js'
+import {predefinito,storico,partMaps} from './finiture.js'
 import {legTypes} from './famiglie.js'
 import {volumes,createFamily} from './progetti-ui.js'
 import {moduleTypes,generateModule,kitchenExample,equippedKitchen,readKitchen,assemble} from './cucina.js'
@@ -173,7 +173,8 @@ export function convertLayout(file,horizontal){
   unassign(q)
   if(q.smartBack)clearBackGroups(q)
   delete q.corrections
-  if(q.finishes)for(const id of Object.keys(q.finishes))if(/^(?:A|C[FDISBR]|D|R|LS|S(?!1$))\d/.test(id))delete q.finishes[id]
+  for(const key of partMaps)if(q[key])for(const id of Object.keys(q[key]))if(/^(?:A|C[FDISBR]|D|R|LS|S(?!1$))\d/.test(id))delete q[key][id]
+  if(q.paint&&!Object.keys(q.paint).length)delete q.paint
   if(horizontal){
     const count=q.bays.length,n=Math.max(...q.bays.map(b=>b.n))
     startRows(q,n)

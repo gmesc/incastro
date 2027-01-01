@@ -87,7 +87,7 @@ export function kitchenController(ui,app){
   let viewer,host,direct,frontViewer,spotView,failed=false,cache=null,cacheOpen,editedIndex=-1
   let aperture=0,hideDevices=false,viewerFlags,movePart=''
   // Modo di puntamento del percorso (null fuori dal percorso) e strumento che tinge.
-  let aim=null,staleAim=false,pill,paintTool=null
+  let aim=null,staleAim=false,pill,paintTool=null,paintCoats=null
   const admits=o=>!aim||aim.mode==='misure'||aim.mode==='vani'&&aim.keep==='interni'&&['shelf','divider','partition'].includes(o.role)
   // Al cambio di modo il pezzo scelto che non gli appartiene si lascia; nel modo
   // «vani» resta il suo vano. Una quota non confermata tiene aperta la scheda.
@@ -636,6 +636,7 @@ export function kitchenController(ui,app){
           })
           viewer.aim(aim?.mode,aim?.keep)
           viewer.paint(paintTool)
+          viewer.coats(paintCoats)
           spotView=conflictView(host,{viewer:()=>viewer,context:()=>({...result,file}),resolve:app.solveConflict,back:'Torna alla composizione'})
           direct=directEditor(host,viewer,{
             ...frontVisibility,commit:next=>commit(next),notify:app.notify,dismiss:()=>{selection=null;viewer.select(new Set());document.querySelector('.km-selected')?.remove()}
@@ -1042,6 +1043,8 @@ export function kitchenController(ui,app){
     commit:next=>commit(next),
     // Modo di puntamento del percorso e gestore del clic nel modo «colore».
     aim:setAim,paint:fn=>{paintTool=fn;viewer?.paint(fn)},
+    // Bozza del secchiello mostrata nel modello, per codice del pezzo.
+    coats:map=>{paintCoats=map;viewer?.coats(map)},
     keepDraft:run=>direct?direct.keeping(run):run(),
     // Agganci del percorso: stesso modulo, stesso vano e stessa cronologia del 3D.
     setMeasure:value=>{measure=mode=value;app.fields();selectQuote()},

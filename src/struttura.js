@@ -176,7 +176,8 @@ function reindex(p,index){
     const target=mapped(row.target)
     return target?[{...row,target}]:[]
   })
-  if(p.finishes)p.finishes=Object.fromEntries(Object.entries(p.finishes).map(([id,v])=>[mapped(id),v]).filter(([id])=>id))
+  for(const key of ['finishes','paint'])if(p[key])p[key]=Object.fromEntries(Object.entries(p[key]).map(([id,v])=>[mapped(id),v]).filter(([id])=>id))
+  if(p.paint&&!Object.keys(p.paint).length)delete p.paint
   if(p.matching?.ids)p.matching.ids=p.matching.ids.map(mapped).filter(Boolean)
 }
 export function resizeRows(p,n){

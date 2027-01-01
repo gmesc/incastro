@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {engine} from './kernel.js'
-import {mats,plyCount} from '../finiture.js'
+import {mats,plyCount,faceKeys,thicknessAxis} from '../finiture.js'
 import {machinedGeometry} from '../incastri.js'
 import {boxGeometry,cleatGeometry,grooveGeometry} from '../geometria.js'
 import {frontPart} from '../ferramenta.js'
@@ -72,6 +72,19 @@ function panelGeometry(p,m,piece,idx,exploded,milled,others,physical){
   return g
 }
 
+// Colore dato a mano, per vertice: la normale dice se è una delle due facce
+// sull'asse dello spessore o una costa. Rosso negativo dove non c'è vernice.
+function coatAttribute(g,piece,paint){
+  const n=g.attributes.normal,k=thicknessAxis(piece),coat=new Float32Array(n.count*3).fill(-1)
+  const rgb=Object.fromEntries(faceKeys.filter(key=>paint[key]).map(key=>[key,new T.Color(paint[key]).toArray()]))
+  for(let i=0;i<n.count;i++){
+    const a=[n.getX(i),n.getY(i),n.getZ(i)],size=a.map(Math.abs),face=size.indexOf(Math.max(...size))
+    const tone=rgb[face===k?(a[face]<0?'lo':'hi'):'edge']
+    if(tone)coat.set(tone,i*3)
+  }
+  g.setAttribute('coat',new T.BufferAttribute(coat,3))
+}
+
 function outlines(g){
   if(!engine()||!g.index||g.index.count>1500000)return new T.EdgesGeometry(g,22)
   const vertices=engine().edges(g.attributes.position.array,g.index.array,22)
@@ -83,17 +96,18 @@ function outlines(g){
 export function panelCache(){
   const owned=new WeakSet()
   let previous=new Map(),next,reused=0
-  function panel(p,m,o,i,exploded,milled,physical=false){
+  function panel(p,m,o,i,exploded,milled,physical=false,paint=o.paint){
     const light=m.combined&&m.parts.length>120
     const neighbors=physical||exploded||light?[]:m.parts.filter(b=>b!==o&&!frontPart(b)&&
       b.xyz.every((x,k)=>x<=o.xyz[k]+o.size[k]+1&&x+b.size[k]>=o.xyz[k]-1))
     const signature=JSON.stringify([i,physical,light,exploded,o.kind,o.role,o.size,o.xyz,o.a,o.b,o.t,
       o.mat||p.mat,o.layers,o.turned,o.grainOrigin,o.bevel,o.mitres,o.groove,o.routes,o.channel||m.groove,o.notches,o.cutouts,o.recess,o.operations,
-      milled,p.w,p.h,p.base,p.back,m.D,neighbors.map(b=>[b.xyz,b.size])])
+      milled,p.w,p.h,p.base,p.back,m.D,neighbors.map(b=>[b.xyz,b.size]),paint])
     let entry=previous.get(o.id)
     if(entry?.signature===signature)reused++
     else{
       const geo=panelGeometry(p,m,o,i,exploded,milled,neighbors,physical)
+      if(paint&&faceKeys.some(key=>paint[key]))coatAttribute(geo,o,paint)
       const source=milled||o.operations||o.routes?.length||o.recess||o.bevel||o.mitres?.length?geo:o.groove?grooveGeometry(o,o.channel||m.groove,false):boxGeometry(o.size)
       const edges=outlines(source)
       if(source!==geo)source.dispose()
