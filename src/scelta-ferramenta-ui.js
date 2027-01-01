@@ -220,8 +220,8 @@ export function chooseHardware(ctx,index,bay,api,wall=false){
             if(attr)stack.querySelector('['+attr+'="'+focus.getAttribute(attr)+'"]')?.focus({preventScroll:true})
           }
         }
-        scope.textContent=many?(doors?(get('hinge')==='keep'?'':'Le stesse cerniere per tutte le ante scelte: sostituiscono quelle dei vani che le hanno già. ')+'Posizione delle cerniere e frontali alti si regolano vano per vano, in «Questo vano».':
-            box?'Una pila per spazio. '+(get('count')==='keep'?'Le pile che ci sono restano come sono. ':'')+(get('guide')==='keep'?'':'Le stesse guide per tutti gli spazi scelti: sostituiscono quelle dei vani che le hanno già. ')+'I frontali alti si regolano vano per vano, in «Questo vano».':
+        scope.textContent=many?(doors?(get('hinge')==='keep'?'':'Le stesse cerniere per tutte le ante scelte: sostituiscono quelle dei vani che le hanno già. ')+'La posizione delle cerniere si regola vano per vano, in «Questo vano».':
+            box?'Una pila per spazio. '+(get('count')==='keep'?'Le pile che ci sono restano come sono, le nuove prendono il numero di cassetti del vano di partenza. ':'')+(get('guide')==='keep'?'':'Le stesse guide per tutti gli spazi scelti: sostituiscono quelle dei vani che le hanno già. ')+'I frontali alti si regolano vano per vano, in «Questo vano».':
             front==='open'?'Gli spazi scelti restano aperti.':'Scegli un tipo di frontale per gli spazi scelti.'):
           doors?'Cerniere e quote di posa comuni alle ante del vano.':
           box?(areas.length>1&&!clear?'Una pila per spazio. ':'')+(count===1&&get('count')!=='keep'?'Il frontale alto aggiunge un secondo cassetto. ':'')+'Guide comuni ai cassetti del vano.':

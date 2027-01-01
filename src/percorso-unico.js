@@ -43,6 +43,8 @@ export {supportOf,changeSupport}
 import {conflictItems,groupConflicts} from './conflitti-giunti.js'
 import {rearRow,rearTag,rearBays,rearShelves,rearBaysValue,rearShelvesValue,rearCommand,settleRearFile,rearWords} from './retro-ui.js'
 import {frontiMultipli} from './frontali-multipli-ui.js'
+import {spread} from './interni-multipli.js'
+import {shelfSpread,boxSpread,boxBay} from './interni-multipli-ui.js'
 
 const copy=structuredClone
 const mm=v=>fmt(v)+' mm'
@@ -147,7 +149,7 @@ export const phases=[
   ]},
   {id:'interni',name:'Interni',symbol:'list',aim:'vani',keep:'interni',steps:[
     step('bays','Vani e divisori',{when:q=>inner(q)&&!q.rows,value:q=>formatCount(q.bays.length,'vano','vani')}),
-    step('shelves','Ripiani',{when:q=>inner(q)&&!q.rows,value:interior,html:s=>fixedEditor(s.q)+renderDecision({...s,step:'shelves'})}),
+    step('shelves','Ripiani',{when:q=>inner(q)&&!q.rows,value:interior,html:s=>fixedEditor(s.q)+renderDecision({...s,step:'shelves'})+shelfSpread(s)+adjusted(s.adjust?.step==='shelves'&&s.adjust)}),
     step('bands','Ripiani passanti',{when:q=>inner(q)&&!!q.rows,value:interior}),
     step('columns','Vani per fila',{when:q=>inner(q)&&!!q.rows,value:q=>q.rows.bands.map(b=>b.count).join(' / ')+' dal basso'}),
     step('separatori','Separatori dentro il vano',{when:inner,value:(q,m)=>(n=>n?formatCount(n,'separatore','separatori'):'Nessun separatore')(m.parts.filter(o=>o.role==='partition').length),
@@ -165,7 +167,7 @@ export const phases=[
       html:({q,bay})=>grid(number('gap','Fuga tra i frontali',q.gap),1)+(q.builtin.kind==='oven'||q.builtin.kind==='dishwasher'||q.builtin.kind==='fridge'&&q.builtin.link==='fixed'?'':
         row(act('hardware','Posa, cerniere e spessore delle ante','edit','data-bay="'+bay+'"')))}),
     step('drawers','Costruzione dei cassetti',{when:q=>inner(q)&&drawerBays(q).length>0,value:(q,m)=>formatCount(m.drawers.length,'cassetto','cassetti'),
-      html:s=>renderDecision({...s,step:'drawers',bay:drawerBays(s.q).includes(s.bay)?s.bay:drawerBays(s.q)[0]})}),
+      html:s=>renderDecision({...s,step:'drawers',bay:drawerBays(s.q).includes(s.bay)?s.bay:drawerBays(s.q)[0]})+boxSpread(s)+adjusted(s.adjust?.step==='drawers'&&s.adjust)}),
     step('handles','Maniglie e prese',{aim:'vani',keep:'maniglie',when:q=>hasFaces(q)&&!isCradle(q.builtin),value:q=>names(gripChoice(q),gripOptions(q)),
       html:s=>renderDecision({...s,step:'handles'})+row(act('selectHandles','Sposta le maniglie','move'),act('handles','Personalizza su alcune ante','edit'))}),
     step('apertura','Apertura a pressione',{when:q=>!q.sliding&&q.bays.some(b=>b.doors),value:(q,m)=>m.openers?.length?formatCount(m.openers.length,'inserto','inserti'):'Nessuna',
@@ -193,6 +195,8 @@ const words={controlli:'da risolvere da verificare avvisi problemi conflitti',fr
   bays:'divisorio colonne larghezza',shelves:'mensola quota',bands:'mensola quota fila',separatori:'separatore verticale interni',carichi:'peso flessione carico',faces:'ante cassetti fuga posa scorrevoli',
   hardware:'anta cassetti cerniere guide ferramenta frontali',handles:'maniglia pomolo presa fresata gola',apertura:'push tip-on',joints:'domino tasselli serraggio',coste:'coste 45 gradi',accessori:'passacavi asta code di rondine denti',material:'legno essenza vena colore spessore scocca listino multistrato betulla'}
 Object.assign(words,rearWords)
+// Chi cerca «tutti i vani» trova le sezioni che li toccano insieme.
+for(const [id,text] of [['hardware','tutti i vani tutto il mobile modulo composizione più spazi insieme uguali'],['shelves','stessi ripiani negli altri vani tutti i vani'],['drawers','stessa cassa sponde fondo tutti i vani con cassetti']])words[id]=(words[id]?words[id]+' ':'')+text
 const homes=Object.fromEntries(phases.flatMap(p=>p.steps.map(s=>[s.id,p.id])))
 // Modo di puntamento: che cosa risponde al puntatore sul modello.
 //   misure  superfici con la loro quota          vani   vani e spazi, nessuna superficie
@@ -680,6 +684,15 @@ export function percorsoUnico(api){
       case 'rear':{
         const o=rearCommand(v)
         return o?commit(draftOf(o.key,o.value),o.step):render()
+      }
+      // Ripiani o cassa dei cassetti portati negli altri vani: un solo passaggio, con l'esito vano per vano.
+      case 'shelvesMany':case 'boxesMany':{
+        const id=key==='boxesMany'?'drawers':'shelves',bay=Math.min(api.state().bay,q.bays.length-1)
+        const r=spread(key,q,id==='drawers'?boxBay(q,bay):bay,v)
+        // Se nessun vano li riceve non c'è nulla da confermare: resta il motivo, in testa alla sezione.
+        if(!r.out.some(o=>o.state==='ok')&&r.out.some(o=>o.state==='skip'))throw Error(r.notes.join('. ')+'.')
+        if(apply(id,r.q)){adjust={step:id,notes:r.notes};render()}
+        return
       }
       case 'cancelDraft':pending=null;error='';return render()
     }

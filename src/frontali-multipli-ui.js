@@ -17,11 +17,14 @@ const spazi=n=>formatCount(n,'spazio','spazi')
 const commands=['scope','spot','spotRow','spotBay','spotUnit','spotAll','spotNone','spotOpen','undoMany']
 // Ciò che chiude lo spazio, in piccolo dentro la casella: le linee fra i cassetti
 // con le loro prese, la battuta dell'anta doppia, la presa dal lato opposto alle cerniere.
-function glyph(z,hand){
+// Un'anta unica su più spazi ha una presa sola, nello spazio di mezzo.
+function glyph(z,hand,space){
   if(!z)return ''
+  const grip=z.count||space===Math.floor((z.first+z.last)/2)
   let d=''
   if(z.count)for(let i=0;i<z.count;i++)d+=(i?'M3 '+fmt(100*i/z.count).replace(',','.')+'H97':'')+'M40 '+fmt(100*(i+.5)/z.count).replace(',','.')+'H60'
-  else d=z.doors===2?'M50 3V97M43 40V60M57 40V60':hand==='dx'?'M15 40V60':'M85 40V60'
+  else d=z.doors===2?'M50 0V100'+(grip?'M43 40V60M57 40V60':''):grip?hand==='dx'?'M15 40V60':'M85 40V60':''
+  if(!d)return ''
   return '<svg class="spotFront" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="'+d+'"/></svg>'
 }
 const lower=s=>s[0].toLowerCase()+s.slice(1)
@@ -69,7 +72,7 @@ function spotMap(v,result){
   const grid=cells.map(t=>{
     const o=words(t)
     return mapCell({command:'spot',key:t.key,checked:on.has(t.key),label:o.label,title:o.label+' · '+fmt(t.w)+' × '+fmt(t.h)+' mm',box:place(t),
-      attr:mark(t,o),body:glyph(o.z,o.hand)+(on.has(t.key)?icon(o.skip?'close':'check',13):'')})
+      attr:mark(t,o),body:glyph(o.z,o.hand,t.space)+(on.has(t.key)?icon(o.skip?'close':'check',13):'')})
   }).join('')
   const whole=keys=>keys.length>0&&keys.every(k=>on.has(k))
   // Scorciatoie: un modulo intero nella composizione; nel mobile una fila di ripiani passanti, oppure un vano intero.
@@ -167,7 +170,7 @@ export function frontiMultipli(host){
     const n=r.done.length,k=r.skipped.length,reasons=byReason(r.skipped),same=n>0&&JSON.stringify(r.file)===JSON.stringify(v.file)
     const why=reasons.length===1?reasons[0][0]:'i motivi sono sotto il disegno.'
     return {file:r.file,q:projectUnit(r.file,v.index),front:opts.front,done:r.done,skipped:r.skipped,ready:n>0&&!same,label:'Applica a '+spazi(n||v.chosen.length),
-      tone:same?'hint':'',text:same?'Gli spazi scelti sono già così: niente da applicare.':
+      tone:same||n&&!k?'hint':'',text:same?'Gli spazi scelti sono già così: niente da applicare.':
         n?doneText(opts.front,n)+(k?' '+formatCount(k,'saltato','saltati')+': '+why:''):'Nessuno spazio adatto: '+why}
   }
   return {

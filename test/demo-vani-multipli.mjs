@@ -1,6 +1,7 @@
 // Collaudo dei frontali su più spazi nel percorso unico. Uso: node test/demo-vani-multipli.mjs <html> [--foto=<cartella>]
 // Esempi sintetici costruiti in memoria: il bancone su ruote di test/retro-esempio.js, una libreria con un
 // vano fitto di ripiani e un separatore, una cucina lineare con un forno a incasso e una base nella fila posteriore.
+// In coda: ripiani e cassa dei cassetti portati negli altri vani.
 import {chromium} from 'playwright'
 import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
@@ -208,6 +209,24 @@ await test('«Scelgo sul disegno»: il clic su un vano nel modello lo aggiunge o
   assert.equal(await active(),'Questo vano');assert.notEqual(await field('pickBay').inputValue(),'0')
   assert.deepEqual(await project(),before)
 })
+await test('numero di cassetti «Come ora»: le pile che ci sono restano com’erano, il vano nuovo prende il numero del vano di partenza',async()=>{
+  const start=await project()
+  await scope('bay')
+  await field('pickBay').selectOption('1')
+  await $(step+'[name=count]').selectOption('1')
+  await submit.click()
+  assert.deepEqual((await project()).bays.map(b=>b.drawers?.count),[3,1,3,3,undefined])
+  await field('pickBay').selectOption('0')
+  await scope('unit');await front('drawers')
+  assert.equal(await $(step+'[name=count]').inputValue(),'keep')
+  assert.match(await $(step+'[data-scope]').innerText(),/Le pile che ci sono restano come sono, le nuove prendono il numero di cassetti del vano di partenza\./)
+  assert.equal(await status(),'Cassetti in 5 spazi.')
+  await submit.click()
+  assert.deepEqual((await project()).bays.map(b=>b.drawers?.count),[3,1,3,3,3])
+  await undo();await undo()
+  assert.deepEqual(await project(),start)
+  await scope('bay')
+})
 
 // 2. Un vano fitto di ripiani e un separatore: chi non può ricevere i cassetti si salta, con il motivo.
 let fitta=validate(newProject())
@@ -374,6 +393,79 @@ await onceProject('schiene per gruppi: il prospetto estratto assegna ancora un v
   assert.match(await $(root+'.puMap .backMapHead strong').innerText(),/^Gruppo 1 · \d+ di \d+ vani$/)
   await $(root+'.puMap .backMapGrid [role=checkbox][aria-checked=false]').first().click()
 },async(q,before)=>assert.notDeepEqual(q.smartBack,before.smartBack))
+
+// 5. Interni e cassa dei cassetti: le stesse quote negli altri vani, in un passaggio.
+const spreadText=id=>$(root+'[data-step-id='+id+'] .puSpread').evaluate(e=>e.innerText.replace(/\s*\n\s*/g,' | '))
+const told=id=>$(root+'[data-step-id='+id+'] .puAdjusted').evaluate(e=>e.innerText.replace(/\s*\n\s*/g,' | '))
+const alertOf=id=>$(root+'[data-step-id='+id+'] .puStepAlert').evaluate(e=>e.hidden?'':e.textContent)
+await load({...validate(newProject()),name:'Libreria'})
+await section('frontali','hardware')
+await onceProject('ante su più spazi: un’anta unica per vano in tutto il mobile, in un passaggio',async()=>{
+  await scope('unit');await front('single')
+  assert.equal(await status(),'Anta singola in 8 spazi.')
+  // Senza cerniere nel progetto le ante nuove restano senza fori: lo dice il menu, prima di confermare.
+  assert.equal(await $(step+'[name=hinge]').inputValue(),'keep')
+  assert.match(await $(step+'[data-family=hinge] .pickedArticle').innerText(),/Nessun vano ha cerniere: le ante nuove restano senza fori\./)
+  assert.match(await $(step+'[data-scope]').innerText(),/La posizione delle cerniere si regola vano per vano, in «Questo vano»\./)
+  await submit.click()
+},async q=>{
+  assert.deepEqual(q.bays.map(b=>[b.doors,b.zones,b.hinge]),[[1,undefined,undefined],[1,undefined,undefined],[1,undefined,undefined]])
+  assert.equal(await outcome(),'Anta singola in 8 spazi. | Annulla l’applicazione')
+})
+await scope('bay')
+await section('interni','shelves')
+await onceProject('ripiani: «Tutti gli altri vani» porta numero e quote del vano in uso negli altri, in un passaggio',async()=>{
+  assert.equal(await spreadText('shelves'),'Stessi ripiani, numero e quote, anche in | Tutti gli altri vani · 2')
+  await $(root+'[data-do=shelvesMany][data-value=all]').click()
+},async(q,before)=>{
+  assert.deepEqual(before.bays.map(b=>b.n),[2,1,2]);assert.deepEqual(q.bays.map(b=>b.n),[2,2,2])
+  assert.equal(await told('shelves'),'2 ripiani anche in Vano 2. | Vano 3: era già così. | Un solo passaggio: Annulla riporta tutto a prima.')
+  assert.equal(await field('pickBay').inputValue(),'0')
+  await $(root+'[data-step-id=shelves] .puSpread').scrollIntoViewIfNeeded()
+  await photo('piu-vani-12-ripiani-negli-altri-vani-1440')
+})
+await test('ripiani: dopo l’Annulla l’esito sparisce; se nessun vano può riceverli resta il motivo e niente viene scritto',async()=>{
+  assert.equal(await $(root+'[data-step-id=shelves] .puAdjusted').count(),0)
+  // Un separatore sopra il secondo ripiano del terzo vano: scendendo a un ripiano quello spazio sparirebbe.
+  const q=validate(newProject())
+  q.bays[2].partitions=[{space:2,left:0,t:0,depth:0}]
+  q.bays[0].n=1
+  await load({...validate(q),name:'Libreria con separatore'})
+  await section('interni','shelves')
+  const before=await project(),undoable=await $('#undo').isEnabled()
+  await $(root+'[data-do=shelvesMany][data-value=all]').click()
+  assert.equal(await alertOf('shelves'),'Vano 2: era già così. Vano 3 resta com’è: Rimuovi prima il separatore nello spazio da eliminare.')
+  assert.deepEqual(await project(),before);assert.equal(await $('#undo').isEnabled(),undoable)
+})
+await load({...bancone(),name:'Bancone su ruote'})
+await section('frontali','drawers')
+await test('cassa dei cassetti: la sponda del vano in uso cambia da sola, come prima',async()=>{
+  const f=field('box.0.sideT')
+  await f.fill('12');await f.press('Enter')
+  assert.deepEqual((await project()).bays.map(b=>b.drawers?.sideT),[12,15,15,15,undefined])
+  assert.equal(await spreadText('drawers'),'Stessa cassa negli altri vani | Stesse quote in tutti i vani con cassetti · 4')
+})
+await onceProject('cassa dei cassetti: «Stesse quote in tutti i vani con cassetti» in un passaggio; il vano senza cassetti resta com’è',
+  ()=>$(root+'[data-do=boxesMany]').click(),async(q,before)=>{
+    assert.deepEqual(q.bays.map(b=>b.drawers?.sideT),[12,12,12,12,undefined])
+    assert.deepEqual(q.bays[4],before.bays[4]);assert.deepEqual(q.bays[0],before.bays[0])
+    assert.equal(await told('drawers'),'Stessa cassa anche in Fila 1 · vano 2, Fila 2 · vano 1, Fila 2 · vano 2. | Un solo passaggio: Annulla riporta tutto a prima.')
+    await $(root+'[data-step-id=drawers] .puSpread').scrollIntoViewIfNeeded()
+    await photo('piu-vani-13-cassa-negli-altri-vani-1440')
+  })
+await test('i comandi per gli altri vani stanno nel pannello anche a 390 px',async()=>{
+  try{
+    await page.setViewportSize({width:390,height:844})
+    await section('frontali','drawers')
+    await $(root+'[data-do=boxesMany]').click()
+    const wide=await $(root+'.puBody :is(.puSpread,.puAdjusted)').evaluateAll(l=>l.filter(e=>e.scrollWidth>e.clientWidth+1).length)
+    assert.equal(wide,0)
+    await fits('cassa a 390')
+    await $(root+'[data-step-id=drawers] .puSpread').scrollIntoViewIfNeeded()
+    await photo('piu-vani-13-cassa-negli-altri-vani-390')
+    await undo()
+  }finally{await page.setViewportSize({width:1440,height:900})}
+})
 
 console.log(passed.length+' riuscite');if(failed.length)console.log(failed.length+' fallite\n- '+failed.join('\n- '))
 console.log('errori di pagina',errors.length,[...new Set(errors)].slice(0,4).join('\n'))
