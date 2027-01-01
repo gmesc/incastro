@@ -5,6 +5,7 @@ import {grid,note,extra,group,number,select,input,cmd,kv,formatCount} from './sc
 import {moduleCode,moduleTypes,isWall,shellOf,frontOf,configure,followStack,generateModule,assemblyFrontLinks,readKitchen} from './cucina.js'
 import {modulePositions,underTop,defaultCover} from './composizione.js'
 import {pickFastening,setClamping} from './regola-serraggio.js'
+import {setPattern} from './montaggio-ui.js'
 import {dropUnitChoices} from './giunti-locali.js'
 import {joinFloorRow,addIssue} from './appoggio-terra.js'
 import {camSetting,setCam} from './eccentrici.js'
@@ -146,6 +147,7 @@ export function editFile(file,index,key,value,{ctx,cut,articles,bay=0,space=0,mo
   if(name==='common'){
     if(a==='fastening')pickFastening(file,value)
     else if(a==='clamping')setClamping(file,value)
+    else if(a==='jointPattern')setPattern(file,value)
     else if(camSetting(a))setCam(file,a,value)
     else file[a]=value
     return file

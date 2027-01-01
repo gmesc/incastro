@@ -41,6 +41,7 @@ import {plinthDefaults,plinthDimensions,railCount} from './rinforzi.js'
 import {moduleCode} from './cucina.js'
 export {supportOf,changeSupport}
 import {conflictItems,groupConflicts} from './conflitti-giunti.js'
+import {assemblyControl} from './montaggio-ui.js'
 
 const copy=structuredClone
 const mm=v=>fmt(v)+' mm'
@@ -335,6 +336,8 @@ export function percorsoUnico(api){
       s={q:projectUnit(pending||src.file,src.index),m:src.m,combined:src.combined,ctx:src.ctx}
     }
     const auto=aimOf(phase,open.get(phase),lastUsed(),s)
+    // Con la sequenza manuale aperta i bollini scelgono i giunti invece di aprirli.
+    if(auto.mode==='giunti'&&!auto.keep&&jointsOpen()&&joints.picking(s.combined))auto.keep='scelta'
     const can=k=>k==='vani'?hasBays(s):k!=='colore'||!!api.canPaint?.()
     if(forced&&(forced===auto.mode||!can(forced)))forced=''
     return {...(forced?{mode:forced,keep:''}:auto),auto:auto.mode,forced:!!forced,choices:aimModes.filter(can)}
@@ -345,6 +348,7 @@ export function percorsoUnico(api){
     const aim=aimNow(s)
     told={phase,key:JSON.stringify(aim)}
     api.phase(phase,jointsOpen(),aim)
+    joints.aim(aim.keep==='scelta')
   }
   root.innerHTML='<nav class="puRail" aria-label="Fasi del progetto"><ol>'+phases.map((p,i)=>'<li><button type="button" data-phase="'+p.id+'">'+
     '<i aria-hidden="true">'+(i+1)+'</i><span>'+(p.short||p.name)+'</span><em hidden></em></button></li>').join('')+'</ol></nav>'+
@@ -367,7 +371,7 @@ export function percorsoUnico(api){
     if(!tops[cut.top])cut=newCutSelection()
     cut.slot=Math.max(0,Math.min(cut.slot,(tops[cut.top]?.cuts.length||1)-1))
     return {file,q,m:src.m,layout:ctx.layout,bay:Math.min(src.bay,q.bays.length-1),space:api.space(),row:Math.min(row,(q.rows?.bands.length||1)-1),groupIndex:Math.max(0,Math.min(groupIndex,smartGroups(q).length-1)),
-      index,ctx,combined,cut,addType,mode:q.family?'outer':src.mode||measureMode(q),articles:api.articles,percorso:true,pending:!!pending,options:[],applied:fix,adjust,problems:problems(ctx,items),
+      index,ctx,combined,cut,addType,mode:q.family?'outer':src.mode||measureMode(q),articles:api.articles,percorso:true,pending:!!pending,options:[],applied:fix,adjust,problems:problems(ctx,items),assembly:joints.ui,
       spots:items.flatMap((o,i)=>!o.q&&o.unit===index?[{text:o.text,spot:i,move:!combined&&o.kind==='mortise'}]:[])}
   }
   const stepsOf=(p,s)=>p.steps.filter(o=>o.when(s.q,s.m,s))
@@ -548,6 +552,7 @@ export function percorsoUnico(api){
     const apply=(id,next=q)=>commit(source.modules?settle(replaceUnit(file,index,next),before,index,ctx):next,id)
     const told=adjust
     adjust=null
+    if(joints.owns(key))return joints.run(key,v,file,source)
     // Un cambio di appoggio su una o più basi: un solo passaggio, con ciò che è stato adeguato.
     const support=(v,targets,step)=>{
       const stuck=source.modules&&rowSupportIssue(file,targets,v)
@@ -635,7 +640,6 @@ export function percorsoUnico(api){
         useSliding(q,v==='sliding',sliders.get(index))
         keepShell(q,before,source.modules&&modeOf())
         return apply('faces')
-      case 'clamping':return source.clamping===v&&!source.jointPattern?null:commit(draftOf('common.clamping',v),'joints')
       case 'pickRow':row=+v;return render()
       case 'equalHeights':decide(q,'uniformHeight.'+v,true);return apply('shelves')
       case 'equalWidths':decide(q,'uniformWidth.'+v,true);return apply('bays')
@@ -654,6 +658,8 @@ export function percorsoUnico(api){
     }
   }
   const jointsOpen=()=>phase==='giunti'&&open.get('giunti').has('joints')
+  // Montaggio automatico: ciò che il passo dei giunti tiene a schermo e i suoi comandi.
+  const joints=assemblyControl({root,state:()=>api.state(),commit:file=>commit(file,'joints'),render:()=>render()})
   function go(id,stepId,focus=false,said=''){
     if(!phases.some(p=>p.id===id))return
     if(pending&&id!=='scocca'){pending=null;error=''}
@@ -767,7 +773,7 @@ export function percorsoUnico(api){
     },
     start(paint=true){
       if(!paint&&hiddenFronts){hiddenFronts=false;api.hideFronts(false,kind)}
-      phase='tipo';pending=null;cut=newCutSelection();sliders.clear();error='';fix='';row=groupIndex=0;shown='';forced='';used.length=0
+      phase='tipo';pending=null;cut=newCutSelection();sliders.clear();error='';fix='';row=groupIndex=0;shown='';forced='';used.length=0;joints.reset()
       visited.clear();layouts.clear()
       for(const set of open.values())set.clear()
       if(paint&&!root.hidden)go('tipo')
@@ -795,7 +801,7 @@ export function percorsoUnico(api){
     // I rinvii da altre pagine e dalla ricerca arrivano al campo, non a una copia.
     reveal(field){
       const s=state()
-      const key={hasBase:'appoggio',floorSides:'appoggio',keepHeight:'keepHeight',fastening:'common.fastening',n:'shelves.'+s.bay}[field]||field
+      const key={hasBase:'appoggio',floorSides:'appoggio',keepHeight:'keepHeight',fastening:'joints',n:'shelves.'+s.bay}[field]||field
       if(homes[key]&&phases.find(p=>p.id===homes[key]).steps.find(o=>o.id===key).when(s.q,s.m,s)){go(homes[key],key);return true}
       for(const p of usable(s))for(const o of stepsOf(p,s)){
         if(['hardware','wall','riepilogo','unione'].includes(o.id)||!o.html(s).includes('data-decision="'+key+'"'))continue

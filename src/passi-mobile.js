@@ -1,9 +1,6 @@
 import {camFields} from './eccentrici.js'
 import {fasteningChoices,fasteningHelp,clampSummary,dryFit} from './serraggio.js'
-import {clampLevels,clampHelp,clampable} from './regola-serraggio.js'
-import {patternWords} from './catalogo-schemi.js'
-import {design,readProject} from './mobile.js'
-import {readKitchen,assemble} from './cucina.js'
+import {assemblyEditor} from './montaggio-ui.js'
 import {drawerElevation} from './prospetto-frontali.js'
 import {mats,floorSides} from './mobile.js'
 import {fmt,round} from './misure.js'
@@ -225,20 +222,6 @@ function gripEditor(q,m,one){
         (['pocket','tray'].includes(s.type)?number('recess.depth','Profondità',s.depth):'')),3)
   return html+(m.recessIssues?.length?alertText(m.recessIssues[0]):note(formatCount(n,'presa fresata','prese fresate')+(['pocket','tray'].includes(s.type)?' · il profilo si allarga di 6 mm per lato dietro il bordo.':' · controlla la corsa in apertura.')))
 }
-// I tre livelli si provano sul progetto intero. Il calcolo si ripete solo
-// quando cambia il file: il livello attivo riusa il modello già pronto.
-const levelCache=new WeakMap()
-function levelPreviews(file,model){
-  if(!levelCache.has(file))levelCache.set(file,clampLevels.map(([key])=>{
-    if(key===file.clamping&&!file.jointPattern)return clampSummary(file,model)
-    try{
-      const draft={...file,clamping:key}
-      delete draft.jointPattern
-      return clampSummary(file,draft.modules?assemble(readKitchen(draft)).model:design(readProject(draft)))
-    }catch{return null}
-  }))
-  return levelCache.get(file)
-}
 const woodText=list=>list.reduce((n,o)=>n+o.n,0)+(list.length===1?' da '+list[0].label+' mm':' · '+inventoryText(list)+' mm')
 // Numeri e serraggio nel titolo della sezione, senza aprirla.
 export function jointTitle(file,model){
@@ -246,30 +229,18 @@ export function jointTitle(file,model){
   const wood=n?formatCount(n,'tassello','tasselli')+(list.length===1?' '+list[0].label:''):'Senza DOMINO'
   return wood+' · '+(kits?clampSummary(file,model).used:names(file.fastening||'manual',fasteningChoices(file)))
 }
-function clampEditor(file,model){
-  if(!clampable(file))return ''
-  const rows=levelPreviews(file,model),on=file.jointPattern?'':file.clamping
-  return '<div class="puLevels" role="group" aria-label="Quanto serrare">'+clampLevels.map(([key,name],i)=>
-    '<button type="button" class="puLevel" data-do="clamping" data-value="'+key+'" aria-pressed="'+(on===key)+'"><b>'+name+'</b>'+
-    '<small>'+esc(rows[i]?rows[i].text:'Non calcolabile con le quote attuali')+(rows[i]?.missing?' · <span class="puWarn">'+formatCount(rows[i].missing,'avviso','avvisi')+'</span>':'')+'</small></button>').join('')+'</div>'+
-    note(on?clampHelp(on,file):file.jointPattern?'Sequenza personalizzata attiva · '+esc(patternWords(file.jointPattern.layout))+'. Scegli un livello per tornare alla regola.':
-      'Oggi un connettore al centro di ogni giunto'+(model.tenons?.length?', accanto ai tasselli in legno: restano tutti':'')+'. Scegli un livello per serrare solo dove serve.')
-}
 function jointSummary(file,model){
   const s=clampSummary(file,model),list=model.inventory||[]
   return kv([['Connettori di serraggio',s.kits?s.clamps+(s.cost||s.note?' · '+[s.cost?fmt(s.cost)+' CHF':'',s.note].filter(Boolean).join(' + '):''):'Nessuno'],
     list.length?['Tasselli di allineamento'+(dryFit(file)?' a secco':''),woodText(list)]:null])
 }
-function jointEditor(q,m,file,one,whole=m){
+function jointEditor(q,m,file,one,whole=m,ui){
   const d=q.domino,xl=d.machine==='xl',back=q.smartBack?smartGroups(q).some(g=>g.kind==='domino'):dominoMode(q.backMode)
   const auto=d.mode==='auto'||q.method==='none',on=q.method==='domino'||back
-  const local=Object.keys(file.fastenerOverrides||{}).length
   return grid(select('method','Giunti della scocca',q.method,[['domino','DOMINO'],['none','Senza DOMINO']])+
     (on?select('domino.machine','Fresatrice',d.machine,[['domino','DF 500'],['xl','DF 700 XL']]):''))+
-    (q.family?'':(cam=>grid(select('common.fastening',file.modules?'Serraggio della composizione':'Serraggio',file.fastening||'manual',fasteningChoices(file))+cam,cam?1:2))(camFields(file,(k,...args)=>select('common.'+k,...args)))+
-      (one?clampEditor(file,whole):'')+note(fasteningHelp(file))+
-      (one?'<div class="puActions"><button type="button" class="decisionCmd" data-act="editJoints">'+icon('joint',16)+'Serraggio per singolo giunto</button>'+
-        (local?'<span class="puOutside">'+formatCount(local,'giunto fuori regola','giunti fuori regola')+'</span>':'')+'</div>':''))+
+    (q.family?'':one?assemblyEditor(file,whole,ui):(cam=>grid(select('common.fastening',file.modules?'Serraggio della composizione':'Serraggio',file.fastening||'manual',fasteningChoices(file))+cam,cam?1:2))(camFields(file,(k,...args)=>select('common.'+k,...args)))+
+      note(fasteningHelp(file)))+
     (back?note('Le schiene a DOMINO mantengono la scelta automatica, anche con la scocca senza tasselli.'):'')+
     (on?grid((q.method==='none'?'':select('domino.mode','Tasselli scocca',d.mode,[['auto','Automatici'],['manual','Manuali']]))+
       select('domino.wood','Legno del tassello',d.wood,[['beech','Faggio'],['sipo','Sipo']])+
@@ -405,7 +376,7 @@ export function renderDecision(state){
     case 'wall':return '<div id="flowFittings"></div>'
     case 'drawers':return drawers(q,bay,m)
     case 'handles':return gripEditor(q,m,state.percorso)
-    case 'joints':return jointEditor(q,m,file,state.percorso,file.modules?ctx.model:m)
+    case 'joints':return jointEditor(q,m,file,state.percorso,file.modules?ctx.model:m,state.assembly)
     case 'clearance':return conflicts(q,m,options,applied,state.spots)
   }
   return ''

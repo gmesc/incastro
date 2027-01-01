@@ -8,8 +8,9 @@ import {whenClosed} from './runtime/dialog.js'
 import {esc} from './shop-dati.js'
 import {button,join,notice,pick,row,toolDialog} from './strumenti-ui.js'
 import {camFields,camSetting,camProfile,camDescription,camName,setCam} from './eccentrici.js'
-import {fasteningChoices,fasteningText,setFastening,dominoBase,connectorShort} from './serraggio.js'
-import {clampLevels,clampPlaces} from './regola-serraggio.js'
+import {fasteningChoices,fasteningText,dominoBase,connectorShort,clampSummary} from './serraggio.js'
+import {clampLevels,clampPlaces,clampHelp,pickFastening,proposesLevel} from './regola-serraggio.js'
+import {clampWhere} from './montaggio-automatico.js'
 import {patternWords} from './catalogo-schemi.js'
 import {jointChoices,chooseFastener,localTypes,woodOnly,fixingTypes,asRow,woodOf} from './giunti-locali.js'
 import {solid} from './conflitti-giunti.js'
@@ -46,6 +47,8 @@ export function jointDialog(api,initial,{kit,part,edge,face,id,problem,resolve}=
   if(kit&&!jointChoices(initial.file,initial.model,kit).some(q=>q.kits.some(k=>k.id===kit)))
     return api.inspectKit(kit,id)
   let ctx=initial,items=[],active,view,changes=0,orphans=[],trials,editor,camTrial,localTrial
+  // general · il serraggio di tutto il mobile scelto e non ancora applicato.
+  let general=null
   // way · come entra il prossimo connettore: è stato della finestra, non del file.
   // wood · i tasselli che il giunto scelto ha senza connettori.
   let way='swap',wood=0
@@ -126,8 +129,28 @@ export function jointDialog(api,initial,{kit,part,edge,face,id,problem,resolve}=
     if(cmd==='change'&&el.name==='jointWay'){way=el.value;return rows()}
     if(cmd==='change'&&camSetting(el.name))return commit(setCam(structuredClone(ctx.file),el.name,el.value))
     if(cmd==='change'&&el.name==='fastening'){
-      try{commit(setFastening(structuredClone(ctx.file),el.value))}
+      // Chi passa ai connettori parte dai meccanici essenziali, qui come nel
+      // passo: quanti sono e dove vanno si dice prima di applicarli.
+      if(proposesLevel(ctx.file,el.value))return propose(el.value)
+      general=null
+      try{commit(pickFastening(structuredClone(ctx.file),el.value))}
       finally{el.value=ctx.file.fastening||'manual'}
+      return
+    }
+    if(cmd==='apply-general'&&general){
+      const {file}=general
+      general=null
+      commit(file)
+      find('[name=fastening]')?.focus({preventScroll:true})
+      return
+    }
+    if(cmd==='cancel-general'){
+      general=null
+      find('[data-general]').replaceChildren()
+      find('.joint-general').hidden=false
+      const list=find('[name=fastening]')
+      list.value=ctx.file.fastening||'manual'
+      list.focus({preventScroll:true})
       return
     }
     if(cmd==='undo'&&changes){api.undo();changes--;return reload()}
@@ -156,6 +179,18 @@ export function jointDialog(api,initial,{kit,part,edge,face,id,problem,resolve}=
       else refresh(active.ref)
       view?.fit('iso')
     })
+  }
+  // La regola proposta sul progetto intero: numeri, giunti e testo della regola, poi la conferma.
+  function propose(value){
+    const file=pickFastening(structuredClone(ctx.file),value),model=api.preview(file).model
+    const s=clampSummary(file,model),where=clampWhere(file,model)
+    general={file}
+    // La riga della regola di oggi lascia il posto a quella proposta.
+    find('.joint-general').hidden=true
+    find('[data-general]').innerHTML='<div class="joint-proposal"><b>'+esc(fasteningChoices(file).find(([key])=>key===value)[1]+' · parte dai meccanici essenziali')+'</b>'+
+      '<p>'+esc(s.text)+(s.missing?' · '+s.missing+(s.missing===1?' avviso':' avvisi'):'')+'</p>'+(where?'<p>'+esc(where)+'</p>':'')+
+      '<p>'+esc(clampHelp('ess',file))+'</p>'+row(button('apply-general','Applica a tutto il mobile','primary')+button('cancel-general','Annulla'))+'</div>'
+    find('[data-ix=apply-general]').focus({preventScroll:true})
   }
   let filtered=!!problem
   const repair=repairPanel(form,api.preview,showTrial,commit)
@@ -280,7 +315,7 @@ export function jointDialog(api,initial,{kit,part,edge,face,id,problem,resolve}=
     refresh(ref||active?.ref)
   }
   function refresh(ref){
-    camTrial=localTrial=null
+    camTrial=localTrial=general=null
     // I vecchi progetti privi di ferramenta non hanno ancora le interfacce.
     // La sola apertura del selettore non cambia il file.
     if(!ctx.model.connectors?.opposites)ctx={...ctx,model:api.preview({...ctx.file,fastening:ctx.file.fastening||'manual'}).model}
@@ -304,6 +339,7 @@ export function jointDialog(api,initial,{kit,part,edge,face,id,problem,resolve}=
     const fields='<div data-cam-options>'+camFields(file,pick,true)+'<p>Vale per i giunti senza coppia locale. '+esc(camDescription(camProfile(file)))+'</p><div data-cam-section></div>'+
       (cams?camOptions(file):'')+'</div>'
     find('[data-fastening]').innerHTML='<div class="joint-scope">Intero progetto'+(items.length?button('local','Vai al giunto','link'):'')+'</div>'+pick('fastening','Serraggio generale',file.fastening||'manual',fasteningChoices(file))+'<p class="joint-general">'+esc(generalEffect(file,pegs))+'</p>'+
+      '<div data-general role="status"></div>'+
       (cams?fields:'<details'+(expanded?' open':'')+'><summary>Catalogo eccentrici e tiranti</summary>'+fields+'</details>')
     find('[data-summary]').textContent=total+' su '+items.length+' punti personalizzati. '+
       (dominoBase(file)?'Connettori solo nei giunti scelti qui. ':'')+'Conferma le prove per salvarle.'
