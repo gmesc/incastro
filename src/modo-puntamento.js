@@ -17,6 +17,8 @@ const extras={interni:' · Ripiani e divisori restano modificabili',maniglie:' �
 export function aimHint({mode,keep=''},combined=false){
   if(combined&&mode==='vista')return 'Tocca un modulo per sceglierlo · Trascina per ruotare'
   if(combined&&mode==='giunti')return 'Tocca un connettore per aprire il giunto'
+  // Con più spazi in scelta il tocco non cambia vano: somma o toglie.
+  if(mode==='vani'&&keep==='spazi')return 'Tocca uno spazio per aggiungerlo o toglierlo dalla scelta'
   return lines[mode]+(extras[keep]||'')
 }
 

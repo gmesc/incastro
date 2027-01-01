@@ -51,7 +51,7 @@ function sources(type,active,articles,legacy){
 }
 function menu(type,items){
   const groups=['Progetto','Shop · profili controllati','Profili salvati','Shop · da verificare','Esempi']
-  const selected=items.some(v=>v.id==='current')?'current':type==='hinge'?'none':'example'
+  const selected=items.some(v=>v.id==='keep')?'keep':items.some(v=>v.id==='current')?'current':type==='hinge'?'none':'example'
   const options=groups.map(group=>{
     const list=items.filter(a=>a.group===group)
     return list.length?'<optgroup label="'+group+'">'+list.map(o=>option(o.id,o.name,o.id===selected)).join('')+'</optgroup>':''
@@ -60,6 +60,7 @@ function menu(type,items){
     '</select></label><div class="pickedArticle"></div></div>'
 }
 function describe(entry,type){
+  if(entry.id==='keep')return '<p>'+esc(entry.text)+'</p>'
   if(!entry.profile&&!entry.article)return '<p>Nessuna foratura per le cerniere del vano.</p>'
   const p=entry.article?shopProfile(entry.article):entry.profile,v=p.values,s=p.spec
   const info=type==='hinge'?['Tazza Ø '+v['h.cup']+' × '+v['h.cupDepth']+' mm','Basetta a '+v['h.plateSetback']+' mm','Apertura '+v['h.angle']+'°']:
@@ -109,8 +110,10 @@ export function groupedHardware(q,bay,j,api){
 // L'anteprima nasce ogni volta dalla stessa bozza. Una casella tolta non
 // lascia modifiche dietro di sé. Solo «Altri spazi» consolida un gruppo
 // nella bozza locale e solo «Applica» scrive nel progetto.
+// Con `api.scope` gli spazi sono più d'uno e si scelgono fuori da qui, anche in
+// altri vani e moduli: il modulo tiene il «che cosa» e chiede l'anteprima a chi li conosce.
 export function chooseHardware(ctx,index,bay,api,wall=false){
-  const unit=ctx.units[index],articles=api.articles()
+  const unit=ctx.units[index],articles=api.articles(),many=wall?null:api.scope
   let draft=unit.q,legacy=[],notice=''
   try{legacy=savedProfiles()}catch{notice='Archivio profili non leggibile. Lo Shop resta disponibile.'}
   function render(areas){
@@ -121,9 +124,11 @@ export function chooseHardware(ctx,index,bay,api,wall=false){
     const entries=Object.fromEntries(types.map(k=>{
       const list=sources(k,active(k),articles,legacy)
       if(list[0]?.id==='current')list[0].partial=draft.fittings?.some(f=>f.target===target&&f.kind===k&&f.provisional)
+      // Più spazi: al posto del profilo in uso nel vano, «Come ora» per ogni vano.
+      if(many)list.splice(0,list[0]?.id==='current'?1:0,{id:'keep',group:'Progetto',...many.keep(k)})
       return [k,list]
     }))
-    const title=(wall?'Sospensione del pensile':'Frontali e scelta ferramenta')+(unit.id?' · '+unit.id:'')+(wall?'':' · '+bayTitle(draft,bay))
+    const title=(wall?'Sospensione del pensile':'Frontali e scelta ferramenta')+(many?' · più spazi':(unit.id?' · '+unit.id:'')+(wall?'':' · '+bayTitle(draft,bay)))
     const where=wall?select('system','Montaggio',draft.hanging?.mode||'none',[['none','Nessuna sospensione'],['cleat','Listello in legno'],['rail','Binario e attaccaglie']]):frontFields(b)
     api.modal(title,'<form id="fittingChoice" autocomplete="off"><div class="pickLayout">'+
       '<div class="pickWhere">'+where+'</div>'+
@@ -137,7 +142,11 @@ export function chooseHardware(ctx,index,bay,api,wall=false){
     const group=k=>form.querySelector('[data-family="'+k+'"]')
     const show=(name,yes)=>{field(name).closest('label').hidden=!yes}
     if(api.onPreview)form.querySelector('[data-act=close]').remove()
-    if(!wall&&b.n)submit.before(makeKeepButton())
+    if(!wall&&b.n&&!many)submit.before(makeKeepButton())
+    if(many){
+      form.querySelector('.openingBoxes').hidden=true
+      study.parentElement.hidden=true
+    }
     function makeKeepButton(){
       const button=document.createElement('button')
       button.type='button'
@@ -151,19 +160,20 @@ export function chooseHardware(ctx,index,bay,api,wall=false){
     function selectAreas(next){
       if(wall)return
       areas=next
-      state=selectionState(b,areas)
+      state=many?many.state():selectionState(b,areas)
       if(areas.length!==b.n+1)field('clear').checked=false
       if(!explicit){
         front=state.front||''
         layout=state.layout||'joined'
         covers=state.covers||[]
-        field('count').value=state.front==='drawers'&&!state.count?'keep':String(state.count||1)
+        field('count').value=(many?state.varied:state.front==='drawers'&&!state.count)?'keep':String(state.count||1)
         field('hand').value=state.hand||(areas.length?'keep':doorHand(b))
       }
-      refreshBoxes(form,draft,bay,areas)
+      if(!many)refreshBoxes(form,draft,bay,areas)
     }
     function draw(q,m,clear=false){
       if(wall){study.innerHTML=elevation(q,m)+measureList(q,m);return}
+      if(many)return
       refreshBoxes(form,q,bay,areas,clear)
       study.innerHTML=frontView(q,m,bay,clear?[0]:areas)
     }
@@ -185,21 +195,21 @@ export function chooseHardware(ctx,index,bay,api,wall=false){
       const doors=!wall&&['single','double'].includes(front),box=!wall&&front==='drawers'
       form.dataset.kind=front
       const mode=wall?get('system'):'',count=wall?0:+get('count')||1
-      const clear=box&&b.n>0&&areas.length===b.n+1&&field('clear').checked
+      const clear=!many&&box&&b.n>0&&areas.length===b.n+1&&field('clear').checked
       const visible=wall?(mode==='rail'?types:[]):box?['guide']:doors?['hinge']:[]
       for(const t of types)group(t).hidden=!visible.includes(t)
       if(!wall){
         for(const btn of form.querySelectorAll('[data-front]'))btn.setAttribute('aria-pressed',String(front===btn.dataset.front))
         show('hand',front==='single');show('count',box);show('doorPose',doors);show('drawerPose',box)
-        show('clear',box&&b.n>0&&areas.length===b.n+1)
+        show('clear',!many&&box&&b.n>0&&areas.length===b.n+1)
         form.querySelector('[data-plan=layout]').hidden=!doors||!state.adjacent
-        field('count').querySelector('[value=keep]').hidden=get('count')!=='keep'
+        field('count').querySelector('[value=keep]').hidden=get('count')!=='keep'&&!(many&&state.varied)
         field('hand').querySelector('[value=keep]').hidden=get('hand')!=='keep'
-        form.querySelector('[data-plan=cover]').hidden=!box||get('count')==='keep'
+        form.querySelector('[data-plan=cover]').hidden=!box||get('count')==='keep'||!!many
         showDistribution(form,'layout',!explicit&&state.front&&!state.layout?null:layout,front==='double',state.runs.length>1)
         showDistribution(form,'cover',!explicit&&state.front==='drawers'&&!state.covers?null:covers.length?'joined':'separate')
-        form.querySelector('.pickPositions').hidden=!doors||get('hinge')==='none'
-        stack.hidden=!box||!covers.length
+        form.querySelector('.pickPositions').hidden=!doors||get('hinge')==='none'||!!many
+        stack.hidden=!box||!covers.length||!!many
         const key=JSON.stringify([count,covers])
         if(stack.dataset.key!==key){
           const target=document.activeElement,focus=stack.contains(target)?target:null
@@ -210,7 +220,10 @@ export function chooseHardware(ctx,index,bay,api,wall=false){
             if(attr)stack.querySelector('['+attr+'="'+focus.getAttribute(attr)+'"]')?.focus({preventScroll:true})
           }
         }
-        scope.textContent=doors?'Cerniere e quote di posa comuni alle ante del vano.':
+        scope.textContent=many?(doors?(get('hinge')==='keep'?'':'Le stesse cerniere per tutte le ante scelte: sostituiscono quelle dei vani che le hanno già. ')+'Posizione delle cerniere e frontali alti si regolano vano per vano, in «Questo vano».':
+            box?'Una pila per spazio. '+(get('count')==='keep'?'Le pile che ci sono restano come sono. ':'')+(get('guide')==='keep'?'':'Le stesse guide per tutti gli spazi scelti: sostituiscono quelle dei vani che le hanno già. ')+'I frontali alti si regolano vano per vano, in «Questo vano».':
+            front==='open'?'Gli spazi scelti restano aperti.':'Scegli un tipo di frontale per gli spazi scelti.'):
+          doors?'Cerniere e quote di posa comuni alle ante del vano.':
           box?(areas.length>1&&!clear?'Una pila per spazio. ':'')+(count===1&&get('count')!=='keep'?'Il frontale alto aggiunge un secondo cassetto. ':'')+'Guide comuni ai cassetti del vano.':
           front==='open'?'Gli spazi selezionati restano aperti.':'Seleziona gli spazi e scegli un tipo di frontale.'
       }else scope.textContent=mode==='none'?'Verifica gli appoggi del mobile.':draft.backMode==='groove'?'Controlla lo spazio dietro S1.':'Il sistema richiede una schiena in scanalatura. Questa scelta cambia il montaggio di S1.'
@@ -220,9 +233,16 @@ export function chooseHardware(ctx,index,bay,api,wall=false){
           const entry=entries[t].find(e=>e.id===get(t))
           selected[t]=entry
           group(t).querySelector('.pickedArticle').innerHTML=describe(entry,t)
-          if(!['current','none'].includes(entry.id))choices[t]=entry
+          if(!['current','none','keep'].includes(entry.id))choices[t]=entry
         }
-        if(!wall&&(!areas.length||!front)){
+        if(many&&(!many.count()||!front)){
+          many.preview(null)
+          status.textContent=many.hint(!many.count())
+          status.dataset.tone='hint'
+          submit.textContent=many.label()
+          return null
+        }
+        if(!many&&!wall&&(!areas.length||!front)){
           draw(draft,design(draft))
           if(!areas.length&&staged&&!explicit){
             status.textContent=api.onPreview?'Scelta mantenuta. Seleziona altri spazi o vai avanti.':'Scelta in bozza. Seleziona altri spazi o applica.'
@@ -237,10 +257,20 @@ export function chooseHardware(ctx,index,bay,api,wall=false){
         const current=choices[visible[0]]
         const positions=doors&&get('hinge')!=='none'?{count:+get('quantity'),low:readNum(get('low')),high:readNum(get('high')),
           centers:get('centers').trim()?get('centers').trim().split(/[\s;]+/).map(readNum):[]}:undefined
-        const next=wall?placeSuspension(draft,mode,choices):placeHardware(draft,bay,areas,{front,count,layout,covers,
+        const opts={front,count,layout,covers,
           keepFronts:!explicit,hand:get('hand')==='keep'?undefined:get('hand'),
           pose:box?get('drawerPose'):doors?get('doorPose'):null,positions,replaceShelves:clear,
-          article:current?.article,profile:current?.profile,noDrill:doors&&get('hinge')==='none'})
+          article:current?.article,profile:current?.profile,noDrill:doors&&get('hinge')==='none'}
+        if(many){
+          // Posizione delle cerniere e frontali alti restano del singolo vano.
+          const r=many.preview({...opts,covers:undefined,positions:undefined,keepCount:box&&get('count')==='keep',inherit:visible.some(t=>get(t)==='keep')})
+          status.textContent=r.text
+          if(r.tone)status.dataset.tone=r.tone
+          submit.textContent=r.label
+          submit.disabled=!r.ready
+          return r.ready?{file:r.file,q:r.q,many:r}:null
+        }
+        const next=wall?placeSuspension(draft,mode,choices):placeHardware(draft,bay,areas,opts)
         api.adjust?.(next)
         const {file,q}=pathDraft(ctx,index,next),m=design(q)
         draw(q,m,clear)
@@ -252,7 +282,7 @@ export function chooseHardware(ctx,index,bay,api,wall=false){
         return issue?null:{file,q}
       }catch(e){
         status.textContent=e.message
-        draw(draft,design(draft))
+        if(!many)draw(draft,design(draft))
         return null
       }
     }
@@ -275,7 +305,7 @@ export function chooseHardware(ctx,index,bay,api,wall=false){
       const btn=e.target.closest('[data-front]'),target=e.target.closest('[data-space]')
       if(btn){
         front=btn.dataset.front
-        if(get('count')==='keep')field('count').value=String(b.drawers?.count||1)
+        if(!many&&get('count')==='keep')field('count').value=String(b.drawers?.count||1)
         explicit=true;preview()
       }
       if(target&&!wall)toggle(+target.dataset.space)
@@ -316,12 +346,14 @@ export function chooseHardware(ctx,index,bay,api,wall=false){
     form.onsubmit=e=>{
       e.preventDefault()
       const result=preview()
-      try{if(result&&api.apply(result.file)!==false)form.closest('dialog')?.close()}
+      try{if(result&&api.apply(result.file,result)!==false)form.closest('dialog')?.close()}
       catch(error){status.textContent=error.message}
     }
     api.placeStudy?.(study.parentElement,form)
     selectAreas(areas)
     preview()
+    // Quando cambia la scelta degli spazi il modulo rifà stato e anteprima, senza ricostruirsi.
+    many?.bind(()=>{selectAreas(areas);preview()})
   }
   render(wall?[]:api.openings??firstSelection(draft.bays[bay]))
 }

@@ -169,6 +169,7 @@ const kitchen=kitchenController(ui,{current:()=>p,articles:()=>store.articles(),
   inspect:()=>{if(smallScreen.matches&&!inPath())showPanel('settings')},
   path:(phase,step)=>{toPath();percorso.go(phase,step,true)},fresh:()=>percorso?.start(false),
   forceAim:mode=>percorso.force(mode),showVano:()=>{if(aim.keep!=='maniglie')percorso?.route('shelves',true)},
+  spotVano:(i,bay,space)=>!!percorso?.spot(i,bay,space),
   hideInspector:()=>{if(smallScreen.matches)closeSide()},
   enter:()=>navigate('kitchen'),close:()=>$('dialog').close(),edit:q=>{if(update(q,true))kitchenSelected=true}})
 let mounted=[]
@@ -389,6 +390,8 @@ const admits=o=>aimMode()==='misure'||aim.mode==='vani'&&aim.keep==='interni'&&[
 // Il vano scelto sul modello è quello del pannello. Se nessuna sezione aperta
 // lo mostra si apre quella della fase, tranne mentre si spostano le maniglie.
 function pickVano(i,j){
+  // Con più spazi in scelta nei Frontali il clic somma o toglie lo spazio: il vano in uso resta quello.
+  if(percorso?.spot(0,i,j))return
   pickBay(i,j,true)
   if(aim.keep!=='maniglie')percorso?.route('shelves',true)
 }
@@ -2073,6 +2076,9 @@ percorso=percorsoUnico({root:$('percorso'),deck:$('workspace'),articles:()=>stor
   mark:list=>{if(inKitchen())kitchen.mark(list)},
   setBay:i=>inKitchen()?kitchen.select(kitchen.spot().index,i):pickBay(i),
   setSpace:j=>{const {index,bay}=kitchen.spot();kitchen.select(index,bay,j)},
+  // Frontali su più spazi: lo spazio da riaprire da solo, i contorni degli spazi scelti, il riferimento delle misure di un modulo.
+  pickSpot:(i,b,j)=>inKitchen()?kitchen.select(i,b,Math.max(0,j)):pickBay(b,j,true),
+  spots:list=>inKitchen()?kitchen.spots(list):scene?.spots?.(list),modeOf:i=>inKitchen()?kitchen.modeOf(i):undefined,
   space:()=>inKitchen()?kitchen.spot().space:activeSpace(),
   wheels:()=>inKitchen()?kitchen.actions.kWheels():showDetails(true),feedback:pathFeedback,
   canHide:()=>inKitchen()?!kitchen.fronts()&&kitchen.context().units.some(u=>hasFront(u.q)):

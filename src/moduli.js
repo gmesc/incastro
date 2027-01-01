@@ -88,6 +88,8 @@ export function kitchenController(ui,app){
   let aperture=0,hideDevices=false,viewerFlags,movePart=''
   // Modo di puntamento del percorso (null fuori dal percorso) e strumento che tinge.
   let aim=null,staleAim=false,pill,paintTool=null
+  // Spazi scelti per un frontale su più vani: il percorso li dà, la vista li contorna.
+  let spotList=[]
   const admits=o=>!aim||aim.mode==='misure'||aim.mode==='vani'&&aim.keep==='interni'&&['shelf','divider','partition'].includes(o.role)
   // Al cambio di modo il pezzo scelto che non gli appartiene si lascia; nel modo
   // «vani» resta il suo vano. Una quota non confermata tiene aperta la scheda.
@@ -571,6 +573,8 @@ export function kitchenController(ui,app){
   }
   // Il vano scelto sul modello è quello del pannello: nel modo «vani» il percorso ne apre la sezione.
   function pickVano({module,bay,space}){
+    // Con più spazi in scelta il clic somma o toglie lo spazio: modulo e vano in uso restano quelli.
+    if(aim?.mode==='vani'&&app.spotVano?.(module,bay,space))return
     selectVano(module,bay,space,{inspect:true,editStructure:false})
     if(aim?.mode==='vani')app.showVano()
   }
@@ -636,6 +640,7 @@ export function kitchenController(ui,app){
           })
           viewer.aim(aim?.mode,aim?.keep)
           viewer.paint(paintTool)
+          viewer.spots(spotList)
           spotView=conflictView(host,{viewer:()=>viewer,context:()=>({...result,file}),resolve:app.solveConflict,back:'Torna alla composizione'})
           direct=directEditor(host,viewer,{
             ...frontVisibility,commit:next=>commit(next),notify:app.notify,dismiss:()=>{selection=null;viewer.select(new Set());document.querySelector('.km-selected')?.remove()}
@@ -1046,6 +1051,7 @@ export function kitchenController(ui,app){
     // Agganci del percorso: stesso modulo, stesso vano e stessa cronologia del 3D.
     setMeasure:value=>{measure=mode=value;app.fields();selectQuote()},
     spot:()=>({index:active,mode,bay:selectedBay,space:selection?selectedSpace:-1}),
+    spots:list=>{spotList=list;viewer?.spots(list)},modeOf:i=>i===active?mode:defaultMode(file.modules[i].q),
     select:(index,bay=0,space=0)=>{ensure();selectVano(index,bay,space,{editStructure:false})},
     // `order` è presente dopo un riordino: per ogni posizione, quella di partenza.
     apply:(next,index,order)=>{

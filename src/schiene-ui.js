@@ -9,6 +9,7 @@ import {backCells,smartGroups,smartCaption} from './schiene-smart.js'
 import {activeBack,smartTypes,smartLayout} from './schiene-progetto.js'
 import {allowSmart} from './decisioni.js'
 import {isHanging} from './sospensioni.js'
+import {spaceMap,mapCell,mapLevels} from './mappa-spazi.js'
 
 function grooveFields(g,key){
   return grid(number(key+'depth','Profondità cava',g.depth)+number(key+'offset','Distanza della cava dal retro',g.offset)+
@@ -73,20 +74,18 @@ export function backEditor(q,m,index,one=false){
 }
 export function backMap(q,index){
   const cells=backCells(q),groups=smartGroups(q),h=q.h-q.base,rows=Math.max(...cells.map(c=>+c.key.split('.')[1]))
-  const pct=n=>fmt(n*100).replace(',','.')+'%'
   const selected=groups[index]?.cells||cells.map(c=>c.key)
-  return '<div class="backMap"><div class="backMapHead"><strong>Gruppo '+(index+1)+' · '+selected.length+' di '+cells.length+' vani</strong>'+
-    cmd('allCells','Tutti')+cmd('noCells','Svuota')+'</div>'+
-    '<div class="backMapFrame"><div class="backMapGrid" style="--ratio:'+(q.w/h)+';--rows:'+rows+';--columns:'+Math.max(...cells.map(c=>+c.key.split('.')[0]))+'">'+
-    cells.map(c=>{
+  return spaceMap({title:'Gruppo '+(index+1)+' · '+selected.length+' di '+cells.length+' vani',tools:cmd('allCells','Tutti')+cmd('noCells','Svuota'),
+    ratio:q.w/h,rows,columns:Math.max(...cells.map(c=>+c.key.split('.')[0])),
+    cells:cells.map(c=>{
       const owner=groups.findIndex(g=>!g.cells||g.cells.includes(c.key)),n=c.key.split('.'),g=groups[owner]
       const label='Fila '+n[1]+', vano '+n[0]+(g?', gruppo '+(owner+1)+' · '+names(g.kind,smartTypes):', senza schiena')
-      return '<button type="button" data-do="cell" data-value="'+c.key+'" role="checkbox" aria-checked="'+(owner===index)+'" aria-label="'+esc(label)+'" title="'+esc(label+' · '+fmt(c.right-c.x)+' × '+fmt(c.high-c.y)+' mm')+
-        '" style="--group:'+tint(owner)+';left:'+pct(c.x/q.w)+';bottom:'+pct((c.y-q.base)/h)+';width:'+pct((c.right-c.x)/q.w)+';height:'+pct((c.high-c.y)/h)+'"'+
-        ' data-owned="'+(owner>=0)+'">'+(owner===index?icon('check',15):'')+'<span>'+(g?'G'+(owner+1):'–')+'</span></button>'
-    }).join('')+'</div></div>'+
-    '<div class="backLevel"><span>Intera fila</span>'+Array.from({length:rows},(_,i)=>cmd('row',String(i+1),'data-value="'+i+'" title="Fila '+(i+1)+' dal basso"')).join('')+'</div>'+
-    note('Vista dal fronte. Seleziona un vano per assegnarlo al gruppo attivo. Selezionalo di nuovo per lasciarlo senza schiena.')+'</div>'
+      return mapCell({command:'cell',key:c.key,checked:owner===index,label,title:label+' · '+fmt(c.right-c.x)+' × '+fmt(c.high-c.y)+' mm',
+        box:[c.x/q.w,(c.y-q.base)/h,(c.right-c.x)/q.w,(c.high-c.y)/h],vars:'--group:'+tint(owner)+';',attr:' data-owned="'+(owner>=0)+'"',
+        body:(owner===index?icon('check',15):'')+'<span>'+(g?'G'+(owner+1):'–')+'</span>'})
+    }).join(''),
+    levels:mapLevels('Intera fila',Array.from({length:rows},(_,i)=>cmd('row',String(i+1),'data-value="'+i+'" title="Fila '+(i+1)+' dal basso"')).join('')),
+    foot:note('Vista dal fronte. Seleziona un vano per assegnarlo al gruppo attivo. Selezionalo di nuovo per lasciarlo senza schiena.')})
 }
 export function backResult(q,m){
   if(!m.smart)return ''

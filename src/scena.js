@@ -110,6 +110,8 @@ export function scene3D(host,pick,onOrbit,onMove,handles){
   // esploso, trasparenza, montaggio e pezzo isolato prevalgono come sempre;
   // con l'elenco dei componenti aperto i clic sono suoi.
   let aimMode='misure',aimKeep='',onPaint=null
+  // Spazi scelti per un frontale su più vani: un contorno ciascuno, sulla bocca del vano.
+  let spotList=[]
   const aiming=()=>flags.install||flags.section||flags.explode||flags.xray||flags.assembly||flags.drawPins||piece||kitGroup||
     host.hasAttribute('data-components')?'misure':aimMode
   const gripsOn=()=>aiming()==='misure'||aiming()==='vani'&&aimKeep==='maniglie'
@@ -188,6 +190,9 @@ export function scene3D(host,pick,onOrbit,onMove,handles){
       const points=[[x,y],[x+w,y],[x+w,y+h],[x,y+h]].map(([u,v])=>project(new V(u,v,z)).join(',')).join(' ')
       dims.innerHTML='<polygon data-active-vano points="'+points+'" fill="#0ba4e80d" stroke="#0684ba" stroke-width="2.25" stroke-linejoin="round"/>'
     }
+    if(spotList.length&&!pulls?.group?.active()&&!flags.aperture&&!piece&&cam.position.z>controls.target.z)dims.innerHTML+=spotList.map(({x,y,z,w,h,tone})=>
+      '<polygon data-spot-vano="'+(tone||'')+'" points="'+[[x,y],[x+w,y],[x+w,y+h],[x,y+h]].map(([u,v])=>project(new V(u,v,z)).join(',')).join(' ')+
+      '" fill="'+(tone?'#f59e0b24':'#0ba4e824')+'" stroke="'+(tone?'#b4640f':'#0684ba')+'" stroke-width="1.75" stroke-linejoin="round"'+(tone?' stroke-dasharray="6 4"':'')+'/>').join('')
     if(overlay){
       const scale=document.getElementById('scale'),percent=Math.round(cam.zoom/fitZoom*100)+'%'
       if(scale.textContent!==percent)scale.textContent=percent
@@ -806,6 +811,11 @@ export function scene3D(host,pick,onOrbit,onMove,handles){
       this.frameJoint(...spot.frame)
     },
     refreshOutline(){if(m)overlay?.projectBays(true)},
+    spots(list=[]){
+      if(JSON.stringify(list)===JSON.stringify(spotList))return
+      spotList=list
+      if(m)draw()
+    },
     // Modo di puntamento: che cosa risponde al puntatore. `keep` tiene vivi
     // in più interni, maniglie o accessori.
     aim(mode='misure',keep=''){

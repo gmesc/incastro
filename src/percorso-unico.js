@@ -42,6 +42,7 @@ import {moduleCode} from './cucina.js'
 export {supportOf,changeSupport}
 import {conflictItems,groupConflicts} from './conflitti-giunti.js'
 import {rearRow,rearTag,rearBays,rearShelves,rearBaysValue,rearShelvesValue,rearCommand,settleRearFile,rearWords} from './retro-ui.js'
+import {frontiMultipli} from './frontali-multipli-ui.js'
 
 const copy=structuredClone
 const mm=v=>fmt(v)+' mm'
@@ -340,12 +341,20 @@ export function percorsoUnico(api){
       s={q:projectUnit(pending||src.file,src.index),m:src.m,combined:src.combined,ctx:src.ctx}
     }
     const auto=aimOf(phase,open.get(phase),lastUsed(),s)
+    // Con più spazi in scelta il clic su un vano lo aggiunge o lo toglie: lo dice anche la riga di aiuto.
+    if(auto.mode==='vani'&&!auto.keep&&spotting())auto.keep='spazi'
     const can=k=>k==='vani'?hasBays(s):k!=='colore'||!!api.canPaint?.()
     if(forced&&(forced===auto.mode||!can(forced)))forced=''
     return {...(forced?{mode:forced,keep:''}:auto),auto:auto.mode,forced:!!forced,choices:aimModes.filter(can)}
   }
   // L'ultimo modo comunicato: un progetto che cambia (Annulla, un altro modulo) può cambiarlo senza cambiare fase.
   let told=null
+  // Frontali su più spazi: la scelta degli spazi vive qui accanto, il progetto cambia solo alla conferma.
+  const many=frontiMultipli({
+    state:()=>{const {file,ctx,index,combined,bay}=api.state();return {file,ctx,index,combined,bay,space:api.space()}},
+    update:(file,index)=>api.update(file,index),undo:()=>api.undo(),pickSpot:(i,bay,space)=>api.pickSpot(i,bay,space),
+    spots:list=>api.spots?.(list),mode:i=>api.modeOf?.(i),refit:()=>{fittingKey=''},render:()=>render()})
+  const spotting=()=>phase==='frontali'&&many.multi()&&lastUsed()==='hardware'
   function tell(s){
     const aim=aimNow(s)
     told={phase,key:JSON.stringify(aim)}
@@ -460,19 +469,21 @@ export function percorsoUnico(api){
     turn[1].hidden=!next;turn[1].querySelector('span').textContent=next?.short||next?.name||'';turn[1].title=next?'Avanti: '+next.name:''
     if(!same)body.scrollTop=0
     shown=phase
+    many.idle(!!body.querySelector('.puWhere'))
     if(told?.phase===phase&&told.key!==JSON.stringify(aimNow(s)))tell(s)
   }
   // La scelta di ante e cassetti è una prova sul prospetto. Applica la porta
   // nel progetto con un unico passaggio nella cronologia.
   function fitting(o,fields,s){
     const {file,ctx}=api.state(),q=projectUnit(file,s.index),openings=o.id==='hardware'&&api.space()>=0?[api.space()]:undefined
-    const key=o.id+JSON.stringify([q,s.index,s.bay,openings])
-    if(fittingKey===key&&fittingSource===file&&fields.querySelector('form'))return
+    const key=o.id+JSON.stringify([q,s.index,s.bay,openings,o.id==='hardware'?many.key():''])
+    if(fittingKey===key&&fittingSource===file&&fields.querySelector('form'))return o.id==='hardware'?many.paint(fields,s):undefined
     fittingKey=key;fittingSource=file
     fields.innerHTML=renderDecision({...s,step:o.id})
     const block=fields.querySelector('#flowFittings')
     block.removeAttribute('id')
-    chooseHardware(s.combined?insetContext(ctx,s.index):previewContext(file),s.index,s.bay,{articles:api.articles,openings,host:block,
+    if(o.id==='hardware')many.mount(fields,block,s)
+    chooseHardware(s.combined?insetContext(ctx,s.index):previewContext(file),s.index,s.bay,{articles:api.articles,openings,host:block,scope:o.id==='hardware'?many.form():undefined,
       modal:(name,html)=>{
         block.innerHTML=html
         const form=block.querySelector('form')
@@ -481,7 +492,8 @@ export function percorsoUnico(api){
         form.querySelector('[type=submit]').textContent=o.id==='wall'?'Applica fissaggio':'Applica a '+(s.combined?ctx.units[s.index].id+', ':'')+bayTitle(q,s.bay).toLowerCase()
         form.addEventListener('click',e=>{if(e.target.closest('button'))e.stopPropagation()})
       },
-      apply:next=>{
+      apply:(next,result)=>{
+        if(result?.many)return many.apply(result,s.index)
         const draft=copy(next),before=projectUnit(file,s.index)
         if(s.combined){
           const unit=draft.modules[s.index]
@@ -557,6 +569,7 @@ export function percorsoUnico(api){
   }
   function command(key,v){
     if(['cell','group','addGroup','removeGroup','row','allCells','noCells'].includes(key))return groups(key,v)
+    if(many.owns(key))return many.command(key,v)
     const {file:source,m,index,ctx}=api.state(),file=copy(pending||source),q=projectUnit(file,index),before=copy(q)
     const apply=(id,next=q)=>commit(source.modules?settle(replaceUnit(file,index,next),before,index,ctx):next,id)
     const told=adjust
@@ -781,11 +794,12 @@ export function percorsoUnico(api){
       root.hidden=!on
       deck.toggleAttribute('data-percorso',on)
       if(on)go(phase)
-      else{release();layouts.clear();sliders.clear();told=null;api.phase('')}
+      else{release();layouts.clear();sliders.clear();told=null;many.idle(false);api.phase('')}
     },
     start(paint=true){
       if(!paint&&hiddenFronts){hiddenFronts=false;api.hideFronts(false,kind)}
       phase='tipo';pending=null;cut=newCutSelection();sliders.clear();error='';fix='';row=groupIndex=0;shown='';forced='';used.length=0
+      many.reset()
       visited.clear();layouts.clear()
       for(const set of open.values())set.clear()
       if(paint&&!root.hidden)go('tipo')
@@ -825,6 +839,8 @@ export function percorsoUnico(api){
       }
       return false
     },
+    // Clic su un vano nel modello mentre «Frontale per spazio» sceglie più spazi: lo aggiunge o lo toglie, senza cronologia.
+    spot:(i,bay,space)=>!root.hidden&&spotting()&&many.pick(i,bay,space),
     // `soft`: se una sezione aperta mostra già il vano, basta aggiornarla.
     route(name,soft=false){
       if(root.hidden)return false
