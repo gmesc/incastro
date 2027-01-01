@@ -12,7 +12,7 @@ export function proiezione(host,cam,project,state){
   // Il vano risponde al puntatore nel modo «vani» del percorso; fuori dal percorso, con lo strumento Ripiani.
   const selecting=()=>{
     const {aim}=state()
-    return (aim==='vani'||aim==='misure'&&workspace.dataset.tool==='shelves')&&!workspace.classList.contains('expanded')
+    return (aim==='vani'||aim==='misure'&&workspace.dataset.tool==='shelves'&&!workspace.hasAttribute('data-percorso'))&&!workspace.classList.contains('expanded')
   }
   function frontZ(p,i,j,flags){
     const b=p.bays[i],z=zoneAt(b,j)

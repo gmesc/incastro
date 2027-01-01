@@ -104,10 +104,11 @@ export function changeFront(original,i,j,field,value,shared=false,mode='outer'){
 
 // Rettangoli in coordinate della scena, sulla bocca di ogni spazio. Non
 // aggiungere solidi alla distinta e non intercettare clic dai lati o dal retro.
-export function frontTargets({units,view}){
+// `inside` vale per gli Interni: il vano si sceglie anche nei moduli con ante scorrevoli.
+export function frontTargets({units,view},inside=false){
   const targets=[]
   for(const u of units){
-    if(!editableFronts(u.q)||u.side==='rear')continue
+    if(!(inside?!u.q.family&&!u.q.builtin:editableFronts(u.q))||u.side==='rear')continue
     const depth=u.z+u.q.d-projection(u.q)-view.d
     u.model.openings.forEach(({x,width,ys},bay)=>{
       for(let space=0;space<=u.q.bays[bay].n;space++){

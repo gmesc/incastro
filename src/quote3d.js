@@ -302,10 +302,14 @@ export function directEditor(host,viewer,api){
   }
   // Un ridisegno del modello non fa perdere la quota scritta e non ancora
   // confermata: la bozza si toglie prima e si riprova sul modello nuovo.
+  // Mentre il modello si ridisegna la bozza è tolta ma non decisa: per chi chiede `pending` resta in sospeso.
+  let held=false
   function keeping(run){
     const pending=hasSelection()&&!!(dirty||scheduled),raw=input.value,resetValue=automatic&&!scheduled
     if(pending)restore()
-    run()
+    const outer=held
+    held=outer||pending
+    try{run()}finally{held=outer}
     if(pending&&active&&!field){input.value=raw;trial(raw,resetValue)}
   }
   function dismiss(){
@@ -576,5 +580,5 @@ export function directEditor(host,viewer,api){
   function dispose(){hide();items?.dispose();notices?.dispose();listeners.abort();layer.remove()}
   return {select,focus,hide,items,problem,dispose,cancelPreview,syncMotion,mode:()=>active?.key,fieldActive:()=>!!field,editing:()=>hasSelection(),
     // Una quota scritta o trascinata e non ancora confermata.
-    pending:()=>hasSelection()&&!!(dirty||scheduled||drag),keeping}
+    pending:()=>held||hasSelection()&&!!(dirty||scheduled||drag),keeping}
 }

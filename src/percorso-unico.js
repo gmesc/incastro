@@ -200,17 +200,18 @@ const homes=Object.fromEntries(phases.flatMap(p=>p.steps.map(s=>[s.id,p.id])))
 // `keep` nomina ciò che resta vivo in più: interni (ripiani, divisori e separatori),
 // maniglie (il loro trascinamento), accessori (i componenti applicati).
 export const aimModes=['misure','vani','giunti','colore','vista']
-// Vani da scegliere: un mobile a cassa sul banco, oppure almeno un modulo con frontali per spazio.
-export const hasBays=s=>s.combined?!!s.ctx?.units?.some(u=>editableFronts(u.q)&&u.side!=='rear'):
-  !!s.q&&!s.q.family&&!s.q.builtin&&!!s.m?.openings?.length
+// Vani da scegliere: un mobile a cassa sul banco, oppure almeno un modulo a cassa nella composizione.
+// `fronts` chiede un frontale per spazio da scegliere: le ante scorrevoli chiudono tutta la cassa e non ne hanno.
+export const hasBays=(s,fronts=false)=>s.combined?!!s.ctx?.units?.some(u=>(fronts?editableFronts(u.q):!u.q.family&&!u.q.builtin)&&u.side!=='rear'):
+  !!s.q&&!s.q.family&&!s.q.builtin&&!(fronts&&s.q.sliding)&&!!s.m?.openings?.length
 // Decide la sezione in uso (`last`, se è fra le aperte); senza, la fase.
 export function aimOf(id,open=[],last='',s={}){
   const p=phases.find(a=>a.id===id)
   if(!p)return {mode:'misure',keep:''}
   const o=last&&[...open].includes(last)?p.steps.find(a=>a.id===last&&a.aim):null
   let mode=o?o.aim:typeof p.aim==='function'?p.aim(s):p.aim,keep=o?o.keep:p.keep||''
-  // Senza vani il clic torna alle misure: famiglie, incassi, composizioni di sole ante scorrevoli.
-  if(mode==='vani'&&!hasBays(s)){mode='misure';keep=''}
+  // Senza vani il clic torna alle misure: famiglie e incassi. Fuori dagli Interni serve un frontale per spazio: con le sole ante scorrevoli no.
+  if(mode==='vani'&&!hasBays(s,keep!=='interni')){mode='misure';keep=''}
   return {mode,keep}
 }
 const places={sizes:['ingombro','sizes'],material:['scocca','material'],build:['scocca','case'],bays:['interni','bays'],shelves:['interni','shelves'],inside:['interni','separatori'],parts:['verifica','riepilogo'],structure:['ingombro','sizes'],front:['frontali','hardware'],kPosition:['ingombro','posizione'],kWorktop:['scocca','tops'],kIsland:['scocca','tops'],kCovers:['scocca','cover']}
@@ -333,7 +334,8 @@ export function percorsoUnico(api){
   const used=[]
   let forced=''
   const touch=id=>{const i=used.indexOf(id);if(i>=0)used.splice(i,1);used.push(id)}
-  const lastUsed=()=>used.findLast(id=>open.get(phase).has(id))||''
+  // Una sezione che il progetto non mostra più (Annulla, un altro modulo) resta fra le aperte ma non è in uso.
+  const lastUsed=()=>used.findLast(id=>open.get(phase).has(id)&&(shown!==phase||body.querySelector(':scope>[data-step-id="'+id+'"]')))||''
   function aimNow(s){
     if(!s){
       const src=api.state()
@@ -463,7 +465,9 @@ export function percorsoUnico(api){
     turn[1].hidden=!next;turn[1].querySelector('span').textContent=next?.short||next?.name||'';turn[1].title=next?'Avanti: '+next.name:''
     if(!same)body.scrollTop=0
     shown=phase
-    if(told?.phase===phase&&told.key!==JSON.stringify(aimNow(s)))tell(s)
+    // La fase può cambiare anche da sola (Annulla, un altro file, un modulo che non ha questa fase): il modo la segue e la scelta a mano decade.
+    if(told&&told.phase!==phase){forced='';tell(s)}
+    else if(told&&told.key!==JSON.stringify(aimNow(s)))tell(s)
   }
   // La scelta di ante e cassetti è una prova sul prospetto. Applica la porta
   // nel progetto con un unico passaggio nella cronologia.
@@ -701,9 +705,17 @@ export function percorsoUnico(api){
     const again=[...body.querySelectorAll('[data-decision]')].find(o=>o.dataset.decision===el.dataset.decision)
     if(again&&!root.contains(document.activeElement))again.focus({preventScroll:true})
   }
+  // Uno spessore di listino premuto mentre il suo campo libero ha un valore scritto e non confermato:
+  // vale il pulsante. Il campo perde il fuoco prima del clic e non deve confermare per conto suo.
+  let sheetKey=''
+  root.addEventListener('pointerdown',e=>{
+    const v=e.target.closest?.('[data-do=sheet]')?.dataset.value
+    sheetKey=v?v.slice(0,v.lastIndexOf(':')):''
+  })
   root.addEventListener('change',e=>{
     if(!e.target.dataset.decision)return
     e.stopPropagation()
+    if(sheetKey&&e.target.dataset.decision===sheetKey){sheetKey='';e.target.value=e.target.defaultValue;return}
     apply(e.target)
   })
   root.addEventListener('keydown',e=>{

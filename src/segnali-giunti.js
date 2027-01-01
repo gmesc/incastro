@@ -69,6 +69,14 @@ function alertItems(model){
   const clashes=model.conflictPins||(model.dominoConflicts||[]).map(o=>({kind:o.kind,part:o.part,point:(o.b||o.a).point}))
   return [...kits,...clashes.map((o,nth)=>({nth,point:o.point,pin:o.point.map((v,k)=>k===1?v+40:v),problem:{},kits:[],clash:clashNames[o.kind]+' su '+o.part}))]
 }
+// I bollini dei giunti che il passo aperto mette a schermo, con la stessa scelta di `draw`:
+// la riga di aiuto ne parla solo se ci sono. Il modello non cambia dopo il calcolo.
+const pinned=new WeakMap()
+export function hasJointPins(model){
+  if(!pinned.has(model))pinned.set(model,!!model.connectors?.opposites&&
+    jointChoices(model.connectors,solid(model)).some(q=>!q.back&&!q.problem&&(q.kits.length||q.domino)))
+  return pinned.get(model)
+}
 // Scelta di più giunti: finché c'è un `picker` i bollini dei giunti sono
 // interruttori. Il clic aggiunge o toglie il giunto dalla scelta, senza aprirlo.
 //   picker · {has(ref), toggle(ref)}
