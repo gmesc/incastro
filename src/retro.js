@@ -37,6 +37,9 @@ export function rearCount(p){
   const bays=p.rearSide?.bays||[]
   return {bays:bays.length,dividers:Math.max(0,bays.length-1),shelves:bays.reduce((n,b)=>n+b.n,0)}
 }
+// Un avviso dei giunti che nomina un pezzo del retro. Finché resta, il motore
+// non propone file parziali: i tasselli di tutto il mobile restano in sospeso.
+export const rearIssue=m=>(m?.issues||[]).find(t=>/(?:^|[\s(])(?:DT[1-6]|RT[1-6]\.\d{1,2})(?=[\s.,)]|$)/.test(t))||''
 const some=(n,one,many)=>n+' '+(n===1?one:many)
 export function rearCaption(p){
   const c=rearCount(p)

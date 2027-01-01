@@ -296,5 +296,5 @@
   .aimLead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .aimPick>svg:first-child{display:none}
 }
-/* Vani sul retro: la riga dello spazio dietro la schiena, con il suo comando e la sua nota. */
-#percorso .puRear{display:grid;gap:10px;min-inline-size:0}
+/* Vani sul retro: la riga dello spazio dietro la schiena, con il suo comando e la sua nota; l'avviso dei giunti con la sua strada. */
+#percorso :is(.puRear,.puRearIssue){display:grid;gap:10px;min-inline-size:0}

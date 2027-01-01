@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {newProject,readProject,design,stockOf,templates,volumeProject} from '../src/mobile.js'
 import {targets} from '../src/dettagli.js'
 import {decide} from '../src/decisioni.js'
-import {changeRear,settleRear,rearBlock,rearSpace,rearLayout,rearHit,rearCorners,isRear,isRearId,rearCaption} from '../src/retro.js'
+import {changeRear,settleRear,rearBlock,rearSpace,rearLayout,rearHit,rearCorners,isRear,isRearId,rearCaption,rearIssue} from '../src/retro.js'
 import {rearRow,rearBays,rearShelves,rearCommand,rearBayOf,settleRearFile,rearLimits} from '../src/retro-ui.js'
 import {plan} from '../src/tagli.js'
 import {montaggio} from '../src/montaggio.js'
@@ -16,6 +16,10 @@ import {readKitchen,assemble} from '../src/cucina.js'
 import {pairs,stateText,sharePlan,fusePlan} from '../src/unione.js'
 import {phaseOfPart} from '../src/percorso-unico.js'
 import {explodedOffsets} from '../src/esploso.js'
+import {book} from '../src/stampa.js'
+import {drawingBook,panelPages,pageSVG} from '../src/tavole.js'
+import {dimensions,singleUnit} from '../src/quote-modello.js'
+import {mortiseRows,jointSection,correctionOptions} from '../src/scheda.js'
 
 import {bancone,conRetro} from './retro-esempio.js'
 
@@ -309,6 +313,65 @@ test('Vani sul retro · distinta, piano di taglio, bordi, montaggio, freccia e r
   assert.ok(m.detailLinks.every(l=>!isRearId(l.edge)))
 })
 
+test('Vani sul retro · stampa, tavole, mortase e quote sul modello reggono i pezzi nuovi',()=>{
+  const q=conRetro(),m=design(q),ids=rear(m).map(o=>o.id),unit=singleUnit(q,m)
+  // Fascicolo di stampa: i pezzi del retro sono in distinta e nei fogli, non nel prospetto frontale.
+  const html=book(q,m,plan(m.parts,stockOf(q)))
+  for(const id of ids)assert.ok(html.includes(id),id)
+  // Tavole: ogni pezzo del retro ha le sue pagine, con le mortase.
+  const pages=drawingBook(q,m)
+  for(const id of ids){
+    assert.ok(pages.some(page=>page.piece?.id===id),id)
+    assert.ok(panelPages(q,m,piece(m,id)).map(pageSVG).join('').length>1000,id)
+  }
+  // Scheda delle mortase: una riga per asola dei giunti del retro, sui pezzi del retro e sulla scocca.
+  const [head,...rows]=mortiseRows(q,m),at=head.indexOf('Pannello')
+  const mine=m.joints.flatMap((j,i)=>isRearId(j.edge)?[i]:[]).reduce((n,i)=>n+2*m.joints[i].marks.length,0)
+  assert.equal(rows.filter(r=>isRearId(r[at])||isRearId(r[head.indexOf('Controparte')])).length,mine)
+  for(const j of m.joints)if(isRearId(j.edge))assert.ok(jointSection(q,j,m).length>500,j.edge)
+  // Quote sul modello: i pezzi del retro non hanno frecce proprie (si regolano nelle loro
+  // sezioni) e non danno errori; lo spessore della cassa li comprende.
+  for(const id of ids)assert.deepEqual(dimensions(unit,id),[])
+  const t=dimensions(unit,'F1').find(d=>d.key==='t')
+  for(const id of ids)assert.ok(t.ids.includes(id),id)
+})
+
+test('Vani sul retro · spazio corto per i tasselli: l’avviso sta nelle sezioni del retro e la correzione lo risolve',()=>{
+  // Con il margine di 50 mm due centri chiedono 140 mm: a 120 il motore non propone file parziali.
+  const draft=structuredClone(conRetro())
+  decide(draft,'backInset',120)
+  const q=readProject(json(draft)),m=design(q)
+  assert.match(rearIssue(m),/^DT1 su C1 richiede 140 mm per 2 centri\. Disponibili 120 mm\./)
+  assert.equal(m.joints.length,0)
+  for(const html of [rearRow(q,m),rearBays(q,m),rearShelves(q,m)]){
+    assert.match(html,/<div class="puRearIssue"><div class="decisionAlert">DT1 su C1 richiede 140 mm[^<]*Finché resta questo avviso i tasselli del mobile non vengono calcolati\.<\/div>/)
+    assert.match(html,/data-go="verifica" data-step="clearance">.*Vai a Riepilogo › Interferenze</)
+  }
+  // La correzione che l'app propone in Riepilogo › Interferenze rimette tutti i giunti.
+  const fix=correctionOptions(q,m).find(o=>o.key==='margin')
+  assert.equal(fix.label,'Riduci il margine a 40 mm')
+  const solved=design(readProject(json(fix.q)))
+  assert.deepEqual(solved.issues,[])
+  assert.equal(solved.joints.filter(j=>isRearId(j.edge)).length,8)
+  // A 100 mm esatti il margine scende a 30 mm e i tasselli entrano ancora.
+  decide(draft,'backInset',100)
+  const tight=readProject(json(draft)),least=correctionOptions(tight,design(tight)).find(o=>o.key==='margin')
+  assert.equal(least.label,'Riduci il margine a 30 mm')
+  assert.deepEqual(design(readProject(json(least.q))).issues,[])
+  // Due ripiani alla stessa quota ai due lati di un divisorio retro chiedono 220 mm: sfalsarli basta.
+  const level=structuredClone(bancone())
+  for(const [k,v] of [['backInset',200],['rear.on',true],['rear.bays',2],['rear.shelves.0',1],['rear.shelves.1',1]])decide(level,k,v)
+  assert.match(rearIssue(design(readProject(json(level)))),/^RT1\.1 su DT1 richiede 220 mm per 2 centri per fila, con file opposte\. Disponibili 200 mm\./)
+  decide(level,'rear.board.RT1.1',300)
+  assert.deepEqual(design(readProject(json(level))).issues,[])
+  // Senza avviso, o con un avviso che non riguarda il retro, le sezioni restano pulite.
+  const fine=conRetro(),calm=design(fine)
+  assert.equal(rearIssue(calm),'')
+  for(const html of [rearRow(fine,calm),rearBays(fine,calm),rearShelves(fine,calm)])assert.doesNotMatch(html,/puRearIssue/)
+  assert.equal(rearIssue({issues:['R1.1 su D1 richiede 220 mm per 2 centri per fila.']}),'')
+  assert.equal(rearIssue(undefined),'')
+})
+
 test('Vani sul retro · con ogni serraggio i connettori del fronte non cambiano',()=>{
   const p=bancone(),q=conRetro(p)
   const kit=g=>JSON.stringify([g.key,g.members,g.holes.map(h=>[h.part,h.point,h.d])])
@@ -339,22 +402,103 @@ test('Vani sul retro · nei cinque modelli di partenza i giunti frontali non cam
   }
 })
 
-test('Vani sul retro · l’unione dei moduli rifiuta con un motivo chiaro',()=>{
+// Due basi affiancate del catalogo: la prima con la schiena interna a 250 mm dal retro.
+function twoBases(){
   const line=readKitchen(catalogueItems().find(o=>o.id==='line').create(newProject()))
-  assert.equal(stateText(pairs(line)[0].share),'pronta')
-  const draft=structuredClone(line),q=draft.modules[0].q
+  const draft=structuredClone({...line,modules:line.modules.slice(0,2)}),q=draft.modules[0].q
   decide(q,'backMode','dominoInner');decide(q,'back',18);decide(q,'backInset',250)
-  decide(q,'rear.on',true);decide(q,'rear.bays',2);decide(q,'rear.shelves.0',1)
-  const file=readKitchen(draft),result=assemble(file)
+  return readKitchen(draft)
+}
+function rearOn(file,i){
+  const draft=structuredClone(file),q=draft.modules[i].q
+  if(q.backMode!=='dominoInner'){decide(q,'backMode','dominoInner');decide(q,'back',18);decide(q,'backInset',250)}
+  decide(q,'rear.on',true);decide(q,'rear.bays',2);decide(q,'rear.shelves.0',1);decide(q,'rear.shelves.1',1)
+  return readKitchen(draft)
+}
+test('Vani sul retro · con il fianco in comune pezzi e giunti del retro restano, i tasselli vanno sul montante comune',()=>{
+  const empty=twoBases(),file=rearOn(empty,0)
   // Nella composizione i pezzi del retro ci sono, con il nome del modulo.
-  assert.deepEqual(result.model.parts.filter(isRear).map(o=>o.id),['M01-DT1','M01-RT1.1'])
-  assert.deepEqual(result.model.issues,[])
-  const [first,second]=pairs(file)
-  for(const list of [first.share,first.fuse])assert.equal(stateText(list),'non ammessa: un modulo ha vani sul retro (tornano vuoti da Scocca › Schiena)')
-  assert.equal(stateText(second.share),'pronta')
-  const ctx=previewContext(file)
-  assert.throws(()=>sharePlan(file,ctx),/M01 \| M02 non ammessa: un modulo ha vani sul retro/)
-  assert.throws(()=>fusePlan(file,ctx,0,1),/M01 \| M02 non ammessa: un modulo ha vani sul retro/)
+  const loose=assemble(file)
+  assert.deepEqual(loose.model.parts.filter(isRear).map(o=>o.id),['M01-DT1','M01-RT1.1','M01-RT2.1'])
+  assert.deepEqual(loose.model.issues,[])
+  const [pair]=pairs(file)
+  assert.equal(stateText(pair.share),'pronta')
+  const base=sharePlan(empty,previewContext(empty)),plan=sharePlan(file,previewContext(file))
+  const a=base.result.model,m=plan.result.model
+  assert.equal(plan.message,'Fianco in comune fra M01 e M02. Annulla per separarli.')
+  assert.deepEqual(plan.file.modules[0].q.rearSide,file.modules[0].q.rearSide)
+  assert.deepEqual(m.issues,[])
+  assert.deepEqual(plan.result.conflicts,[])
+  // Pezzi: quelli della stessa unione senza retro, uguali e nello stesso ordine, più i tre del retro.
+  assert.deepEqual(m.parts.filter(o=>!isRear(o)).map(partKey),a.parts.map(partKey))
+  assert.deepEqual(m.parts.filter(isRear).map(o=>o.id),['M01-DT1','M01-RT1.1','M01-RT2.1'])
+  assert.ok(m.parts.some(o=>o.id==='MP1')&&!m.parts.some(o=>o.id==='M01-F2'))
+  // Giunti del retro: il ripiano verso F2 si appoggia al montante comune MP1.
+  const added=m.joints.filter(j=>isRearId(j.edge))
+  assert.deepEqual(added.map(j=>j.edge+'>'+j.face),['M01-DT1>M01-C1','M01-DT1>M01-B1','M01-RT1.1>M01-DT1','M01-RT1.1>MP1','M01-RT2.1>M01-F1','M01-RT2.1>M01-DT1'])
+  for(const j of added){assert.equal(j.length,250);assert.ok(j.marks.length>=2,j.edge)}
+  // I loro tasselli stanno tutti dietro la schiena di M01.
+  const s1=m.parts.find(o=>o.id==='M01-S1')
+  const pegs=m.tenons.filter(t=>isRearId(m.joints[t.joint].edge))
+  assert.equal(pegs.length,added.reduce((n,j)=>n+j.marks.length,0))
+  assert.ok(pegs.every(t=>t.point[2]<s1.xyz[2]&&t.point[2]>-m.D))
+  // Giunti frontali: gli stessi. Solo il ripiano di M02 che sta sull'altra faccia di MP1, alla
+  // stessa quota di RT1.1 e nello stesso tratto di profondità, sfalsa i suoi centri: è la regola
+  // di sempre per due ripiani sulle facce opposte di un montante, e nessun tassello si perde.
+  const before=a.joints.map(jointKey),after=m.joints.map(jointKey)
+  const moved=a.joints.filter(j=>!after.includes(jointKey(j)))
+  assert.deepEqual(moved.map(j=>j.edge+'>'+j.face),['M02-R1.1>MP1'])
+  const now=m.joints.find(j=>j.edge==='M02-R1.1'&&j.face==='MP1')
+  assert.equal(now.marks.length,moved[0].marks.length)
+  assert.equal(now.staggered,true)
+  assert.equal(m.joints.length,a.joints.length+6)
+  assert.equal(before.filter(k=>after.includes(k)).length,a.joints.length-1)
+  // Sulle due facce di MP1 nessun centro del retro cade sopra uno del ripiano di fronte.
+  const z=edge=>m.tenons.filter(t=>m.joints[t.joint].edge===edge&&m.joints[t.joint].face==='MP1').map(t=>t.point[2])
+  for(const x of z('M01-RT1.1'))for(const y of z('M02-R1.1'))assert.ok(Math.abs(x-y)>=now.profile.width,x+' / '+y)
+  // Unire e poi attivare il retro dà lo stesso progetto e lo stesso modello.
+  const late=rearOn(base.file,0)
+  assert.deepEqual(late,plan.file)
+  assert.deepEqual(assemble(late).model.joints.map(jointKey),after)
+  // Con le viti passanti l'accesso dalla faccia opposta conta: i giunti senza posto sono dichiarati, non taciuti.
+  const bolted=assemble(readKitchen({...json(plan.file),fastening:'m6'})).model.connectors
+  assert.ok(bolted.missing.some(o=>/M01-RT1\.1 ↔ MP1 · Accesso insufficiente/.test(o.reason)))
+  assert.equal(bolted.groups.filter(g=>g.members.some(id=>id&&isRearId(id))).length+bolted.missing.filter(o=>/(DT|RT)\d/.test(o.reason)).length,6)
+  // Con gli eccentrici ogni giunto del retro ha il suo connettore e quelli del fronte non cambiano.
+  const kit=g=>JSON.stringify([g.key,g.members,g.holes.map(h=>[h.part,h.point,h.d])])
+  const cam=f=>assemble(readKitchen({...json(f),fastening:'cam34'})).model.connectors
+  const [camBase,camRear]=[cam(base.file),cam(plan.file)]
+  assert.deepEqual(camRear.groups.filter(g=>!g.members.some(id=>id&&isRearId(id))).map(kit).sort(),camBase.groups.map(kit).sort())
+  assert.deepEqual([camRear.missing.length,camBase.missing.length],[0,0])
+})
+
+test('Vani sul retro · retro su due moduli col fianco in comune: file opposte sfalsate sul montante, nessun conflitto',()=>{
+  const file=rearOn(rearOn(twoBases(),0),1)
+  const plan=sharePlan(file,previewContext(file)),m=plan.result.model
+  assert.deepEqual(m.issues,[])
+  assert.deepEqual(plan.result.conflicts,[])
+  assert.deepEqual(m.parts.filter(isRear).map(o=>o.id),['M01-DT1','M01-RT1.1','M01-RT2.1','M02-DT1','M02-RT1.1','M02-RT2.1'])
+  // M01-RT1.1 e M02-RT2.1 stanno alla stessa quota sulle due facce di MP1.
+  const [left,right]=['M01-RT1.1','M02-RT2.1'].map(edge=>m.joints.find(j=>j.edge===edge&&j.face==='MP1'))
+  assert.equal(left.at,right.at)
+  const z=edge=>m.tenons.filter(t=>m.joints[t.joint].edge===edge&&m.joints[t.joint].face==='MP1').map(t=>t.point[2])
+  assert.deepEqual([z('M01-RT1.1').length,z('M02-RT2.1').length],[2,2])
+  for(const x of z('M01-RT1.1'))for(const y of z('M02-RT2.1'))assert.ok(Math.abs(x-y)>=left.profile.width,x+' / '+y)
+})
+
+test('Vani sul retro · «Una cassa sola» dice di no e nomina il modulo',()=>{
+  const file=rearOn(twoBases(),0),ctx=previewContext(file)
+  const why='non ammessa: M01 ha vani sul retro, che una cassa sola non conserva (tornano vuoti da Scocca › Schiena)'
+  assert.equal(stateText(pairs(file)[0].fuse),why)
+  assert.throws(()=>fusePlan(file,ctx,0,1),/^Error: M01 \| M02 non ammessa: M01 ha vani sul retro, che una cassa sola non conserva/)
+  assert.throws(()=>fusePlan(file,ctx,1,0,{ref:0}),/M01 ha vani sul retro/)
+  const both=rearOn(file,1)
+  assert.equal(stateText(pairs(both)[0].fuse),'non ammessa: M01 e M02 hanno vani sul retro, che una cassa sola non conserva (tornano vuoti da Scocca › Schiena)')
+  assert.equal(stateText(pairs(both)[0].share),'pronta')
+  // Tornato vuoto il retro, la cassa sola torna possibile.
+  const back=structuredClone(file)
+  decide(back.modules[0].q,'rear.on',false)
+  assert.equal(pairs(readKitchen(back))[0].fuse.some(o=>o.key==='rearSide'),false)
 })
 
 test('Vani sul retro · testi dell’interfaccia e comandi del percorso',()=>{
@@ -388,7 +532,10 @@ test('Vani sul retro · testi dell’interfaccia e comandi del percorso',()=>{
   assert.match(bays,/<h3>Luce netta<\/h3>.*Vano retro 1<.*Vano retro 2 · residua<.*disabled/)
   assert.match(bays,/Da sinistra a destra guardando il retro/)
   assert.ok(bays.includes(rearLimits))
-  assert.match(rearLimits,/Cassetti, ante e accessori restano sul fronte/)
+  assert.equal(rearLimits,'Per ora sul retro ci sono solo divisori e ripiani fissi: cassetti, ante e accessori restano sul fronte. Con la schiena in scanalatura o divisa per vani lo spazio resta vuoto.')
+  // Il retro si porta davanti con un comando, nelle due sezioni di Interni.
+  for(const html of [bays,shelves])assert.match(html,/data-act="seeRear">.*Guarda il retro</)
+  assert.doesNotMatch(on,/seeRear/)
   assert.equal(rearBayOf(q),0)
   assert.deepEqual(fields(shelves),['rear.shelves.0','rear.board.RT1.1'])
   assert.match(shelves,/RT1\.1 · Quota dal fondo/)

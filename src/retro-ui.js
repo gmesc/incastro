@@ -1,18 +1,27 @@
-import {grid,note,group,select,number,cmd,kv,list,formatCount} from './scelte-ui.js'
+import {grid,note,group,select,number,cmd,kv,list,formatCount,alertText} from './scelte-ui.js'
 import {icon} from './icons.js'
 import {fmt} from './misure.js'
 import {moduleCode} from './cucina.js'
 import {smartGroups} from './schiene-smart.js'
-import {rearSpace,rearBlock,rearCaption,rearCount,rearWidths,rearLevels,rearShelfId,rearMin,settleRear} from './retro.js'
+import {rearSpace,rearBlock,rearCaption,rearCount,rearWidths,rearLevels,rearShelfId,rearMin,settleRear,rearIssue} from './retro.js'
 
 // Interfaccia dei vani sul retro nel percorso unico: la riga in Scocca ›
 // Schiena che trasforma lo spazio da «vuoto» a vani, e le due sezioni di
 // Interni. Ogni comando passa da decide(q,'rear.…') con un solo passaggio.
 const mm=v=>fmt(v)+' mm'
-const go=(step,label)=>'<button type="button" class="decisionCmd" data-go="interni" data-step="'+step+'">'+icon('next',16)+label+'</button>'
+const go=(step,label,phase='interni')=>'<button type="button" class="decisionCmd" data-go="'+phase+'" data-step="'+step+'">'+icon('next',16)+label+'</button>'
 const actions=(...list)=>'<div class="puActions">'+list.join('')+'</div>'
 // Ciò che per ora resta fuori, detto una volta sola e senza enfasi.
-export const rearLimits='Per ora sul retro ci sono solo divisori e ripiani fissi. Cassetti, ante e accessori restano sul fronte. Per vederli ruota il modello.'
+export const rearLimits='Per ora sul retro ci sono solo divisori e ripiani fissi: cassetti, ante e accessori restano sul fronte. Con la schiena in scanalatura o divisa per vani lo spazio resta vuoto.'
+// Il retro sta dietro il modello: un comando lo porta davanti a chi guarda.
+const seeRear='<button type="button" class="decisionCmd" data-act="seeRear">'+icon('box',16)+'Guarda il retro</button>'
+// Un giunto del retro che non trova posto ferma i tasselli di tutto il mobile:
+// si dice qui, dove nasce, con la strada per le correzioni.
+const trouble=m=>{
+  const text=rearIssue(m)
+  return text?'<div class="puRearIssue">'+alertText(text+' Finché resta questo avviso i tasselli del mobile non vengono calcolati.')+
+    actions(go('clearance','Vai a Riepilogo › Interferenze','verifica'))+'</div>':''
+}
 
 // Vano del retro mostrato in «Ripiani sul retro». Lo sceglie il selettore
 // della sezione oppure un clic sul retro del modello.
@@ -23,7 +32,7 @@ export const rearBayOf=q=>Math.min(chosen,(q.rearSide?.bays.length||1)-1)
 export const rearTag=q=>q.rearSide?' · retro a vani':''
 // Scocca › Schiena, sotto il rientro. Parla solo quando dietro la schiena c'è
 // davvero dello spazio: una riga sola finché non basta, poi il comando.
-export function rearRow(q){
+export function rearRow(q,m){
   if(q.family||!q.back)return ''
   if(q.smartBack||q.backMode==='groove'){
     const behind=q.smartBack?Math.max(0,...smartGroups(q).map(g=>g.groove?.offset??g.inset??0)):q.groove.offset
@@ -35,7 +44,7 @@ export function rearRow(q){
   const fact=state=>kv([['Spazio dietro la schiena',mm(space)+' · '+state]])
   if(q.rearSide)return '<div class="puRear" data-rear="on">'+fact(rearCaption(q))+
     actions(go('retroVani','Dividi in Interni'),cmd('rear','Torna vuoto','data-value="off"','reset'))+
-    note('Divisori e ripiani sul retro seguono il rientro: sono profondi '+mm(space)+'.')+'</div>'
+    note('Divisori e ripiani sul retro seguono il rientro: sono profondi '+mm(space)+'.')+trouble(m)+'</div>'
   const why=rearBlock(q)
   return '<div class="puRear" data-rear="off">'+fact('vuoto')+
     (why?note(why):actions(cmd('rear','Usa come vani sul retro','data-value="on"','plus'))+
@@ -44,20 +53,20 @@ export function rearRow(q){
 export const rearBaysValue=q=>formatCount(rearCount(q).bays,'vano','vani')
 export const rearShelvesValue=q=>(n=>n?formatCount(n,'ripiano','ripiani'):'Nessun ripiano')(rearCount(q).shelves)
 // Interni › Vani sul retro.
-export function rearBays(q){
+export function rearBays(q,m){
   const R=q.rearSide,widths=rearWidths(q),n=widths.length
-  return grid(select('rear.bays','Numero di vani sul retro',n,list(1,6)))+
+  return trouble(m)+grid(select('rear.bays','Numero di vani sul retro',n,list(1,6)))+
     group('Luce netta',grid(widths.map((w,i)=>number('rear.width.'+i,'Vano retro '+(i+1)+(i===n-1?' · residua':''),w,'mm','',i===n-1)).join('')))+
     (R.widths.length?actions(cmd('rear','Larghezze uniformi','data-value="uniformWidth" aria-label="Larghezze uniformi dei vani sul retro"','reset')):'')+
     note('Da sinistra a destra guardando il retro: il vano retro 1 tocca F2.'+(n>1?' I divisori DT vanno dal fondo al cielo. L’ultima luce si aggiorna da sola.':' Un solo vano lascia tutta la larghezza libera.'))+
-    note(rearLimits)
+    actions(seeRear)+note(rearLimits)
 }
 // Interni › Ripiani sul retro.
-export function rearShelves(q){
+export function rearShelves(q,m){
   const R=q.rearSide,i=rearBayOf(q),b=R.bays[i],levels=rearLevels(q,i)
-  const picker=R.bays.length>1?'<div class="puActions" role="group" aria-label="Vano retro">'+R.bays.map((_,k)=>
-    cmd('rear','Vano retro '+(k+1),'data-value="pick.'+k+'" aria-pressed="'+(k===i)+'"')).join('')+'</div>':''
-  return picker+grid(select('rear.shelves.'+i,'Numero di ripiani · vano retro '+(i+1),b.n,list(0,12)))+
+  const picker='<div class="puActions" role="group" aria-label="Vano retro">'+(R.bays.length>1?R.bays.map((_,k)=>
+    cmd('rear','Vano retro '+(k+1),'data-value="pick.'+k+'" aria-pressed="'+(k===i)+'"')).join(''):'')+seeRear+'</div>'
+  return trouble(m)+picker+grid(select('rear.shelves.'+i,'Numero di ripiani · vano retro '+(i+1),b.n,list(0,12)))+
     (b.n?grid(levels.map((h,j)=>number('rear.board.'+rearShelfId(i,j),rearShelfId(i,j)+' · Quota dal fondo',h)).join(''))+
       (b.levels.length?actions(cmd('rear','Distribuisci in modo uniforme','data-value="uniformHeight.'+i+'" aria-label="Distribuisci in modo uniforme i ripiani del vano retro '+(i+1)+'"','reset')):'')+
       note('Le quote vanno dalla faccia superiore del fondo al bordo inferiore del ripiano. Profondità '+mm(rearSpace(q))+', come lo spazio dietro la schiena. Spessore e carico sono quelli generali.'):
