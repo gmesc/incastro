@@ -5,7 +5,7 @@
 // ripiani dentro il vano. Ante e cassetti stanno nello spazio: l'unità di
 // scelta è la terna modulo, vano, spazio.
 import {design,readProject,innerDepth} from './mobile.js'
-import {readKitchen,moduleCode} from './cucina.js'
+import {readKitchen,assemble,moduleCode} from './cucina.js'
 import {projectUnit} from './decisioni.js'
 import {placeHardware} from './scelta-ferramenta.js'
 import {drawerLimit} from './scelta-spazi.js'
@@ -156,6 +156,13 @@ export function applyFronts(file,targets,opts,env={}){
   const other=!!(opts.article||opts.profile||opts.pose)
   const out=new Map(),say=(unit,bay,space,state,why='')=>out.set(spotKey({unit,bay,space}),{unit,bay,space,state,...(why?{why}:{})})
   let draft=file
+  // Nella composizione ogni modulo cambiato entra da solo: così uno rifiutato non trascina gli altri.
+  const changes=[]
+  function join(from,c){
+    const trial=structuredClone(from)
+    trial.modules[c.unit].q=structuredClone(c.q)
+    return readKitchen(ctx?settle(trial,c.before,c.unit,ctx):trial)
+  }
   for(const {unit,groups} of grouped(targets)){
     const before=projectUnit(file,unit),name=whole?moduleCode(unit)+' ':'Il mobile '
     const mark=(bay,space,state,why)=>say(unit,bay,space,state,why)
@@ -231,14 +238,25 @@ export function applyFronts(file,targets,opts,env={}){
     const {q}=place(start,real,known)
     if(q===start)continue
     if(!whole){draft=q;continue}
-    // Il modulo entra nella composizione con le finiture ereditate e la cassa ferma; se la composizione lo rifiuta, resta com'era.
+    // Il modulo entra nella composizione con le finiture ereditate e la cassa ferma.
+    const next=finishFronts(before,q)
+    keepShell(next,before,mode(unit))
+    changes.push({unit,before,q:next,refuse:why=>{for(const g of real)for(const j of g.spaces)if(out.get(spotKey({unit,bay:g.bay,space:j}))?.state==='ok')mark(g.bay,j,'skip',why)}})
+  }
+  if(changes.length){
+    // La composizione si prova montata, come alla conferma. Se non regge, i moduli entrano uno alla volta e chi viene rifiutato resta com'era, con il motivo.
     try{
-      const trial=structuredClone(draft),next=finishFronts(before,q)
-      keepShell(next,before,mode(unit))
-      trial.modules[unit].q=next
-      draft=readKitchen(ctx?settle(trial,before,unit,ctx):trial)
-    }catch(e){
-      for(const g of real)for(const j of g.spaces)if(out.get(spotKey({unit,bay:g.bay,space:j}))?.state==='ok')mark(g.bay,j,'skip',e.message)
+      draft=changes.reduce(join,file)
+      assemble(draft)
+    }catch{
+      draft=file
+      for(const c of changes){
+        try{
+          const trial=join(draft,c)
+          assemble(trial)
+          draft=trial
+        }catch(e){c.refuse(e.message)}
+      }
     }
   }
   const rows=targets.map(t=>out.get(spotKey(t))).filter((o,i,list)=>o&&list.indexOf(o)===i)

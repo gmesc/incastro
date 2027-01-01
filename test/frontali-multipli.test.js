@@ -283,6 +283,13 @@ test('Fianco in comune · i frontali nuovi partono a filo',()=>{
   assert.equal(r.done.length,4)
   assert.ok(r.file.modules.every(a=>a.q.bays[0].fronts.door==='inset'))
   assert.deepEqual(previewContext(r.file).conflicts,previewContext(k).conflicts)
+  // I cassetti forerebbero il fianco in comune: la composizione li rifiuta modulo per modulo, e lo si sa prima di confermare.
+  const drawers=apply(k,'all',{front:'drawers',count:1})
+  assert.equal(drawers.done.length,0)
+  assert.deepEqual(drawers.skipped.map(o=>[o.unit,o.why]),[
+    [0,'M01 · F2 ha lavorazioni locali. Controllale prima di condividere il pezzo.'],[0,'M01 · F2 ha lavorazioni locali. Controllale prima di condividere il pezzo.'],
+    [1,'M02 · F1 ha lavorazioni locali. Controllale prima di condividere il pezzo.'],[1,'M02 · F1 ha lavorazioni locali. Controllale prima di condividere il pezzo.']])
+  assert.equal(drawers.file,k)
 })
 
 test('Ante scorrevoli e scelta vuota · motivo chiaro, niente scritto',()=>{
