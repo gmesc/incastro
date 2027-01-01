@@ -23,6 +23,7 @@ const apply=(file,scope,opts,ref={unit:0,bay:0,space:0},env={})=>{
   return applyFronts(file,scopeTargets(all,scope,ref),opts,{ctx,...env})
 }
 const names=(file,list)=>list.map(o=>spotName(file,o))
+const frontsOf=b=>Array.from({length:b.n+1},(_,j)=>zoneAt(b,j)?.count||0)
 // Libreria 3 × 3 con il vano centrale fitto di ripiani e un separatore nel terzo.
 function fitta(){
   let p=validate(newProject())
@@ -110,6 +111,26 @@ test('«Come ora» · chi ha già le guide le tiene, il vano nuovo prende guide,
   const plain=apply(p,'unit',{front:'drawers',count:2}).file
   assert.equal(plain.bays[4].drawers.sideT,15)
   assert.deepEqual(plain.fittings.map(f=>f.target),['vano1'])
+})
+
+test('«Come ora» · la ferramenta ereditata porta la sua posa; una pila che non entra dice quanti cassetti ha il vano di partenza',()=>{
+  const madia=readProject(JSON.parse(readFileSync(new URL('../Esempi/Madia a filo.incastro.json',import.meta.url),'utf8'))),{ctx,all}=ready(madia)
+  const ref=all.find(t=>madia.bays[t.bay].drawers)
+  assert.ok(ref&&madia.bays[ref.bay].drawers.spec?.mount==='inset','l’esempio ha guide per posa a filo')
+  const r=applyFronts(madia,all,{front:'drawers',keepCount:true,inherit:true,ref},{ctx})
+  assert.deepEqual(r.skipped,[])
+  assert.ok(r.file.bays.every(b=>b.drawers&&b.fronts.drawer==='inset'))
+  assert.deepEqual(issues(design(r.file)),issues(design(madia)))
+  // Libreria: il primo vano con tre cassetti sotto un solo ripiano; negli spazi più bassi ne entrano due.
+  let p=validate(newProject())
+  decide(p,'shelves.0',1)
+  p=apply(validate(p),'bay',{front:'drawers',count:3}).file
+  assert.deepEqual(frontsOf(p.bays[0]),[3,3])
+  const tight=apply(p,'unit',{front:'drawers',keepCount:true,inherit:true,ref:{unit:0,bay:0,space:0}})
+  assert.ok(tight.skipped.length>0)
+  assert.ok(tight.skipped.some(o=>/^Entrano al massimo \d cassett[oi]: il vano di partenza ne ha 3\.$/.test(o.why)),tight.skipped.map(o=>o.why).join(' | '))
+  assert.ok(tight.skipped.every(o=>!/ne hai chiesti/.test(o.why)))
+  assert.deepEqual(tight.file.bays[0],p.bays[0])
 })
 
 test('Articolo dello Shop su più vani · una riga d’acquisto per vano con la sua quantità',()=>{

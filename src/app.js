@@ -2078,7 +2078,7 @@ percorso=percorsoUnico({root:$('percorso'),deck:$('workspace'),articles:()=>stor
   setSpace:j=>{const {index,bay}=kitchen.spot();kitchen.select(index,bay,j)},
   // Frontali su più spazi: lo spazio da riaprire da solo, i contorni degli spazi scelti, il riferimento delle misure di un modulo.
   pickSpot:(i,b,j)=>inKitchen()?kitchen.select(i,b,Math.max(0,j)):pickBay(b,j,true),
-  spots:list=>inKitchen()?kitchen.spots(list):scene?.spots?.(list),modeOf:i=>inKitchen()?kitchen.modeOf(i):undefined,
+  spots:list=>{const k=inKitchen();kitchen.spots(k?list:[]);scene?.spots?.(k?[]:list)},modeOf:i=>inKitchen()?kitchen.modeOf(i):undefined,
   space:()=>inKitchen()?kitchen.spot().space:activeSpace(),
   wheels:()=>inKitchen()?kitchen.actions.kWheels():showDetails(true),feedback:pathFeedback,
   canHide:()=>inKitchen()?!kitchen.fronts()&&kitchen.context().units.some(u=>hasFront(u.q)):

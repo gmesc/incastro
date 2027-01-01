@@ -56,9 +56,9 @@ function spotMap(v,result){
   const edge=(pick,side)=>boxes.length?Math[pick](...boxes.map(side)):pick==='max'?1:0
   const x0=edge('min',b=>b.x),y0=edge('min',b=>b.y),w=edge('max',b=>b.x+b.w)-x0,h=edge('max',b=>b.y+b.h)-y0
   const place=t=>[(t.x-x0)/w,(t.y-y0)/h,t.w/w,t.h/h]
-  // Quante caselle taglia una riga, o una colonna: dà la misura minima del prospetto.
-  const crossed=(a,size)=>Math.max(1,...cells.map(c=>cells.filter(d=>d[a]<c[a]+c[size]/2&&c[a]+c[size]/2<d[a]+d[size]).length))
-  const columns=crossed('y','h'),rows=crossed('x','w')
+  // Quante volte la casella più stretta, e la più bassa, stanno nel prospetto: dà la misura sotto cui non scendere perché ognuna resti toccabile.
+  const fit=(span,size)=>cells.length?Math.ceil(10*span/Math.min(...cells.map(c=>c[size])))/10:1
+  const columns=fit(w,'w'),rows=fit(h,'h')
   const words=t=>{
     const o=out.get(t.key),q=projectUnit(file,t.unit),b=q.bays[t.bay],now=zoneAt(b,t.space)
     const next=o?.state==='ok'?projectUnit(result.file,t.unit).bays[t.bay]:b,z=zoneAt(next,t.space)
@@ -102,11 +102,12 @@ function outcomeBox(done){
   return '<p class="puOutcomeHead">'+icon('check')+'<b>'+esc(doneText(done.front,done.count))+'</b></p>'+skips+
     '<div class="puActions">'+cmd('undoMany','Annulla l’applicazione','title="Un solo passaggio: torna tutto com’era prima"','back')+'</div>'
 }
-// Cambia il contenuto senza perdere il fuoco di chi usa la tastiera.
+// Cambia il contenuto solo quando è diverso, senza perdere il fuoco di chi usa la tastiera.
+const drawn=new WeakMap()
 function swap(el,html){
-  if(el.dataset.markup===html)return
+  if(drawn.get(el)===html)return
   const active=el.contains(document.activeElement)?document.activeElement:null,key=active&&[active.dataset.do,active.dataset.value]
-  el.dataset.markup=html
+  drawn.set(el,html)
   el.innerHTML=html
   if(key)[...el.querySelectorAll('[data-do]')].find(b=>b.dataset.do===key[0]&&b.dataset.value===key[1]&&!b.disabled)?.focus({preventScroll:true})
 }

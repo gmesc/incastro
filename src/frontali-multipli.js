@@ -111,7 +111,8 @@ export function donorOf(file,ref,type){
   return null
 }
 // Numero di cassetti, quote dei frontali e mano dell'anta restano del vano che riceve.
-function inherit(q,bay,donor,type){
+// Senza una posa scelta vale quella per cui la ferramenta è fatta, come quando si sceglie un profilo.
+function inherit(q,bay,donor,type,pose){
   const next=structuredClone(q),b=next.bays[bay],target='vano'+(bay+1)
   if(type==='guide'){
     const {count,heights,covers}=b.drawers
@@ -121,6 +122,8 @@ function inherit(q,bay,donor,type){
     b.hinge={...structuredClone(donor.source.hinge),centers:[],hand:doorHand(b)}
     delete b.hand
   }
+  const mount=(type==='guide'?b.drawers:b.hinge).spec?.mount
+  if(mount&&!pose)(b.fronts??=frontDefaults())[type==='guide'?'drawer':'door']=mount
   if(donor.row&&!next.fittings?.some(f=>f.target===target&&f.id===donor.row.id))(next.fittings??=[]).push({...structuredClone(donor.row),target})
   return readProject(next)
 }
@@ -182,7 +185,7 @@ export function applyFronts(file,targets,opts,env={}){
           const have=keep?g.spaces.filter(j=>zoneAt(b,j)?.count):[],fresh=g.spaces.filter(j=>!have.includes(j))
           if(fresh.length)next=placeHardware(next,g.bay,fresh,{...opts,count})
           if(have.length&&other)next=placeHardware(next,g.bay,have,{...opts,count,keepFronts:true})
-          if(given&&fresh.length)next=inherit(next,g.bay,donor,type)
+          if(given&&fresh.length)next=inherit(next,g.bay,donor,type,opts.pose)
           placed.push({bay:g.bay,spaces:fresh})
         }
       }catch(e){return {why:e.message}}
@@ -197,7 +200,7 @@ export function applyFronts(file,targets,opts,env={}){
       const m=design(next),fresh=issuesOf(m).find(t=>!known.has(t))
       return fresh?{why:fresh}:{q:next,known:new Set(issuesOf(m))}
     }
-    const limitWhy=o=>o.max?'Entrano al massimo '+o.max+(o.max===1?' cassetto':' cassetti')+': ne hai chiesti '+o.asked+'.':'Luce insufficiente per la guida e i giochi del cassetto.'
+    const limitWhy=o=>o.max?'Entrano al massimo '+o.max+(o.max===1?' cassetto':' cassetti')+': '+(keep?'il vano di partenza ne ha ':'ne hai chiesti ')+o.asked+'.':'Luce insufficiente per la guida e i giochi del cassetto.'
     function reason(q,bay,space,raw){
       if(!drawers||opts.keepFronts)return raw
       let max
