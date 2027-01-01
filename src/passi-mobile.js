@@ -7,7 +7,7 @@ import {fmt,round} from './misure.js'
 import {esc} from './shop-dati.js'
 import {icon} from './icons.js'
 import {grid,note,group,extra,select,number,inherit,toggle,input,cmd,choice,kv,field,list,names,alertText,formatCount,sheets} from './scelte-ui.js'
-import {spessoriScocca} from './finiture.js'
+import {spessoriScocca,colourName} from './finiture.js'
 import {familyFields} from './progetti-ui.js'
 import {bayTitle,rowLevels,spreadHeight,spreadWidth,shelfT} from './struttura.js'
 import {mitreOptions} from './coste.js'
@@ -71,7 +71,9 @@ function materialEditor(q,one){
   return (list.length?grid(select('mat','Materiale',q.mat,matOptions),1)+sheets('t',list,q.t,bare)+grid(number('t','Altro spessore',q.t),1)+
       (list.includes(q.t)?'':note(fmt(q.t)+' mm non è uno spessore di listino '+ofMaterial(mats[q.mat][0])+'.')):
     grid(select('mat','Materiale',q.mat,matOptions)+number('t','Spessore scocca',q.t)))+
-    toggle('grain','Rispetta la vena',q.grain)+note('Ripiani e divisori seguono lo spessore della struttura finché non assegni una misura al singolo pezzo.')
+    toggle('grain','Rispetta la vena',q.grain)+note('Ripiani e divisori seguono lo spessore della struttura finché non assegni una misura al singolo pezzo.')+
+    // Come nel materiale del singolo pannello: il colore è del foglio, e un altro materiale è un altro foglio.
+    (q.mat!=='mdf'&&q.sheetTint?note('Il foglio del mobile è '+esc(colourName(q.sheetTint))+'. Cambiando materiale il colore non segue: appartiene al foglio di prima, e si sceglie di nuovo in «Colore e finitura».'):'')
 }
 export function stockEditor(q){
   const s=q.stock

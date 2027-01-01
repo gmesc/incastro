@@ -74,12 +74,15 @@ function panelGeometry(p,m,piece,idx,exploded,milled,others,physical){
 
 // Colore dato a mano, per vertice: la normale dice se è una delle due facce
 // sull'asse dello spessore o una costa. Rosso negativo dove non c'è vernice.
+// Un pezzo girato di mezzo giro (fila posteriore) ha x e z ribaltati: `lo` e
+// `hi` restano quelli del pezzo nel suo mobile, come nelle note di finitura.
 function coatAttribute(g,piece,paint){
   const n=g.attributes.normal,k=thicknessAxis(piece),coat=new Float32Array(n.count*3).fill(-1)
+  const flip=face=>!!piece.turned&&face!==1
   const rgb=Object.fromEntries(faceKeys.filter(key=>paint[key]).map(key=>[key,new T.Color(paint[key]).toArray()]))
   for(let i=0;i<n.count;i++){
     const a=[n.getX(i),n.getY(i),n.getZ(i)],size=a.map(Math.abs),face=size.indexOf(Math.max(...size))
-    const tone=rgb[face===k?(a[face]<0?'lo':'hi'):'edge']
+    const tone=rgb[face===k?(a[face]<0!==flip(face)?'lo':'hi'):'edge']
     if(tone)coat.set(tone,i*3)
   }
   g.setAttribute('coat',new T.BufferAttribute(coat,3))

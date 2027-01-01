@@ -418,6 +418,8 @@ export function scene3D(host,pick,onOrbit,onMove,handles){
       if(flags.realistic)relief.add(mat,material,document.querySelector('#finishes [data-wood="'+material+'"] img'),draw)
       const mesh=new T.Mesh(geo,mat)
       mesh.userData.tint=o.tint
+      // La vernice mostrata (bozza compresa): chi rifà la geometria del pezzo la ritrova qui.
+      mesh.userData.coat=draftCoats?draftCoats.get(o.id)||null:o.paint
       mesh.position.fromArray(o.xyz.map((v,k)=>v+o.size[k]/2));mesh.name=o.id;mesh.userData.part=true;mesh.userData.mat=material
       if(o.drawer||o.role==='door'||o.travel||o.moveWith)mobile.push(mesh)
       if(flags.explode)mesh.position.add(offsets.panels.get(o.id))

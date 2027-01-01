@@ -685,7 +685,7 @@ function change(field,value,preview=false){
       resizeBays(next,value,b)
       frontLinks(p,next)
       break
-    case 'mat':next.mat=value;next.grain=mats[value][2];break
+    case 'mat':if(value!==next.mat)delete next.sheetTint;next.mat=value;next.grain=mats[value][2];break
     case 'backMode':setBackMode(next,value);break
     case 'back':next.back=value;if(!value)setBackMode(next,'none');break
     case 'fixed':next.fixed=!!Number(value);break

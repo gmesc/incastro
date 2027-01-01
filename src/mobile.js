@@ -33,7 +33,7 @@ import {applyMitres} from './coste.js'
 import {familyData,makeFamily,tableDefaults,legTypes} from './famiglie.js'
 import {plinthLinks} from './giunti-pannelli.js'
 import {exampleRates,checkRates} from './profilo.js'
-import {mats,readFinishes,finishPart,syncProfileOrders,predefinito,storico} from './finiture.js'
+import {mats,readFinishes,finishPart,syncProfileOrders,livePaint,predefinito,storico} from './finiture.js'
 import {checkRear,readRear,buildRear} from './retro.js'
 export {mats} from './finiture.js'
 export const templates=[
@@ -183,7 +183,7 @@ export function readProject(value){
   if(src.backEnd!==undefined)p.backEnd=src.backEnd
   if(src.rearSide!==undefined)p.rearSide=readRear(src.rearSide)
   for(const field of ['stock','groove','load','estimate','domino'])p[field]=copy(src[field],shape[field])
-  return p
+  return prunePaint(p)
 }
 export function channel(p){
   if(p.backMode!=='groove'||!p.back)return null
@@ -248,7 +248,26 @@ const range=(v,min,max,label,step=.1,unit='mm')=>check(Number.isFinite(v)&&v>=mi
 export function validate(p){
   const custom=validateFields(p)
   if(custom)designBody(p,p,true,true)
-  return syncProfileOrders(p)
+  return prunePaint(syncProfileOrders(p))
+}
+// Solo i progetti con vernice a mano: i codici dei pezzi vengono dal modello,
+// tenuto in memoria per gli ultimi progetti uguali nel resto. Con i dettagli
+// sospesi il modello è incompleto e la vernice non si tocca.
+const partIds=new Map()
+function prunePaint(p){
+  if(!p.paint)return p
+  const key=JSON.stringify({...p,paint:undefined})
+  let ids=partIds.get(key)
+  if(!ids){
+    try{
+      const m=design(p)
+      if(m.detailIssue)return p
+      ids=new Set(m.parts.map(o=>o.id))
+    }catch{return p}
+    if(partIds.size>31)partIds.delete(partIds.keys().next().value)
+    partIds.set(key,ids)
+  }
+  return livePaint(p,ids)
 }
 function validateFields(p){
   check(p?.v===1&&typeof p.name==='string'&&p.name.trim()&&p.name.length<=72&&typeof p.mat==='string'&&Object.hasOwn(mats,p.mat)&&

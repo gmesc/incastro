@@ -105,7 +105,7 @@ const facts=[['larghezza',u=>u.q.w],['altezza',u=>u.q.h],['profondità',u=>u.q.d
   ['luci dei vani',u=>u.q.family||u.q.rows?null:widthsOf(u.q).map(fmt).join(' / ')+' mm'],['cielo',u=>u.q.family?null:fit(u.q.topFit,'sopra')],['fondo',u=>u.q.family?null:fit(u.q.floorSides?'between':u.q.bottomFit,'sotto')],
   ['frontali',u=>hasFront(u.q)&&!u.q.sliding?(projection(u.q)?'davanti ai fianchi':'a filo tra i fianchi'):null],['schiena',u=>u.q.family?null:backCaption(u.q)],['cava dal retro',u=>u.q.groove?.offset],
   ['zoccolo',u=>u.q.base],['fuga dei frontali',u=>u.q.gap],['sospensione',u=>u.wall?'a parete':'tolta, modulo in appoggio'],['quota da terra',u=>u.y],['da sinistra',u=>u.x],['distanza dal retro',u=>u.out||0]]
-const groups=[['tinta dell’MDF',['mdfTint']],['schiena e cava',fuseGroups.back[1]],['giunzioni',fuseGroups.joints[1].filter(k=>!k.endsWith('Fit'))],['portata dei ripiani',['load']],['telaio dello zoccolo',fuseGroups.plinth[1]],['maniglie e spessore dei frontali',fuseGroups.fronts[1]]]
+const groups=[['tinta dell’MDF',['mdfTint']],['colore del foglio',['sheetTint']],['schiena e cava',fuseGroups.back[1]],['giunzioni',fuseGroups.joints[1].filter(k=>!k.endsWith('Fit'))],['portata dei ripiani',['load']],['telaio dello zoccolo',fuseGroups.plinth[1]],['maniglie e spessore dei frontali',fuseGroups.fronts[1]]]
 function unitChanges(a,b){
   const lines=[]
   for(const [label,get] of facts){
@@ -205,7 +205,7 @@ export function fusePlan(file,ctx,i,j,{ref=-1}={}){
   const q=plan.unit.q,lines=['nome «'+q.name+'»','misure '+[q.w,q.h,q.d].map(fmt).join(' × ')+' mm',
     q.bays.length+' vani, luci '+widthsOf(q).map(fmt).join(' / ')+' mm','un divisorio al posto dei due fianchi a contatto']
   const moved=file.modules.map((_,k)=>k).filter(k=>k>b).map(k=>moduleCode(k)+' diventa '+moduleCode(k-1))
-  return {...plan,changes:[...unitLines(file,start),{id:moduleCode(a)+' + '+moduleCode(b)+' → '+moduleCode(a),lines},...(moved.length?[{id:'Numerazione',lines:moved}]:[]),...topLines(file,plan.file)],
+  return {...plan,changes:[...unitLines(file,start),{id:moduleCode(a)+' + '+moduleCode(b)+' → '+moduleCode(a),lines},...(moved.length?[{id:'Numerazione',lines:moved}]:[]),...(plan.notes?.length?[{id:'Colore a mano',lines:plan.notes}]:[]),...topLines(file,plan.file)],
     message:moduleCode(a)+' e '+moduleCode(b)+' uniti in una cassa sola. Annulla per ripristinarli.'}
 }
 export function integratePlan(file,index){

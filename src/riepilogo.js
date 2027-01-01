@@ -82,7 +82,10 @@ export function review(ctx,{warnings:show=true}={}){
     const html=unitSummary(q,model)
     return ctx.combined?extra(id+' · '+q.name+' · '+measure(q),html):html
   }).join('')
+  // I pannelli in comune non sono di un modulo: la loro superficie da dipingere sta qui.
+  const shared=ctx.combined?paintedArea(ctx.shared||[]):[]
   return notices+(ctx.combined?kv([['Composizione',count(ctx.units,'modulo','moduli')+' · '+measure(ctx.view)],
+    shared.length&&['Pannelli in comune da dipingere a mano',shared.map(a=>fmt(a.m2)+' m² '+colourName(a.colour)).join(' · ')],
     ...(ctx.file.tops||[]).map((t,i)=>['PT'+(i+1),dimsMM(t.w,t.d,t.t)+' · quota finita '+mm(t.y+t.t)]),
     ...(ctx.file.tops||[]).flatMap((t,i)=>t.cuts.map((c,j)=>['PT'+(i+1)+'-S'+(j+1)+' · '+cutLabels[c.kind],
       (circularCut(c)?'Ø '+mm(c.w):dimsMM(c.w,c.d)+' · R '+mm(c.r))+' · centro '+mm(c.x)+' da sinistra, '+mm(c.y)+' dal fronte'])),
