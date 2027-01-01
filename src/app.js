@@ -1968,6 +1968,7 @@ percorso=percorsoUnico({root:$('percorso'),deck:$('workspace'),articles:()=>stor
   },
   update:(file,index,order)=>inKitchen()?kitchen.apply(file,index,order):update(file),undo:()=>undo(false),
   pickUnit:i=>kitchen.select(i),setMeasure:value=>kitchen.setMeasure(value),
+  mark:list=>{if(inKitchen())kitchen.mark(list)},
   setBay:i=>inKitchen()?kitchen.select(kitchen.spot().index,i):pickBay(i),
   setSpace:j=>{const {index,bay}=kitchen.spot();kitchen.select(index,bay,j)},
   space:()=>inKitchen()?kitchen.spot().space:activeSpace(),

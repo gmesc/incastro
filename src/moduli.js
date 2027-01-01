@@ -1,4 +1,4 @@
-import {integrateUnit,supportedWall} from './struttura-comune.js'
+import {supportedWall} from './struttura-comune.js'
 import {spotLink} from './avvisi-modello.js'
 import {jointLink} from './avvisi-giunti.js'
 import {componentBoxes,componentHit} from './componenti.js'
@@ -14,7 +14,8 @@ import {changeFront,doorCount,withoutDoors,frontTargets,finishFronts,editableFro
 import {zoneAt} from './spazi.js'
 import {bayTitle} from './struttura.js'
 import {discardCorrections} from './cave.js'
-import {positionDialog,patternDialog,islandDialog,coverDialog,fusionDialog,unifiedDialog} from './composizione-ui.js'
+import {positionDialog,patternDialog,islandDialog,coverDialog} from './composizione-ui.js'
+import {shareDialog,fuseDialog,integrateDialog,shareName} from './unione-ui.js'
 import {underTop} from './composizione.js'
 import {drawerMotion} from './selezione-frontali.js'
 import {measureList,depthBudget,backCaption,backDetail,passField} from './ingombri.js'
@@ -78,7 +79,7 @@ export function kitchenController(ui,app){
   // Il riferimento scelto (cassa o ingombro) resta anche passando a un altro modulo.
   let measure=''
   const defaultMode=q=>q.family||q.keepHeight?'outer':measure||'shell'
-  let file,result,active=0,mode='shell',stored=false,open=false,highlight=true,sheet=0
+  let file,result,active=0,mode='shell',stored=false,open=false,highlight=true,sheet=0,marked=null
   let pins=false,focused=false,structure=false,selectedBay=0,selectedSpace=0,fitOnOpen=false
   let selection=null
   let viewer,host,direct,frontViewer,failed=false,cache=null,cacheOpen,editedIndex=-1
@@ -113,6 +114,7 @@ export function kitchenController(ui,app){
       return
     }
     const ready=assemble(clean)
+    marked=null
     if(file){past.push(snapshot());if(past.length>60)past.shift()}
     future.length=0
     restore({file:clean,active:index,mode:display,editedIndex:editing},ready,repaint)
@@ -144,6 +146,7 @@ export function kitchenController(ui,app){
       commit(followStack(next,result,active))
     },result.units[active].model.parts.find(o=>worldId(result.units[active],o.id)===selection?.part)?.id||'',{group:positionHandles,wheels,handles,opening})
   }
+  const given=(b,key,fallback=-1)=>b?.dataset?.[key]===undefined?fallback:+b.dataset[key]
   function apply(fn){
     try{fn()}catch(e){app.notify(e.message);app.fields()}
   }
@@ -265,7 +268,7 @@ export function kitchenController(ui,app){
       (u.wall?'':(!u.q.builtin?selectK('side','Fila',u.side||'front',[['front','Fronte'],['rear','Retro · ruota 180°']]):'')+
         fieldK('out','Distacco dal dorso',u.out||0)+(!u.q.base?fieldK('rise','Quota da terra',u.rise||0):''))+
       fieldK('level','Base dei pensili',file.level)+
-      (file.sharedPanels?.joined?'<p class="note">Struttura integrata. Regola zoccolo e fascia per tutte le basi da Zoccolo e coprizoccolo.</p>':file.sharedPanels?'<p class="note">Pannelli condivisi. Con spazio zero le casse della stessa fila condividono un fianco. Per il ripiano comune imposta la quota della faccia inferiore del cielo sottostante. Ogni pannello comune si conta una volta nella composizione.</p>':
+      (file.sharedPanels?.joined?'<p class="note">Struttura integrata. Regola zoccolo e fascia per tutte le basi da Zoccolo e coprizoccolo.</p>':file.sharedPanels?'<p class="note">Fianco in comune. Con spazio zero le casse della stessa fila condividono un fianco. Per il ripiano comune imposta la quota della faccia inferiore del cielo sottostante. Ogni pannello comune si conta una volta nella composizione.</p>':
       '<p class="note">Spazio e quota si misurano da sinistra e dal pavimento. Ogni fila e quota ha una propria origine. I moduli senza zoccolo possono essere sovrapposti.</p>'))
   }
   function overview(){
@@ -275,7 +278,7 @@ export function kitchenController(ui,app){
     return section('Struttura e appoggi',
       '<p class="note"><b>'+total(view)+' mm</b> · '+units.length+(units.length===1?' modulo':' moduli')+
       (shared.length?' · '+shared.length+' pannelli comuni':'')+'</p>'+
-      (units.length>1&&!file.sharedPanels?act('kUnify','Fondi la struttura','layers','outline'):'')+
+      (units.length>1&&!file.sharedPanels?act('kUnify',shareName,'layers','outline'):'')+
       (units.some(u=>u.q.base&&!u.q.family)?act('kCovers','Zoccolo e coprizoccolo','box','outline'):'')+
       supports.map(u=>act('kIntegrate','Integra '+u.id+' senza sospensione','joint','link','data-unit="'+u.index+'"')).join(''))
   }
@@ -575,7 +578,7 @@ export function kitchenController(ui,app){
     if(!mount)return
     const {units,model,view}=result
     const targets=focused?frontTargets(result):[]
-    const selected=new Set(focused?selectedParts(model.parts):model.parts.filter(o=>highlight&&units.length>1&&o.module===active).map(o=>o.id))
+    const selected=new Set(marked?model.parts.filter(o=>marked.includes(o.module)).map(o=>o.id):focused?selectedParts(model.parts):model.parts.filter(o=>highlight&&units.length>1&&o.module===active).map(o=>o.id))
     const target=selection?.bay&&!selected.size?targets.find(o=>o.module===active&&o.bay===selectedBay&&o.space===selectedSpace):null
     if(!failed&&app.webgl()){
       try{
@@ -889,9 +892,10 @@ export function kitchenController(ui,app){
       patternDialog(app,app.current(),file,(next,i)=>{commit(next,i,'outer',-1);app.close();app.enter()})
     }),
     kPins:()=>{pins=!pins;cache=null;app.paint()},
-    kUnify:()=>apply(()=>unifiedDialog(app,file,result,active,(next,i)=>commit(next,i,'shell',-1))),
-    kIntegrate:b=>apply(()=>commit(integrateUnit(file,+b.dataset.unit),+b.dataset.unit,'shell',-1)),
-    kJoin:()=>apply(()=>fusionDialog(app,file,result,active,(next,i)=>commit(next,i,'outer',-1))),
+    // Una conferma, un passaggio: l'avviso ricorda che Annulla separa.
+    kUnify:b=>apply(()=>shareDialog(app,file,result,(next,text)=>{commit(next,active,'shell',-1);app.notify(text)},{ref:given(b,'ref')})),
+    kIntegrate:b=>apply(()=>integrateDialog(app,file,result,+b.dataset.unit,(next,i,text)=>{commit(next,i,'shell',-1);app.notify(text)})),
+    kJoin:b=>apply(()=>fuseDialog(app,file,result,given(b,'unit',active),(next,i,text)=>{commit(next,i,'outer',-1);app.notify(text)},{other:given(b,'other'),ref:given(b,'ref')})),
     kCovers:()=>apply(()=>coverDialog(app,file,result,active,next=>commit(next))),
     kIsland:()=>apply(()=>islandDialog(app,file,next=>commit(next))),
     kPosition:()=>apply(()=>positionDialog(app,file,active,(next,i)=>commit(next,i))),
@@ -997,6 +1001,8 @@ export function kitchenController(ui,app){
       aperture=0;movePart=''
       commit(next,index,index===active?mode:defaultMode(q),order&&editedIndex>=0?order.indexOf(editedIndex):editedIndex)
     },
+    // I moduli di una coppia si accendono mentre la sua riga è sotto il puntatore.
+    mark:list=>{if(String(list)===String(marked))return;marked=list;render()},
     fronts:()=>open,setFronts:on=>{open=on;aperture=0;movePart=''},
     pathFeedback:(key,title,value,draft)=>{
       if(!direct)return

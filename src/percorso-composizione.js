@@ -4,8 +4,6 @@ import {icon} from './icons.js'
 import {grid,note,extra,group,number,select,input,cmd,kv,formatCount} from './scelte-ui.js'
 import {moduleCode,moduleTypes,isWall,shellOf,frontOf,configure,followStack,generateModule,assemblyFrontLinks,readKitchen} from './cucina.js'
 import {modulePositions,underTop,defaultCover} from './composizione.js'
-import {neighbours} from './fusione.js'
-import {supportedWall} from './struttura-comune.js'
 import {setFastening} from './serraggio.js'
 import {camSetting,setCam} from './eccentrici.js'
 import {chooseBuiltin} from './incasso.js'
@@ -133,7 +131,7 @@ export function hangUnit(file,index,change){
   const now=isWall(entry.type)||isHanging(entry.q)
   if(now===was)return file
   if(now){
-    if(file.sharedPanels)throw Error('Con i pannelli in comune il modulo resta appoggiato. Per sospenderlo serve una cassa separata.')
+    if(file.sharedPanels)throw Error('Con il fianco in comune il modulo resta appoggiato. Per sospenderlo serve una cassa separata.')
     const above=restingOn(old,index)
     if(above.length)throw Error(above.map(v=>moduleCode(v.index)).join(', ')+' poggia su '+moduleCode(index)+'. Spostalo prima di sospendere la base.')
     for(const k of ['rise','out','side'])delete entry[k]
@@ -340,16 +338,7 @@ export function unitPosition({file,q,index,ctx}){
     note(wall?'La quota vale per tutti i pensili.':q.base?'Per appoggiare questo modulo sopra un altro scegli prima Nessuno in Appoggio a terra.':
       'I moduli alla stessa quota si accostano da sinistra. Quelli in appoggio seguono la base sottostante.')+
     (above.length?note(above.join(', ')+' poggia su '+code+': segue la sua altezza, non gli spostamenti in pianta. Dopo aver cambiato spazio, fila o larghezza controllane la posizione.'):'')+
-    (shared?note('Pannelli condivisi: con spazio 0 i moduli della stessa fila hanno un fianco in comune.'):'')
-}
-export function sharing({file,index,ctx}){
-  const one=file.modules.length===1,near=!one&&neighbours(file,index).length
-  const supports=ctx.units.filter(u=>supportedWall(ctx.units,u))
-  return note(file.sharedPanels?'I moduli a contatto condividono fianchi e ripiani. Ogni pannello comune si conta una volta.':
-      'Ogni modulo ha la propria cassa. Puoi mettere in comune i pannelli a contatto oppure unire due moduli in una cassa sola.')+
-    row(file.sharedPanels||one?'':act('kUnify','Condividi i pannelli a contatto','layers'),
-      near?act('kJoin','Unisci '+moduleCode(index)+' al modulo vicino','joint'):'',
-      ...supports.map(u=>act('kIntegrate','Integra '+u.id+' senza sospensione','joint','data-unit="'+u.index+'"')))
+    (shared?note('Fianco in comune: con spazio 0 i moduli della stessa fila condividono il pannello a contatto.'):'')
 }
 // Colore e fughe del frontale scelto. Valgono per il solo vano indicato.
 export const hasFrontDetails=q=>editableFronts(q)&&q.bays.some(b=>zoneAt(b,0)||b.zones?.length)
@@ -379,6 +368,5 @@ export function frontDetails({file,q,m,bay,space}){
       (z.doors===2&&!continuousDoors(b,2)||z.count>1?gap('between','Tra i frontali',fit.between):''))+
       note('Con 0 vale la fuga del modulo, '+mm(q.gap)+'.')):'')+meeting
 }
-export const sharingValue=(file,ctx)=>file.sharedPanels?formatCount(ctx.shared?.length||0,'pannello comune','pannelli comuni'):'Casse separate'
 export const placeValue=(u)=>u.wall?'Pensile a '+mm(u.y):(u.side==='rear'?'Fila posteriore':'Fila anteriore')+' · da sinistra '+mm(u.x)+(u.y?' · da terra '+mm(u.y):'')
 export const canHang=(file,index,q)=>isWallUnit(file,index)||isHanging(q)
