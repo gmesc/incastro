@@ -259,6 +259,13 @@ await test('una base della sequenza manuale vale un passaggio; «Meccanici essen
     assert.equal(await $(here+'[data-do=manualJoints]').getAttribute('aria-pressed'),'true')
     assert.match(await $(here+'.puManual').innerText(),/Sequenza personalizzata attiva/)
   })
+  // «Nessuna · vale la base» toglie la sequenza: un passaggio, e non ne sceglie un'altra.
+  await once(()=>$(here+'[data-decision="common.jointPattern"]').selectOption(''),async q=>{
+    assert.equal(q.jointPattern,undefined)
+    assert.equal(await $(here+'[data-decision="common.jointPattern"]').inputValue(),'')
+    assert.doesNotMatch(await $(here+'.puManual').innerText(),/Sequenza personalizzata attiva/)
+  })
+  await $('#undo').click()
   await $('#undo').click();await $('#undo').click();await $('#undo').click()
   assert.deepEqual(await project(),essential)
   assert.ok(min)

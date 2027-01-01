@@ -35,8 +35,9 @@ export function patternChoices(file){
   return list
 }
 const patternLabel=p=>(p.name===patternText(p.layout)?'':p.name+' · ')+patternWords(p.layout)
+// La chiave è «p» più la posizione nell'elenco. Vuota («Nessuna · vale la base») toglie la sequenza.
 export function setPattern(file,key){
-  const pattern=patternChoices(file)[+String(key).slice(1)]
+  const pattern=/^p\d+$/.test(String(key))?patternChoices(file)[+String(key).slice(1)]:null
   if(pattern)file.jointPattern={name:pattern.name,layout:pattern.layout}
   else delete file.jointPattern
   return file
