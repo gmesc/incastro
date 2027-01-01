@@ -75,3 +75,43 @@ test('Testi · uno solo al singolare, i ripiani contati come pezzi, le note dett
   assert.equal(tall.m.connectors.clamping.open.length,4)
   assert.equal(clampNotes(tall.m)[0],'F1 · 1243 mm, F2 · 1243 mm di luce senza un pannello fisso da serrare.')
 })
+
+// Pensile basso: lo spigolo B1 ↔ F1 non ha accesso per il connettore, e dà un avviso.
+const low=()=>({...newProject(2),name:'Pensile basso',w:1600,h:400,d:400,base:60,bays:[{n:4,doors:0,levels:[]},{n:2,doors:0,levels:[]}],fixed:false})
+test('Riporta alla regola · toglie connettori e tasselli scelti a mano, i rinvii al montaggio restano',()=>{
+  let {file,m}=make(low())
+  const bad=jointChoices(file,m).filter(q=>q.problem)
+  assert.deepEqual(bad.map(q=>q.ref),['B1|F1'])
+  assert.ok(G.canDefer(bad[0]))
+  // L'avviso rinviato al montaggio, più una scelta a mano su un altro giunto.
+  file=readProject(G.deferJoints(file,bad,'squadretta in montaggio'))
+  const corner=jointChoices(file,design(file)).find(q=>q.ref==='C1|F2')
+  file=readProject(G.chooseFastener(file,corner,'domino'))
+  m=design(file)
+  assert.equal(m.connectors.missing.length,0)
+  assert.equal(m.connectors.assembly.length,1)
+  assert.deepEqual(Object.keys(file.fastenerOverrides).sort(),['B1|F1','C1|F2'])
+  // «Giunti fuori regola» conta solo ciò che il comando toglie.
+  assert.deepEqual(A.ruleChoices(file),['C1|F2'])
+  assert.match(U.assemblyEditor(file,m,{manual:false,picked:new Set(),solution:'two'}),/<span class="puOutside">1 giunto fuori regola<\/span>/)
+  const cleared=A.clearChoices(file)
+  assert.deepEqual(cleared.fastenerOverrides,{'B1|F1':file.fastenerOverrides['B1|F1']})
+  const after=design(readProject(cleared))
+  assert.equal(after.connectors.missing.length,0,'il rinvio resta: l’avviso non torna')
+  assert.equal(after.connectors.assembly[0].note,'squadretta in montaggio')
+  assert.deepEqual(file.fastenerOverrides['C1|F2'],'domino','la prova non tocca il progetto')
+  // Lo stesso sui giunti scelti: torna alla regola solo la scelta a mano.
+  const picked=jointItems(file,m).filter(q=>q.custom)
+  assert.equal(picked.length,2)
+  const back=trialMany(file,m,picked,'auto')
+  assert.deepEqual(back.refs,['C1|F2'])
+  assert.deepEqual(Object.keys(back.file.fastenerOverrides),['B1|F1'])
+  // Senza altre scelte non c'è nulla da riportare, e nulla da contare.
+  const only=A.clearChoices(file)
+  assert.deepEqual(A.ruleChoices(only),[])
+  assert.equal(trialMany(only,design(readProject(only)),jointItems(only,design(readProject(only))).filter(q=>q.custom),'auto').file,null)
+  assert.doesNotMatch(U.assemblyEditor(only,design(readProject(only)),{manual:false,picked:new Set(),solution:'two'}),/fuori regola|ruleAll/)
+  // Quote a mano dei tasselli e scelte senza connettori tornano anch'esse alla regola.
+  const wood={...newProject(0),fastening:'d8',clamping:'ess',fastenerOverrides:{'R1.1|F1':{mode:'wood',wood:[60,240]},'R1.2|F1':'glued'}}
+  assert.equal(A.clearChoices(wood).fastenerOverrides,undefined)
+})

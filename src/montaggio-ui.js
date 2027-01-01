@@ -8,7 +8,7 @@ import {clampHelp,clampLevels,clampPlaces,setClamping} from './regola-serraggio.
 import {catalog,presets,patternText,patternWords} from './catalogo-schemi.js'
 import {jointCount} from './giunti-locali.js'
 import {pickJoints} from './segnali-giunti.js'
-import {assemblyChoice,chooseAssembly,levelPreview,startPreview,jointItems,jointGroups,jointCode,solutions,trialMany,clearChoices} from './montaggio-automatico.js'
+import {assemblyChoice,chooseAssembly,levelPreview,startPreview,jointItems,jointGroups,jointCode,solutions,trialMany,clearChoices,ruleChoice,ruleChoices} from './montaggio-automatico.js'
 
 // Montaggio automatico nel passo «Tasselli DOMINO e serraggio»: tre domande
 // una sotto l'altra, ognuna visibile quando ha senso. Le risposte si leggono
@@ -68,10 +68,10 @@ function picker(file,model,ui,whole){
   const group=(key,name,list)=>list.length?'<button type="button" class="decisionCmd" data-do="pickGroup" data-value="'+key+'" aria-pressed="'+list.every(q=>ui.picked.has(q.ref))+'">'+
     esc(name)+' · '+list.length+'</button>':''
   const rows=items.map((q,i)=>'<label class="decisionToggle" for="pj-'+i+'"><input type="checkbox" id="pj-'+i+'" data-assembly="pick" value="'+esc(q.ref)+'"'+(ui.picked.has(q.ref)?' checked':'')+'>'+
-    '<span>'+esc(jointCode(q))+'<small>'+esc(clampPlaces[q.rule?.place||q.place]+' · '+jointCount(q).text+(q.custom?' · scelta a mano':''))+'</small></span></label>').join('')
+    '<span>'+esc(jointCode(q))+'<small>'+esc(clampPlaces[q.rule?.place||q.place]+' · '+jointCount(q).text+(q.custom?.mode==='assembly'?' · da fare in montaggio':q.custom?' · scelta a mano':''))+'</small></span></label>').join('')
   const t=n?trial(file,model,picked,ui.solution):null
   const done=t?.file&&!same(t.file,file)
-  const custom=picked.filter(q=>q.custom)
+  const custom=picked.filter(q=>ruleChoice(q.custom))
   const back=custom.length?trial(file,model,custom,'auto'):null
   const skipped=t?.skipped.length?'<ul class="puSkipped">'+t.skipped.slice(0,4).map(o=>'<li><b>'+esc(o.name)+'</b> resta com’è · '+esc(o.reason)+'</li>').join('')+
     (t.skipped.length>4?'<li>e altri '+(t.skipped.length-4)+'</li>':'')+'</ul>':''
@@ -113,7 +113,8 @@ function manual(file,model,ui,whole){
 }
 // Il passo, per il mobile singolo e per la composizione (`whole`).
 export function assemblyEditor(file,model,ui={},whole=!!file.modules){
-  const a=assemblyChoice(file),local=Object.keys(file.fastenerOverrides||{}).length
+  // Fuori regola è ciò che «Riporta tutti alla regola» toglie: i rinvii al montaggio non contano.
+  const a=assemblyChoice(file),local=ruleChoices(file).length
   const start=a.demount==='dry'&&a.clamp!=='mixed'?startPreview(file):null
   const first=ask(whole?'La composizione si smonta?':'Il mobile si smonta?','<div class="puChoices">'+
     choice('assembly','dry','Smontabile','',a.demount==='dry')+
@@ -198,7 +199,7 @@ export function assemblyControl({root,state,commit,render}){
           return repaint()
         }
         case 'applyJoints':case 'ruleJoints':{
-          const auto=key==='ruleJoints',t=trial(file,model,auto?picked.filter(q=>q.custom):picked,auto?'auto':ui.solution)
+          const auto=key==='ruleJoints',t=trial(file,model,auto?picked.filter(q=>ruleChoice(q.custom)):picked,auto?'auto':ui.solution)
           if(!t.file||t.blocked&&!auto)return
           // Il comando appena usato si spegne: il fuoco passa alla riga che dice che cosa è scelto.
           if(commit(t.file))root.querySelector('.puPicked')?.focus({preventScroll:true})

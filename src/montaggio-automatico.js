@@ -163,7 +163,7 @@ function woodBases(file,items,preview){
 export function trialMany(file,model,items,solution,preview=modelOf){
   const key=connectorKey(file),skipped=[],auto=solution==='auto'
   const wood=auto?new Map():woodBases(file,items,preview)
-  let list=auto?items.filter(q=>q.custom):items,result={file},draft=model,others=[]
+  let list=auto?items.filter(q=>ruleChoice(q.custom)):items,result={file},draft=model,others=[]
   for(let turn=0;turn<3&&list.length;turn++){
     result=applyToJoints(file,list,q=>solutionRow(q,solution,key,wood.get(q.ref)||0,loadOf(model,q)))
     skipped.push(...result.skipped)
@@ -201,9 +201,14 @@ export function trialMany(file,model,items,solution,preview=modelOf){
     blocked:done&&others.length?'La soluzione toglie il posto a un altro giunto · '+others[0].reason:'',
     summary:done?clampSummary(result.file,draft):null}
 }
-// Tutte le scelte a mano tornano alla regola, in un progetto solo.
+// Le scelte che «Riporta alla regola» toglie: connettori e tasselli. Un rinvio
+// al montaggio è la risposta a un avviso, non una scelta fuori regola: resta.
+export const ruleChoice=value=>!!value&&value.mode!=='assembly'
+export const ruleChoices=file=>Object.entries(file?.fastenerOverrides||{}).filter(([,value])=>ruleChoice(value)).map(([ref])=>ref)
+// Tutte le scelte di connettori e tasselli tornano alla regola, in un progetto solo.
 export function clearChoices(file){
   const next=structuredClone(file)
-  delete next.fastenerOverrides
+  for(const ref of ruleChoices(next))delete next.fastenerOverrides[ref]
+  if(next.fastenerOverrides&&!Object.keys(next.fastenerOverrides).length)delete next.fastenerOverrides
   return next
 }
