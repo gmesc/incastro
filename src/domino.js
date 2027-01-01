@@ -1,6 +1,6 @@
-import {jointConflicts,clearRearChannel,overlap,routeClashes} from './interferenze.js'
+import {jointConflicts,conflictDetails,clearRearChannel,overlap,routeClashes} from './interferenze.js'
 import {round,fmt,massOf,reaction,shelfLoad} from './misure.js'
-import {panelRows} from './giunti-pannelli.js'
+import {panelRows,contact} from './giunti-pannelli.js'
 import {dominoMode,isBackJoint} from './schiena.js'
 import {depthChoices,locatingChoices,depthPair,stopsFor} from './impostazioni-domino.js'
 
@@ -295,6 +295,48 @@ export function intersectsOpening(piece,cut,h){
   const dz=Math.abs(front-cut.y)-d-(cut.d/2-cut.r)
   return Math.hypot(Math.max(0,dx),Math.max(0,dz))<=r+cut.r+1e-6
 }
+// Quote scelte a mano lungo il contatto, dall'inizio del giunto. Il centro
+// resta a due diametri dalle estremità: niente asola fuori dal legno.
+export const markLimits=(j,length)=>{
+  const edge=round((j.profile.width+(j.relief||0))/2+2*j.profile.d)
+  return [edge,round(length-edge)]
+}
+// Una quota che non entra più, o che porta la mortasa contro un'altra
+// lavorazione, non viene applicata: vale la regola e il giunto è segnalato.
+function applyMarks(parts,joints,marks,groove){
+  const issues=[],moved=new Map(),known=new Set()
+  const busy=()=>conflictDetails(parts,solids(parts,joints).byPart,groove)
+  for(const [i,j] of joints.entries()){
+    const ref=j.edge+'|'+j.face,wanted=marks[ref]
+    if(!wanted)continue
+    known.add(ref)
+    const c=contact(parts.get(j.edge),parts.get(j.face)),first=solids(parts,[j]).tenons[0]
+    if(!c||(first.run??2)!==c.run){issues.push({ref,reason:'Il contatto è cambiato.'});continue}
+    const offset=round((first.point[c.run]-c.anchor[c.run])*(c.run===2?-1:1)-j.marks[0])
+    const [low,high]=markLimits(j,c.length)
+    if(wanted[0]<low-.001||wanted.at(-1)>high+.001){issues.push({ref,reason:'Il centro deve stare fra '+fmt(low)+' e '+fmt(high)+' mm.'});continue}
+    if(wanted.some((v,k)=>k&&round(v-wanted[k-1])<j.pitchMin)){issues.push({ref,reason:'Fra due tasselli servono almeno '+fmt(j.pitchMin)+' mm.'});continue}
+    const list=wanted.map(v=>round(v-offset))
+    moved.set(i,{...j})
+    Object.assign(j,{marks:list,manual:true,border:list[0],frontGap:round(list[0]-j.profile.width/2),
+      rearGap:round((j.usable??j.length)-list.at(-1)-(j.profile.width+(list.length>1?j.relief:0))/2),
+      peakPitch:Math.max(0,...list.slice(1).map((v,k)=>round(v-list[k]))),perTenon:j.force==null?null:j.force/list.length})
+  }
+  for(const ref of Object.keys(marks))if(!known.has(ref))issues.push({ref,reason:'Qui non ci sono più tasselli.'})
+  if(moved.size){
+    const after=busy()
+    for(const [i,original] of moved){
+      const hit=after.find(o=>o.a.joint===i||o.b?.joint===i)
+      if(!hit)continue
+      const peg=(hit.a.joint===i?hit.a:hit.b).index,name='Il tassello '+(peg+1)
+      issues.push({ref:original.edge+'|'+original.face,peg,reason:hit.kind==='mortise'?name+' incontra la mortasa di un altro giunto su '+hit.part+' · ancora '+fmt(hit.overlap)+' mm.':
+        hit.kind==='route'?name+' incontra la cava su '+hit.part+'.':name+' raggiunge la costa a 45° su '+hit.part+'.'})
+      joints[i]=original
+      moved.delete(i)
+    }
+  }
+  return {moved:moved.size>0,issues}
+}
 function checkOpenings(parts,plan){
   if(!plan.joints.length)return plan
   const windows=[...parts.values()].filter(o=>o.cutouts?.length)
@@ -307,7 +349,7 @@ function checkOpenings(parts,plan){
     }
   return plan
 }
-export function planDomino(p,panels,connections,groove,D,pairs=[],smartIssues=[]){
+export function planDomino(p,panels,connections,groove,D,pairs=[],smartIssues=[],marks=null){
   const parts=new Map(panels.map(a=>[a.id,a]))
   const off={joints:[],issues:[]}
   const body=p.method==='domino'
@@ -342,18 +384,24 @@ export function planDomino(p,panels,connections,groove,D,pairs=[],smartIssues=[]
       if(p.smartBack||p.backMode==='dominoInner')staggerBack(parts,q.joints)
       if(extra.alerts.length)q.alerts=extra.alerts
     }
+    const manual=marks&&Object.keys(marks).length&&q.joints.length?applyMarks(parts,q.joints,marks,groove):null
     const plan=checkOpenings(parts,q)
-    if(plan.joints.length&&(pairs.length||p.mitres?.length||p.domino.machine==='xl'||p.domino.depthMode==='shallow'||panels.some(o=>o.routes))){
-      const {byPart}=solids(parts,plan.joints)
+    if(manual?.issues.length)plan.markIssues=manual.issues
+    if(plan.joints.length&&(manual?.moved||pairs.length||p.mitres?.length||p.domino.machine==='xl'||p.domino.depthMode==='shallow'||panels.some(o=>o.routes))){
+      const draft=solids(parts,plan.joints),{byPart}=draft
       const clashes=routeClashes(parts,byPart,plan.joints,groove)
+      const dominoConflicts=conflictDetails(parts,byPart,groove)
       const issues=jointConflicts(parts,byPart,groove)
       if(issues.length){
+        // La tracciatura resta sospesa per tavole e distinte. Il piano in
+        // bozza serve solo a mostrare il conflitto e a provare una correzione.
+        const kept={dominoConflicts,dominoDraft:{joints:plan.joints,...draft},...(plan.markIssues?{markIssues:plan.markIssues}:{})}
         const rearSuggestion=clearRearChannel(parts,byPart,plan.joints,groove)
         if(rearSuggestion){
           const note='Prova un rientro di Z2 di '+fmt(rearSuggestion)+' mm dal retro e riverifica i giunti.'
-          return {joints:[],clashes,issues:issues.map(t=>t.includes('scanalatura')?t.split('Rivedi')[0]+note:t),rearSuggestion}
+          return {joints:[],clashes,issues:issues.map(t=>t.includes('scanalatura')?t.split('Rivedi')[0]+note:t),rearSuggestion,...kept}
         }
-        return {joints:[],issues,...(clashes.length?{clashes}:{})}
+        return {joints:[],issues,...(clashes.length?{clashes}:{}),...kept}
       }
     }
     return plan

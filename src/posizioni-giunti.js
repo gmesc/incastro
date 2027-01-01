@@ -1,8 +1,11 @@
-import {catalog,sequences,savePattern,validPattern} from './catalogo-schemi.js'
+import {catalog,sequences,savePattern,validPattern,patternWords} from './catalogo-schemi.js'
 import {patternLabel} from './catalogo-schemi-ui.js'
 import {round,fmt} from './misure.js'
 import {references} from './giunti-pannelli.js'
-import {asRow,fixingTypes,maxFixings,chooseFastener,jointChoices} from './giunti-locali.js'
+import {asRow,fixingTypes,maxFixings,chooseFastener,jointChoices,woodOf} from './giunti-locali.js'
+import {solid,woodQuotas,conflictItems,proposals,tints} from './conflitti-giunti.js'
+import {evidenceText} from './avvisi-giunti.js'
+import {markLimits} from './domino.js'
 import {button,join,row} from './strumenti-ui.js'
 import {esc} from './shop-dati.js'
 
@@ -12,16 +15,26 @@ export function positionEditor(form,api,ctx,q,view,fittings,finish){
   const panel=form.querySelector('[data-spacing]'),layer=form.querySelector('.joint-pins')
   const {run,length}=q.c,origin=references[run]
   const types=fixingTypes.filter(k=>k!=='msv'||q.opposite)
-  const targets=jointChoices(ctx.file,ctx.model).filter(o=>o.ref!==q.ref)
+  const base=solid(ctx.model),before=conflictItems(ctx)
+  const targets=jointChoices(ctx.file,base).filter(o=>o.ref!==q.ref)
   const stored=asRow(q.custom||q.inherited)
+  // Il fissaggio che non ha trovato posto è già in elenco: si parte da lì.
+  const failed=types.includes(q.problem?.key)?q.problem.key:null
+  const general={d8:'kv',mixedD8:'kv',cam34:'cam34',m6:'m6',mixed:'m6'}[ctx.file.fastening]
   let list=stored.length?structuredClone(stored):q.positions.filter(o=>types.includes(o.key)).map(({key})=>({key,at:null}))
+  if(!list.length&&failed)list=[{key:failed,at:null}]
+  for(const o of list)delete o.wood
+  // Quote dei tasselli in legno. null = le decide la regola del progetto.
+  const reversed=q.direction!==(run===2?-1:1),flip=v=>reversed?round(length-v):v
+  const pegs=q.domino&&base.joints[q.domino.joint],limits=pegs&&markLimits(pegs,length)
+  let wood=woodOf(q.custom)?.map(flip).sort((a,b)=>a-b)||null,woodNow=[],offers=[],closed=false
   const presets=sequences
   let saved=[]
   try{saved=catalog()}catch{}
   const savedOptions=()=>join(saved,(s,i)=>'<option value="saved-'+i+'">'+esc(patternLabel(s))+'</option>')
   let layout=stored[0]?.layout||''
   const standard=()=>!layout||['near','replace'].includes(layout)||presets.includes(layout)
-  const defaultKey=()=>list[selected]?.key||types.find(k=>!panel.parentElement.querySelector('[data-kind="'+k+'"]')?.disabled)||'cam34'
+  const defaultKey=()=>list[selected]?.key||failed||(types.includes(general)?general:'')||types.find(k=>!panel.parentElement.querySelector('[data-kind="'+k+'"]')?.disabled)||'cam34'
   let selected=0,coords=[],projection,drag,ready
   const get=s=>panel.querySelector(s)
   const point=at=>{
@@ -32,28 +45,29 @@ export function positionEditor(form,api,ctx,q,view,fittings,finish){
   const limit=x=>Math.max(0,Math.min(length,x))
   const hint=layer.closest('.ix-view').querySelector('.ix-row p')
   const previous=hint.textContent
-  hint.textContent='Trascina i numeri lungo la linea. Trascina lo sfondo per ruotare.'
+  hint.textContent='Trascina numeri e tasselli (D) lungo la linea. Trascina lo sfondo per ruotare.'
   form.classList.add('spacing-mode')
   panel.hidden=false
   panel.innerHTML='<h3>'+esc(q.edge+' ↔ '+q.face)+'</h3><p>Tratto di contatto · '+fmt(length)+' mm · quote '+origin+'</p>'+
-    row(button('frame','Inquadra giunto'))+
+    row(button('frame','Inquadra giunto'))+'<div data-proposals aria-live="polite"></div>'+
     '<label>Disposizione<select name="layout"><option value="">Automatico · mantieni i DOMINO</option><option value="near">Aggiungi accanto ai DOMINO</option>'+
     '<option value="replace">Sostituisci i DOMINO più vicini</option>'+
-    join(presets,s=>'<option value="'+s+'">'+[...s].map(k=>k==='S'?'Serraggio':'DOMINO').join(' / ')+'</option>')+
-    '<optgroup label="I miei schemi">'+savedOptions()+'</optgroup><option value="custom">Schema personalizzato…</option></select></label>'+
-    '<label data-custom-row>Sequenza · D = DOMINO, S = serraggio<input name="sequence" maxlength="63" placeholder="D / S / D / S / D"></label>'+
-    '<details data-store-pattern><summary>Salva schema con nome</summary><label>Nome<input name="patternName" maxlength="48" placeholder="Es. Ripiani lunghi"></label>'+
-    row(button('save-layout','Salva schema'))+'<p role="status">Salva la sequenza D/S senza quote fisse. La ritrovi anche in Schema generale del mobile.</p></details>'+
-    '<p data-wood></p>'+
+    join(presets,s=>'<option value="'+s+'">'+patternWords(s)+'</option>')+
+    '<optgroup label="Le mie sequenze">'+savedOptions()+'</optgroup><option value="custom">Sequenza personalizzata…</option></select></label>'+
+    '<label data-custom-row>Sequenza · D per un tassello, S per un serraggio<input name="sequence" maxlength="63" placeholder="D / S / D / S / D"></label>'+
+    '<details data-store-pattern><summary>Salva la sequenza con nome</summary><label>Nome<input name="patternName" maxlength="48" placeholder="Es. Ripiani lunghi"></label>'+
+    row(button('save-layout','Salva sequenza'))+'<p role="status">Salva la sequenza senza quote fisse. La ritrovi anche in Sequenza personalizzata.</p></details>'+
     '<div class="spacing-head"><b data-count></b>'+button('add-fix','+ Aggiungi','primary')+'</div>'+
     '<div data-lines></div>'+row(button('spread-fix','Quote automatiche'))+
     '<p data-pair></p>'+
+    '<div class="spacing-head"><b>Tasselli in legno</b>'+button('wood-auto','Usa regola del progetto')+'</div>'+
+    '<div data-wood-lines></div><p data-wood role="status"></p>'+
     (targets.length?'<details data-batch><summary>Applica anche ad altri giunti <span></span></summary>'+
-    '<p>Stessi tipi e quote manuali. Le quote automatiche si adattano a ogni giunto. Le scelte precedenti verranno sostituite.</p><div>'+
+    '<p>Stessi tipi e quote manuali, comprese quelle dei tasselli. Le quote automatiche si adattano a ogni giunto. Le scelte precedenti verranno sostituite.</p><div>'+
     join(targets,(t,i)=>'<label><input type="checkbox" name="copyTo" value="'+i+'">'+esc(t.edge+' ↔ '+t.face+' · '+fmt(t.c.length)+' mm'+(t.custom?' · personalizzato':''))+'</label>')+'</div></details>':'')+
     '<p data-warning role="alert"></p>'+
     row(button('cancel-row','Annulla')+button('apply-row','Applica','primary'))+
-    '<p>La quota indica il centro del foro. Lascia il campo vuoto per il calcolo automatico. Le modifiche vengono salvate con Applica.</p>'
+    '<p>La quota indica il centro del foro o del tassello. Lascia vuoto un fissaggio per il calcolo automatico. Le modifiche vengono salvate con Applica.</p>'
   const mode=get('[name=layout]'),sequence=get('[name=sequence]')
   mode.value=standard()?layout:'custom'
   sequence.value=mode.value==='custom'?layout:'DSD'
@@ -86,6 +100,41 @@ export function positionEditor(form,api,ctx,q,view,fittings,finish){
     select(Math.min(selected,list.length-1))
     preview()
   }
+  // I tasselli si spostano solo dove non li ridistribuisce già una sequenza.
+  const movable=()=>!!pegs&&(!layout||layout==='near')
+  function woodLines(values){
+    const box=get('[data-wood-lines]'),free=movable()
+    if(box.childElementCount!==values.length||box.dataset.free!==String(free)){
+      box.dataset.free=free
+      box.innerHTML=join(values,(v,i)=>'<div data-wood-line="'+i+'"><span class="joint-code" data-type="D" aria-hidden="true">D</span>'+
+        '<label>Quota (mm)<input type="text" inputmode="decimal" autocomplete="off" name="woodMM" aria-label="Quota tassello '+(i+1)+' in mm"'+(free?'':' disabled')+'></label><small></small></div>')
+    }
+    // Le maniglie stanno sul disegno, che si rifà a ogni cambio dei fissaggi.
+    if(layer.querySelectorAll('[data-wood-handle]').length!==(free?values.length:0)){
+      for(const el of layer.querySelectorAll('[data-wood-handle]'))el.remove()
+      if(free)layer.insertAdjacentHTML('beforeend',join(values,(v,i)=>'<button type="button" class="joint-pin" data-wood-handle="'+i+'" data-type="D" title="Trascina il tassello '+(i+1)+'">D</button>'))
+    }
+    for(const [i,el] of [...box.querySelectorAll('input')].entries())if(el!==document.activeElement||drag)el.value=fmt(values[i])
+    get('[data-ix=wood-auto]').disabled=!wood
+  }
+  // Sul tassello che tocca un'altra lavorazione si dice quale e di quanto.
+  function woodNotes(model){
+    const own=model.joints.findIndex(j=>j.edge===q.edge&&j.face===q.face),lines=[...panel.querySelectorAll('[data-wood-line]')]
+    for(const el of lines){el.removeAttribute('data-clash');el.querySelector('small').textContent=''}
+    for(const o of model.dominoConflicts||[]){
+      const h=o.a.joint===own?o.a:o.b?.joint===own?o.b:null,el=h&&lines[reversed?lines.length-1-h.index:h.index]
+      if(!el)continue
+      el.dataset.clash=''
+      el.querySelector('small').textContent=o.kind==='mortise'?'Incontra un’altra mortasa su '+o.part+' · '+fmt(o.overlap)+' mm di troppo':o.kind==='route'?'Incontra la cava su '+o.part:'Raggiunge la costa a 45° su '+o.part
+    }
+  }
+  function woodFault(values){
+    const [low,high]=limits
+    for(const [i,v] of values.entries()){
+      if(!Number.isFinite(v)||v<low||v>high)return 'Tassello '+(i+1)+' · il centro deve stare fra '+fmt(low)+' e '+fmt(high)+' mm, altrimenti l’asola esce dal legno.'
+      if(i&&round(v-values[i-1])<pegs.pitchMin)return 'Tasselli '+i+' e '+(i+1)+' · fra i centri servono almeno '+fmt(pegs.pitchMin)+' mm.'
+    }
+  }
   function select(i){
     selected=i
     for(const el of panel.querySelectorAll('[data-line]'))el.classList.toggle('current',+el.dataset.line===i)
@@ -105,6 +154,12 @@ export function positionEditor(form,api,ctx,q,view,fittings,finish){
     place(layer.querySelector('[data-end]'),1,-31)
     let leaders=''
     const used=[]
+    for(const el of layer.querySelectorAll('[data-wood-handle]')){
+      const at=woodNow[+el.dataset.woodHandle]??length/2
+      used.push([at/length,0])
+      place(el,limit(at)/length,0)
+      el.setAttribute('aria-label','Tassello '+(+el.dataset.woodHandle+1)+' · '+fmt(at)+' mm')
+    }
     for(const [i,el] of [...layer.querySelectorAll('[data-handle]')].entries()){
       const at=coords[i]??length/2,t=limit(at)/length
       let off=0
@@ -123,12 +178,20 @@ export function positionEditor(form,api,ctx,q,view,fittings,finish){
     mark()
   }
   function display(model){
+    model=solid(model)
     const ids=new Set([q.edge,q.face])
     if(list.some(o=>o.key==='msv'))ids.add(q.opposite.edge)
+    // Se una mortasa del giunto ne incontra un'altra, si vede anche quella.
+    const own=model.joints.findIndex(j=>j.edge===q.edge&&j.face===q.face),tint=new Map()
+    const clashes=(model.dominoConflicts||[]).filter(o=>o.a.joint===own||o.b?.joint===own)
+    for(const {a,b} of clashes)for(const h of [a,b])if(h){
+      tint.set(h.id,h.joint===own?tints.clash:tints.obstacle)
+      ids.add(model.joints[h.joint].edge).add(model.joints[h.joint].face)
+    }
     const groups=model.connectors?.groups.filter(g=>g.members.every(id=>ids.has(id)))||[]
     const local={...model,parts:model.parts.filter(o=>ids.has(o.id)),devices:[],connectors:{...model.connectors,groups}}
     const dominoOnly=new Set(model.joints.flatMap((j,i)=>ids.has(j.edge)&&ids.has(j.face)?[i]:[]))
-    view?.update(ctx.view,local,{preview:true,open:true,positioning:true,drawPins,dominoOnly},ctx.articles)
+    view?.update(ctx.view,local,{preview:true,open:true,positioning:true,drawPins,dominoOnly,...(tint.size?{tint}:{})},ctx.articles)
     view?.select(ids)
   }
   function status(msg){
@@ -156,6 +219,13 @@ export function positionEditor(form,api,ctx,q,view,fittings,finish){
       if(invalid)throw Error('Inserisci una quota fra 0 e '+fmt(length)+' mm, con al massimo tre decimali.')
       if(mode.value==='custom'&&!/^(?=.*S)(?=.*D)[DS]{2,32}$/.test(layout))throw Error('Schema non valido. Usa D e S.')
       const entries=list.map(({key,at},i)=>({key,at,...(!i&&layout?{layout}:{})}))
+      const placed=wood&&movable()?wood:null
+      if(placed){
+        const fault=woodFault(placed)
+        if(fault)throw Error(fault)
+        if(list.length)entries[0].wood=placed.map(flip).sort((a,b)=>a-b)
+      }
+      const choice=list.length?entries:placed?{mode:'wood',wood:placed.map(flip).sort((a,b)=>a-b),...(q.glued?{glued:true}:{})}:q.custom?.mode==='wood'?'auto':q.glued?'glued':'domino'
       const selected=[q,...[...panel.querySelectorAll('[name=copyTo]:checked')].map(el=>targets[+el.value])]
       if(targets.length)get('[data-batch] span').textContent=selected.length>1?'(+'+(selected.length-1)+')':''
       const shared=list.some(o=>o.key==='msv')
@@ -163,41 +233,61 @@ export function positionEditor(form,api,ctx,q,view,fittings,finish){
       for(const t of selected){
         if(t.opposite&&selected.some(s=>s.ref===t.opposite.ref)&&(shared||t.kits.some(k=>k.key==='msv')))
           throw Error('Seleziona un solo lato per ogni giunto MSV condiviso.')
-        try{file=chooseFastener(file,t,list.length?entries:q.glued?'glued':'domino')}
+        try{file=chooseFastener(file,t,choice)}
         catch(e){throw Error(t.edge+' ↔ '+t.face+' · '+e.message)}
       }
-      const next=api.preview(file).model
-      const bad=next.connectors.missing.find(t=>selected.some(s=>t.ref===s.ref||t.ref&&t.ref===s.opposite?.ref&&t.key==='msv')||
+      const trial=api.preview(file),next=trial.model
+      const code=t=>t?t.edge+' ↔ '+t.face+' · ':''
+      const refused=placed&&next.markIssues?.find(o=>selected.some(t=>t.ref===o.ref))
+      if(refused)throw Error(code(selected.find(t=>t.ref===refused.ref))+refused.reason)
+      // Con la tracciatura già sospesa altrove, uno spostamento riuscito si può salvare.
+      const held=!!next.issues?.length&&!!ctx.model.issues?.length
+      const bad=!held&&next.connectors.missing.find(t=>selected.some(s=>t.ref===s.ref||t.ref&&t.ref===s.opposite?.ref&&t.key==='msv')||
         !ctx.model.connectors.missing.some(old=>old.ref===t.ref&&old.key===t.key&&old.n>=t.n))
       if(bad){
-        const t=selected.find(s=>s.ref===bad.ref)
-        throw Error((t?t.edge+' ↔ '+t.face+' · ':'')+(bad.detail||bad.reason))
+        const proof=evidenceText(bad.diagnosis)
+        throw Error(code(selected.find(s=>s.ref===bad.ref))+(bad.detail||bad.reason)+(proof?' '+proof+'.':''))
       }
-      const actual=jointChoices(file,next).find(o=>o.ref===q.ref)
-      const wood=next.tenons.filter(t=>t.joint===actual.domino?.joint).map(t=>fmt(round((t.point[run]-actual.start[run])*actual.direction)))
-      get('[data-wood]').textContent=wood.length?'DOMINO a '+wood.join(' · ')+' mm':'Nessun DOMINO su questo lato.'
+      const shown=solid(next),actual=jointChoices(file,shown).find(o=>o.ref===q.ref)
+      woodNow=woodQuotas(shown,actual)
+      woodLines(woodNow)
+      woodNotes(shown)
+      const left=conflictItems(trial),solved=before.some(o=>o.ref===q.ref)&&!left.some(o=>o.ref===q.ref)
+      get('[data-wood]').textContent=(!woodNow.length?'Nessun tassello su questo lato.':!movable()?'La sequenza scelta decide le quote dei tasselli.':
+        placed?'Quote scelte a mano.':'Quote della regola del progetto. Scrivi una quota o trascina un tassello per spostarlo.')+
+        (solved?' Conflitto risolto'+(left.length?' · nel progetto ne restano '+left.length:'')+'.':'')
       if(shared&&actual.opposite)get('[data-pair]').textContent+=' DOMINO sul lato opposto · '+(actual.opposite.domino?.count||0)+'.'
       const free=actual.positions.slice()
       for(const [i,o] of list.entries()){
         const index=free.findIndex(v=>o.key===v.key&&(o.at===null?!list.some(u=>u.at===v.at):v.at===o.at))
-        if(index<0)throw Error('Quota non disponibile. Controlla la posizione dei fissaggi.')
+        if(index<0){if(held)continue;throw Error('Quota non disponibile. Controlla la posizione dei fissaggi.')}
         const v=free.splice(index,1)[0]
         coords[i]=v.at
         fields[i].querySelector('small').textContent=v.id+' · '+(o.at===null?'Auto ':'')+fmt(v.at)+' mm'
       }
       display(next)
       ready=file
+      get('[data-wood-lines]').removeAttribute('data-invalid')
       status('')
-    }catch(e){status(e.message)}
+    }catch(e){status(e.message);if(wood)get('[data-wood-lines]').dataset.invalid=''}
     mark()
   }
   function frame(){view?.frameJoint(q.start,run,q.direction,length)}
   function move(e){
     if(!drag||drag.id!==e.pointerId)return
     const {i,x,y,at,dx,dy}=drag
-    const n=limit(Math.round((at+length*((e.clientX-x)*dx+(e.clientY-y)*dy)/(dx*dx+dy*dy))*10)/10)
+    let n=limit(Math.round((at+length*((e.clientX-x)*dx+(e.clientY-y)*dy)/(dx*dx+dy*dy))*10)/10)
     if(!drag.moved&&Math.hypot(e.clientX-x,e.clientY-y)<2)return
     drag.moved=true
+    if(drag.wood){
+      // Il trascinamento si ferma ai margini del legno e al passo minimo.
+      n=round(Math.max(limits[0],i?woodNow[i-1]+pegs.pitchMin:0,Math.min(limits[1],i<woodNow.length-1?woodNow[i+1]-pegs.pitchMin:length,n)))
+      woodNow[i]=n
+      wood=[...woodNow]
+      woodLines(woodNow)
+      get('[data-wood-line="'+i+'"] small').textContent=fmt(n)+' mm'
+      return mark()
+    }
     coords[i]=n
     const line=get('[data-line="'+i+'"]')
     line.querySelector('input').value=fmt(n)
@@ -205,14 +295,14 @@ export function positionEditor(form,api,ctx,q,view,fittings,finish){
     mark()
   }
   layer.onpointerdown=e=>{
-    const el=e.target.closest('[data-handle]')
+    const el=e.target.closest('[data-handle],[data-wood-handle]')
     if(!el||drag||e.button!==0)return
     e.preventDefault()
-    const i=+el.dataset.handle
-    select(i)
+    const peg=el.dataset.woodHandle!==undefined,i=+(peg?el.dataset.woodHandle:el.dataset.handle)
+    if(!peg)select(i)
     const [,,dx,dy]=projection
     if(Math.hypot(dx,dy)<32){frame();return}
-    drag={i,id:e.pointerId,x:e.clientX,y:e.clientY,at:coords[i],dx,dy}
+    drag={i,id:e.pointerId,x:e.clientX,y:e.clientY,at:peg?woodNow[i]:coords[i],dx,dy,wood:peg}
     el.setPointerCapture(e.pointerId)
   }
   layer.onpointermove=move
@@ -225,8 +315,16 @@ export function positionEditor(form,api,ctx,q,view,fittings,finish){
   panel.oninput=e=>{
     if(e.target.name==='sequence')return arrange()
     if(e.target.name==='fixMM'){select(+e.target.closest('[data-line]').dataset.line);preview()}
+    if(e.target.name==='woodMM'){
+      wood=[...panel.querySelectorAll('[name=woodMM]')].map(el=>{
+        const s=el.value.trim().replace(',','.')
+        return /^\d+(?:\.\d{1,3})?$/.test(s)?Number(s):NaN
+      })
+      preview()
+    }
   }
   function close(file){
+    closed=true
     layer.onpointerdown=layer.onpointermove=layer.onpointerup=layer.onpointercancel=layer.onlostpointercapture=null
     panel.oninput=null
     panel.hidden=true
@@ -241,8 +339,10 @@ export function positionEditor(form,api,ctx,q,view,fittings,finish){
     if(cmd==='cancel-row')return close()
     if(cmd==='apply-row'&&ready)return close(ready)
     if(cmd==='frame')return frame()
+    if(cmd==='wood-auto'){wood=null;return preview()}
+    if(cmd==='proposal')return close(offers[+el.dataset.proposal].file)
     if(cmd==='save-layout'){
-      if(!validPattern(layout))throw Error('Scegli una sequenza D/S o crea uno schema personalizzato.')
+      if(!validPattern(layout))throw Error('Scegli una sequenza o creane una personalizzata.')
       const p=savePattern(get('[name=patternName]').value,layout)
       saved=catalog()
       mode.querySelector('optgroup').innerHTML=savedOptions()
@@ -258,6 +358,7 @@ export function positionEditor(form,api,ctx,q,view,fittings,finish){
       return arrange()
     }
     if(cmd==='change'&&el.name==='sequence')return
+    if(cmd==='change'&&el.name==='woodMM')return
     if(cmd==='change'||cmd==='save')return preview()
     if(cmd==='add-fix'||cmd==='remove-fix'){
       if(cmd==='remove-fix'&&list.length===1)layout=''
@@ -280,7 +381,16 @@ export function positionEditor(form,api,ctx,q,view,fittings,finish){
     if(cmd==='spread-fix'){for(const o of list)o.at=null;render()}
   }
   render()
-  if(!ready)display(ctx.model)
+  if(!ready){display(ctx.model);woodNow=woodQuotas(base,q);woodLines(woodNow);woodNotes(base);mark()}
   frame()
+  // Le proposte si provano sul progetto intero: arrivano dopo il primo disegno.
+  const item=before.find(o=>o.kind==='kit'&&o.ref===q.ref)
+  if(item)setTimeout(()=>{
+    if(closed)return
+    offers=proposals(ctx,api.preview,item)
+    get('[data-proposals]').innerHTML=offers.length?'<h4>Proposte</h4>'+join(offers,(o,i)=>
+      '<button type="button" class="outline joint-choice" data-ix="proposal" data-proposal="'+i+'"><span>'+esc(o.label)+
+      '<small>'+esc(o.before+' → '+o.after+(o.after===1?' avviso':' avvisi')+(o.note?' · '+o.note:''))+'</small></span></button>'):''
+  },30)
   return {handle}
 }

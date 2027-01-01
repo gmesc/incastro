@@ -5,6 +5,7 @@ import {fmt,round} from './misure.js'
 import {automatic,hasFastening,fastenerPlanner,connectorOrder} from './serraggio.js'
 
 import {applyLayouts,inheritLayouts} from './schemi-giunti.js'
+import {clampLayouts,clampActive} from './regola-serraggio.js'
 
 // Gli assi di ogni coppia coincidono
 // nel sistema del mobile. Le coordinate di officina sono locali al pezzo finito.
@@ -28,7 +29,7 @@ function validCut(o,h,m,occupied,note){
   const reject=(label,actual,required,other)=>{
     if(note)Object.assign(note,{label,part:o.id,point:[...h.point],job:h.job,
       ...(Number.isFinite(actual)?{actual:round(actual),required}:{}),
-      ...(other?{near:[...other.point],obstacle:other.id||other.job}:{})})
+      ...(other?{near:[...other.point],obstacle:other.id||other.job,...(other.joint!=null&&!other.kit?{row:other.joint,peg:other.index}:{})}:{})})
     return false
   }
   for(let k=0;k<3;k++){
@@ -190,12 +191,21 @@ export function connectorNotice(plan){
 }
 export const modelNote=h=>h.estimated?(h.invalidDepth?'Misura incompatibile · ':'')+'fondo indicativo, verifica la battuta':h.jig?'fondo misurato '+fmt(h.depth)+' mm':''
 export function planConnectors(file,m){
-  if(file.jointPattern&&automatic(file)){
-    const inherited=inheritLayouts(file,m,planHardware(file,m))
+  // La sequenza personalizzata, finché è scelta, prevale sul livello.
+  const rule=clampActive(file)&&!file.jointPattern
+  if(rule||file.jointPattern&&automatic(file)){
+    const base=planHardware(file,m)
+    const clamping=rule?clampLayouts(file,m,base,joints(m,new Map(m.parts.map(o=>[o.id,o]))).across):null
+    const inherited=clamping?.inherited||inheritLayouts(file,m,base)
     const fastenerOverrides={...file.fastenerOverrides,...inherited}
     const result=planRows({...file,fastenerOverrides,inheritedRefs:inherited},m)
-    for(const ref of Object.keys(result.patternSkipped||{}))delete inherited[ref]
-    result.inherited=inherited
+    for(const ref of Object.keys(result.patternSkipped||{})){
+      delete inherited[ref]
+      if(clamping?.refs[ref])clamping.refs[ref].choice='one'
+    }
+    // Solo le serie di fissaggi: i giunti lasciati ai tasselli stanno in clamping.
+    result.inherited=Object.fromEntries(Object.entries(inherited).filter(([,row])=>Array.isArray(row)))
+    if(clamping)result.clamping={level:clamping.level,refs:clamping.refs}
     result.fastenerOverrides=file.fastenerOverrides
     return result
   }
@@ -266,6 +276,11 @@ function planHardware(file,m){
     }
   }
   local?.finish()
+  // Una quota manuale dei tasselli che non entra più: vale la regola, ma si vede.
+  for(const o of m.markIssues||[]){
+    const [edge,face]=o.edge?[o.edge,o.face]:o.ref.split('|')
+    missing.push({key:'domino',n:1,ref:o.ref,stale:true,reason:edge+' ↔ '+face+' · Quota manuale non più valida. '+o.reason,detail:'Quota manuale non più valida. '+o.reason})
+  }
   const plan=connectorPlan(groups,missing,file.fleet)
   if(local)plan.opposites=local.opposites
   if(local?.assembly.length)plan.assembly=local.assembly

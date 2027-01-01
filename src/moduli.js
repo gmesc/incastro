@@ -48,6 +48,7 @@ import {editHardware} from './frontali.js'
 import {projection,frontDefaults} from './posa.js'
 import {hasFront,frontPart,hardwareRows,ensureHinge} from './ferramenta.js'
 import {scene3D} from './scena.js'
+import {conflictView} from './vista-conflitto.js'
 import {drawing} from './tavola.js'
 import {standaloneDrawings} from './tavole.js'
 import {camSetting,setCam,camFields} from './eccentrici.js'
@@ -82,7 +83,7 @@ export function kitchenController(ui,app){
   let file,result,active=0,mode='shell',stored=false,open=false,highlight=true,sheet=0,marked=null
   let pins=false,focused=false,structure=false,selectedBay=0,selectedSpace=0,fitOnOpen=false
   let selection=null
-  let viewer,host,direct,frontViewer,failed=false,cache=null,cacheOpen,editedIndex=-1
+  let viewer,host,direct,frontViewer,spotView,failed=false,cache=null,cacheOpen,editedIndex=-1
   let aperture=0,hideDevices=false,viewerFlags,movePart=''
   const past=[],future=[]
   const snapshot=()=>({file,active,mode,editedIndex})
@@ -594,6 +595,7 @@ export function kitchenController(ui,app){
             edit:selection=>apply(()=>positionHandles({selection})),
             commit:updated=>commit(withHandles(updated))
           })
+          spotView=conflictView(host,{viewer:()=>viewer,context:()=>({...result,file}),resolve:app.solveConflict,back:'Torna alla composizione'})
           direct=directEditor(host,viewer,{
             ...frontVisibility,commit:next=>commit(next),notify:app.notify,dismiss:()=>{selection=null;viewer.select(new Set());document.querySelector('.km-selected')?.remove()}
           })
@@ -620,10 +622,11 @@ export function kitchenController(ui,app){
         viewer.select(selected)
         selectQuote()
         if(fitOnOpen){viewer.fit('iso');fitOnOpen=false}
+        spotView?.refresh()
         return
       }catch(error){
         console.warn('Prospetto della composizione',error)
-        failed=true;viewer?.dispose();viewer=null;direct?.dispose();direct=null
+        failed=true;spotView?.close();spotView=null;viewer?.dispose();viewer=null;direct?.dispose();direct=null
       }
     }
     if(!frontViewer){
@@ -970,7 +973,7 @@ export function kitchenController(ui,app){
     if(!focused)showModel()
     direct?.items.open(editContext({...ensure(),file},index,mode),key)
   }
-  return {resume:()=>{ensure();showModel(stored||focused)},fields,findPanels,locate,browse,opening,page,render,menu,load,status,actions,submit,change,undo,save,pick,use,showModel,focused:()=>focused,
+  return {conflicts:()=>viewer&&document.getElementById('kStage')?spotView:null,resume:()=>{ensure();showModel(stored||focused)},fields,findPanels,locate,browse,opening,page,render,menu,load,status,actions,submit,change,undo,save,pick,use,showModel,focused:()=>focused,
     hasProject:()=>stored||focused||past.length>0||future.length>0,
     selectingHandles:()=>!!viewer?.selectingHandles(),fieldFeedback,previewField,clearMeasure:()=>{viewer?.endHandles();direct?.hide()},
     endFeedback:()=>{if(direct?.fieldActive())selectQuote()},

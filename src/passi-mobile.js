@@ -1,5 +1,9 @@
 import {camFields} from './eccentrici.js'
-import {fasteningChoices,fasteningHelp} from './serraggio.js'
+import {fasteningChoices,fasteningHelp,clampSummary,dryFit} from './serraggio.js'
+import {clampLevels,clampHelp,clampable} from './regola-serraggio.js'
+import {patternWords} from './catalogo-schemi.js'
+import {design,readProject} from './mobile.js'
+import {readKitchen,assemble} from './cucina.js'
 import {drawerElevation} from './prospetto-frontali.js'
 import {mats,floorSides} from './mobile.js'
 import {fmt,round} from './misure.js'
@@ -208,12 +212,51 @@ function gripEditor(q,m,one){
         (['pocket','tray'].includes(s.type)?number('recess.depth','Profondità',s.depth):'')),3)
   return html+(m.recessIssues?.length?alertText(m.recessIssues[0]):note(formatCount(n,'presa fresata','prese fresate')+(['pocket','tray'].includes(s.type)?' · il profilo si allarga di 6 mm per lato dietro il bordo.':' · controlla la corsa in apertura.')))
 }
-function jointEditor(q,m,file,one){
+// I tre livelli si provano sul progetto intero. Il calcolo si ripete solo
+// quando cambia il file: il livello attivo riusa il modello già pronto.
+const levelCache=new WeakMap()
+function levelPreviews(file,model){
+  if(!levelCache.has(file))levelCache.set(file,clampLevels.map(([key])=>{
+    if(key===file.clamping&&!file.jointPattern)return clampSummary(file,model)
+    try{
+      const draft={...file,clamping:key}
+      delete draft.jointPattern
+      return clampSummary(file,draft.modules?assemble(readKitchen(draft)).model:design(readProject(draft)))
+    }catch{return null}
+  }))
+  return levelCache.get(file)
+}
+const woodText=list=>list.reduce((n,o)=>n+o.n,0)+(list.length===1?' da '+list[0].label+' mm':' · '+inventoryText(list)+' mm')
+// Numeri e serraggio nel titolo della sezione, senza aprirla.
+export function jointTitle(file,model){
+  const list=model.inventory||[],n=list.reduce((sum,o)=>sum+o.n,0),kits=model.connectors?.groups.length
+  const wood=n?formatCount(n,'tassello','tasselli')+(list.length===1?' '+list[0].label:''):'Senza DOMINO'
+  return wood+' · '+(kits?clampSummary(file,model).used:names(file.fastening||'manual',fasteningChoices(file)))
+}
+function clampEditor(file,model){
+  if(!clampable(file))return ''
+  const rows=levelPreviews(file,model),on=file.jointPattern?'':file.clamping
+  return '<div class="puLevels" role="group" aria-label="Quanto serrare">'+clampLevels.map(([key,name],i)=>
+    '<button type="button" class="puLevel" data-do="clamping" data-value="'+key+'" aria-pressed="'+(on===key)+'"><b>'+name+'</b>'+
+    '<small>'+esc(rows[i]?rows[i].text+(rows[i].missing?' · '+formatCount(rows[i].missing,'avviso','avvisi'):''):'Non calcolabile con le quote attuali')+'</small></button>').join('')+'</div>'+
+    note(on?clampHelp[on]:file.jointPattern?'Sequenza personalizzata attiva · '+esc(patternWords(file.jointPattern.layout))+'. Scegli un livello per tornare alla regola.':
+      'Oggi un serraggio al centro di ogni giunto. Scegli un livello per serrare solo dove serve.')
+}
+function jointSummary(file,model){
+  const s=clampSummary(file,model),list=model.inventory||[]
+  return kv([['Connettori di serraggio',s.kits?s.clamps+(s.cost||s.note?' · '+[s.cost?fmt(s.cost)+' CHF':'',s.note].filter(Boolean).join(' + '):''):'Nessuno'],
+    list.length?['Tasselli di allineamento'+(dryFit(file)?' a secco':''),woodText(list)]:null])
+}
+function jointEditor(q,m,file,one,whole=m){
   const d=q.domino,xl=d.machine==='xl',back=q.smartBack?smartGroups(q).some(g=>g.kind==='domino'):dominoMode(q.backMode)
   const auto=d.mode==='auto'||q.method==='none',on=q.method==='domino'||back
+  const local=Object.keys(file.fastenerOverrides||{}).length
   return grid(select('method','Giunti della scocca',q.method,[['domino','DOMINO'],['none','Senza DOMINO']])+
     (on?select('domino.machine','Fresatrice',d.machine,[['domino','DF 500'],['xl','DF 700 XL']]):''))+
-    (q.family?'':grid(select('common.fastening',file.modules?'Serraggio della composizione':'Serraggio',file.fastening||'manual',fasteningChoices(file))+camFields(file,(k,...args)=>select('common.'+k,...args)))+note(fasteningHelp(file)))+
+    (q.family?'':grid(select('common.fastening',file.modules?'Serraggio della composizione':'Serraggio',file.fastening||'manual',fasteningChoices(file))+camFields(file,(k,...args)=>select('common.'+k,...args)))+
+      (one?clampEditor(file,whole):'')+note(fasteningHelp(file))+
+      (one?'<div class="puActions"><button type="button" class="decisionCmd" data-act="editJoints">'+icon('joint',16)+'Serraggio per singolo giunto</button>'+
+        (local?'<span class="puOutside">'+formatCount(local,'giunto fuori regola','giunti fuori regola')+'</span>':'')+'</div>':''))+
     (back?note('Le schiene a DOMINO mantengono la scelta automatica, anche con la scocca senza tasselli.'):'')+
     (on?grid((q.method==='none'?'':select('domino.mode','Tasselli scocca',d.mode,[['auto','Automatici'],['manual','Manuali']]))+
       select('domino.wood','Legno del tassello',d.wood,[['beech','Faggio'],['sipo','Sipo']])+
@@ -225,22 +268,28 @@ function jointEditor(q,m,file,one){
         select('domino.reference','Asse in costa',d.reference,[['center','Centrato'],['low','10 dal riferimento'],['high','10 dal lato opposto']])+
         select('domino.fit','Gioco',d.fit,[['tight','Preciso'],['play',xl?'3 mm':'6 mm'],...(!xl?[['wide','10 mm']]:[])]))+
         '<div class="decisionBits">'+(xl?xlDiameters:diameters).map(a=>toggle('domino.'+(xl?'xl':'bit')+a,'Ø '+a,d[(xl?'xl':'bit')+a])).join('')+'</div>'+
-        note('Mantieni solo le frese disponibili per la '+machineFor(d)+'.'))+
-      (m.inventory?.length?note('Proposta · '+esc(inventoryText(m.inventory))+' mm'):''):'')+
+        note('Mantieni solo le frese disponibili per la '+machineFor(d)+'.')):'')+
+    (q.family?'':one?jointSummary(file,whole):m.inventory?.length?note('Proposta · '+esc(inventoryText(m.inventory))+' mm'):'')+
     (one?'':endChoices(q,true)+edgeEditor(q))+(q.corrections&&!one?cmd('clearCorrections','Rimuovi correzioni locali','','reset'):'')
 }
-function conflicts(q,m,options,applied){
+function conflicts(q,m,options,applied,spots=[]){
   const blocked=m.issues||[],local=q.corrections
+  // Ogni interferenza si può guardare nel modello, con i soli pezzi coinvolti.
+  const seen=spots.length?'<ul class="puProblems">'+spots.map(o=>'<li><span>'+esc(o.text)+'</span><span class="puActions">'+
+    '<button type="button" class="decisionCmd" data-act="showConflict" data-spot="'+o.spot+'">'+icon('search',16)+'Mostra nel modello</button>'+
+    (o.move?'<button type="button" class="decisionCmd" data-act="solveConflict" data-spot="'+o.spot+'">'+icon('edit',16)+'Sposta il tassello a mano</button>':'')+'</span></li>').join('')+'</ul>':''
   const labels=[...new Set((m.clashes||[]).map(c=>c.edge+' → '+c.face+' · '+(c.route.type==='track'?'pista ':'cava ')+c.route.source+' sulla faccia '+c.route.face))]
   const message=labels.length?labels:blocked
-  let html=message.length?alertText(message[0])+(message.length>1?extra('Altri controlli · '+(message.length-1),message.slice(1).map(t=>note(esc(t))).join('')):''):
-    note('Nessuna interferenza rilevata con le quote attuali.')
+  const others=blocked.filter(t=>!(m.dominoConflicts||[]).some(o=>o.text.split('Rivedi')[0]===t.split(/Rivedi|Prova/)[0]))
+  let html=seen?seen+(others.length?extra('Altri controlli · '+others.length,others.map(t=>note(esc(t))).join('')):''):(message.length?alertText(message[0])+(message.length>1?extra('Altri controlli · '+(message.length-1),message.slice(1).map(t=>note(esc(t))).join('')):''):
+    note('Nessuna interferenza rilevata con le quote attuali.'))
   if(applied)html+='<div class="decisionApplied">'+icon('check')+esc(applied)+'</div>'+cmd('revertFix','Annulla modifica','','back')+note('La distanza fra gli scavi è una misura geometrica. Controlla tenuta, gioco e accesso dell’utensile con una prova su scarto.')
   if(local)html+=extra('Quote locali attive',kv([...Object.entries(local.depths||{}).map(([k,v])=>[k,'Profondità '+mm(v)]),
     ...Object.entries(local.joints||{}).map(([k,v])=>[k,v.size.replace('x',' × ')+' · asse '+mm(v.at)+' · costa '+mm(v.edge)+' · faccia '+mm(v.face)])])+cmd('clearCorrections','Rimuovi correzioni locali','','reset'))
   if(options.length)html+=group('Scegli una modifica',options.map(o=>choice('fix',o.key,o.label,o.details?.join(' · ')||inventoryText(o.inventory))).join(''))+
     note('Ogni proposta è verificata sul modello completo. Controlla resistenza, accesso della macchina e accoppiamento su scarto.')
-  else if(blocked.length)html+=note('Nessuna modifica automatica libera tutte le sedi. Rivedi gli spessori, il rientro o il sistema di posa. La tracciatura resta sospesa.')
+  else if(blocked.length)html+=note(spots.some(o=>o.move)?'Nessuna modifica automatica libera tutte le sedi. Sposta a mano un tassello, oppure rivedi spessori, rientro o posa. La tracciatura resta sospesa.':
+    'Nessuna modifica automatica libera tutte le sedi. Rivedi gli spessori, il rientro o il sistema di posa. La tracciatura resta sospesa.')
   return html
 }
 function coverEditor(file,guided){
@@ -344,8 +393,8 @@ export function renderDecision(state){
     case 'wall':return '<div id="flowFittings"></div>'
     case 'drawers':return drawers(q,bay,m)
     case 'handles':return gripEditor(q,m,state.percorso)
-    case 'joints':return jointEditor(q,m,file,state.percorso)
-    case 'clearance':return conflicts(q,m,options,applied)
+    case 'joints':return jointEditor(q,m,file,state.percorso,file.modules?ctx.model:m)
+    case 'clearance':return conflicts(q,m,options,applied,state.spots)
   }
   return ''
 }

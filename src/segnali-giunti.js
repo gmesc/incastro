@@ -1,5 +1,6 @@
 import {jointChoices} from './giunti-locali.js'
 import {evidenceText} from './avvisi-giunti.js'
+import {solid} from './conflitti-giunti.js'
 
 export const pinLines='<svg aria-hidden="true"><path/><path/><path class="joint-conflicts"/><path class="joint-obstacle"/><circle class="joint-target" r="6" visibility="hidden"/></svg>'
 
@@ -59,28 +60,45 @@ export function projectPins(layer,items,project,width,height){
   }
 }
 
+const clashNames={mortise:'Due mortase si incontrano',route:'La mortasa incontra la cava',mitre:'La mortasa raggiunge la costa a 45°'}
+// Ogni conflitto ha il suo segnale: il fissaggio senza posto sul giunto,
+// le mortase che si incontrano sul punto in cui si toccano.
+function alertItems(model){
+  const plan=model.connectors,whole=solid(model)
+  const kits=plan?.missing.some(o=>o.ref&&!o.orphan)?jointChoices(plan,whole).filter(q=>q.problem&&(q.problem.stale||!model.issues?.some(s=>q.problem.detail?.endsWith(s)))):[]
+  const clashes=model.conflictPins||(model.dominoConflicts||[]).map(o=>({kind:o.kind,part:o.part,point:(o.b||o.a).point}))
+  return [...kits,...clashes.map((o,nth)=>({nth,point:o.point,pin:o.point.map((v,k)=>k===1?v+40:v),problem:{},kits:[],clash:clashNames[o.kind]+' su '+o.part}))]
+}
 // Nel modello principale mostriamo solo i conflitti. Le posizioni sono
 // quelle di Giunti 3D e seguono la camera anche a frontali chiusi.
 export function jointAlerts(host){
   const layer=document.createElement('div')
   layer.className='joint-alerts'
-  let plan,items=[]
-  function draw(model,project,width,height,hide){
-    if(plan!==model.connectors){
-      plan=model.connectors
+  let last,items=[],shown=false
+  // Con il passo dei giunti aperto: un bollino per giunto, azzurro dove si
+  // serra e arancio dove restano i soli tasselli. Altrimenti solo i conflitti.
+  function draw(model,project,width,height,hide,all=false){
+    if(last!==model||shown!==all){
+      const plan=model.connectors
+      last=model
+      shown=all
       layer.remove()
-      items=plan?.missing.some(o=>o.key==='cam34'&&o.ref&&!o.orphan)?
-        jointChoices(plan,model).filter(q=>q.problem?.key==='cam34'):[]
+      layer.classList.toggle('joint-preview',all)
+      items=all&&plan?.opposites?[...jointChoices(plan,solid(model)).filter(q=>!q.back&&(q.problem||q.kits.length||q.domino)),...alertItems(model).filter(q=>q.clash)]:alertItems(model)
       if(items.length){
         layer.innerHTML=pinLines
         for(const q of items){
-          const button=document.createElement('button')
+          const button=document.createElement('button'),n=q.kits.length
           button.type='button'
-          button.dataset.act='editJoints'
-          button.dataset.problem=q.ref
-          button.textContent='!'
-          button.title=[q.edge+' ↔ '+q.face,q.problem.system,evidenceText(q.problem.diagnosis)||q.problem.reason].filter(Boolean).join(' · ')
-          button.setAttribute('aria-label','Verifica giunto '+button.title)
+          // Il segnale apre lo stesso dettaglio della riga in «Da risolvere».
+          button.dataset.act=q.problem?'showConflict':'editJoints'
+          if(q.clash)button.dataset.nth=q.nth
+          else if(q.problem)button.dataset.ref=q.ref
+          else Object.assign(button.dataset,{edge:q.edge,face:q.face,kind:n?'clamp':'wood'})
+          button.textContent=q.problem?'!':n||q.domino.count
+          button.title=q.clash||[q.edge+' ↔ '+q.face,...(q.problem?[q.problem.system,evidenceText(q.problem.diagnosis)||q.problem.detail||q.problem.reason]:
+            [n?n+(n===1?' serraggio':' serraggi'):'',q.domino?q.domino.count+(q.domino.count===1?' tassello':' tasselli'):''])].filter(Boolean).join(' · ')
+          button.setAttribute('aria-label',(q.problem?'Mostra il conflitto · ':'Giunto ')+button.title)
           layer.append(button)
         }
         host.append(layer)

@@ -6,7 +6,7 @@ import {lipAccess} from './gola.js'
 import {frameFor,modulePositions,readPosition,composeOptions,addLevel,seating,addCover,coverOverhang} from './composizione.js'
 import {gripHead,gripCells} from './prese.js'
 import {faceRear} from './rotazione.js'
-import {identifyUnits,assemblyRefs} from './giunti-locali.js'
+import {identifyUnits,assemblyRefs,woodMarks} from './giunti-locali.js'
 import {rebuildWood} from './schemi-giunti.js'
 import {connectorPlan,planConnectors} from './connettori.js'
 import {cutSize,bandNote} from './bordi.js'
@@ -193,7 +193,7 @@ export function arrange(kitchen){
     const {q,x,end,y,top,z,index}=entry,id=moduleCode(index)
     const effective=withPlinth(kitchen,entry,frame.units)
     if(effective!==q)validate(effective)
-    const model=design(effective,{moduleY:y,joined:kitchen.sharedPanels?.joined,fleet:kitchen.fleet||q.fleet,order:kitchen.order||kitchen.sharedPanels||kitchen.fastening||kitchen.fastenerOverrides?{}:undefined})
+    const model=design(effective,{moduleY:y,joined:kitchen.sharedPanels?.joined,fleet:kitchen.fleet||q.fleet,woodMarks:woodMarks(kitchen.fastenerOverrides,'U'+(entry.joinId??index+1)+'-'),order:kitchen.order||kitchen.sharedPanels||kitchen.fastening||kitchen.fastenerOverrides?{}:undefined})
     for(const prev of units){
       if(Math.min(prev.z+prev.q.d,z+q.d)<=Math.max(prev.z,z)+.001)continue
       const dx=round(Math.min(prev.end,end)-Math.max(prev.x,x)),dy=round(Math.min(prev.top,top)-Math.max(prev.y,y))
@@ -280,7 +280,7 @@ export function previewAssembly(kitchen){
   for(const a of tops){
     w=Math.max(w,round(a.x+a.w));d=Math.max(d,round(a.wall+a.d));h=Math.max(h,round(a.y+a.t))
   }
-  const parts=[],mountBoxes=[],byPart={},joints=[],tenons=[],issues=[]
+  const parts=[],mountBoxes=[],byPart={},joints=[],tenons=[],issues=[],markIssues=[],conflictPins=[]
   const notches=[],holes=[],holesByPart={},hardwareIssues=[],hardwareWarnings=[],hinges=[],slides=[],drawers=[]
   for(const unit of units){
     const {model:m,q,id,x,y,index}=unit
@@ -319,6 +319,11 @@ export function previewAssembly(kitchen){
     for(const j of m.joints)joints.push({...j,edge:label(j.edge),face:label(j.face),peer:j.peer<0?-1:j.peer+offset})
     for(const t of m.tenons)tenons.push({...t,id:label(t.id),joint:t.joint+offset,point:translate(t.point),center:translate(t.center)})
     for(const msg of m.issues)issues.push(id+' · '+msg)
+    for(const o of m.dominoConflicts||[])conflictPins.push({kind:o.kind,part:label(o.part),point:translate((o.b||o.a).point)})
+    for(const o of m.markIssues||[]){
+      const [edge,face]=o.ref.split('|')
+      markIssues.push({...o,ref:'U'+(unit.joinId??index+1)+'-'+edge+'|U'+(unit.joinId??index+1)+'-'+face,edge:label(edge),face:label(face)})
+    }
   }
   parts.push(...shared)
   if(kitchen.sharedPanels)checkShared(parts)
@@ -327,7 +332,7 @@ export function previewAssembly(kitchen){
   // pensili viene inquadrata a partire dal suo bordo inferiore.
   const originY=Math.min(...units.map(u=>u.y),...tops.map(a=>a.y))
   const view={...units[0].q,w,h:round(h-originY),d,base:0,name:kitchen.name}
-  const model={devices,fitIssues,fitNotes,parts,mountBoxes,byPart,tenons,joints,notches,holes,holesByPart,hardwareIssues,hardwareWarnings,hinges,slides,drawers,inventory:inventory(joints),issues,D:d,rear:0,combined:true,originY}
+  const model={devices,fitIssues,fitNotes,parts,mountBoxes,byPart,tenons,joints,notches,holes,holesByPart,hardwareIssues,hardwareWarnings,hinges,slides,drawers,inventory:inventory(joints),issues,...(markIssues.length?{markIssues}:{}),...(conflictPins.length?{conflictPins}:{}),D:d,rear:0,combined:true,originY}
   const blocked=units.filter(u=>u.model.detailIssue)
   if(blocked.length)model.detailIssue=blocked.map(u=>u.id+' · '+u.model.detailIssue).join(' / ')
   if(kitchen.sharedPanels)sharedJoints(units,model,kitchen.sharedPanels.joined)

@@ -14,6 +14,7 @@ import {shelfCovered} from './spazi.js'
 import {netWidth,spreadWidth,spreadHeight,dividerT,shelfT,checkThickness,copyRows,checkRows,buildRows} from './struttura.js'
 import {applyBands} from './bordi.js'
 import {planConnectors} from './connettori.js'
+import {woodMarks} from './giunti-locali.js'
 import {cscDefaults,validateBench} from './parco.js'
 import {readOptions} from './opzioni.js'
 import {annotateGrain,readMatching} from './venatura.js'
@@ -512,7 +513,7 @@ function designBody(p,shop,custom,checkOnly=false){
   }
   annotateGrain(p.matching,parts,stockOf(p),shop.fleet)
   const info=prepareDetails(p,parts,edges,detailBays)
-  const m={...info,parts,openings,...built,...slide,...mount,...(smart?{smart}:{}),...planDomino(p,parts,edges.connections,groove,D,edges.links,[...(smart?.issues||[]),...routeIssues(parts,groove)]),D,H,innerD,groove,rear}
+  const m={...info,parts,openings,...built,...slide,...mount,...(smart?{smart}:{}),...planDomino(p,parts,edges.connections,groove,D,edges.links,[...(smart?.issues||[]),...routeIssues(parts,groove)],shop.woodMarks||woodMarks(shop.fastenerOverrides)),D,H,innerD,groove,rear}
   const result={...m,...planHardware(p,m,walls,drawers)}
   if(p.builtin?.kind==='hood'){
     const reason=result.openingConflict||result.fitIssues[0]||result.hardwareIssues[0]

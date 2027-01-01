@@ -1,0 +1,111 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {newProject,design,readProject} from '../src/mobile.js'
+import {readKitchen,assemble,kitchenExample} from '../src/cucina.js'
+import {setFastening,connectorCost,clampSummary} from '../src/serraggio.js'
+import {clampRule,pickFastening,setClamping} from '../src/regola-serraggio.js'
+import {jointChoices,chooseFastener} from '../src/giunti-locali.js'
+import {connectorPrices} from '../src/parco.js'
+import {evaluate} from '../src/assistente.js'
+
+const make=(k,level,mode='d8',extra={})=>{
+  const raw=setFastening({...newProject(k),t:19,...extra},mode)
+  if(level)raw.clamping=level
+  const file=readProject(raw)
+  return {file,m:design(file)}
+}
+const count=(m,key)=>m.connectors.groups.filter(g=>g.key===key).length
+const wide=()=>({name:'Libreria larga',w:2400,h:2000,bays:[0,1,2].map(()=>({n:4,doors:0,levels:[]}))})
+
+test('Senza livello · i progetti salvati tengono la distinta e lo zoccolo resta sui tasselli',()=>{
+  const {file,m}=make(0)
+  assert.equal(file.clamping,undefined)
+  assert.equal(count(m,'kv'),18)
+  assert.equal(m.tenons.length,40)
+  assert.equal(m.connectors.missing.length,0)
+  assert.equal(m.connectors.dominoOnly.length,4)
+  assert.equal(m.connectors.clamping,undefined)
+  // Con gli eccentrici lo zoccolo si serrava già: resta com'era.
+  const cam=make(0,'','cam34').m
+  assert.equal(count(cam,'cam34'),22)
+  assert.equal(cam.connectors.dominoOnly,undefined)
+})
+test('Minimo · otto serraggi sugli spigoli di ogni cassa, nessun avviso',()=>{
+  for(const k of [0,1,2,3,4]){
+    const {m}=make(k,'min')
+    assert.equal(count(m,'kv'),8,newProject(k).name)
+    assert.equal(count(m,'msv'),0)
+    assert.equal(m.connectors.missing.length,0)
+  }
+  const kitchen=readKitchen({...setFastening(kitchenExample(),'d8'),clamping:'min'})
+  const model=assemble(kitchen).model
+  assert.equal(count(model,'kv'),40)
+  assert.equal(model.connectors.missing.length,0)
+})
+test('Equilibrato · divisori, coppie allineate e ripiano a metà dei fianchi lunghi',()=>{
+  assert.equal(count(make(0,'mid').m,'kv'),12)
+  const madia=make(1,'mid').m
+  assert.deepEqual([count(madia,'kv'),count(madia,'msv')],[12,2])
+  // 2000 mm di fianco superano la soglia: un ripiano per fianco lo trattiene.
+  assert.ok(2000>clampRule.sideSpan)
+  const large=make(0,'mid','d8',wide()).m
+  assert.deepEqual([count(large,'kv'),count(large,'msv'),large.connectors.missing.length],[14,8,0])
+  const tied=Object.values(large.connectors.clamping.refs).filter(r=>r.place==='tie')
+  assert.equal(tied.length,2)
+  assert.ok(tied.every(r=>r.choice==='one'))
+})
+test('Massimo · due serraggi per giunto, zoccolo escluso, tasselli mai sotto il carico',()=>{
+  const {m}=make(0,'max')
+  assert.equal(count(m,'kv'),36)
+  assert.equal(m.connectors.missing.length,0)
+  assert.equal(m.connectors.dominoOnly.length,4)
+  const roles=new Map(m.parts.map(o=>[o.id,o.role]))
+  for(const j of m.joints)if(roles.get(j.edge)==='shelf')assert.ok(j.marks.length>=j.byLoad,j.edge+' · '+j.marks.length+' < '+j.byLoad)
+  const heavy=make(0,'max','d8',{load:{...newProject(0).load,kg:90}}).m
+  const r=new Map(heavy.parts.map(o=>[o.id,o.role]))
+  for(const j of heavy.joints)if(r.get(j.edge)==='shelf')assert.ok(j.marks.length>=j.byLoad,j.edge)
+})
+test('La regola è ereditata · niente scelte scritte nel file, le scelte sul giunto prevalgono',()=>{
+  const {file,m}=make(0,'min')
+  assert.equal(file.fastenerOverrides,undefined)
+  assert.equal(m.connectors.fastenerOverrides,undefined)
+  const shelf=jointChoices(file,m).find(q=>q.rule?.place==='shelf')
+  assert.equal(shelf.rule.choice,'wood')
+  assert.equal(shelf.kits.length,0)
+  assert.ok(shelf.dominoOnly)
+  const corner=jointChoices(file,m).find(q=>q.rule?.place==='corner')
+  assert.deepEqual([corner.rule.choice,corner.kits.length],['two',2])
+  const next=readProject(chooseFastener(file,shelf,'kv'))
+  assert.equal(next.clamping,'min')
+  assert.equal(count(design(next),'kv'),9)
+  assert.throws(()=>readProject({...file,clamping:'tanto'}),/livello di serraggio/)
+})
+test('Livello, sequenza personalizzata e M6',()=>{
+  const {file}=make(0,'min')
+  const pattern=readProject({...file,jointPattern:{name:'S / D / S',layout:'SDS'}})
+  assert.equal(count(design(pattern),'kv'),36)
+  assert.equal(setClamping(structuredClone(pattern),'mid').jointPattern,undefined)
+  assert.equal(pickFastening({...newProject(0)},'d8').clamping,'mid')
+  assert.equal(pickFastening({...newProject(0),fastening:'d8'},'d8').clamping,undefined)
+  assert.equal(pickFastening({...newProject(0)},'cam34').clamping,undefined)
+  assert.equal(count(make(0,'min','cam34').m,'cam34'),8)
+  assert.equal(count(make(0,'min','m6').m,'m6'),count(make(0,'','m6').m,'m6'))
+})
+test('Costo · prezzo del catalogo per i KV, MSV dichiarato senza prezzo',()=>{
+  const catalog=JSON.parse(readFileSync(new URL('../src/catalogo-base.json',import.meta.url),'utf8'))
+  const find=node=>Array.isArray(node)?node.map(find).find(Boolean):node&&typeof node==='object'?
+    (node.codice_produttore_mpn==='203166'?node:Object.values(node).map(find).find(Boolean)):null
+  assert.equal(connectorPrices.kv,find(catalog).prezzo.prezzo_unitario_con_iva_chf)
+  assert.equal(connectorPrices.msv,undefined)
+  const {file,m}=make(0,'min')
+  assert.deepEqual(connectorCost(m.connectors),{cost:22.32,unpriced:[],note:''})
+  const s=clampSummary(file,m)
+  assert.equal(s.text.replace(/\s/g,' '),'8 KV · 0 MSV · 36 tasselli a secco · 22,32 CHF · 24 min')
+  const madia=make(1,'mid')
+  assert.equal(connectorCost(madia.m.connectors).note,'MSV senza prezzo in catalogo')
+  const o=evaluate({q:madia.file})
+  assert.equal(o.prices.connectors,33.48)
+  assert.ok(o.cautions.some(t=>t.includes('MSV senza prezzo in catalogo')))
+  assert.equal(evaluate({q:readProject({...newProject(0),fastening:'domino'})}).prices.connectors,0)
+})

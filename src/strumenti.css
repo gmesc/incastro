@@ -269,3 +269,18 @@
   .hp-select-bar>div{flex:1 0 100%;text-align:center}
   .hp-select-bar button{min-height:38px}
 }
+/* Tasselli in legno spostabili nell'editor delle posizioni. */
+#ixFasteners [data-wood-lines]{display:grid;gap:6px}
+#ixFasteners [data-wood-line]{display:grid;grid-template-columns:29px minmax(0,1fr);gap:7px;align-items:center;padding:7px 9px;border:1px solid var(--line);border-radius:8px}
+#dialog #ixFasteners [data-wood-line] label{display:flex;flex-direction:row;align-items:center;gap:8px}
+#dialog #ixFasteners [data-wood-line] input{flex:1;min-height:32px}
+#ixFasteners [data-wood-line] small{grid-column:1/-1}
+#ixFasteners [data-wood-line] small:empty{display:none}
+#ixFasteners [data-wood-lines][data-invalid] [data-wood-line]{border-color:#bd291e}
+#dialog #ixFasteners [data-wood-handle].joint-pin{touch-action:none;width:29px;height:29px;cursor:grab;border-radius:6px}
+#ixFasteners [data-proposals]{display:grid;gap:6px}
+#ixFasteners [data-proposals]:empty{display:none}
+#ixFasteners [data-proposals] h4{margin:4px 0 0;font-size:13px}
+#dialog #ixFasteners [data-proposals] .joint-choice{display:block;width:100%;text-align:left}
+#ixFasteners [data-wood-line][data-clash]{border-color:#bd291e;background:#fff3f1}
+#ixFasteners [data-wood-line][data-clash] small{color:#9c2116}

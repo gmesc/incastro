@@ -1,9 +1,9 @@
-import {catalog,presets,patternText,savePattern,removePattern} from './catalogo-schemi.js'
+import {catalog,presets,patternText,patternWords,savePattern,removePattern} from './catalogo-schemi.js'
 import {esc} from './shop-dati.js'
 import {button,join,pick,row,notice} from './strumenti-ui.js'
 import {automatic} from './serraggio.js'
 
-export const patternLabel=p=>p.name===patternText(p.layout)?p.name:p.name+' · '+patternText(p.layout)
+export const patternLabel=p=>(p.name===patternText(p.layout)?'':p.name+' · ')+patternWords(p.layout)
 export function patternLibrary(box,context,commit){
   let options=[],saved=[]
   const get=s=>box.querySelector(s)
@@ -16,20 +16,23 @@ export function patternLibrary(box,context,commit){
     const key=i=>i<presets.length?presets[i].layout:'saved-'+i
     const n=Object.keys(model.connectors?.inherited||{}).length
     const failures=Object.keys(model.connectors?.patternSkipped||{}).length
-    const info=!active?'':!automatic(file)?'Schema sospeso. Scegli un serraggio automatico per riattivarlo.':
-      n+' contatti strutturali con schema'+(failures?' · '+failures+' in automatico. Il simbolo ! indica dove lo schema non entra.':' · le modifiche locali hanno precedenza.')
-    box.innerHTML=pick('jointPattern','Schema generale del mobile',active?key(options.findIndex(match)):'',
-      [['','Automatico · senza schema'],...options.map((o,i)=>[key(i),patternLabel(o)])])+
+    const info=!active?'':!automatic(file)?'Sequenza sospesa. Scegli un serraggio automatico per riattivarla.':
+      n+' giunti seguono la sequenza'+(failures?' · '+failures+' con un solo serraggio. Il simbolo ! indica dove la sequenza non entra.':' · le scelte sul singolo giunto hanno precedenza.')
+    const wasOpen=box.querySelector('details[data-sequence]')?.open
+    box.innerHTML='<details data-sequence '+(active||open||wasOpen?'open':'')+'><summary>Sequenza personalizzata</summary>'+
+      '<p>Per decidere a mano l’ordine di tasselli e serraggi su tutti i giunti. Sostituisce il livello di serraggio finché resta scelta.</p>'+
+      pick('jointPattern','Sequenza lungo il giunto',active?key(options.findIndex(match)):'',
+      [['','Nessuna · vale la regola di serraggio'],...options.map((o,i)=>[key(i),patternLabel(o)])])+
       (info?notice(info,!!failures):'')+
-      '<details '+(open?'open':'')+'><summary>I miei schemi ('+saved.length+')</summary>'+
-      '<p>D = DOMINO, S = serraggio. La sequenza segue il serraggio generale. Le quote si adattano al giunto.</p>'+
+      '<details '+(open?'open':'')+'><summary>Le mie sequenze ('+saved.length+')</summary>'+
+      '<p>Scrivi D per un tassello e S per un serraggio. La sequenza usa il serraggio generale e le quote si adattano al giunto.</p>'+
       '<label>Nome<input name="newPatternName" maxlength="48" placeholder="Es. Ripiani lunghi"></label>'+
       '<label>Sequenza<input name="newPatternSequence" maxlength="63" placeholder="D / S / D / S / D"></label>'+
-      row(button('store-pattern','Salva schema'))+
+      row(button('store-pattern','Salva sequenza'))+
       '<p role="status">'+esc(message)+'</p>'+
       join(saved,(o,i)=>'<div class="pattern-item"><span>'+esc(patternLabel(o))+'</span>'+
         button('forget-pattern','Rimuovi','link','data-index="'+i+'"')+'</div>')+
-      '<p>La rimozione dal catalogo lascia invariati i progetti salvati.</p></details>'
+      '<p>La rimozione dal catalogo lascia invariati i progetti salvati.</p></details></details>'
   }
   function handle(cmd,el){
     if(cmd==='change'&&el.name==='jointPattern'){
@@ -42,13 +45,13 @@ export function patternLibrary(box,context,commit){
     }
     if(cmd==='store-pattern'){
       const pattern=savePattern(get('[name=newPatternName]').value,get('[name=newPatternSequence]').value.toUpperCase().replace(/[\s/]+/g,''))
-      refresh(true,'Salvato · '+pattern.name+'. Selezionalo nello schema generale o nel dettaglio di un giunto.')
+      refresh(true,'Salvata · '+pattern.name+'. Sceglila qui sopra o nel dettaglio di un giunto.')
       return true
     }
     if(cmd==='forget-pattern'){
       if(!el.dataset.confirm){el.dataset.confirm='1';el.textContent='Conferma rimozione';return true}
       removePattern(saved[+el.dataset.index])
-      refresh(true,'Schema rimosso dal catalogo.')
+      refresh(true,'Sequenza rimossa dal catalogo.')
       return true
     }
     return false

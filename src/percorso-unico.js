@@ -7,7 +7,7 @@ import {esc} from './shop-dati.js'
 import {icon} from './icons.js'
 import {readNum} from './quoteprofilo.js'
 import {grid,note,extra,number,select,choice,cmd,kv,names,alertText,formatCount,refreshDecision} from './scelte-ui.js'
-import {renderDecision,edgeEditor,loadEditor,fixedEditor} from './passi-mobile.js'
+import {renderDecision,edgeEditor,loadEditor,fixedEditor,jointTitle} from './passi-mobile.js'
 import {decide,canChooseConcept,drawerBays,hasFaces,useSliding} from './decisioni.js'
 import {previewContext} from './strumenti.js'
 import {convertLayout} from './scelta-mobile.js'
@@ -39,6 +39,7 @@ import {supportOf,supportNames,changeSupport,freeBackGroove,rearNote,coverBases,
 import {plinthDefaults,plinthDimensions,railCount} from './rinforzi.js'
 import {moduleCode} from './cucina.js'
 export {supportOf,changeSupport}
+import {conflictItems,groupConflicts} from './conflitti-giunti.js'
 
 const copy=structuredClone
 const mm=v=>fmt(v)+' mm'
@@ -164,8 +165,8 @@ export const phases=[
       html:()=>'<p class="decisionNote">Per ante senza maniglia: scegli l’inserto e l’anta. Foro e riscontro seguono il codice.</p>'+row(act('opening','Scegli inserto e anta','doors'))}),
   ]},
   {id:'giunti',name:'Giunti e accessori',short:'Giunti',symbol:'joint',steps:[
-    step('joints','Tasselli DOMINO e serraggio',{value:q=>q.method==='none'?'Senza DOMINO':names(q.fastening||'manual',fasteningChoices(q)),
-      html:s=>renderDecision({...s,step:'joints'})+(s.q.family?'':row(act('editJoints','Serraggio per singolo giunto','joint'),s.combined&&s.file.modules.some(a=>a.q.method!=='domino')?act('kAllDomino','DOMINO su tutti i moduli','joint'):''))}),
+    step('joints','Tasselli DOMINO e serraggio',{value:(q,m,s)=>q.family?(q.method==='none'?'Senza DOMINO':names(q.fastening||'manual',fasteningChoices(q))):jointTitle(s.file,s.combined?s.ctx.model:m),
+      html:s=>renderDecision({...s,step:'joints'})+(!s.q.family&&s.combined&&s.file.modules.some(a=>a.q.method!=='domino')?row(act('kAllDomino','DOMINO su tutti i moduli','joint')):'')}),
     step('coste','Spigoli a 45°',{when:q=>mitreOptions(q).length>0,value:q=>q.mitres?.length?formatCount(q.mitres.length,'giunzione','giunzioni'):'Nessuna',html:({q})=>edgeEditor(q,true)}),
     step('accessori','Giunti a vista e accessori',{value:q=>String(q.details?.filter(d=>d.id!=='casters').length||'Nessuno'),
       html:()=>'<p class="decisionNote">Lavorazioni decorative, aste, piani estraibili e altri componenti applicati a un pezzo.</p>'+row(act('details','Aggiungi o modifica','edit'))}),
@@ -186,7 +187,12 @@ const words={fronte:'tinta colore fuga ante',moduli:'aggiungi duplica elimina ri
 const homes=Object.fromEntries(phases.flatMap(p=>p.steps.map(s=>[s.id,p.id])))
 const places={sizes:['ingombro','sizes'],material:['scocca','material'],build:['scocca','case'],bays:['interni','bays'],shelves:['interni','shelves'],inside:['interni','separatori'],parts:['verifica','riepilogo'],structure:['ingombro','sizes'],front:['frontali','hardware'],kPosition:['ingombro','posizione'],kWorktop:['scocca','tops'],kIsland:['scocca','tops'],kCovers:['scocca','cover']}
 
-function problems({units,model,layout,conflicts=[],issues=[],combined}){
+// Una voce per conflitto di giunti. Un modello incompleto non ferma il pannello.
+function conflictsOf(ctx){
+  try{return conflictItems(ctx)}catch{return []}
+}
+const spotActions=i=>act('showConflict','Mostra nel modello','search','data-spot="'+i+'"')+act('solveConflict','Risolvi','edit','data-spot="'+i+'"')
+function problems({units,model,layout,conflicts=[],issues=[],combined},items=[]){
   const list=[]
   for(const u of units){
     const {q,model:m}=u,add=(phase,step,text,link='')=>text&&list.push({phase,step,text:(combined?u.id+' · ':'')+text,link,index:u.index})
@@ -195,7 +201,9 @@ function problems({units,model,layout,conflicts=[],issues=[],combined}){
     for(const t of m.recessIssues||[])add('frontali','handles',t)
     for(const t of m.fitIssues||[])add(q.builtin?'scocca':'giunti',q.builtin?'builtin':'accessori',t)
     add('giunti','accessori',m.detailIssue)
-    for(const t of m.issues||[])if(!m.smart?.issues?.includes(t))add(m.clashes?.length?'verifica':'giunti',m.clashes?.length?'clearance':'joints',t)
+    // I conflitti fra mortase hanno la loro riga, scritta senza sigle interne.
+    const shown=new Set((m.dominoConflicts||[]).map(o=>o.text.split('Rivedi')[0]))
+    for(const t of m.issues||[])if(!m.smart?.issues?.includes(t)&&!shown.has(t.split(/Rivedi|Prova/)[0]))add(m.clashes?.length?'verifica':'giunti',m.clashes?.length?'clearance':'joints',t)
     // Un giunto senza posto per il DOMINO resta senza fissaggio: sullo zoccolo si risolve alzandolo o cambiando fissaggio lì.
     for(const t of m.alerts||[])if(/insufficiente per il DOMINO/.test(t))add(...(/\bZL?\d/.test(t)&&plinthStep(q)?['scocca','plinth']:['giunti','joints']),t)
   }
@@ -206,14 +214,21 @@ function problems({units,model,layout,conflicts=[],issues=[],combined}){
     for(const t of model.fitIssues||[])if(!known.has(t))add('scocca','cutouts',t)
     for(const t of new Set([...issues,...model.issues]))if(!known.has(t)&&!units.some(u=>u.model.issues.some(v=>t===u.id+' · '+v)))add('giunti','joints',t)
   }
-  if(model.connectors?.missing.length)add('giunti','joints',formatCount(model.connectors.missing.length,'giunto senza spazio per il serraggio scelto','giunti senza spazio per il serraggio scelto'),jointLink(model)||'')
+  for(const g of groupConflicts(items)){
+    const n=g.members.length,[phase,step]=g.q?['giunti','joints']:['verifica','clearance']
+    list.push({phase,step,text:g.text+(n>1?' · '+n+(g.q?' giunti uguali':' punti uguali'):''),link:'',spot:g.index,...(g.unit===undefined?{}:{index:g.unit})})
+  }
+  // Scelte rimaste senza giunto e quantità manuali non hanno un punto da mostrare.
+  const loose=model.connectors?.missing.filter(o=>!o.ref||o.orphan).length
+  if(loose)add('giunti','joints',formatCount(loose,'fissaggio senza posizione','fissaggi senza posizione'),jointLink(model)||act('editJoints','Serraggio per singolo giunto','joint'))
   if(layout.unplaced.length)add('verifica','produzione',formatCount(layout.unplaced.length,'pezzo non entra','pezzi non entrano')+' nel foglio: '+layout.unplaced.join(', '))
   return list
 }
 function problemList({problems:list}){
   if(!list.length)return '<div class="decisionApplied">'+icon('check')+'Nessun avviso con le quote attuali.</div>'
-  return '<ul class="puProblems">'+list.map(p=>'<li><span>'+esc(p.text)+'</span><span class="puActions">'+
-    '<button type="button" class="decisionCmd" data-go="'+p.phase+'" data-step="'+p.step+'"'+(p.index===undefined?'':' data-unit="'+p.index+'"')+'>'+esc(phases.find(a=>a.id===p.phase).name)+'</button>'+p.link+'</span></li>').join('')+'</ul>'
+  return '<ul class="puProblems">'+list.map(p=>'<li><span>'+esc(p.text)+'</span><span class="puActions">'+(p.spot===undefined?
+    '<button type="button" class="decisionCmd" data-go="'+p.phase+'" data-step="'+p.step+'"'+(p.index===undefined?'':' data-unit="'+p.index+'"')+'>'+esc(phases.find(a=>a.id===p.phase).name)+'</button>'+p.link:
+    spotActions(p.spot))+'</span></li>').join('')+'</ul>'
 }
 function valueOf(el){
   if(el.type==='checkbox')return el.checked
@@ -265,11 +280,12 @@ export function percorsoUnico(api){
       if(lastSource!==source&&!own){layouts.clear();sliders.clear();adjust=null}
       lastSource=source;error='';bad.clear();if(base!==source)pending=null
     }
-    const file=pending||source,q=projectUnit(file,index),tops=file.tops||[]
+    const file=pending||source,q=projectUnit(file,index),tops=file.tops||[],items=conflictsOf(ctx)
     if(!tops[cut.top])cut=newCutSelection()
     cut.slot=Math.max(0,Math.min(cut.slot,(tops[cut.top]?.cuts.length||1)-1))
     return {file,q,m:src.m,layout:ctx.layout,bay:Math.min(src.bay,q.bays.length-1),space:api.space(),row:Math.min(row,(q.rows?.bands.length||1)-1),groupIndex:Math.max(0,Math.min(groupIndex,smartGroups(q).length-1)),
-      index,ctx,combined,cut,addType,mode:q.family?'outer':src.mode||measureMode(q),articles:api.articles,percorso:true,pending:!!pending,options:[],applied:fix,adjust,problems:problems(ctx)}
+      index,ctx,combined,cut,addType,mode:q.family?'outer':src.mode||measureMode(q),articles:api.articles,percorso:true,pending:!!pending,options:[],applied:fix,adjust,problems:problems(ctx,items),
+      spots:items.flatMap((o,i)=>!o.q&&o.unit===index?[{text:o.text,spot:i,move:!combined&&o.kind==='mortise'}]:[])}
   }
   const stepsOf=(p,s)=>p.steps.filter(o=>o.when(s.q,s.m,s))
   const usable=s=>phases.filter(p=>stepsOf(p,s).length)
@@ -504,6 +520,7 @@ export function percorsoUnico(api){
         useSliding(q,v==='sliding',sliders.get(index))
         keepShell(q,before,source.modules&&modeOf())
         return apply('faces')
+      case 'clamping':return source.clamping===v&&!source.jointPattern?null:commit(draftOf('common.clamping',v),'joints')
       case 'pickRow':row=+v;return render()
       case 'equalHeights':decide(q,'uniformHeight.'+v,true);return apply('shelves')
       case 'equalWidths':decide(q,'uniformWidth.'+v,true);return apply('bays')
@@ -521,6 +538,7 @@ export function percorsoUnico(api){
       case 'cancelDraft':pending=null;error='';return render()
     }
   }
+  const jointsOpen=()=>phase==='giunti'&&open.get('giunti').has('joints')
   function go(id,stepId,focus=false){
     if(!phases.some(p=>p.id===id))return
     if(pending&&id!=='scocca'){pending=null;error=''}
@@ -531,7 +549,7 @@ export function percorsoUnico(api){
     const inside=id==='interni'&&!root.hidden
     if(inside!==hiddenFronts&&(inside?api.canHide():true)){hiddenFronts=inside;api.hideFronts(inside,kind)}
     render(!changed)
-    api.phase(id)
+    api.phase(id,jointsOpen())
     if(stepId)body.querySelector('[data-step-id="'+stepId+'"]')?.scrollIntoView({block:'nearest'})
     if(focus)heading.focus({preventScroll:true})
   }
@@ -576,7 +594,8 @@ export function percorsoUnico(api){
       if(d.fold){
         const set=open.get(phase)
         if(set.has(d.fold))set.delete(d.fold);else set.add(d.fold)
-        return render()
+        render()
+        return api.phase(phase,jointsOpen())
       }
       if(d.do){e.preventDefault();command(d.do,d.value)}
     }catch(err){error=err.message;render()}

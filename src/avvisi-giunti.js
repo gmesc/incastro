@@ -36,8 +36,11 @@ export function cause(q){
   if(!problem)return ''
   const d=problem.diagnosis
   const lines=[problem.system,problem.detail||problem.reason].filter(Boolean)
-  const info=d?[d.part,d.job,d.obstacle?'vicino a '+d.obstacle:''].filter(Boolean).join(' · '):''
-  const note=d?.at!=null?'Prova a '+mm(d.at)+' dall’inizio del giunto.':''
+  // L'ostacolo si dice con la sua quota, non con la sigla interna del tassello.
+  const near=d?.row!=null?(q.start?'accanto al tassello in legno a '+mm(round((d.near[q.c.run]-q.start[q.c.run])*q.direction)):'accanto a un tassello in legno'):d?.obstacle?'vicino a '+d.obstacle:''
+  const info=d?[d.part,d.job,near].filter(Boolean).join(' · '):''
+  // La quota respinta non è un consiglio: si propone solo la prima libera.
+  const note=d?.free!=null?'Prova a '+mm(d.free)+' dall’inizio del giunto.':''
   return '<div class="joint-why" role="status">'+
     (d?'<strong>'+esc(evidenceText(d))+'</strong>':'')+
     (info||note?'<p>'+esc([note,info].filter(Boolean).join(' '))+'</p>':'')+
