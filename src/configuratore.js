@@ -245,7 +245,8 @@ export function elevation(p,m,selectedBay=null){
     const [w,h]=o.size,[x,y]=o.xyz
     return '<rect x="'+x+'" y="'+(p.h-y-h)+'" width="'+w+'" height="'+h+'" fill="'+fill+'" fill-opacity="'+opacity+'" vector-effect="non-scaling-stroke"/>'
   }
-  const panels=[...m.parts].sort((a,b)=>a.xyz[2]+a.size[2]-b.xyz[2]-b.size[2])
+  // I pezzi dietro la schiena non appartengono al prospetto frontale.
+  const panels=m.parts.filter(o=>o.role!=='rearDivider'&&o.role!=='rearShelf').sort((a,b)=>a.xyz[2]+a.size[2]-b.xyz[2]-b.size[2])
   // Usa luci e posizioni del modello anche per scegliere il vano. Le
   // quote sono in mm, i contrassegni restano della stessa misura a video.
   const interactive=selectedBay!==null

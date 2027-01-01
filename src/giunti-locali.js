@@ -11,6 +11,8 @@ const hasThrough=v=>asRow(v).some(o=>o.key==='msv')
 export const noDomino='Nessun tassello previsto su questo giunto. Attiva prima i DOMINO in legno.'
 export const hasLocal=file=>!!file?.fastenerOverrides&&Object.keys(file.fastenerOverrides).length>0
 const structural=new Set(['side','divider','partition','top','bottom','shelf','base'])
+// Anche divisori e ripiani dei vani sul retro sono pezzi di struttura.
+structural.add('rearDivider').add('rearShelf')
 const part=/^(?:U[1-9]\d{0,6}-)?[A-Z][A-Z0-9.\-]{0,30}$/
 // Il rinvio è una decisione sul singolo contatto, mai un silenziamento
 // globale. Se cambiano le quote del contatto va riconfermato.

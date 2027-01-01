@@ -18,6 +18,7 @@ import {openCase,isCradle} from './incasso.js'
 import {isWall} from './cucina.js'
 import {defaultIsland,footprint,modulePositions,resizeLinked,underTop} from './composizione.js'
 import {round} from './misure.js'
+import {changeRear} from './retro.js'
 
 export const projectUnit=(file,index=0)=>file.modules?.[index]?.q??file
 export function replaceUnit(file,index,q){
@@ -175,6 +176,7 @@ export function decide(q,field,value,locked=false){
     case 'backMode':editBack(q,value);break
     case 'back':q.back=value;delete q.backEnd;break
     case 'smart':changeGroup(q,+a,sub.slice(a.length+1),value);break
+    case 'rear':changeRear(q,sub,value);break
     case 'pose':
       if(value==='varied')break
       for(const b of q.bays)b.fronts={...(b.fronts||frontDefaults()),door:value,drawer:value}

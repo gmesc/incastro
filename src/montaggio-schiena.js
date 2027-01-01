@@ -1,6 +1,7 @@
 import {fmt} from './misure.js'
 import {plinthSummary} from './rinforzi.js'
 import {insetOf,passNote} from './schiena.js'
+import {rearSteps} from './retro.js'
 
 // La numerazione dei divisori corti segue il vano a sinistra. L'ordine
 // di prova alterna ogni fila di montanti al ripiano che li chiude.
@@ -66,6 +67,7 @@ export function caseSteps(p,m){
     if(i+1<m.openings.length)add(['D'+(i+1)],'Divisorio '+(i+1),'Accosta le eventuali file dei ripiani. La faccia sinistra del divisorio è a '+
       fmt(m.openings[i].x+width)+' mm da sinistra. Lascia libere le coste alta e bassa.',right)
   })
+  for(const s of rearSteps(p,m))add(s.ids,s.title,s.text,s.dir)
   add([...role('support'),...role('brace')],'Appoggi e traverse','Controlla le aperture e lascia accessibili le due estremità.',right)
   function cap(id,fit){
     const under=id==='B1'

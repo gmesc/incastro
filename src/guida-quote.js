@@ -102,6 +102,12 @@ function selectField(u,key,bay,mode){
     if(name==='shelfLoad')parts=parts.slice(+b,+b+1)
     axis=1
   }else if(['bays','band','columns'].includes(name)){parts=byRole('divider');axis=0}
+  // Vani sul retro: il campo accende i pezzi dietro la schiena, anche visti dal fronte.
+  else if(name==='rear'){
+    const id=key.slice(11)
+    parts=a==='board'?find(id):a==='shelves'?byRole('rearShelf').filter(o=>o.rearBay===+b):a==='width'?find('DT'+(+b+1)):byRole(a==='bays'?'rearDivider':'rearShelf','rearDivider')
+    axis=a==='board'||a==='shelves'?1:0
+  }
   else if(name==='topFit')parts=byRole('top')
   else if(name==='bottomFit')parts=byRole('bottom')
   else if(name==='floorSides')parts=byRole('side')
@@ -112,7 +118,7 @@ function selectField(u,key,bay,mode){
   }
   else if(name==='module'||['out','space','level'].includes(name))parts=byRole('side','bottom','top','base')
   else if(name==='t'){
-    parts=byRole('side','top','bottom','shelf','divider','base','partition').filter(o=>o.t===q.t)
+    parts=byRole('side','top','bottom','shelf','divider','base','partition','rearDivider','rearShelf').filter(o=>o.t===q.t)
     dim=one(parts.find(o=>o.role==='side')?.id,'t')
   }else if(['volume','mat','grain','domino','method','mitresEnabled','mitre','fastening'].includes(name))parts=byRole('side','top','bottom','wall','tabletop')
   return {parts,dim,axis}

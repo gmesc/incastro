@@ -3,10 +3,13 @@ import {checkOperations} from './sedi-dettagli.js'
 import {effectiveHandle} from './posizione-prese.js'
 import {accessories} from './accessori-dettagli.js'
 import {crossRail,joinPanels} from './giunti-vista.js'
+import {isRear} from './retro.js'
 
 export function prepareDetails(p,parts,edges,bays){
-  const detailLinks=edges.connections.map(c=>{
+  const detailLinks=edges.connections.flatMap(c=>{
     const a=parts.find(o=>o.id===c.edge)
+    // I giunti a vista sul retro sono fuori da questo giro.
+    if(isRear(a))return []
     return {...c,role:['shelf','divider'].includes(a.role)?a.role:'outer'}
   })
   const info={detailLinks,detailBays:bays,...(p.family?{detailFamily:p.family}:{})}

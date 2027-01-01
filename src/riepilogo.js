@@ -16,6 +16,7 @@ import {inventoryText,machineFor} from './domino.js'
 import {smartTypes} from './schiene-progetto.js'
 import {backResult} from './schiene-ui.js'
 import {insetOf} from './schiena.js'
+import {rearCaption,rearSpace,isRear} from './retro.js'
 import {cutLabels,circularCut} from './piani.js'
 
 const count=(rows,a,b)=>formatCount(rows.length,a,b)
@@ -41,7 +42,7 @@ function unitSummary(q,m){
       a.covers?.length?' · frontale unico '+a.covers.map(([a,b])=>(a+1)+'–'+(b+1)).join(', '):''
     return [bayTitle(q,i)+where,zoneName(a)+details]
   }))
-  const pieces=m.parts.filter(o=>['shelf','divider'].includes(o.role))
+  const pieces=m.parts.filter(o=>['shelf','divider'].includes(o.role)||isRear(o))
   const options=q.corrections
   // Le due vie del colore, distinte: il foglio già finito e la superficie da dipingere a mano.
   const sheet=sheetColour(q),tinted=m.parts.filter(o=>o.tint&&q.finishes?.[o.id]),coats=paintedArea(m.parts)
@@ -50,6 +51,7 @@ function unitSummary(q,m){
     coats.length&&['Da dipingere a mano',coats.map(a=>fmt(a.m2)+' m² '+colourName(a.colour)).join(' · ')],
     q.base&&['Zoccolo',mm(q.base)+(q.floorSides?' · fianchi a terra':'')+(q.plinth?.rails===1?' · a H':'')],
     !q.family&&['Schiena',backCaption(q)],
+    q.rearSide&&['Vani sul retro',rearCaption(q)+' · profondità '+mm(rearSpace(q))],
     !q.family&&['Frontali',q.sliding?count(doors,'anta','ante')+' · '+names(q.sliding.system||'strips',slideSystems):
       doors.length||boxes.length?count(doors,'anta','ante')+' · '+count(boxes,'cassetto','cassetti'):'Vani aperti'],
     (doors.length||boxes.length)&&['Presa',names(gripChoice(q),gripOptions(q))],

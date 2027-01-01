@@ -36,7 +36,7 @@ function elevations(p,m){
   const rect=(x,y,w,h,fill)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="#3f4941" stroke-width=".85"/>`
   const txt=(x,y,label)=>`<text x="${x}" y="${y}" text-anchor="middle">${label}</text>`
   const paths=(w,h)=>`<path stroke="#636d64" fill="none" d="M0 0h${w}M0 -4v8m${w} -8v8"/><text x="${w/2}" y="-5" text-anchor="middle">${fmt(h)}</text>`
-  const parts=p.builtin?.kind==='dishwasher'?m.parts:m.parts.filter(q=>!['door','back','cleat'].includes(q.role)&&(!q.drawer||q.role==='drawerFace'))
+  const parts=p.builtin?.kind==='dishwasher'?m.parts:m.parts.filter(q=>!['door','back','cleat','rearDivider','rearShelf'].includes(q.role)&&(!q.drawer||q.role==='drawerFace'))
   const front=parts.filter(q=>q.role!=='base'||q.id==='Z1').map(q=>{
     const x=left+q.xyz[0]*scale,y=base-(q.xyz[1]+q.size[1])*scale,w=q.size[0]*scale,h=q.size[1]*scale
     return rect(x,y,w,h,'#d9c29e')+

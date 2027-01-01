@@ -19,6 +19,8 @@ export function aimHint({mode,keep=''},combined=false){
   if(combined&&mode==='giunti')return 'Tocca un connettore per aprire il giunto'
   // Sequenza manuale aperta: i bollini sono interruttori.
   if(mode==='giunti'&&keep==='scelta')return 'Tocca un bollino per aggiungere o togliere il giunto dalla scelta'
+  // Con più spazi in scelta il tocco non cambia vano: somma o toglie.
+  if(mode==='vani'&&keep==='spazi')return 'Tocca uno spazio per aggiungerlo o toglierlo dalla scelta'
   return lines[mode]+(extras[keep]||'')
 }
 

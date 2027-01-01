@@ -22,6 +22,14 @@ export function stateText(list){
 }
 export const pairName=c=>c.kind==='stack'?moduleCode(c.b)+' sopra '+moduleCode(c.a):moduleCode(c.a)+' | '+moduleCode(c.b)
 const listed=codes=>codes.length>1?codes.slice(0,-1).join(', ')+' e '+codes.at(-1):codes[0]
+// Vani sul retro. Con il fianco in comune i moduli restano distinti: divisori
+// e ripiani dietro la schiena passano così come sono e i loro tasselli vanno
+// sul montante comune. Una cassa sola invece ridisegna i vani: quelli sul
+// retro di un modulo andrebbero persi o spostati, perciò lì si dice di no.
+function rearHurdle(units,c){
+  const who=[c.a,c.b].filter(i=>units[i]?.q.rearSide).map(moduleCode)
+  return who.length?[hurdle('rearSide','no',who.join(' e ')+(who.length>1?' hanno':' ha')+' vani sul retro, che una cassa sola non conserva (tornano vuoti da Scocca › Schiena)')]:[]
+}
 
 // Una riga per ogni coppia a contatto, con lo stato delle due unioni.
 // Dove la diagnosi non trova ostacoli una prova a secco dell'unione dice se
@@ -34,7 +42,7 @@ export function pairs(file){
   const units=modulePositions(file,isWall)
   const list=contacts(file).map(c=>{
     const upper=units[c.b]
-    let fuse=c.kind==='side'?reasons(units[c.a],units[c.b]):[hurdle('stack','no','sono uno sopra l’altro')]
+    let fuse=c.kind==='side'?[...rearHurdle(units,c),...reasons(units[c.a],units[c.b])]:[hurdle('stack','no','sono uno sopra l’altro')]
     if(!fuse.length)try{fuseModules(file,c.a,c.b)}catch(e){fuse=[hurdle('build','manual',said(e))]}
     return {...c,share:c.obstacles,fuse,integrate:c.kind==='stack'&&upper.wall?supportedWall(units,upper):null}
   })
@@ -185,7 +193,7 @@ export function sharePlan(file,ctx,{adjust=true,ref=-1}={}){
 // prima ciò che lo distingue dal riferimento.
 export function fusePlan(file,ctx,i,j,{ref=-1}={}){
   const a=Math.min(i,j),b=Math.max(i,j),pair={a,b,kind:'side'}
-  const check=f=>{const units=modulePositions(f,isWall);return units[a]&&units[b]&&a!==b?reasons(units[a],units[b]):[hurdle('contact','no','scegli due moduli')]}
+  const check=f=>{const units=modulePositions(f,isWall);return units[a]&&units[b]&&a!==b?[...rearHurdle(units,pair),...reasons(units[a],units[b])]:[hurdle('contact','no','scegli due moduli')]}
   const first=check(file),keys=fixKeys(first)
   let start=file
   if(ref>=0&&keys.length)start=uniformed(file,ref,[ref===a?b:a],keys,ctx)

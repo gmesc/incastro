@@ -43,6 +43,10 @@ export {supportOf,changeSupport}
 import {conflictItems,groupConflicts} from './conflitti-giunti.js'
 import {colourStep,colourValue} from './secchiello.js'
 import {assemblyControl} from './montaggio-ui.js'
+import {rearRow,rearTag,rearBays,rearShelves,rearBaysValue,rearShelvesValue,rearCommand,settleRearFile,rearWords} from './retro-ui.js'
+import {frontiMultipli} from './frontali-multipli-ui.js'
+import {spread} from './interni-multipli.js'
+import {shelfSpread,boxSpread,boxBay,partSpread} from './interni-multipli-ui.js'
 
 const copy=structuredClone
 const mm=v=>fmt(v)+' mm'
@@ -93,6 +97,7 @@ export function phaseOfPart(o,q){
   if(!o||q.family||q.builtin)return null
   return {side:['scocca','material'],top:['scocca','case'],bottom:['scocca','case'],back:['scocca','smart'],base:['scocca','plinth'],
     divider:['interni',q.rows?'columns':'bays'],shelf:['interni',q.rows?'bands':'shelves'],partition:['interni','separatori'],
+    rearDivider:['interni','retroVani'],rearShelf:['interni','retroRipiani'],
     door:['frontali',q.sliding?'sliding':'hardware']}[o.drawer?'door':o.role]||null
 }
 const materialName=q=>mats[q.mat][0]
@@ -133,7 +138,7 @@ export const phases=[
     step('case','Cielo e fondo',{when:box,value:q=>'Cielo '+fitName(q.topFit,'sopra')+' · fondo '+fitName(q.floorSides?'between':q.bottomFit,'sotto')}),
     step('fondo','Fondo',{when:q=>isCradle(q.builtin),value:q=>fitName(q.floorSides?'between':q.bottomFit,'sotto'),
       html:({q})=>grid(select('bottomFit','Fondo',q.floorSides?'between':q.bottomFit,[['between','Tra i fianchi'],['cover','Sotto i fianchi']],q.floorSides),1)}),
-    step('smart','Schiena',{when:box,value:q=>backCaption(q),html:s=>renderDecision({...s,step:'smart'})+(s.q.smartBack?'<div class="puMap">'+backMap(s.q,s.groupIndex)+'</div>'+(s.pending?'':backResult(s.q,s.m)):'')}),
+    step('smart','Schiena',{when:box,value:q=>backCaption(q)+rearTag(q),html:s=>renderDecision({...s,step:'smart'})+(s.q.smartBack?'<div class="puMap">'+backMap(s.q,s.groupIndex)+'</div>'+(s.pending?'':backResult(s.q,s.m)):'')+rearRow(s.q,s.m)}),
     step('plinth',q=>q.floorSides?'Traverse tra i fianchi':'Telaio dello zoccolo',{when:plinthStep,value:q=>railCount(q)+' · '+(q.floorSides?'':'altezza ')+mm(q.base)}),
     step('cover','Coprizoccolo',{whole:true,when:coverStep,
       value:(q,m,s)=>coverNames[s.file.cover?.mode||'none'],
@@ -148,11 +153,13 @@ export const phases=[
   ]},
   {id:'interni',name:'Interni',symbol:'list',aim:'vani',keep:'interni',steps:[
     step('bays','Vani e divisori',{when:q=>inner(q)&&!q.rows,value:q=>formatCount(q.bays.length,'vano','vani')}),
-    step('shelves','Ripiani',{when:q=>inner(q)&&!q.rows,value:interior,html:s=>fixedEditor(s.q)+renderDecision({...s,step:'shelves'})}),
+    step('shelves','Ripiani',{when:q=>inner(q)&&!q.rows,value:interior,html:s=>fixedEditor(s.q)+renderDecision({...s,step:'shelves'})+shelfSpread(s)+adjusted(s.adjust?.step==='shelves'&&s.adjust)}),
     step('bands','Ripiani passanti',{when:q=>inner(q)&&!!q.rows,value:interior}),
     step('columns','Vani per fila',{when:q=>inner(q)&&!!q.rows,value:q=>q.rows.bands.map(b=>b.count).join(' / ')+' dal basso'}),
     step('separatori','Separatori dentro il vano',{when:inner,value:(q,m)=>(n=>n?formatCount(n,'separatore','separatori'):'Nessun separatore')(m.parts.filter(o=>o.role==='partition').length),
-      html:({q,m,bay})=>(q.bays.length>1?grid(select('pickBay','Vano',bay,q.bays.map((_,i)=>[i,bayTitle(q,i)]))):'')+insideList(q,m,bay)}),
+      html:({q,m,bay,adjust,combined})=>(q.bays.length>1?grid(select('pickBay','Vano',bay,q.bays.map((_,i)=>[i,bayTitle(q,i)]))):'')+insideList(q,m,bay)+partSpread({q,bay,combined})+adjusted(adjust?.step==='separatori'&&adjust)}),
+    step('retroVani','Vani sul retro',{when:q=>inner(q)&&!!q.rearSide,value:rearBaysValue,html:({q,m,combined})=>rearBays(q,m,combined)}),
+    step('retroRipiani','Ripiani sul retro',{when:q=>inner(q)&&!!q.rearSide,value:rearShelvesValue,html:({q,m,combined})=>rearShelves(q,m,combined)}),
     step('carichi','Portata dei ripiani',{when:q=>!q.family,value:q=>fmt(q.load.kg)+' kg per ripiano',html:({q,combined})=>loadEditor(q,combined)}),
   ]},
   {id:'frontali',name:'Frontali',symbol:'doors',aim:'vani',steps:[
@@ -164,7 +171,7 @@ export const phases=[
       html:({q,bay})=>grid(number('gap','Fuga tra i frontali',q.gap),1)+(q.builtin.kind==='oven'||q.builtin.kind==='dishwasher'||q.builtin.kind==='fridge'&&q.builtin.link==='fixed'?'':
         row(act('hardware','Posa, cerniere e spessore delle ante','edit','data-bay="'+bay+'"')))}),
     step('drawers','Costruzione dei cassetti',{when:q=>inner(q)&&drawerBays(q).length>0,value:(q,m)=>formatCount(m.drawers.length,'cassetto','cassetti'),
-      html:s=>renderDecision({...s,step:'drawers',bay:drawerBays(s.q).includes(s.bay)?s.bay:drawerBays(s.q)[0]})}),
+      html:s=>renderDecision({...s,step:'drawers',bay:drawerBays(s.q).includes(s.bay)?s.bay:drawerBays(s.q)[0]})+boxSpread(s)+adjusted(s.adjust?.step==='drawers'&&s.adjust)}),
     step('handles','Maniglie e prese',{aim:'vani',keep:'maniglie',when:q=>hasFaces(q)&&!isCradle(q.builtin),value:q=>names(gripChoice(q),gripOptions(q)),
       html:s=>renderDecision({...s,step:'handles'})+row(act('selectHandles','Sposta le maniglie','move'),act('handles','Personalizza su alcune ante','edit'))}),
     step('apertura','Apertura a pressione',{when:q=>!q.sliding&&q.bays.some(b=>b.doors),value:(q,m)=>m.openers?.length?formatCount(m.openers.length,'inserto','inserti'):'Nessuna',
@@ -192,6 +199,9 @@ const words={controlli:'da risolvere da verificare avvisi problemi conflitti',fr
   bays:'divisorio colonne larghezza',shelves:'mensola quota',bands:'mensola quota fila',separatori:'separatore verticale interni',carichi:'peso flessione carico',faces:'ante cassetti fuga posa scorrevoli',
   hardware:'anta cassetti cerniere guide ferramenta frontali',handles:'maniglia pomolo presa fresata gola',apertura:'push tip-on',joints:'domino tasselli serraggio',coste:'coste 45 gradi',accessori:'passacavi asta code di rondine denti',material:'legno essenza vena colore spessore scocca listino multistrato betulla'}
 words.colore=words.colori='tinta vernice secchiello dipingere dipinto laccato foglio finito gomma interno del vano'
+Object.assign(words,rearWords)
+// Chi cerca «tutti i vani» trova le sezioni che li toccano insieme.
+for(const [id,text] of [['hardware','tutti i vani tutto il mobile modulo composizione più spazi insieme uguali'],['shelves','stessi ripiani negli altri vani tutti i vani'],['drawers','stessa cassa sponde fondo tutti i vani con cassetti'],['separatori','tutti gli spazi liberi tutti i vani']])words[id]=(words[id]?words[id]+' ':'')+text
 const homes=Object.fromEntries(phases.flatMap(p=>p.steps.map(s=>[s.id,p.id])))
 // Modo di puntamento: che cosa risponde al puntatore sul modello.
 //   misure  superfici con la loro quota          vani   vani e spazi, nessuna superficie
@@ -342,12 +352,20 @@ export function percorsoUnico(api){
     const auto=aimOf(phase,open.get(phase),lastUsed(),s)
     // Con la sequenza manuale aperta i bollini scelgono i giunti invece di aprirli.
     if(auto.mode==='giunti'&&!auto.keep&&jointsOpen()&&joints.picking(s.combined))auto.keep='scelta'
+    // Con più spazi in scelta il clic su un vano lo aggiunge o lo toglie: lo dice anche la riga di aiuto.
+    if(auto.mode==='vani'&&!auto.keep&&spotting())auto.keep='spazi'
     const can=k=>k==='vani'?hasBays(s):k!=='colore'||!!api.canPaint?.()
     if(forced&&(forced===auto.mode||!can(forced)))forced=''
     return {...(forced?{mode:forced,keep:''}:auto),auto:auto.mode,forced:!!forced,choices:aimModes.filter(can)}
   }
   // L'ultimo modo comunicato: un progetto che cambia (Annulla, un altro modulo) può cambiarlo senza cambiare fase.
   let told=null
+  // Frontali su più spazi: la scelta degli spazi vive qui accanto, il progetto cambia solo alla conferma.
+  const many=frontiMultipli({
+    state:()=>{const {file,ctx,index,combined,bay}=api.state();return {file,ctx,index,combined,bay,space:api.space()}},
+    update:(file,index)=>api.update(file,index),undo:()=>api.undo(),pickSpot:(i,bay,space)=>api.pickSpot(i,bay,space),
+    spots:list=>api.spots?.(list),mode:i=>api.modeOf?.(i),refit:()=>{fittingKey=''},render:()=>render()})
+  const spotting=()=>phase==='frontali'&&many.multi()&&lastUsed()==='hardware'
   function tell(s){
     const aim=aimNow(s)
     told={phase,key:JSON.stringify(aim)}
@@ -463,19 +481,21 @@ export function percorsoUnico(api){
     turn[1].hidden=!next;turn[1].querySelector('span').textContent=next?.short||next?.name||'';turn[1].title=next?'Avanti: '+next.name:''
     if(!same)body.scrollTop=0
     shown=phase
+    many.idle(!!body.querySelector('.puWhere'))
     if(told?.phase===phase&&told.key!==JSON.stringify(aimNow(s)))tell(s)
   }
   // La scelta di ante e cassetti è una prova sul prospetto. Applica la porta
   // nel progetto con un unico passaggio nella cronologia.
   function fitting(o,fields,s){
     const {file,ctx}=api.state(),q=projectUnit(file,s.index),openings=o.id==='hardware'&&api.space()>=0?[api.space()]:undefined
-    const key=o.id+JSON.stringify([q,s.index,s.bay,openings])
-    if(fittingKey===key&&fittingSource===file&&fields.querySelector('form'))return
+    const key=o.id+JSON.stringify([q,s.index,s.bay,openings,o.id==='hardware'?many.key():''])
+    if(fittingKey===key&&fittingSource===file&&fields.querySelector('form'))return o.id==='hardware'?many.paint(fields,s):undefined
     fittingKey=key;fittingSource=file
     fields.innerHTML=renderDecision({...s,step:o.id})
     const block=fields.querySelector('#flowFittings')
     block.removeAttribute('id')
-    chooseHardware(s.combined?insetContext(ctx,s.index):previewContext(file),s.index,s.bay,{articles:api.articles,openings,host:block,
+    if(o.id==='hardware')many.mount(fields,block,s)
+    chooseHardware(s.combined?insetContext(ctx,s.index):previewContext(file),s.index,s.bay,{articles:api.articles,openings,host:block,scope:o.id==='hardware'?many.form():undefined,
       modal:(name,html)=>{
         block.innerHTML=html
         const form=block.querySelector('form')
@@ -484,7 +504,8 @@ export function percorsoUnico(api){
         form.querySelector('[type=submit]').textContent=o.id==='wall'?'Applica fissaggio':'Applica a '+(s.combined?ctx.units[s.index].id+', ':'')+bayTitle(q,s.bay).toLowerCase()
         form.addEventListener('click',e=>{if(e.target.closest('button'))e.stopPropagation()})
       },
-      apply:next=>{
+      apply:(next,result)=>{
+        if(result?.many)return many.apply(result,s.index)
         const draft=copy(next),before=projectUnit(file,s.index)
         if(s.combined){
           const unit=draft.modules[s.index]
@@ -503,6 +524,8 @@ export function percorsoUnico(api){
     const missing=checkBackDraft(q)||(backPass(q)?.excess&&!q.backEnd?'Scegli come finire le estremità dei DOMINO sul retro.':'')
     if(missing){pending=file;base=api.state().file;error=missing;errorStep='smart';open.get('scocca').add('smart');if(phase!=='scocca')phase='scocca';render();return false}
     let done
+    // Una schiena spostata o cambiata può togliere lo spazio ai vani sul retro: escono in questa stessa conferma.
+    const lost=settleRearFile(api.state().file,file)
     try{
       if(!file.modules)validate(file)
       own=true
@@ -510,8 +533,14 @@ export function percorsoUnico(api){
     }catch(e){error=e.message;errorStep=id;render();return false}
     finally{own=false}
     pending=null;error='';arrived=null
+    if(lost&&done!==false)arrived={step:id||'smart',text:lost}
     if(done===false){error='Modifica non applicata.';errorStep=id}
     render()
+    // La frase dei vani tolti resta in vista in testa alla sezione ed è annunciata come stato.
+    if(arrived){
+      const box=body.querySelector('#pu-alert-'+arrived.step)
+      if(box&&!box.hidden){box.setAttribute('role','status');box.scrollIntoView({block:'nearest'})}
+    }
     return done!==false
   }
   const options=()=>{const {ctx,bay}=api.state();return {ctx,cut,articles:api.articles,bay,space:Math.max(0,api.space()),mode:modeOf()}}
@@ -552,6 +581,7 @@ export function percorsoUnico(api){
   }
   function command(key,v){
     if(['cell','group','addGroup','removeGroup','row','allCells','noCells'].includes(key))return groups(key,v)
+    if(many.owns(key))return many.command(key,v)
     const {file:source,m,index,ctx}=api.state(),file=copy(pending||source),q=projectUnit(file,index),before=copy(q)
     const apply=(id,next=q)=>commit(source.modules?settle(replaceUnit(file,index,next),before,index,ctx):next,id)
     const told=adjust
@@ -658,6 +688,24 @@ export function percorsoUnico(api){
         return
       }
       case 'revertFix':fix='';return api.undo()
+      // Vani sul retro: ogni comando è una decisione; la scelta del vano da mostrare non tocca il progetto.
+      case 'rear':{
+        const o=rearCommand(v)
+        return o?commit(draftOf(o.key,o.value),o.step):render()
+      }
+      // Ripiani, cassa dei cassetti o separatori portati a più vani: un solo passaggio, con l'esito vano per vano.
+      case 'shelvesMany':case 'boxesMany':case 'partsMany':{
+        const id={boxesMany:'drawers',partsMany:'separatori'}[key]||'shelves',bay=Math.min(api.state().bay,q.bays.length-1)
+        const r=spread(key,q,id==='drawers'?boxBay(q,bay):bay,v)
+        // Se nessun vano li riceve non c'è nulla da confermare: resta il motivo, in testa alla sezione.
+        if(!r.out.some(o=>o.state==='ok')&&r.out.some(o=>o.state==='skip'))throw Error(r.notes.join('. ')+'.')
+        if(!apply(id,r.q))return
+        adjust={step:id,notes:r.notes}
+        render()
+        // Se il comando premuto è sparito con ciò che ha fatto, il fuoco resta sulla sua sezione.
+        if(!root.contains(document.activeElement))body.querySelector('[data-fold="'+id+'"]')?.focus({preventScroll:true})
+        return
+      }
       case 'cancelDraft':pending=null;error='';return render()
     }
   }
@@ -773,11 +821,12 @@ export function percorsoUnico(api){
       root.hidden=!on
       deck.toggleAttribute('data-percorso',on)
       if(on)go(phase)
-      else{release();layouts.clear();sliders.clear();told=null;api.phase('')}
+      else{release();layouts.clear();sliders.clear();told=null;many.idle(false);api.phase('')}
     },
     start(paint=true){
       if(!paint&&hiddenFronts){hiddenFronts=false;api.hideFronts(false,kind)}
       phase='tipo';pending=null;cut=newCutSelection();sliders.clear();error='';fix='';row=groupIndex=0;shown='';forced='';used.length=0;joints.reset()
+      many.reset()
       visited.clear();layouts.clear()
       for(const set of open.values())set.clear()
       if(paint&&!root.hidden)go('tipo')
@@ -817,6 +866,8 @@ export function percorsoUnico(api){
       }
       return false
     },
+    // Clic su un vano nel modello mentre «Frontale per spazio» sceglie più spazi: lo aggiunge o lo toglie, senza cronologia.
+    spot:(i,bay,space)=>!root.hidden&&spotting()&&many.pick(i,bay,space),
     // `soft`: se una sezione aperta mostra già il vano, basta aggiornarla.
     route(name,soft=false){
       if(root.hidden)return false

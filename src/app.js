@@ -73,6 +73,8 @@ import {chooseBack} from './configuratore.js'
 import {landscapeTools} from './finestre-percorso.js'
 import {measureList,depthBudget} from './ingombri.js'
 import {setBackMode,dominoMode} from './schiena.js'
+import {settleRear,rearGroups,isRear} from './retro.js'
+import {chooseRearBay} from './retro-ui.js'
 import {frontLinks} from './riferimenti-pezzi.js'
 import {mixedExample,changeHand} from './scelta-spazi.js'
 import {handText,hinged,zoneAt} from './spazi.js'
@@ -169,6 +171,7 @@ const kitchen=kitchenController(ui,{current:()=>p,articles:()=>store.articles(),
   inspect:()=>{if(smallScreen.matches&&!inPath())showPanel('settings')},
   path:(phase,step)=>{toPath();percorso.go(phase,step,true)},fresh:()=>percorso?.start(false),
   forceAim:mode=>percorso.force(mode),showVano:()=>{if(aim.keep!=='maniglie')percorso?.route('shelves',true)},
+  spotVano:(i,bay,space)=>!!percorso?.spot(i,bay,space),
   hideInspector:()=>{if(smallScreen.matches)closeSide()},
   enter:()=>navigate('kitchen'),close:()=>$('dialog').close(),edit:q=>{if(update(q,true))kitchenSelected=true}})
 let mounted=[]
@@ -197,6 +200,9 @@ function autosave(){
   storeOK=keepProject(key,p)
 }
 function update(next,reset=false){
+  // Fuori dal percorso (che lo fa prima di arrivare qui e lo dice nella sua sezione): se la schiena
+  // non lascia più spazio, i vani sul retro escono in questo stesso passaggio.
+  const lost=reset||!next?.rearSide?'':settleRear(p,next)
   try{next=validate(next)}catch(e){notify(e.message);fields();return false}
   $('toast').hidden=true
   if(reset){kitchenSelected=!!next.builtin;setSpace(0,-1)}
@@ -215,6 +221,7 @@ function update(next,reset=false){
   recalc()
   if(reset){percorso?.start();cam('iso')}
   if(changed)notify('Giunti e cave ricalcolati senza le precedenti correzioni locali.')
+  if(lost)notify(lost)
   return true
 }
 function undo(redo){
@@ -362,6 +369,8 @@ function pickModel(hit,key){
   if(direct?.items?.pick(hit))return
   if(hit?.accessory)return direct?.items.accessory(measureContext(),hit)
   if(hit?.space!=null)return aimMode()==='vani'?pickVano(hit.bay,hit.space):pickBay(hit.bay,hit.space)
+  // Un vano del retro, toccato a modello ruotato: si apre nella sua sezione.
+  if(hit?.rear!=null){chooseRearBay(hit.rear);return percorso?.go('interni','retroRipiani')}
   if(hit?.kit)return p.family?actions.kitView({dataset:{kit:hit.kit,component:hit.id}}):actions.editJoints({dataset:hit})
   if(hit?.article)return inspectMount(hit.article,hit.group)
   if(flags.install)return
@@ -383,6 +392,8 @@ const admits=o=>aimMode()==='misure'||aim.mode==='vani'&&aim.keep==='interni'&&[
 // Il vano scelto sul modello è quello del pannello. Se nessuna sezione aperta
 // lo mostra si apre quella della fase, tranne mentre si spostano le maniglie.
 function pickVano(i,j){
+  // Con più spazi in scelta nei Frontali il clic somma o toglie lo spazio: il vano in uso resta quello.
+  if(percorso?.spot(0,i,j))return
   pickBay(i,j,true)
   if(aim.keep!=='maniglie')percorso?.route('shelves',true)
 }
@@ -701,6 +712,8 @@ function change(field,value,preview=false){
   if(!update(next)&&field==='backMode'&&value==='groove'&&tab==='model')navigate('groove')
 }
 const groups={track:'Piste scorrevoli',side:'Fianchi',cap:'Cielo e fondo',divider:'Divisori',partition:'Separatori interni',shelf:'Ripiani',door:'Ante',drawer:'Cassetti',back:'Schiena',base:'Zoccolo',cleat:'Sospensione',wall:'Fronte e retro',lid:'Coperchio',leg:'Gambe',foot:'Pattini',apron:'Fasce',tabletop:'Piano del tavolo'}
+// I pezzi dei vani sul retro hanno i loro due gruppi, in coda all'elenco.
+Object.assign(groups,rearGroups)
 const roleOf=o=>o.drawer?'drawer':['top','bottom'].includes(o.role)?'cap':o.role
 function thumb(k){
   const box=(x,y,w,h,q)=>'<g transform="translate('+x+' '+y+')" stroke="#333" stroke-width=".8" stroke-linejoin="round"><path d="M0 0l'+q+' '+(-q*.55)+'h'+w+'l-'+q+' '+(q*.55)+'z" fill="#fff"/><path d="M0 0v'+h+'h'+w+'v-'+h+'Z" fill="#eee"/><path d="M'+w+' 0l'+q+' '+(-q*.55)+'v'+h+'l-'+q+' '+(q*.55)+'Z" fill="#ccc"/></g>'
@@ -725,6 +738,8 @@ function components(){
   el.querySelector('.tree').scrollTop=top
 }
 function phaseOf(o){
+  // Un pezzo dei vani sul retro porta alla sua sezione di Interni.
+  if(tab==='model'&&isRear(o))return 'data-fase="interni" data-passo="'+(o.role==='rearShelf'?'retroRipiani':'retroVani')+'"'
   const [phase,step]=tab!=='model'?[]:({side:['scocca','material'],top:['scocca','case'],bottom:['scocca','case'],back:['scocca','smart'],base:['scocca','plinth'],
     divider:['interni',p.rows?'columns':'bays'],shelf:['interni',p.rows?'bands':'shelves'],partition:['interni','separatori'],door:['frontali',p.sliding?'sliding':'hardware']})[o.drawer?'door':o.role]||[]
   return phase&&!p.family&&!p.builtin?'data-fase="'+phase+'" data-passo="'+step+'"':''
@@ -1364,7 +1379,7 @@ function help(){
   '<p><b>2. Scegli la struttura.</b> In Tipologia decidi tra divisori passanti e ripiani passanti. Nel secondo caso indica i ripiani, poi i vani di ogni fila dal basso. Puoi riservare l’intera fila centrale agli abiti. Cambia le quote e gli spessori quando vuoi. Lo schema si può cambiare anche dopo. Frontali e quote interne ripartono da zero.</p>'+
   '<p><b>Schiena.</b> B1 è il fondo orizzontale. S1 è la schiena verticale. La schiena esterna copre i quattro bordi della cassa. Quella interna è a filo con rientro 0 oppure arretrata. Per ogni nuova schiena a DOMINO specifica lo spessore. Se i tasselli sporgono scegli il rifilo a filo o la sporgenza. Prevedi chiodini o viti per mantenere l’aderenza.</p>'+
   '<p><b>Schiene per gruppi.</b> In Scocca › Schiena scegli Divisa per vani e spunta i vani sul prospetto dal fronte. Con DOMINO in basso, leggera in alto parti da una fila bassa a DOMINO e una schiena in scanalatura sopra. Per ogni gruppo scegli un pannello continuo sugli appoggi o uno per vano. Verifica il formato dei fogli e gli appoggi delle giunte. I vani senza gruppo restano aperti sul retro.</p>'+
-  '<p><b>3. Distribuisci i frontali.</b> In Frontali › Frontale per spazio spunta le aperture anche sul prospetto. I ripiani si contano dal basso. Scegli ante separate o un’anta unica per ogni gruppo contiguo. Usa Mantieni e scegli altri spazi per completare il vano. In Costruzione dei cassetti regola spessori, fondo e assemblaggio della cassa.</p>'+
+  '<p><b>3. Distribuisci i frontali.</b> In Frontali › Frontale per spazio spunta le aperture anche sul prospetto. I ripiani si contano dal basso. Scegli ante separate o un’anta unica per ogni gruppo contiguo. Usa Mantieni e scegli altri spazi per completare il vano. Per più vani insieme scegli in Dove gli spazi uguali a questo, tutto il mobile, il modulo o la composizione, oppure spuntali sul prospetto o sul modello: un solo Applica e un solo Annulla, e gli spazi che non possono ricevere il frontale restano come sono, con il motivo. In Costruzione dei cassetti regola spessori, fondo e assemblaggio della cassa, e porta le stesse quote in tutti i vani con cassetti. In Interni › Ripiani porta gli stessi ripiani negli altri vani; in Separatori metti un separatore in ogni spazio libero.</p>'+
   '<p><b>Frontale alto.</b> Apri l’esempio Madia con frontale alto. Nel vano 2 il primo cassetto nasconde il secondo e il terzo, mentre il quarto resta indipendente. In Cassetti imposta il numero di casse e scegli il gruppo da coprire. In Prova l’apertura estrai il portante, poi scegli un interno. Controlla il gioco davanti ai cassetti interni e la corsa delle guide.</p>'+
   '<p><b>Inverti apertura.</b> Seleziona l’anta singola e premi le due frecce nella bolla. Puoi anche premere il lato cerniere in Ripiani oppure sceglierlo in Frontali e posa. Guarda il mobile di fronte. Il tratto blu nell’anteprima indica il lato delle cerniere. Invertire un’anta continua la mantiene intera.</p>'+
   '<p><b>Cerca nel progetto.</b> Premi la lente in alto o usa ⌘ K su Mac e Ctrl K su Windows. Scrivi un codice come R1.1, una parte come sponda o una misura come altezza zoccolo. Usa le frecce e Invio per aprire il risultato.</p>'+
@@ -2086,6 +2101,9 @@ percorso=percorsoUnico({root:$('percorso'),deck:$('workspace'),articles:()=>stor
   mark:list=>{if(inKitchen())kitchen.mark(list)},
   setBay:i=>inKitchen()?kitchen.select(kitchen.spot().index,i):pickBay(i),
   setSpace:j=>{const {index,bay}=kitchen.spot();kitchen.select(index,bay,j)},
+  // Frontali su più spazi: lo spazio da riaprire da solo, i contorni degli spazi scelti, il riferimento delle misure di un modulo.
+  pickSpot:(i,b,j)=>inKitchen()?kitchen.select(i,b,Math.max(0,j)):pickBay(b,j,true),
+  spots:list=>{const k=inKitchen();kitchen.spots(k?list:[]);scene?.spots?.(k?[]:list)},modeOf:i=>inKitchen()?kitchen.modeOf(i):undefined,
   space:()=>inKitchen()?kitchen.spot().space:activeSpace(),
   wheels:()=>inKitchen()?kitchen.actions.kWheels():showDetails(true),feedback:pathFeedback,
   canHide:()=>inKitchen()?!kitchen.fronts()&&kitchen.context().units.some(u=>hasFront(u.q)):

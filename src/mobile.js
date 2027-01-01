@@ -34,6 +34,7 @@ import {familyData,makeFamily,tableDefaults,legTypes} from './famiglie.js'
 import {plinthLinks} from './giunti-pannelli.js'
 import {exampleRates,checkRates} from './profilo.js'
 import {mats,readFinishes,finishPart,syncProfileOrders,predefinito,storico} from './finiture.js'
+import {checkRear,readRear,buildRear} from './retro.js'
 export {mats} from './finiture.js'
 export const templates=[
   ['Libreria modulare',1160,1040,306,60,[2,1,2],[0,0,0]],
@@ -180,6 +181,7 @@ export function readProject(value){
   if(src.drawerFrontT!==undefined)p.drawerFrontT=src.drawerFrontT
   if(src.backInset!==undefined)p.backInset=src.backInset
   if(src.backEnd!==undefined)p.backEnd=src.backEnd
+  if(src.rearSide!==undefined)p.rearSide=readRear(src.rearSide)
   for(const field of ['stock','groove','load','estimate','domino'])p[field]=copy(src[field],shape[field])
   return p
 }
@@ -343,6 +345,7 @@ function validateFields(p){
   checkSliding(p,innerDepth(p))
   checkPlinth(p,range)
   checkSupports(p,range)
+  if(p.rearSide!==undefined)checkRear(p,range)
   check(!p.base||p.base>=25,'Altezza zoccolo minima di progetto 25 mm. Inserisci 0 per toglierlo.')
   const widths=widthsOf(p)
   let x=p.t
@@ -516,6 +519,7 @@ function designBody(p,shop,custom,checkOnly=false,loose=null){
     add('S1','Schiena '+name[0].toLowerCase()+name.slice(1),'back',x,y,-D-rear+insetOf(p),bw,bh,back,bw>bh?'P':'F')
   }
   if(custom)fitInteriors(p,{parts,openings,connections,track,innerD,vertical,link})
+  const rearBays=buildRear(p,{vertical,horizontal,link,top,bottom,left,right,D})
   if(checkOnly)return
   const slide=addSliding(p,add,openings,{top,bottom})
   const wheels=p.details?.some(a=>a.id==='casters')
@@ -532,6 +536,7 @@ function designBody(p,shop,custom,checkOnly=false,loose=null){
   annotateGrain(p.matching,parts,stockOf(p),shop.fleet)
   const info=prepareDetails(p,parts,edges,detailBays)
   const m={...info,parts,openings,...built,...slide,...mount,...(smart?{smart}:{}),...planDomino(p,parts,edges.connections,groove,D,edges.links,[...(smart?.issues||[]),...routeIssues(parts,groove)],shop.woodMarks||woodMarks(shop.fastenerOverrides)),D,H,innerD,groove,rear}
+  if(rearBays)m.rearBays=rearBays
   const result={...m,...planHardware(p,m,walls,drawers)}
   if(p.builtin?.kind==='hood'){
     const reason=result.openingConflict||result.fitIssues[0]||result.hardwareIssues[0]

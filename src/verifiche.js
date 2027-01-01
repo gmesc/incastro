@@ -18,7 +18,7 @@ export function flexion(part,load){
 }
 export function shelfCheck(p,m){
   const bySize=new Map()
-  for(const o of m.parts.filter(o=>o.role==='shelf')){
+  for(const o of m.parts.filter(o=>o.role==='shelf'||o.role==='rearShelf')){
     const load=shelfLoad(p,o.id),key=[o.a,o.b,o.t,load.kg,o.rho||load.rho].join('/')
     if(!bySize.has(key)){
       const calc=flexion(o,load)

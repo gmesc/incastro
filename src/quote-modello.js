@@ -96,7 +96,7 @@ export function dimensions(u,id,{locked=false,mode='shell',supports=[]}={}){
       add(k,...sizes[k],{shell:!!shell,note:name+(shell?' della cassa':' totale')+(u.id?' · '+u.id:'')})
     }
     if(!p.family&&!p.builtin&&['side','top','bottom'].includes(o.role)){
-      const ids=m.parts.filter(o=>['side','top','bottom','base','divider','shelf','partition'].includes(o.role)&&o.t===p.t).map(o=>o.id)
+      const ids=m.parts.filter(o=>['side','top','bottom','base','divider','shelf','partition','rearDivider','rearShelf'].includes(o.role)&&o.t===p.t).map(o=>o.id)
       add('t','Spessore',p.t,o.role==='side'?0:1,[8,50],{ids,shellDepth:!!shell,note:'Spessore cassa · restano le eccezioni locali'})
     }
     if(u.id&&!u.wall&&!locked&&!p.base&&!p.builtin&&order.length){

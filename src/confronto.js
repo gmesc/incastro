@@ -32,7 +32,7 @@ const brief=o=>headFit(o.q)+' · '+mm(o.q.t)+' · '+(o.q.back?'schiena '+backNam
 const choicesText=o=>o.q.t+' mm · '+backName(o.q)+(o.split?' · +1 divisorio':'')
 function front(o){
   const {q}=o,m=design(q),stroke=Math.max(q.w,q.h)/170
-  const visible=m.parts.filter(a=>a.role!=='door'&&a.role!=='back'&&a.role!=='cleat'&&(a.role!=='base'||a.id==='Z1'))
+  const visible=m.parts.filter(a=>a.role!=='door'&&a.role!=='back'&&a.role!=='cleat'&&a.role!=='rearDivider'&&a.role!=='rearShelf'&&(a.role!=='base'||a.id==='Z1'))
   return '<svg viewBox="'+[-stroke,-stroke,q.w+2*stroke,q.h+2*stroke].join(' ')+'" role="img" aria-label="Struttura frontale della proposta senza ante">'+
     '<rect width="'+q.w+'" y="0" height="'+(q.h-q.base)+'" fill="'+(q.back?'#faf2e6':'#fff')+'"/>'+
     visible.map(a=>{

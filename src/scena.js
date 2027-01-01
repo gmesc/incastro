@@ -25,6 +25,7 @@ import {movement,travelBox,fittingFrame} from './movimento3d.js'
 import {putConnectors,kitDetail} from './kit3d.js'
 import {explodedOffsets,betweenPanels} from './esploso.js'
 import {mountMeshes,wallMarkers} from './sospensione3d.js'
+import {rearHit,rearCorners} from './retro.js'
 
 const V=T.Vector3,clamp=(a,l,h)=>Math.max(l,Math.min(h,a))
 // Cursore a secchiello del modo «colore»; `copy` dove l'immagine non è ammessa.
@@ -111,6 +112,8 @@ export function scene3D(host,pick,onOrbit,onMove,handles){
   let aimMode='misure',aimKeep='',onPaint=null
   // Bozza del secchiello: per codice del pezzo, la vernice da mostrare al posto di quella del progetto.
   let draftCoats=null
+  // Spazi scelti per un frontale su più vani: un contorno ciascuno, sulla bocca del vano.
+  let spotList=[]
   const aiming=()=>flags.install||flags.section||flags.explode||flags.xray||flags.assembly||flags.drawPins||piece||kitGroup||
     host.hasAttribute('data-components')?'misure':aimMode
   const gripsOn=()=>aiming()==='misure'||aiming()==='vani'&&aimKeep==='maniglie'
@@ -189,6 +192,9 @@ export function scene3D(host,pick,onOrbit,onMove,handles){
       const points=[[x,y],[x+w,y],[x+w,y+h],[x,y+h]].map(([u,v])=>project(new V(u,v,z)).join(',')).join(' ')
       dims.innerHTML='<polygon data-active-vano points="'+points+'" fill="#0ba4e80d" stroke="#0684ba" stroke-width="2.25" stroke-linejoin="round"/>'
     }
+    if(spotList.length&&!pulls?.group?.active()&&!flags.aperture&&!piece&&cam.position.z>controls.target.z)dims.innerHTML+=spotList.map(({x,y,z,w,h,tone})=>
+      '<polygon data-spot-vano="'+(tone||'')+'" points="'+[[x,y],[x+w,y],[x+w,y+h],[x,y+h]].map(([u,v])=>project(new V(u,v,z)).join(',')).join(' ')+
+      '" fill="'+(tone?'#f59e0b24':'#0ba4e824')+'" stroke="'+(tone?'#b4640f':'#0684ba')+'" stroke-width="1.75" stroke-linejoin="round"'+(tone?' stroke-dasharray="6 4"':'')+'/>').join('')
     if(overlay){
       const scale=document.getElementById('scale'),percent=Math.round(cam.zoom/fitZoom*100)+'%'
       if(scale.textContent!==percent)scale.textContent=percent
@@ -543,6 +549,8 @@ export function scene3D(host,pick,onOrbit,onMove,handles){
   }
   // Contorno sullo schermo del vano indicato da `bayHit`.
   function bayCorners(at){
+    // Un vano del retro: la sua bocca sul piano posteriore della cassa.
+    if(at?.rear!=null)return rearCorners(m,at.rear).map(v=>project(new V(...v)).join(',')).join(' ')
     if(!at||typeof at!=='object'||at.space==null)return ''
     const o=at.front&&m.parts.find(a=>a.id===at.front)
     const matrix=o&&flags.aperture?animation?.transforms.get(o.id):null
@@ -578,7 +586,8 @@ export function scene3D(host,pick,onOrbit,onMove,handles){
       const paint=faceOf(results.find(a=>a.object.userData.part))
       return paint?{paint}:''
     }
-    if(mode==='vani')return bayHit(results,space,face)
+    // Negli Interni, a modello ruotato, risponde anche il vano del retro.
+    if(mode==='vani')return aimKeep==='interni'&&rearHit(m,ray.ray)||bayHit(results,space,face)
     // Solo vista: in composizione il pezzo dice quale modulo scegliere.
     if(mode==='vista')return m.combined&&results.find(a=>a.object.userData.part)?.object.name||''
     if(mode==='misure')return partHit(results,space,face)
@@ -810,6 +819,11 @@ export function scene3D(host,pick,onOrbit,onMove,handles){
       this.frameJoint(...spot.frame)
     },
     refreshOutline(){if(m)overlay?.projectBays(true)},
+    spots(list=[]){
+      if(JSON.stringify(list)===JSON.stringify(spotList))return
+      spotList=list
+      if(m)draw()
+    },
     // Modo di puntamento: che cosa risponde al puntatore. `keep` tiene vivi
     // in più interni, maniglie o accessori.
     aim(mode='misure',keep=''){
