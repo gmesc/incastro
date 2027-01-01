@@ -44,7 +44,7 @@ import {conflictItems,groupConflicts} from './conflitti-giunti.js'
 import {rearRow,rearTag,rearBays,rearShelves,rearBaysValue,rearShelvesValue,rearCommand,settleRearFile,rearWords} from './retro-ui.js'
 import {frontiMultipli} from './frontali-multipli-ui.js'
 import {spread} from './interni-multipli.js'
-import {shelfSpread,boxSpread,boxBay} from './interni-multipli-ui.js'
+import {shelfSpread,boxSpread,boxBay,partSpread} from './interni-multipli-ui.js'
 
 const copy=structuredClone
 const mm=v=>fmt(v)+' mm'
@@ -153,7 +153,7 @@ export const phases=[
     step('bands','Ripiani passanti',{when:q=>inner(q)&&!!q.rows,value:interior}),
     step('columns','Vani per fila',{when:q=>inner(q)&&!!q.rows,value:q=>q.rows.bands.map(b=>b.count).join(' / ')+' dal basso'}),
     step('separatori','Separatori dentro il vano',{when:inner,value:(q,m)=>(n=>n?formatCount(n,'separatore','separatori'):'Nessun separatore')(m.parts.filter(o=>o.role==='partition').length),
-      html:({q,m,bay})=>(q.bays.length>1?grid(select('pickBay','Vano',bay,q.bays.map((_,i)=>[i,bayTitle(q,i)]))):'')+insideList(q,m,bay)}),
+      html:({q,m,bay,adjust})=>(q.bays.length>1?grid(select('pickBay','Vano',bay,q.bays.map((_,i)=>[i,bayTitle(q,i)]))):'')+insideList(q,m,bay)+partSpread({q,bay})+adjusted(adjust?.step==='separatori'&&adjust)}),
     step('retroVani','Vani sul retro',{when:q=>inner(q)&&!!q.rearSide,value:rearBaysValue,html:({q,m,combined})=>rearBays(q,m,combined)}),
     step('retroRipiani','Ripiani sul retro',{when:q=>inner(q)&&!!q.rearSide,value:rearShelvesValue,html:({q,m,combined})=>rearShelves(q,m,combined)}),
     step('carichi','Portata dei ripiani',{when:q=>!q.family,value:q=>fmt(q.load.kg)+' kg per ripiano',html:({q,combined})=>loadEditor(q,combined)}),
@@ -196,7 +196,7 @@ const words={controlli:'da risolvere da verificare avvisi problemi conflitti',fr
   hardware:'anta cassetti cerniere guide ferramenta frontali',handles:'maniglia pomolo presa fresata gola',apertura:'push tip-on',joints:'domino tasselli serraggio',coste:'coste 45 gradi',accessori:'passacavi asta code di rondine denti',material:'legno essenza vena colore spessore scocca listino multistrato betulla'}
 Object.assign(words,rearWords)
 // Chi cerca «tutti i vani» trova le sezioni che li toccano insieme.
-for(const [id,text] of [['hardware','tutti i vani tutto il mobile modulo composizione più spazi insieme uguali'],['shelves','stessi ripiani negli altri vani tutti i vani'],['drawers','stessa cassa sponde fondo tutti i vani con cassetti']])words[id]=(words[id]?words[id]+' ':'')+text
+for(const [id,text] of [['hardware','tutti i vani tutto il mobile modulo composizione più spazi insieme uguali'],['shelves','stessi ripiani negli altri vani tutti i vani'],['drawers','stessa cassa sponde fondo tutti i vani con cassetti'],['separatori','tutti gli spazi liberi tutti i vani']])words[id]=(words[id]?words[id]+' ':'')+text
 const homes=Object.fromEntries(phases.flatMap(p=>p.steps.map(s=>[s.id,p.id])))
 // Modo di puntamento: che cosa risponde al puntatore sul modello.
 //   misure  superfici con la loro quota          vani   vani e spazi, nessuna superficie
@@ -685,13 +685,17 @@ export function percorsoUnico(api){
         const o=rearCommand(v)
         return o?commit(draftOf(o.key,o.value),o.step):render()
       }
-      // Ripiani o cassa dei cassetti portati negli altri vani: un solo passaggio, con l'esito vano per vano.
-      case 'shelvesMany':case 'boxesMany':{
-        const id=key==='boxesMany'?'drawers':'shelves',bay=Math.min(api.state().bay,q.bays.length-1)
+      // Ripiani, cassa dei cassetti o separatori portati a più vani: un solo passaggio, con l'esito vano per vano.
+      case 'shelvesMany':case 'boxesMany':case 'partsMany':{
+        const id={boxesMany:'drawers',partsMany:'separatori'}[key]||'shelves',bay=Math.min(api.state().bay,q.bays.length-1)
         const r=spread(key,q,id==='drawers'?boxBay(q,bay):bay,v)
         // Se nessun vano li riceve non c'è nulla da confermare: resta il motivo, in testa alla sezione.
         if(!r.out.some(o=>o.state==='ok')&&r.out.some(o=>o.state==='skip'))throw Error(r.notes.join('. ')+'.')
-        if(apply(id,r.q)){adjust={step:id,notes:r.notes};render()}
+        if(!apply(id,r.q))return
+        adjust={step:id,notes:r.notes}
+        render()
+        // Se il comando premuto è sparito con ciò che ha fatto, il fuoco resta sulla sua sezione.
+        if(!root.contains(document.activeElement))body.querySelector('[data-fold="'+id+'"]')?.focus({preventScroll:true})
         return
       }
       case 'cancelDraft':pending=null;error='';return render()

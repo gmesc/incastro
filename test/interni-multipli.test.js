@@ -3,8 +3,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {newProject,readProject,design,validate} from '../src/mobile.js'
 import {decide} from '../src/decisioni.js'
-import {otherBays,boxBays,boxKeys,sameShelves,sameBoxes,spread} from '../src/interni-multipli.js'
-import {shelfSpread,boxSpread,boxBay} from '../src/interni-multipli-ui.js'
+import {otherBays,boxBays,boxKeys,sameShelves,sameBoxes,freeSpaces,spread} from '../src/interni-multipli.js'
+import {shelfSpread,boxSpread,boxBay,partSpread} from '../src/interni-multipli-ui.js'
 import {applyFronts,spaceTargets} from '../src/frontali-multipli.js'
 import {previewContext} from '../src/strumenti.js'
 import {bancone} from './retro-esempio.js'
@@ -104,7 +104,7 @@ test('Stessa cassa · una quota che un vano non regge lo lascia com’era, con i
 
 test('Comandi nel pannello · compaiono solo dove c’è un altro vano a cui portarli',()=>{
   const p=validate(newProject())
-  assert.match(shelfSpread({q:p,bay:0}),/^<div class="puSpread" role="group" aria-label="Stessi ripiani, numero e quote, anche in"><span>Stessi ripiani, numero e quote, anche in<\/span><button type="button" class="decisionCmd" data-do="shelvesMany" data-value="all">.*Tutti gli altri vani · 2<\/button><\/div>$/)
+  assert.match(shelfSpread({q:p,bay:0}),/^<section class="puSpread" role="group" aria-label="Stessi ripiani, numero e quote, anche in"><span>Stessi ripiani, numero e quote, anche in<\/span><button type="button" class="decisionCmd" data-do="shelvesMany" data-value="all">.*Tutti gli altri vani · 2<\/button><\/section>$/)
   assert.match(shelfSpread({q:libreria(),bay:1}),/Tutti gli altri vani · 2<\/button>.*data-value="same">.*Vani larghi uguali · 1<\/button>/)
   // Quando tutti gli altri vani sono larghi uguali basta una voce.
   assert.doesNotMatch(shelfSpread({q:p,bay:1}),/Vani larghi uguali/)
@@ -117,4 +117,30 @@ test('Comandi nel pannello · compaiono solo dove c’è un altro vano a cui por
   assert.equal(boxBay(b,4),0)
   assert.match(boxSpread({q:b,bay:4}),/con cassetti · 4</)
   assert.equal(boxSpread({q:validate(newProject()),bay:0}),'')
+})
+
+test('Separatori · uno in ogni spazio libero, del vano o del mobile; cassetti e separatori già presenti restano fuori',()=>{
+  const p=validate(newProject())
+  assert.deepEqual(freeSpaces(p).length,8)
+  assert.deepEqual(freeSpaces(p,1),[{bay:1,space:0},{bay:1,space:1}])
+  // Un cassetto sotto il primo ripiano del primo vano e un separatore nel secondo: quei due spazi non sono liberi.
+  const ctx=previewContext(p)
+  let q=applyFronts(p,[{unit:0,bay:0,space:0}],{front:'drawers',count:1},{ctx}).file
+  q=copy(q);q.bays[1].partitions=[{space:0,left:0,t:0,depth:0}];q=validate(q)
+  assert.deepEqual(freeSpaces(q).map(o=>o.bay+'.'+o.space),['0.1','0.2','1.1','2.0','2.1','2.2'])
+  const before=copy(q),r=spread('partsMany',q,2,'bay')
+  assert.deepEqual(q,before)
+  assert.deepEqual(r.out,[{bay:2,space:0,state:'ok'},{bay:2,space:1,state:'ok'},{bay:2,space:2,state:'ok'}])
+  assert.deepEqual(r.q.bays[2].partitions.map(o=>o.space),[0,1,2])
+  assert.deepEqual([r.q.bays[0],r.q.bays[1]],[q.bays[0],q.bays[1]])
+  assert.deepEqual(r.notes,['3 separatori aggiunti, al centro dello spazio: la quota si regola con Quote','Un solo passaggio: Annulla riporta tutto a prima'])
+  const all=spread('partsMany',q,0,'all')
+  assert.equal(all.out.filter(o=>o.state==='ok').length,6)
+  assert.equal(design(all.q).parts.filter(o=>o.role==='partition').length,7)
+  assert.deepEqual(freeSpaces(all.q),[])
+  assert.deepEqual(readProject(copy(all.q)),all.q)
+  // Comandi nel pannello: compaiono con almeno due spazi liberi, e dicono quanti.
+  assert.match(partSpread({q,bay:2}),/Un separatore in ogni spazio libero<\/span>.*data-value="bay">.*Di questo vano · 3<\/button>.*data-value="all">.*Di tutto il mobile · 6<\/button>/)
+  assert.doesNotMatch(partSpread({q,bay:1}),/Di questo vano/)
+  assert.equal(partSpread({q:all.q,bay:0}),'')
 })

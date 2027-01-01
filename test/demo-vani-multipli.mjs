@@ -1,7 +1,7 @@
 // Collaudo dei frontali su più spazi nel percorso unico. Uso: node test/demo-vani-multipli.mjs <html> [--foto=<cartella>]
 // Esempi sintetici costruiti in memoria: il bancone su ruote di test/retro-esempio.js, una libreria con un
 // vano fitto di ripiani e un separatore, una cucina lineare con un forno a incasso e una base nella fila posteriore.
-// In coda: ripiani e cassa dei cassetti portati negli altri vani.
+// In coda: ripiani, separatori e cassa dei cassetti portati negli altri vani.
 import {chromium} from 'playwright'
 import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
@@ -424,6 +424,23 @@ await onceProject('ripiani: «Tutti gli altri vani» porta numero e quote del va
   await $(root+'[data-step-id=shelves] .puSpread').scrollIntoViewIfNeeded()
   await photo('piu-vani-12-ripiani-negli-altri-vani-1440')
 })
+await onceProject('separatori: «Di tutto il mobile» ne mette uno in ogni spazio libero, in un passaggio',async()=>{
+  await section('interni','separatori')
+  assert.equal(await spreadText('separatori'),'Un separatore in ogni spazio libero | Di questo vano · 3 | Di tutto il mobile · 8')
+  await $(root+'[data-do=partsMany][data-value=all]').click()
+},async q=>{
+  assert.deepEqual(q.bays.map(b=>b.partitions.map(o=>o.space)),[[0,1,2],[0,1],[0,1,2]])
+  assert.equal(await told('separatori'),'8 separatori aggiunti, al centro dello spazio: la quota si regola con Quote. | Un solo passaggio: Annulla riporta tutto a prima.')
+  // Non resta alcuno spazio libero: i comandi spariscono, i separatori si leggono nell'elenco del vano.
+  assert.equal(await $(root+'[data-step-id=separatori] .puSpread').count(),0)
+  assert.equal(await $(root+'[data-step-id=separatori] .puItem').count(),3)
+  // Il comando premuto non c'è più: il fuoco resta sulla sua sezione.
+  assert.equal(await page.evaluate(()=>document.activeElement?.dataset.fold),'separatori')
+  // Il clic non prosegue su un altro comando: nessun pezzo si apre da solo nel modello.
+  assert.equal(await $('#selected').innerText(),'');assert.equal(await $('#host .dq-card').isVisible(),false)
+  await photo('piu-vani-14-separatori-in-ogni-spazio-1440')
+})
+await section('interni','shelves')
 await test('ripiani: dopo l’Annulla l’esito sparisce; se nessun vano può riceverli resta il motivo e niente viene scritto',async()=>{
   assert.equal(await $(root+'[data-step-id=shelves] .puAdjusted').count(),0)
   // Un separatore sopra il secondo ripiano del terzo vano: scendendo a un ripiano quello spazio sparirebbe.
