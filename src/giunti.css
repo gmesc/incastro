@@ -205,3 +205,45 @@
 #dialog #ixFasteners [data-batch] label{flex-direction:row;align-items:center}
 /* Su schermo stretto l'istruzione del modello va a capo intera, sotto i comandi della vista. */
 @media(max-width:760px){#dialog #ixFasteners:not(.has-repair) .ix-stage+.ix-row p{flex:1 1 100%}}
+/* Montaggio automatico nel passo dei giunti: tre domande una sotto l'altra,
+   poi la sequenza manuale con la scelta di più giunti. */
+#percorso .puAsk{display:flex;flex-direction:column;gap:10px;min-inline-size:0;margin:0;padding:0;border:0}
+#percorso .puAsk>legend{margin:0 0 8px;padding:0;font-size:15px;font-weight:610;line-height:1.3;color:var(--ink)}
+/* Due risposte brevi stanno affiancate; quelle con una riga di spiegazione una sotto l'altra. */
+#percorso .puAsk>.puChoices.puStack{grid-template-columns:minmax(0,1fr)}
+#percorso .puAsk .decisionOption{gap:8px}
+#percorso .puManual{display:flex;flex-direction:column;gap:14px;min-inline-size:0;padding:12px;border:1px solid var(--line);border-radius:10px;background:#f6f9fb}
+#percorso .puManual .puAsk>legend{font-size:14px;color:var(--sub)}
+/* La base di un file salvato senza livello: si legge come le altre, non si preme. */
+#percorso p.puLevel{display:grid;gap:3px;margin:0;padding:9px 12px;background:#edf8fe;color:#075476;box-shadow:inset 3px 0 0 #1486b9}
+#percorso p.puLevel+.puLevel{border-top:1px solid var(--line)}
+#percorso p.puLevel b{font-size:15px;font-weight:610;line-height:1.28}
+#percorso p.puLevel small{font-size:13.5px;font-weight:420;line-height:1.4;color:var(--sub);overflow-wrap:anywhere}
+#percorso .puPick .decisionCmd[aria-pressed]{min-block-size:38px}
+#percorso .puJoints{display:grid;gap:2px;max-block-size:264px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-block-end:6px}
+#percorso .puJoints .decisionToggle{align-items:flex-start;padding-block:6px;font-size:14.5px}
+#percorso .puJoints .decisionToggle input{margin-block-start:2px}
+#percorso .puJoints .decisionToggle span{display:grid;gap:1px;min-inline-size:0;overflow-wrap:anywhere}
+#percorso .puJoints small{font-size:13px;font-weight:420;line-height:1.35;color:var(--sub)}
+#percorso .puPicked{margin:0;font-size:14px;line-height:1.4;color:var(--sub);overflow-wrap:anywhere}
+#percorso .puPicked b{color:var(--ink);font-weight:610}
+#percorso .puPicked:focus-visible{outline-offset:4px;border-radius:4px}
+#percorso .puEffect{display:grid;gap:6px;margin:0;padding:10px 12px;border-radius:10px;background:#fff;border:1px solid var(--line)}
+#percorso .puEffect>div{display:grid;gap:1px}
+#percorso .puEffect dt{font-size:13px;color:var(--sub)}
+#percorso .puEffect dd{margin:0;font-size:14.5px;font-weight:570;line-height:1.35;color:var(--ink);overflow-wrap:anywhere}
+#percorso .puSkipped{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:13.5px;line-height:1.4;color:#703507;overflow-wrap:anywhere}
+#percorso .puSkipped b{font-weight:610}
+#percorso .decisionCmd.puApply:not(:disabled){border-color:#0b6fa4;background:#0b6fa4;color:#fff;font-weight:600}
+#percorso .decisionCmd.puApply:not(:disabled):hover{border-color:#075476;background:#075476}
+@media(pointer:coarse){#percorso .puPick .decisionCmd{min-block-size:44px}}
+/* Scelta di più giunti nel modello: il bollino scelto ha l'anello scuro e la sua linea. */
+#app .joint-alerts.joint-picking button[data-joint]{cursor:pointer}
+#app .joint-alerts.joint-picking button[aria-pressed=true]{width:29px;height:29px;box-shadow:0 0 0 3px #142f3a,0 0 0 5px #fff}
+.joint-alerts.joint-picking svg path:nth-child(2){stroke:#142f3a;stroke-width:2}
+/* Serraggio generale dalla finestra del giunto: la regola proposta si legge prima di applicarla. */
+#ixFasteners [data-general]:empty{display:none}
+#dialog #ixFasteners .joint-proposal{display:grid;gap:5px;margin:8px 0;padding:10px 12px;border-radius:10px;background:#e6f4fb;color:#0b4d70}
+#dialog #ixFasteners .joint-proposal b{font-weight:650}
+#dialog #ixFasteners .joint-proposal p{margin:0;color:inherit;font-variant-numeric:tabular-nums}
+#dialog #ixFasteners .joint-proposal .ix-row{margin-top:4px;justify-content:flex-start}

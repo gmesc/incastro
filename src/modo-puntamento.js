@@ -17,6 +17,8 @@ const extras={interni:' · Ripiani e divisori restano modificabili',maniglie:' �
 export function aimHint({mode,keep=''},combined=false){
   if(combined&&mode==='vista')return 'Tocca un modulo per sceglierlo · Trascina per ruotare'
   if(combined&&mode==='giunti')return 'Tocca un connettore per aprire il giunto'
+  // Sequenza manuale aperta: i bollini sono interruttori.
+  if(mode==='giunti'&&keep==='scelta')return 'Tocca un bollino per aggiungere o togliere il giunto dalla scelta'
   return lines[mode]+(extras[keep]||'')
 }
 

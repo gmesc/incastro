@@ -69,12 +69,42 @@ function alertItems(model){
   const clashes=model.conflictPins||(model.dominoConflicts||[]).map(o=>({kind:o.kind,part:o.part,point:(o.b||o.a).point}))
   return [...kits,...clashes.map((o,nth)=>({nth,point:o.point,pin:o.point.map((v,k)=>k===1?v+40:v),problem:{},kits:[],clash:clashNames[o.kind]+' su '+o.part}))]
 }
+// Scelta di più giunti: finché c'è un `picker` i bollini dei giunti sono
+// interruttori. Il clic aggiunge o toglie il giunto dalla scelta, senza aprirlo.
+//   picker · {has(ref), toggle(ref)}
+let picker=null
+const painters=new Set()
+export function pickJoints(next){
+  picker=next
+  for(const paint of painters)paint()
+}
 // Nel modello principale mostriamo solo i conflitti. Le posizioni sono
 // quelle di Giunti 3D e seguono la camera anche a frontali chiusi.
 export function jointAlerts(host){
   const layer=document.createElement('div')
   layer.className='joint-alerts'
-  let last,items=[],shown=false
+  let last,items=[],shown=false,view=null
+  function paint(){
+    const on=!!picker&&shown
+    layer.classList.toggle('joint-picking',on)
+    for(const button of layer.querySelectorAll('button[data-joint]')){
+      const q=button.dataset
+      if(on){
+        delete q.act
+        button.setAttribute('aria-pressed',String(picker.has(q.joint)))
+      }else{
+        q.act='editJoints'
+        button.removeAttribute('aria-pressed')
+      }
+    }
+    // Le linee dei giunti scelti si ridisegnano subito, con l'inquadratura di prima.
+    if(view&&items.length&&!layer.hidden)projectPins(layer,items,...view)
+  }
+  painters.add(paint)
+  layer.addEventListener('click',e=>{
+    const button=e.target.closest('button[data-joint]')
+    if(button&&picker&&shown)picker.toggle(button.dataset.joint)
+  })
   // Con il passo dei giunti aperto: un bollino per giunto, azzurro dove si
   // serra e arancio dove restano i soli tasselli. Altrimenti solo i conflitti.
   function draw(model,project,width,height,hide,all=false){
@@ -94,7 +124,7 @@ export function jointAlerts(host){
           button.dataset.act=q.problem?'showConflict':'editJoints'
           if(q.clash)button.dataset.nth=q.nth
           else if(q.problem)button.dataset.ref=q.ref
-          else Object.assign(button.dataset,{edge:q.edge,face:q.face,kind:n?'clamp':'wood'})
+          else Object.assign(button.dataset,{edge:q.edge,face:q.face,kind:n?'clamp':'wood',joint:q.ref})
           button.textContent=q.problem?'!':n||q.domino.count
           button.title=q.clash||[q.edge+' ↔ '+q.face,...(q.problem?[q.problem.system,evidenceText(q.problem.diagnosis)||q.problem.detail||q.problem.reason]:
             [n?n+(n===1?' serraggio':' serraggi'):'',q.domino?q.domino.count+(q.domino.count===1?' tassello':' tasselli'):''])].filter(Boolean).join(' · ')
@@ -102,11 +132,14 @@ export function jointAlerts(host){
           layer.append(button)
         }
         host.append(layer)
+        view=null
+        paint()
       }else layer.replaceChildren()
     }
     if(!items.length)return
     layer.hidden=!!hide
+    view=[project,width,height]
     if(!hide)projectPins(layer,items,project,width,height)
   }
-  return {draw,dispose:()=>layer.remove()}
+  return {draw,dispose:()=>{painters.delete(paint);layer.remove()}}
 }

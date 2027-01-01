@@ -147,26 +147,28 @@ await once('frontale: cassetti nel modulo attivo',async()=>{
 },k=>assert.ok(k.modules[0].q.bays[0].drawers))
 await section('giunti','joints')
 await once('serraggio di tutta la composizione',async()=>{
-  const now=(await file()).fastening
-  const v=await field('common.fastening').locator('option').evaluateAll((l,n)=>l.map(o=>o.value).find(v=>v!==n),now)
-  await set('common.fastening',v)
+  await cmd('assembly',(await file()).fastening==='glued'?'dry':'glued')
 },(k,b)=>assert.notEqual(k.fastening,b.fastening))
-await test('serraggio D8 della composizione: livello equilibrato in un passaggio',async()=>{
-  if((await file()).fastening==='d8'){await set('common.fastening','domino')}
+await test('serraggio D8 della composizione: meccanici essenziali in un passaggio',async()=>{
+  if((await file()).fastening!=='domino'){await cmd('assembly','wood')}
   const before=await file()
-  await set('common.fastening','d8')
+  await cmd('assembly','mixed')
   const after=await file()
-  assert.equal(after.clamping,'mid')
+  assert.equal(after.fastening,'d8')
+  assert.equal(after.clamping,'ess')
   assert.equal(after.fastenerOverrides,undefined)
   await $('#undo').click()
   assert.deepEqual(await file(),before)
   await $('#redo').click()
 })
-await once('livello di serraggio della composizione',()=>$(root+'.puLevel[data-value=min]').click(),k=>assert.equal(k.clamping,'min'))
-await test('composizione: anteprima dei tre livelli sull’insieme dei moduli',async()=>{
-  await $(root+'.puLevel[data-value=mid][aria-pressed=true]').waitFor()
-  const rows=await $(root+'.puLevel small').allInnerTexts()
-  assert.equal(rows.length,3)
+await once('livello di serraggio della composizione',async()=>{
+  await cmd('manualJoints')
+  await $(root+'.puLevel[data-value=min]').click()
+},k=>assert.equal(k.clamping,'min'))
+await test('composizione: anteprima dei livelli sull’insieme dei moduli',async()=>{
+  await $(root+'.puLevel[data-value=ess]').waitFor()
+  const rows=await $(root+'.puLevel[data-value] small:first-of-type').allInnerTexts()
+  assert.equal(rows.length,4)
   for(const t of rows)assert.match(t.replace(/\s/g,' '),/^\d+ KV · \d+ MSV · \d+ tasselli a secco · /)
   assert.equal(await $(root+'[data-step-id=joints]').getByText('senza spazio per il serraggio').count(),0)
 })

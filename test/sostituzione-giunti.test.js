@@ -290,12 +290,13 @@ test('Ripiano · se i tasselli scendono sotto quelli chiesti dal carico il prima
 test('Regola del mobile e scelta a due voci · i testi dicono se i tasselli restano o cedono il posto',()=>{
   assert.match(generalEffect(madia()),/^Soli tasselli in legno\./)
   assert.match(generalEffect(madia(p=>{setFastening(p,'cam34')})),/aggiunto accanto ai tasselli in legno: restano tutti\.$/)
-  assert.match(generalEffect(madia(p=>{pickFastening(p,'d8')})),/^Livello Equilibrato: .* prendono il posto dei tasselli agli estremi\./)
+  assert.match(generalEffect(madia(p=>{pickFastening(p,'d8')})),/^Meccanici essenziali: .* prendono il posto dei tasselli agli estremi\./)
+  assert.match(generalEffect(madia(p=>{pickFastening(p,'d8');p.clamping='mid'})),/^Livello «Ogni divisorio»: .* prendono il posto dei tasselli agli estremi\./)
   assert.match(generalEffect(madia(p=>{setFastening(p,'m6');p.jointPattern={name:'Prova',layout:'DSD'}})),/^Sequenza personalizzata:/)
   assert.match(generalEffect(madia(p=>{p.fastening='manual'})),/^Nessun connettore automatico\./)
   // Senza tasselli non si promette nulla su di loro.
   assert.equal(generalEffect({fastening:'cam34'},0),'Un connettore al centro di ogni giunto.')
-  assert.equal(generalEffect({fastening:'d8',clamping:'max'},0),'Livello Massimo: uno o due connettori dove la regola serra.')
+  assert.equal(generalEffect({fastening:'d8',clamping:'max'},0),'Livello «Due per giunto»: uno o due connettori dove la regola serra.')
   const html=wayGroup('jointWay','swap',true)
   assert.match(html,/^<fieldset class="joint-mode"><legend>Come mettere il connettore<\/legend>/)
   assert.match(html,/value="swap" checked>.*Sostituisci il tassello.*value="add">.*Aggiungi accanto ai tasselli/)
