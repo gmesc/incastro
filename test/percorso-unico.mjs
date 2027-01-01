@@ -330,7 +330,7 @@ await test('riapertura: il progetto della demo resta',async()=>{
   await $('#percorso').waitFor()
 })
 // Conflitti dei giunti: esempi sintetici aperti da file, come farebbe l'utente.
-const open=async q=>{
+const load=async q=>{
   if(await $('#chooseMobile').isVisible())await $('#chooseMobile [data-start=exit]').first().click()
   await $('input[type=file]').first().setInputFiles({name:'prova.incastro.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(q))})
   await page.waitForFunction(n=>document.querySelector('#projectName')?.textContent===n,q.name)
@@ -340,11 +340,11 @@ const madia=(name,change)=>{const q={...newProject(1),name,plinth:plinthDefaults
 const rows=()=>$(root+'[data-step-id=controlli] .puProblems li')
 const editor='#ixFasteners [data-spacing] '
 await test('conflitti: una riga in chiaro per i giunti uguali e un segnale per giunto nel modello',async()=>{
-  await open(madia('Zoccolo stretto',q=>{q.base=80;q.floorSides=true;q.fastening='cam34'}))
+  await load(madia('Zoccolo stretto',q=>{q.base=80;q.floorSides=true;q.fastening='cam34'}))
   await section('verifica','controlli')
   assert.equal(await rows().count(),1)
   const text=await rows().first().locator('span').first().innerText()
-  assert.equal(text,'Zoccolo frontale Z1 ↔ Fianco sinistro F1 · l’eccentrico non ha posto accanto al tassello in legno a 40 mm · mancano 8,5 mm · 4 giunti uguali')
+  assert.equal(text,'Traversa frontale Z1 ↔ Fianco sinistro F1 · l’eccentrico non ha posto accanto al tassello in legno a 40 mm · mancano 8,5 mm · 4 giunti uguali')
   assert.deepEqual(await rows().first().locator('button').allInnerTexts(),['Mostra nel modello','Risolvi'])
   assert.equal(await $('#host .joint-alerts button[data-act=showConflict]').count(),4)
 })
@@ -352,11 +352,11 @@ await test('mostra nel modello: nodo isolato, distanza che manca, scorrimento e 
   const before=await project()
   await rows().first().locator('[data-act=showConflict]').click()
   await $('#host .conflict-bar').waitFor()
-  assert.match(await $('#host .conflict-bar p').innerText(),/^1 \/ 4\s+Zoccolo frontale Z1 ↔ Fianco sinistro F1/)
+  assert.match(await $('#host .conflict-bar p').innerText(),/^1 \/ 4\s+Traversa frontale Z1 ↔ Fianco sinistro F1/)
   assert.equal(await $('#host .conflict-mark span').innerText(),'mancano 8,5 mm')
   assert.equal(await $('#host .joint-alerts').isVisible(),false)
   await $('#host .conflict-bar [data-spot="1"]').click()
-  assert.match(await $('#host .conflict-bar p').innerText(),/^2 \/ 4\s+Zoccolo frontale Z1 ↔ Fianco destro F2/)
+  assert.match(await $('#host .conflict-bar p').innerText(),/^2 \/ 4\s+Traversa frontale Z1 ↔ Fianco destro F2/)
   assert.equal(await $('#host .conflict-bar [data-spot="1"]').evaluate(e=>e===document.activeElement),true)
   await $('#host .conflict-bar [data-spot=close]').click()
   assert.equal(await $('#host .conflict-bar').count(),0)
@@ -400,7 +400,7 @@ await test('scelte rapide: il tipo già in opera non mostra più l’errore',asy
   await $('#ixFasteners [data-ix=done]').click()
 })
 await test('interferenze: ogni voce si guarda nel modello, senza sigle interne',async()=>{
-  await open(madia('Mortase sul fondo',q=>{q.baseToBottom=true;q.margin=30}))
+  await load(madia('Mortase sul fondo',q=>{q.baseToBottom=true;q.margin=30}))
   await section('verifica','clearance')
   const list=$(root+'[data-step-id=clearance] .puProblems li')
   assert.deepEqual(await list.locator('span:first-child').first().innerText(),'Fondo B1 · due mortase si incontrano a 30 mm da sinistra e 384 mm dal fronte')
