@@ -9,7 +9,8 @@ import {mats,floorSides} from './mobile.js'
 import {fmt,round} from './misure.js'
 import {esc} from './shop-dati.js'
 import {icon} from './icons.js'
-import {grid,note,group,extra,select,number,inherit,toggle,input,cmd,choice,kv,field,list,names,alertText,formatCount} from './scelte-ui.js'
+import {grid,note,group,extra,select,number,inherit,toggle,input,cmd,choice,kv,field,list,names,alertText,formatCount,sheets} from './scelte-ui.js'
+import {spessoriScocca} from './finiture.js'
 import {familyFields} from './progetti-ui.js'
 import {bayTitle,rowLevels,spreadHeight,spreadWidth,shelfT} from './struttura.js'
 import {mitreOptions} from './coste.js'
@@ -18,7 +19,7 @@ import {floorMounts,boxJoints} from './cassa-cassetto.js'
 import {slideSystems,trackDefaults} from './scorrevoli.js'
 import {gripChoice,gripOptions} from './scelta-maniglie.js'
 import {drawerBays,hasFaces,canLinkTop} from './decisioni.js'
-import {machineFor,inventoryText,sizesFor,xlDiameters,diameters} from './domino.js'
+import {machineFor,inventoryText,sizesFor,xlDiameters,diameters,availableProfiles} from './domino.js'
 import {depthChoices,locatingChoices} from './impostazioni-domino.js'
 import {dominoMode} from './schiena.js'
 import {smartGroups} from './schiene-smart.js'
@@ -62,6 +63,18 @@ function sizes(q,locked,one){
       select('load.mode','Distribuzione',q.load.mode,[['uniform','Uniforme'],['center','Al centro']])+
       number('load.rho','Densità',q.load.rho,'kg/m³')+number('load.E','Modulo elastico',q.load.E,'MPa')+
       number('load.limit','Flessione massima ammessa',q.load.limit))):'')
+}
+// «del multistrato di betulla», «dell’MDF grezzo»: il nome del materiale dentro la frase.
+const ofMaterial=name=>/^[A-Z]{2}/.test(name)?'dell’'+name:'del '+name[0].toLowerCase()+name.slice(1)
+// Nel percorso lo spessore si sceglie fra quelli di listino del materiale;
+// il campo libero resta per lo spessore misurato. Senza elenco, solo il campo.
+function materialEditor(q,one){
+  const list=one?spessoriScocca(q.mat):[]
+  const bare=t=>q.method==='domino'&&!availableProfiles({...q,t}).length?'senza DOMINO':''
+  return (list.length?grid(select('mat','Materiale',q.mat,matOptions),1)+sheets('t',list,q.t,bare)+grid(number('t','Altro spessore',q.t),1)+
+      (list.includes(q.t)?'':note(fmt(q.t)+' mm non è uno spessore di listino '+ofMaterial(mats[q.mat][0])+'.')):
+    grid(select('mat','Materiale',q.mat,matOptions)+number('t','Spessore scocca',q.t)))+
+    toggle('grain','Rispetta la vena',q.grain)+note('Ripiani e divisori seguono lo spessore della struttura finché non assegni una misura al singolo pezzo.')
 }
 export function stockEditor(q){
   const s=q.stock
@@ -371,8 +384,7 @@ export function renderDecision(state){
     case 'cutouts':return cutoutEditor(state)
     case 'concept':return concept(q)
     case 'sizes':return sizes(q,!!file.island?.finishedHeight&&underTop(ctx.units[index]),state.percorso)
-    case 'material':return grid(select('mat','Materiale',q.mat,matOptions)+number('t','Spessore scocca',q.t))+
-      toggle('grain','Rispetta la vena',q.grain)+note('Ripiani e divisori seguono lo spessore della struttura finché non assegni una misura al singolo pezzo.')
+    case 'material':return materialEditor(q,state.percorso)
     case 'stock':return stockEditor(q)
     case 'table':case 'tabletop':case 'volume':{
       let i=0
@@ -386,7 +398,7 @@ export function renderDecision(state){
     case 'columns':return columns(q,row,m)
     case 'shelves':return shelfEditor(q,bay,m)
     case 'bays':return grid(select('bays','Numero di vani',q.bays.length,list(1,6)))+widths(q,0,m)
-    case 'smart':return backEditor(q,m,groupIndex)
+    case 'smart':return backEditor(q,m,groupIndex,state.percorso)
     case 'faces':return faces(q)
     case 'sliding':return slides(q,m)
     case 'hardware':return (q.bays.length>1?bayOptions(q,bay):'')+'<div id="flowFittings"></div>'

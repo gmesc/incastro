@@ -3,7 +3,8 @@ import {chromium} from 'playwright'
 import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
 import assert from 'node:assert/strict'
-import {newProject,tableProject,volumeProject} from '../src/mobile.js'
+import {tableProject,volumeProject} from '../src/mobile.js'
+import {newProject} from './storico.js'
 import {slideDefaults} from '../src/scorrevoli.js'
 
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader','--disable-background-networking','--disable-sync']})

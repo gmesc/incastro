@@ -1,20 +1,23 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {newProject,design,readProject} from '../src/mobile.js'
+import {design,readProject} from '../src/mobile.js'
+import {newProject} from './storico.js'
 import {previewContext} from '../src/strumenti.js'
 import {aboveShelf} from '../src/struttura.js'
 import {assemble,readKitchen} from '../src/cucina.js'
 import {patterns} from '../src/modelli-modulari.js'
-import {catalogueItems,variant,extendSides,canVary,canExtend,convertLayout} from '../src/scelta-mobile.js'
+import {catalogueItems,variant,extendSides,canVary,canExtend,convertLayout,mixedWardrobe,openBookcase,largeWardrobe} from '../src/scelta-mobile.js'
 
 const items=catalogueItems(),current=newProject()
-for(const [id,count] of [['wardrobe-mixed',2],['bookcase',5],['wardrobe-large',3]]){
+// Il file documenta l'esempio con il suo materiale storico. Dal catalogo lo
+// stesso esempio si apre nel predefinito: lo verifica predefinito.test.js.
+for(const [id,count,documented] of [['wardrobe-mixed',2,mixedWardrobe],['bookcase',5,openBookcase],['wardrobe-large',3,largeWardrobe]]){
   const item=items.find(o=>o.id===id)
   test(item.name+' · esempio riapribile, pannelli sostenuti e taglio sui fogli scelti',()=>{
     const saved=JSON.parse(readFileSync(new URL('../Esempi/'+item.name+'.incastro.json',import.meta.url),'utf8'))
     const c=previewContext(saved)
-    assert.deepEqual(saved,JSON.parse(JSON.stringify(item.create(current))))
+    assert.deepEqual(saved,JSON.parse(JSON.stringify(documented())))
     assert.equal(c.model.smart.panels.length,count)
     assert.deepEqual(c.model.issues,[])
     assert.deepEqual(c.layout.unplaced,[])

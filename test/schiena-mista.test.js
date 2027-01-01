@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {newProject,readProject,design} from '../src/mobile.js'
-import {wardrobe} from '../src/scelta-mobile.js'
+import {readProject,design} from '../src/mobile.js'
+import {newProject,wardrobe} from './storico.js'
 import {slideDefaults} from '../src/scorrevoli.js'
 import {plinthDefaults} from '../src/rinforzi.js'
 

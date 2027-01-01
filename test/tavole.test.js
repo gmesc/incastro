@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {newProject,design,dominoExample,round} from '../src/mobile.js'
+import {design,dominoExample,round} from '../src/mobile.js'
+import {newProject} from './storico.js'
 import {drawingBook,panelPages,pageSVG,standaloneDrawings,printDrawings} from '../src/tavole.js'
 import {machineSetup,depthPair} from '../src/impostazioni-domino.js'
 

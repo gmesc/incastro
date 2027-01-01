@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {newProject} from '../src/mobile.js'
+import {newProject} from './storico.js'
 import {readKitchen,assemble,batchDrawings,kitchenRows} from '../src/cucina.js'
 
 function box(w,h,rise=0,space=0){

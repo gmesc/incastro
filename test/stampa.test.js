@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { design, fmt, newProject, stockOf, templates } from '../src/mobile.js'
+import { design, fmt, stockOf, templates } from '../src/mobile.js'
+import {newProject} from './storico.js'
 import { plan } from '../src/tagli.js'
 import { book } from '../src/stampa.js'
 

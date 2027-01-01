@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {newProject,readProject,design} from '../src/mobile.js'
+import {readProject,design} from '../src/mobile.js'
+import {newProject} from './storico.js'
 import {montaggio} from '../src/montaggio.js'
 
 const mobile=()=>({...newProject(1),w:1200,h:840,d:606,base:80,

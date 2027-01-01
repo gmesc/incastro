@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {newProject,design,insetExample,dominoExample,round} from '../src/mobile.js'
+import {design,insetExample,dominoExample,round} from '../src/mobile.js'
+import {newProject} from './storico.js'
 import {setHanging} from '../src/sospensioni.js'
 import {sectionFrame,sectionMarks,coordinate,onCap,cutFeature,sliceModel,views,inSection} from '../src/viste.js'
 

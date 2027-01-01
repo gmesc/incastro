@@ -3,10 +3,12 @@ import assert from 'node:assert/strict'
 import {bores} from './campione.js'
 import {readReference} from '../src/riferimento.js'
 import {recognize,describeJoin,relationName} from '../src/riconoscimento.js'
-import {newProject,design,round} from '../src/mobile.js'
+import {design,round} from '../src/mobile.js'
+import {newProject} from './storico.js'
 import {exportOBJ} from '../src/scambio.js'
 
-const read=async(src,ext='obj',opts,project)=>recognize(await readReference(new File([src],'Prova.'+ext)),opts,project)
+// Senza un progetto aperto il riconoscimento parte dal predefinito: qui si confronta con modelli storici.
+const read=async(src,ext='obj',opts,project=newProject())=>recognize(await readReference(new File([src],'Prova.'+ext)),opts,project)
 const obj=parts=>exportOBJ({parts})
 const piece=(xyz,size)=>({id:'qualunque',xyz,size})
 const pair=(gap=0)=>[piece([0,0,-300],[20,700,300]),piece([20+gap,250,-300],[400,20,300])]

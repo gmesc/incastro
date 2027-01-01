@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
-import {newProject,fromTemplate,design,readProject,stockOf,round} from '../src/mobile.js'
+import {fromTemplate,design,readProject,stockOf,round} from '../src/mobile.js'
+import {newProject} from './storico.js'
+import {predefinito} from '../src/finiture.js'
 import {plan} from '../src/tagli.js'
 import {readReference} from '../src/riferimento.js'
 import {recognize} from '../src/riconoscimento.js'
@@ -61,7 +63,8 @@ test('Giunto con due asole. La sezione riporta gli scavi e i centri sui rispetti
   assert.doesNotMatch(content,/DOMINO|undefined|NaN/)
 })
 test('Il profilo sopravvive al cambio di modello e i prezzi seguono lo scambio degli spessori',()=>{
-  const p=newProject();p.t=23;p.estimate.altT=20
+  // Il modello nuovo nasce con lo spessore predefinito: se coincide con lo spessore B, i prezzi si scambiano.
+  const p=newProject();p.t=23;p.estimate.altT=predefinito.t
   Object.assign(p.estimate,{bodyPrice:123,altPrice:78,tsc:2.3,split:true})
   p.stock.saw='mixed'
   const q=fromTemplate(2,p)

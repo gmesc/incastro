@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {newProject,design,round} from '../src/mobile.js'
+import {design,round} from '../src/mobile.js'
+import {newProject} from './storico.js'
 import {loadPath} from '../src/appoggi.js'
 import {compare} from '../src/assistente.js'
 

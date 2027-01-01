@@ -1,9 +1,14 @@
-import {newProject,readProject} from './mobile.js'
+import {newProject as create,readProject} from './mobile.js'
+import {storico} from './finiture.js'
 import {changePartition,localDepth} from './interni.js'
 import {assignSpace} from './scelta-spazi.js'
 import {initialDetail} from './dettagli.js'
 import {drawerDefaults,hingeDefaults} from './ferramenta.js'
-import {configure,generateModule,newKitchen,readKitchen} from './cucina.js'
+import {configure,generateModule as unit,newKitchen,readKitchen} from './cucina.js'
+
+// Esempi documentati da file: materiale storico dichiarato, così i file non cambiano.
+const newProject=k=>create(k,{},storico)
+const generateModule=type=>unit(type,newProject())
 
 export function interiorExample(){
   const q={...newProject(),name:'Madia con interni su misura',w:1660,h:960,d:420,base:80,widths:[480,600],bays:[

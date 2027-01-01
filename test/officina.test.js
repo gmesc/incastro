@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {newProject,readProject,design,stockOf,round} from '../src/mobile.js'
+import {readProject,design,stockOf,round} from '../src/mobile.js'
+import {newProject} from './storico.js'
 import {plan} from '../src/tagli.js'
 import {flexion,variants,shelfCheck,observations} from '../src/verifiche.js'
 

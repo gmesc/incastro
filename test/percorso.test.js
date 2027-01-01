@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {newProject,design,readProject,tableProject,volumeProject,widthsOf,levelsOf} from '../src/mobile.js'
+import {design,readProject,tableProject,volumeProject,widthsOf,levelsOf} from '../src/mobile.js'
+import {newProject} from './storico.js'
 import {configure,generateModule,newKitchen,isWall,readKitchen,assemble} from '../src/cucina.js'
 import {defaultIsland,resizeLinked} from '../src/composizione.js'
 import {previewContext} from '../src/strumenti.js'
@@ -12,7 +13,7 @@ import {sideboardExample,backComparison,frontExample} from '../src/esempi-schien
 import {glueMotion} from '../src/tolleranze.js'
 
 test('Regolazioni successive · conserva larghezze, quote e carichi espliciti e divide il solo residuo',()=>{
-  const e=generateModule('custom')
+  const e=generateModule('custom',newProject())
   e.q.w=1300
   e.q.bays=[{n:2,doors:0,levels:[220,470],loads:[8,18]},{n:1,doors:0,levels:[]}]
   e.q.widths=[480]

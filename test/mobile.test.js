@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {design, levelsOf, newProject, stockOf, templates, validate, widthsOf} from '../src/mobile.js'
+import {design,levelsOf,stockOf,templates,validate,widthsOf} from '../src/mobile.js'
+import {newProject} from './storico.js'
 import {plan} from '../src/tagli.js'
 
 const eps = 1e-6

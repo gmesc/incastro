@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {design,dominoExample,round,newProject} from '../src/mobile.js'
+import {design,dominoExample,round} from '../src/mobile.js'
+import {newProject} from './storico.js'
 import {strips,stripSVG,standaloneStrips} from '../src/riscontri.js'
 
 test('Su ogni riga dei riscontri ogni centro è primario una volta sola e l’asola entra intera',()=>{

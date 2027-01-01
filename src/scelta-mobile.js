@@ -2,7 +2,8 @@ import {clearBackGroups} from './assegnazioni.js'
 import {editBack,changeGroup} from './schiene-progetto.js'
 import {setSmart} from './schiene-smart.js'
 import {plinthDefaults} from './rinforzi.js'
-import {templates,newProject,fromTemplate,dominoExample,hardwareExample,concealedExample,insetExample,readProject,design} from './mobile.js'
+import {templates,newProject,fromTemplate,dominoExample,hardwareExample,concealedExample,insetExample,readProject,design,mats} from './mobile.js'
+import {predefinito,storico} from './finiture.js'
 import {legTypes} from './famiglie.js'
 import {volumes,createFamily} from './progetti-ui.js'
 import {moduleTypes,generateModule,kitchenExample,equippedKitchen,readKitchen,assemble} from './cucina.js'
@@ -16,8 +17,8 @@ import {isHanging} from './sospensioni.js'
 import {mitreOptions} from './coste.js'
 import {openCase} from './incasso.js'
 
-export function wardrobe(current,width=1500){
-  const q=fromTemplate(3,current)
+export function wardrobe(current,width=1500,start=predefinito){
+  const q=fromTemplate(3,current,start.t,start.mat)
   Object.assign(q,{name:'Armadio a ripiani passanti',w:width,h:2250,d:610,base:80,back:0,backMode:'applied'})
   startRows(q,2)
   q.rows.levels=[410,1710]
@@ -27,8 +28,10 @@ export function wardrobe(current,width=1500){
 }
 // Casi dimostrativi completi, con quote dichiarate nei file di esempio.
 // Una schiena a DOMINO creata da zero parte invece senza spessore.
+// Il materiale è quello storico dei file: dal catalogo passano per `asDefault`.
+const documented=k=>newProject(k,{},storico)
 export function mixedWardrobe(){
-  const q=wardrobe(newProject(),1200)
+  const q=wardrobe(documented(),1200,storico)
   q.name='Armadio con schiena mista'
   editBack(q,'mixed')
   changeGroup(q,0,'t',19)
@@ -36,7 +39,7 @@ export function mixedWardrobe(){
   return readProject(q)
 }
 export function openBookcase(){
-  const q=newProject()
+  const q=documented()
   Object.assign(q,{name:'Libreria con schiene alternate',w:1580,h:1760,d:350,base:85,plinth:{...plinthDefaults(),rails:1},
     baseToBottom:true,dividerT:[24,22],fixed:true})
   q.bays=Array.from({length:3},()=>({n:2,levels:[],doors:0}))
@@ -46,12 +49,27 @@ export function openBookcase(){
   return readProject(q)
 }
 export function largeWardrobe(){
-  const q=wardrobe(newProject(),2100)
+  const q=wardrobe(documented(),2100,storico)
   q.name='Armadio con giunte sui ripiani'
   q.rows.levels=[410,1590]
   q.back=6;q.backMode='groove'
   editBack(q,'smart')
   return readProject(q)
+}
+export const projects=file=>file.modules?.map(m=>m.q)??[file]
+// Un esempio aperto dal catalogo nasce nel materiale predefinito, come ogni
+// mobile nuovo. Se con il nuovo spessore le sue quote non reggono, resta
+// l'esempio com'è nel file. Piani di lavoro, schiene e spessori assegnati ai
+// singoli pezzi sono scelte dell'esempio e non cambiano.
+export function asDefault(file){
+  try{
+    const next=structuredClone(file)
+    for(const q of projects(next))Object.assign(q,{t:predefinito.t,mat:predefinito.mat,grain:mats[predefinito.mat][2]})
+    if(next.modules)readKitchen(next);else readProject(next)
+    return next
+  }catch{
+    return file
+  }
 }
 export function catalogueItems(){
   const items=[]
@@ -73,12 +91,11 @@ export function catalogueItems(){
     ['flush','Madia a filo',insetExample],['mixed','Madia a spazi misti',mixedExample],
     ['domino','Libreria DOMINO',dominoExample],['of','Libreria OF 1400',p=>({...fromTemplate(0,p),name:'Libreria OF 1400',backMode:'groove',bottomFit:'cover'})],
     ['comparison','Quattro schiene DOMINO',backComparison]
-  ])add('cabinet','Esempi',id,name,create)
-  add('kitchen','Composizioni','line','Cucina di cinque moduli',()=>kitchenExample())
-  add('kitchen','Composizioni','equipped','Cucina con incassi',()=>equippedKitchen())
+  ])add('cabinet','Esempi',id,name,p=>asDefault(create(p)))
+  add('kitchen','Composizioni','line','Cucina di cinque moduli',()=>asDefault(kitchenExample()))
+  add('kitchen','Composizioni','equipped','Cucina con incassi',()=>asDefault(equippedKitchen()))
   return items
 }
-export const projects=file=>file.modules?.map(m=>m.q)??[file]
 const extendible=(q,file)=>!q.family&&!isHanging(q)&&!openCase(q.builtin)&&(q.base||!file.modules)
 const variable=q=>!q.family&&!q.builtin&&!q.sliding
 export const canExtend=file=>projects(file).some(q=>extendible(q,file))

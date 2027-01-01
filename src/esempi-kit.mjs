@@ -1,6 +1,10 @@
-import {newProject,tableProject,readProject,design} from './mobile.js'
+import {newProject as create,tableProject,readProject,design} from './mobile.js'
+import {storico} from './finiture.js'
 import {readOrder,readFleet} from './parco.js'
 import {exportOBJ} from './scambio.js'
+
+// Esempi documentati da file: materiale storico dichiarato, così i file non cambiano.
+const newProject=k=>create(k,{},storico)
 
 // Gli OBJ delle sedi vuote, dell'assemblato e dell'esploso provengono
 // dallo stesso progetto. I fondi D8 sono volutamente non calibrati.
@@ -22,7 +26,7 @@ export async function kitExamples(write){
     await write(name+' assemblato.obj',exportOBJ(m,'assembly'))
     await write(name+' esploso.obj',exportOBJ(m,'exploded',p))
   }
-  const table=tableProject(newProject())
+  const table=tableProject(newProject(),'elle',storico)
   Object.assign(table.table,{top:'solid',boards:3,topT:36})
   await save(Object.assign(table,{method:'none',name:'Tavolo DOMINO D14',
     order:readOrder({fv:4,wide14:4}),fleet:readFleet({cap14:'brn2'})}))

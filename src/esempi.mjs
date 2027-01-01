@@ -2,7 +2,8 @@
 import {interiorExample,stackedExample,contentsExample,openerExample} from './esempi-quote.mjs'
 import {writeDetails} from './esempi-dettagli.mjs'
 import {mkdir,writeFile} from 'node:fs/promises'
-import {volumeProject,tableProject,newProject,design,dominoExample,hardwareExample,concealedExample,insetExample} from './mobile.js'
+import {volumeProject,tableProject,newProject as create,design,dominoExample,hardwareExample,concealedExample,insetExample} from './mobile.js'
+import {storico} from './finiture.js'
 import {toolExamples,toolFile} from './utensili.js'
 import {mitreOptions} from './coste.js'
 import {setHanging} from './sospensioni.js'
@@ -20,6 +21,8 @@ import {kitExamples} from './esempi-kit.mjs'
 import {mixedWardrobe,openBookcase,largeWardrobe} from './scelta-mobile.js'
 import {sideboardExample,backComparison,frontExample} from './esempi-schiena.js'
 
+// Esempi documentati da file: materiale storico dichiarato, così i file non cambiano.
+const newProject=k=>create(k,{},storico)
 const dir=new URL('../Esempi/',import.meta.url)
 await mkdir(dir,{recursive:true})
 const write=(name,data)=>writeFile(new URL(name,dir),data,'utf8')
@@ -97,10 +100,10 @@ await write('Ferramenta guide a scomparsa.csv',encodeCSV(hardwareRows(drawerMode
 
 // Esempi di geometria e di importazione. I parametri macchina e di
 // movimento stagionale vanno misurati sul banco e sulla ferramenta reale.
-const contenitore=volumeProject(newProject(),6,'top',true)
+const contenitore=volumeProject(newProject(),6,'top',true,storico)
 contenitore.name='Contenitore con coperchio'
 contenitore.mitres=['F1:V1','F1:V2','F2:V1','F2:V2','CO:fronte']
-const tavolo=tableProject(newProject(),'scatola')
+const tavolo=tableProject(newProject(),'scatola',storico)
 tavolo.name='Tavolo in massello'
 Object.assign(tavolo.table,{top:'solid',wood:'noce',joining:'lamella',fixing:'otto',feet:true})
 tavolo.mitres=mitreOptions(tavolo).map(o=>o.key)

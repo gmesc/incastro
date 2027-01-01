@@ -1,4 +1,5 @@
-import {hardwareExample,readProject} from './mobile.js'
+import {hardwareExample,readProject,newProject} from './mobile.js'
+import {storico} from './finiture.js'
 import {generateModule,configure,newKitchen,readKitchen,isWall} from './cucina.js'
 import {defaultIsland,defaultCover,resizeLinked} from './composizione.js'
 import {hingeDefaults} from './ferramenta.js'
@@ -25,7 +26,7 @@ export function backComparison(){
     {name:'Interna · rientro 15 mm',backMode:'dominoInner',back:18,backInset:15}
   ]
   k.modules=variants.map(({name,...back},i)=>{
-    const e=configure(generateModule(i===1||i===2?'drawers':'base'),{base:100,h:760,t:20,...back})
+    const e=configure(generateModule(i===1||i===2?'drawers':'base',newProject(0,{},storico)),{base:100,h:760,t:20,...back})
     e.q.name=name
     if(e.q.bays[0].doors)e.q.bays[0].hinge={...hingeDefaults(),hand:i===0?'sx':'dx',angle:90}
     return e

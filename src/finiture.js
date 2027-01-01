@@ -10,6 +10,19 @@ export const mats={
   bianco:['Nobilitato bianco','#f5f3ee',false],
   mdf:['MDF grezzo','#bf9567',false]
 }
+// Materiale e spessore con cui nasce ogni mobile nuovo. È una costante del
+// programma: i file salvati portano i propri valori e non la leggono mai.
+export const predefinito=Object.freeze({mat:'betulla',t:18})
+// Valori delle prime versioni. Li chiedono in modo esplicito gli esempi
+// documentati da file, che devono continuare a uscire uguali.
+export const storico=Object.freeze({mat:'rovere',t:20})
+// Spessori di listino in mm, per materiale. Un materiale senza elenco non
+// propone nulla: resta il campo libero.
+// lista provvisoria: sostituire con quella dell'utente
+export const spessori={betulla:[4,6.5,9,12,15,18,21,24,27,30]}
+// La scocca accetta da 8 a 50 mm (validate); le schiene leggere arrivano a 12.
+export const spessoriScocca=mat=>(spessori[mat]||[]).filter(t=>t>=8&&t<=50)
+export const spessoriSchiena=mat=>(spessori[mat]||[]).filter(t=>t<=12)
 
 // Nomi della gamma MDF-Color Valchromat nel listino svizzero Steiner,
 // aprile 2026. Le tinte sRGB sono simulazioni, non campioni colorimetrici.

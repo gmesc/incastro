@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {design,dominoExample,newProject,round} from '../src/mobile.js'
+import {design,dominoExample,round} from '../src/mobile.js'
+import {newProject} from './storico.js'
 import {faceCamera,profileCut,removeRect,sectionAt,sectionStops} from '../src/sezione.js'
 
 const area=([x,y,X,Y])=>(X-x)*(Y-y)

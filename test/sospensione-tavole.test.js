@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {assemble,batchDrawings,generateModule,newKitchen} from '../src/cucina.js'
-import {design,newProject,validate} from '../src/mobile.js'
+import {design,validate} from '../src/mobile.js'
+import {newProject} from './storico.js'
 import {hangingDefaults} from '../src/sospensioni.js'
 import {drawingBook,pageSVG,standaloneDrawings} from '../src/tavole.js'
 

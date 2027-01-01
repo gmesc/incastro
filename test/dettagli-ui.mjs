@@ -2,7 +2,8 @@ import {chromium} from 'playwright'
 import {pathToFileURL} from 'node:url'
 import {workbench} from './avvio-ui.mjs'
 import assert from 'node:assert/strict'
-import {newProject,hardwareExample} from '../src/mobile.js'
+import {hardwareExample} from '../src/mobile.js'
+import {newProject} from './storico.js'
 import {initialDetail} from '../src/dettagli.js'
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--disable-background-networking','--disable-sync','--enable-unsafe-swiftshader']})
 const page=await browser.newPage({offline:true,viewport:{width:1360,height:845}})

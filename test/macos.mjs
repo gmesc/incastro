@@ -1,6 +1,6 @@
 import {samplePage} from './importazione.mjs'
 import {mkdtemp,copyFile,readFile,readdir,writeFile} from 'node:fs/promises'
-import {newProject} from '../src/mobile.js'
+import {newProject} from './storico.js'
 import {tmpdir} from 'node:os'
 import {join,resolve} from 'node:path'
 import {spawnSync} from 'node:child_process'

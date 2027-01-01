@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {newProject,volumeProject,tableProject,design} from '../src/mobile.js'
+import {volumeProject,tableProject,design} from '../src/mobile.js'
+import {newProject} from './storico.js'
 import {sectionFrame,sliceModel,cutFeature} from '../src/viste.js'
 import {drawingBook,pageSVG} from '../src/tavole.js'
 

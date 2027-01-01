@@ -1,4 +1,5 @@
 import {newProject,hardwareExample,design} from './mobile.js'
+import {storico} from './finiture.js'
 import {assemble,kitchenExample} from './cucina.js'
 import {groupKeys,planHandles} from './gruppi-prese.js'
 import {anchors} from './posizione-prese.js'
@@ -7,7 +8,7 @@ import {drawingBook,standaloneDrawings} from './tavole.js'
 import {initialDetail as detail} from './dettagli.js'
 
 export function detailExamples(){
-  const madia=hardwareExample(),library=newProject()
+  const madia=hardwareExample(),library=newProject(0,{},storico)
   madia.name='Madia con presa condivisa'
   madia.details=[
     {...detail('circle','A2.1|A2.2'),diam:92,shift:6,y:260},

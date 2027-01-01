@@ -176,6 +176,16 @@
 .puModule span{display:grid;gap:2px;font-weight:570;overflow-wrap:anywhere}
 .puModule small{font-size:13.5px;font-weight:430;color:var(--sub)}
 .puWidths{display:flex;flex-wrap:wrap;gap:6px}
+/* Spessori di listino: quattro per riga, alla stessa altezza, quello del progetto premuto. */
+.puSheets{display:grid;gap:5px;min-width:0}
+.puSheets>p{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0;font-size:13.5px;font-weight:540;line-height:1.3;color:var(--sub)}
+.puSheets>p small{font-size:13px;font-weight:430}
+.puSheets>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:1fr;gap:6px}
+#percorso .puSheets .decisionCmd{display:grid;align-content:center;justify-items:center;gap:1px;width:100%;min-block-size:40px;padding:5px 4px;color:var(--ink);text-align:center}
+#percorso .puSheets .decisionCmd[aria-pressed=true]{color:var(--on-active)}
+.puSheets b{font-size:15.5px;font-weight:600;line-height:1.2}
+.puSheets button small{font-size:12px;font-weight:430;line-height:1.15;color:var(--sub);overflow-wrap:anywhere}
+@media(pointer:coarse){#percorso .puSheets .decisionCmd{min-block-size:44px}}
 .puPairs{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .puPairs li{display:grid;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
 .puPairs li:is(:hover,:focus-within){border-color:var(--active-border);background:var(--hover)}

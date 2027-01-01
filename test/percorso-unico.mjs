@@ -3,7 +3,7 @@ import {chromium} from 'playwright'
 import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
 import assert from 'node:assert/strict'
-import {newProject} from '../src/mobile.js'
+import {newProject} from './storico.js'
 import {plinthDefaults,supportDefaults} from '../src/rinforzi.js'
 const browser=await chromium.launch({channel:'chrome',headless:true})
 const context=await browser.newContext({viewport:{width:1440,height:900},offline:true,locale:'it-IT'})
@@ -137,11 +137,89 @@ await test('ruote: libreria e ritorno senza residui',async()=>{
   assert.equal(await $(root+'.puRail em:visible').count(),0)
 })
 await section('scocca','material')
+// Materiale predefinito e spessori di listino: il mobile nasce in betulla 18 mm.
+const sheets=s=>$(root+'[data-step-id='+s+'] .puSheets')
+const sheetNames=s=>sheets(s).locator('button').evaluateAll(l=>l.map(b=>b.querySelector('b').textContent+(b.getAttribute('aria-pressed')==='true'?'*':'')+(b.querySelector('small')?' '+b.querySelector('small').textContent:'')))
+const label=k=>field(k).evaluate(e=>e.closest('label').querySelector('span').textContent)
+await test('materiale predefinito: betulla 18 mm con gli spessori di listino',async()=>{
+  const q=await project()
+  assert.deepEqual([q.mat,q.t,q.grain],['betulla',18,true])
+  assert.match(await $(root+'[data-fold=material]').innerText(),/Materiale e spessore\s+Multistrato di betulla · 18 mm/)
+  assert.deepEqual(await sheetNames('material'),['9 senza DOMINO','12 senza DOMINO','15','18*','21','24','27','30'])
+  assert.equal(await page.getByRole('group',{name:'Spessori di listino mm',exact:true}).count(),1)
+  assert.equal(await label('t'),'Altro spessore');assert.equal(await field('t').inputValue(),'18')
+  for(const b of await sheets('material').locator('button').all())assert.ok((await b.boundingBox()).height>=40)
+})
+await tryOnce('spessore di listino: un clic, un passaggio',()=>sheets('material').locator('[data-value="t:21"]').click(),async q=>{
+  assert.equal(q.t,21)
+  assert.deepEqual((await sheetNames('material')).filter(n=>n.includes('*')),['21*'])
+  assert.equal(await field('t').inputValue(),'21')
+})
+await test('spessore misurato: fuori listino, e sotto i 18 mm il 4 × 20 è da verificare',async()=>{
+  const before=await project()
+  await set('t','17,6')
+  assert.equal((await project()).t,17.6)
+  assert.deepEqual((await sheetNames('material')).filter(n=>n.includes('*')),[])
+  assert.match(await $(root+'[data-step-id=material]').innerText(),/17,6 mm non è uno spessore di listino del multistrato di betulla\./)
+  const mark=$(root+'[data-phase=scocca] em')
+  assert.equal(await mark.innerText(),'1');assert.equal(await mark.getAttribute('data-level'),'check')
+  await section('verifica','controlli')
+  const row=$(root+'[data-step-id=controlli] .puProblems[data-level=check] li').filter({hasText:'Con meno di 18 mm reali'})
+  assert.equal(await row.count(),1)
+  assert.match(await row.innerText(),/^Con meno di 18 mm reali il DOMINO da 6 non entra: i giunti passano al 4 × 20\. Misura il foglio prima di fresare\.\s+Vai a Scocca › Materiale e spessore$/)
+  await row.locator('[data-go]').click()
+  assert.equal(await current(),'scocca')
+  assert.match(await $(root+'[data-step-id=material] .puStepAlert').innerText(),/^Con meno di 18 mm reali/)
+  // Anche il campo libero vale un passaggio. Tornando a 18 mm l'avviso sparisce.
+  await undo()
+  assert.deepEqual(await project(),before)
+  await sheets('material').locator('[data-value="t:18"]').click()
+  assert.equal((await project()).t,18)
+  assert.equal(await $(root+'.puRail em:visible').count(),0)
+  assert.doesNotMatch(await $(root+'[data-step-id=material]').innerText(),/non è uno spessore di listino/)
+})
+await test('materiale senza listino: la fila sparisce e lo spessore resta',async()=>{
+  const before=await project()
+  await set('mat','rovere')
+  const q=await project()
+  assert.equal(q.mat,'rovere');assert.equal(q.t,before.t)
+  assert.equal(await sheets('material').count(),0)
+  assert.equal(await label('t'),'Spessore scocca')
+  await undo()
+  assert.deepEqual(await project(),before)
+  assert.equal(await sheets('material').count(),1)
+})
+await test('spessori di listino a 1024 e a 390: i pulsanti restano nel pannello',async()=>{
+  for(const size of [{width:1024,height:768},{width:390,height:844}]){
+    await page.setViewportSize(size)
+    const out=await page.evaluate(()=>{
+      const panel=document.querySelector('#percorso .puPanel').getBoundingClientRect()
+      return [...document.querySelectorAll('#percorso .puSheets button')].map(b=>b.getBoundingClientRect()).filter(r=>r.left<panel.left-.5||r.right>panel.right+.5||r.width<44).length
+    })
+    assert.equal(out,0,size.width+' px')
+  }
+  await page.setViewportSize({width:1440,height:900})
+})
 await tryOnce('materiale',()=>set('mat','noce'),q=>assert.equal(q.mat,'noce'))
 await tryOnce('spessore',()=>set('t',19),q=>assert.equal(q.t,19))
 await section('scocca','case')
 await tryOnce('cielo',()=>set('topFit','cover'),q=>assert.equal(q.topFit,'cover'))
 await section('scocca','smart')
+await test('schiena: spessori di listino solo dove il materiale li ha',async()=>{
+  // A questo punto il mobile è in noce, che non ha un elenco.
+  assert.equal((await project()).mat,'noce')
+  assert.equal(await sheets('smart').count(),0)
+  assert.equal(await label('back'),'Spessore schiena')
+})
+await section('scocca','material')
+await set('mat','betulla')
+await section('scocca','smart')
+await tryOnce('spessore della schiena di listino: un clic, un passaggio',()=>sheets('smart').locator('[data-value="back:6.5"]').click(),async q=>{
+  assert.equal(q.back,6.5)
+  assert.deepEqual(await sheetNames('smart'),['4','6,5*','9','12'])
+  assert.equal(await page.getByRole('group',{name:'Spessori di listino per la schiena mm',exact:true}).count(),1)
+  assert.equal(await field('back').inputValue(),'6,5')
+})
 await tryOnce('senza schiena',()=>set('backMode','none'),q=>assert.equal(q.back,0))
 await test('schiena DOMINO: bozza incompleta trattenuta',async()=>{
   const q=await project()
@@ -583,6 +661,28 @@ await test('vista del conflitto da tastiera: alla chiusura il fuoco torna a «Mo
     assert.equal(await $('#host .conflict-bar').count(),0)
     assert.deepEqual(await page.evaluate(()=>[document.activeElement.dataset.act,document.activeElement.dataset.spot]),['showConflict','0'])
   }
+})
+// Il predefinito vale per i mobili nuovi: un file aperto resta com'è, un modello del catalogo nasce in betulla 18.
+await test('catalogo: un esempio si apre in betulla 18 mm e il mobile di prima resta in cronologia',async()=>{
+  await load({...newProject(),name:'Rovere di prima'})
+  const before=await project()
+  assert.deepEqual([before.mat,before.t],['rovere',20])
+  await section('scocca','material')
+  assert.match(await $(root+'[data-fold=material]').innerText(),/Rovere naturale · 20 mm/)
+  await $('#file').click()
+  await $('#chooseMobile [data-family=cabinet]').click()
+  await $('#chooseMobile [data-item=hardware]').click()
+  await $('#chooseMobile [data-start=design]').click()
+  await $('#percorso').waitFor()
+  const q=await project()
+  assert.deepEqual([q.name,q.mat,q.t,q.grain],['Madia con ante e cassetti','betulla',18,true])
+  await section('scocca','material')
+  assert.match(await $(root+'[data-fold=material]').innerText(),/Multistrato di betulla · 18 mm/)
+  assert.deepEqual((await sheetNames('material')).filter(n=>n.includes('*')),['18*'])
+  await section('verifica','controlli')
+  assert.equal(await rows().count(),0)
+  await undo()
+  assert.deepEqual(await project(),before)
 })
 }
 if(all)await test('ogni modello, ogni fase: si apre senza errori',async()=>{

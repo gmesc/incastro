@@ -18,7 +18,7 @@ import {checkBackDraft,prepareGroups,groupDraft,assignCells,byLevel} from './sch
 import {smartGroups,backCells,setSmart} from './schiene-smart.js'
 import {backMap,backResult} from './schiene-ui.js'
 import {backCaption} from './ingombri.js'
-import {backPass} from './domino.js'
+import {backPass,thinStock} from './domino.js'
 import {correctionOptions} from './scheda.js'
 import {isHanging,setHanging} from './sospensioni.js'
 import {openCase,isCradle} from './incasso.js'
@@ -185,7 +185,7 @@ export const phases=[
 ]
 const words={controlli:'da risolvere da verificare avvisi problemi conflitti',fronte:'tinta colore fuga ante',moduli:'aggiungi duplica elimina riordina modulo base pensile colonna',tipoModulo:'base pensile colonna forno lavello',posizione:'spostare alzare sovrapporre quota posa terra fila retro',cover:'fascia zoccolo comune coprizoccolo scasso fianchi a terra',tops:'PT1 top isola penisola sbalzo',cutouts:'lavello piano cottura rubinetto passacavi',unione:'fianco in comune una cassa sola fondere fusione condividere pannelli integra sospensione separare',sizes:'dimensioni ingombro esterne',appoggio:'zoccolo base ruote piedini sospeso pensile fianchi a terra traverse coprizoccolo',case:'cielo fondo coperchio montaggio',smart:'schiena retro cava scanalatura',plinth:'zoccolo traverse traversi di rinforzo rientro fianchi a terra fissaggio',
   bays:'divisorio colonne larghezza',shelves:'mensola quota',bands:'mensola quota fila',separatori:'separatore verticale interni',carichi:'peso flessione carico',faces:'ante cassetti fuga posa scorrevoli',
-  hardware:'anta cassetti cerniere guide ferramenta frontali',handles:'maniglia pomolo presa fresata gola',apertura:'push tip-on',joints:'domino tasselli serraggio',coste:'coste 45 gradi',accessori:'passacavi asta code di rondine denti',material:'legno essenza vena colore'}
+  hardware:'anta cassetti cerniere guide ferramenta frontali',handles:'maniglia pomolo presa fresata gola',apertura:'push tip-on',joints:'domino tasselli serraggio',coste:'coste 45 gradi',accessori:'passacavi asta code di rondine denti',material:'legno essenza vena colore spessore scocca listino multistrato betulla'}
 const homes=Object.fromEntries(phases.flatMap(p=>p.steps.map(s=>[s.id,p.id])))
 const places={sizes:['ingombro','sizes'],material:['scocca','material'],build:['scocca','case'],bays:['interni','bays'],shelves:['interni','shelves'],inside:['interni','separatori'],parts:['verifica','riepilogo'],structure:['ingombro','sizes'],front:['frontali','hardware'],kPosition:['ingombro','posizione'],kWorktop:['scocca','tops'],kIsland:['scocca','tops'],kCovers:['scocca','cover']}
 
@@ -217,6 +217,9 @@ function problems(ctx,items=[]){
     for(const t of m.issues||[])if(!m.smart?.issues?.includes(t)&&!shown.has(t.split(/Rivedi|Prova/)[0]))add(m.clashes?.length?'verifica':'giunti',m.clashes?.length?'clearance':'joints',t)
     // Un giunto senza posto per il DOMINO resta senza fissaggio: sullo zoccolo si risolve alzandolo o cambiando fissaggio lì.
     for(const t of m.alerts||[])if(/insufficiente per il DOMINO/.test(t))add(...(/\bZL?\d/.test(t)&&plinthStep(q)?['scocca','plinth']:['giunti','joints']),t)
+    // Un foglio «da 18» sotto misura cambia tassello da solo: si verifica col calibro, non si blocca.
+    const thin=thinStock(q,m)
+    if(thin)list.push({phase:'scocca',step:'material',text:(combined?u.id+' · ':'')+thin,link:'',index:u.index,level:'check'})
     // Le quote a mano restano valide, ma sotto la regola: si verifica, non si blocca.
     for(const t of m.alerts||[])if(/quote manuali lasciano/.test(t))list.push({phase:'giunti',step:'joints',text:(combined?u.id+' · ':'')+t,link:'',index:u.index,level:'check'})
   }
@@ -537,6 +540,11 @@ export function percorsoUnico(api){
       }
       case 'floorModule':case 'stackModule':return commit(placeUnit(file,index,key==='floorModule'?'floor':'stack',ctx),'posizione')
       case 'width':return commit(draftOf(modeOf()==='shell'?'shell.w':'w',+v),'sizes')
+      // Uno spessore di listino: la stessa scrittura del campo libero, un solo passaggio.
+      case 'sheet':{
+        const at=v.lastIndexOf(':'),field=v.slice(0,at)
+        return commit(draftOf(field,+v.slice(at+1)),field==='t'?'material':'smart')
+      }
       case 'addCut':case 'removeCut':case 'centerCut':case 'baseCut':
         editCut({file,ctx,index,cut,articles:api.articles},key)
         return commit(file,'cutouts')

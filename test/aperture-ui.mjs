@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {browser,desktop,errors,launch,page,loc,click,esc,tick,project,kitchen,load,tool,label,center} from './banco-modello.mjs'
-import {newProject,design} from '../src/mobile.js'
+import {design} from '../src/mobile.js'
+import {newProject} from './storico.js'
 import {openers,openerId} from '../src/aperture.js'
 import {contentsExample,openerExample} from '../src/esempi-quote.mjs'
 

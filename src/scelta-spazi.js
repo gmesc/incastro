@@ -7,6 +7,7 @@ import {frontPlan,frontDefaults} from './posa.js'
 import {trimSides,frontZones,frontBounds,zoneAt,spaceBounds,spaceName,zoneName,setDoorHand} from './spazi.js'
 import {setDrawerFields,drawerFields,resizedCovers} from './frontali-cassetti.js'
 import {round,fmt} from './misure.js'
+import {storico} from './finiture.js'
 
 export function spaceChoices(p,i,whole=true){
   const b=p.bays[i],levels=levelsOf(p,b)
@@ -105,7 +106,7 @@ export function changeHand(p,i,j,hand){
 }
 
 export function mixedExample(current=newProject()){
-  let p=fromTemplate(1,current)
+  let p=fromTemplate(1,current,storico.t)
   Object.assign(p,{name:'Madia a spazi misti',w:1800,h:1080,d:480,base:90,mat:'betulla',handle:'bar',
     plinth:{mode:'inset',front:55,rear:20,left:32,right:32,rails:3,short:'all'},
     supports:{mode:'dividers',count:1,centers:[]}})

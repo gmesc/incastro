@@ -33,7 +33,7 @@ import {applyMitres} from './coste.js'
 import {familyData,makeFamily,tableDefaults,legTypes} from './famiglie.js'
 import {plinthLinks} from './giunti-pannelli.js'
 import {exampleRates,checkRates} from './profilo.js'
-import {mats,readFinishes,finishPart,syncProfileOrders} from './finiture.js'
+import {mats,readFinishes,finishPart,syncProfileOrders,predefinito,storico} from './finiture.js'
 export {mats} from './finiture.js'
 export const templates=[
   ['Libreria modulare',1160,1040,306,60,[2,1,2],[0,0,0]],
@@ -48,17 +48,18 @@ const workshop=()=>({
   groove:{offset:12,depth:8,clearance:.3,play:1,bit:6,relief:1},
   load:{kg:20,E:6000,rho:650,limit:2,mode:'uniform'}
 })
-export function newProject(k=0,shop={}){
+// `start` è il materiale di partenza: il predefinito per i mobili nuovi,
+// lo storico per gli esempi documentati da file.
+export function newProject(k=0,shop={},start=predefinito){
   const [name,w,h,d,base,counts,doors]=templates[k]
-  return {v:1,name,w,h,d,t:20,base,back:k===4?0:6,mat:'rovere',grain:true,...workshop(),
+  return {v:1,name,w,h,d,t:start.t,base,back:k===4?0:6,mat:start.mat,grain:mats[start.mat][2],...workshop(),
     gap:2, fixed:true, widths:[], bays:counts.map((n,i)=>({n,doors:doors[i],levels:[]})),
     count:2,margin:50, method:'domino',stock:{w:2500,h:1250,tsc:1.8,dewalt:2.8,trim:5,saw:'tsc',...cscDefaults(),...shop}}
 }
 // Conserva il profilo del laboratorio quando si parte da un altro modello.
 // Se il formato di esempio coincide con lo spessore B scambia anche i costi.
-export function fromTemplate(k,current,thickness=20){
-  const q=newProject(k,current.stock),e=current.estimate
-  q.t=thickness
+export function fromTemplate(k,current,thickness=predefinito.t,mat=predefinito.mat){
+  const q=newProject(k,current.stock,{t:thickness,mat}),e=current.estimate
   for(const name of ['tools','process','fleet','benches'])if(current[name])q[name]=structuredClone(current[name])
   if(current.groove.bit<=6+q.groove.clearance)q.groove.bit=current.groove.bit
   const {step,pitch,fit,reference,...options}=current.domino
@@ -74,30 +75,32 @@ export function fromTemplate(k,current,thickness=20){
   }
   return q
 }
-function familyBase(current,family){
-  const p=fromTemplate(4,current,20)
+function familyBase(current,family,start=predefinito){
+  const p=fromTemplate(4,current,start.t,start.mat)
   Object.assign(p,{family,bays:[{n:0,doors:0,levels:[]}],back:0,base:0,mitres:[]})
   return p
 }
-export function volumeProject(current,faces=5,opening='top',lid=false){
-  const p=familyBase(current,'volume')
+export function volumeProject(current,faces=5,opening='top',lid=false,start){
+  const p=familyBase(current,'volume',start)
   return Object.assign(p,{name:faces===4||faces===5&&opening==='bottom'?'Piedistallo':lid||faces===5?'Contenitore':'Volume chiuso',
     w:500,h:faces===4||opening==='bottom'?750:400,d:400,volume:{faces,opening,lid}})
 }
-export function tableProject(current,legs='elle'){
-  const p=familyBase(current,'table')
+export function tableProject(current,legs='elle',start){
+  const p=familyBase(current,'table',start)
   return Object.assign(p,{name:'Tavolo · '+legTypes[legs],w:1600,h:750,d:850,table:{...tableDefaults(),legs}})
 }
 // Stesso esempio per l'applicazione e per la coppia di file JSON/OBJ.
+// Gli esempi documentati da file tengono il materiale storico: è il
+// catalogo a portarli al predefinito quando si aprono da lì.
 export function dominoExample(current){
-  const p=current?fromTemplate(0,current,19):newProject()
+  const p=current?fromTemplate(0,current,19,storico.mat):newProject(0,{},storico)
   Object.assign(p,{name:'Libreria DOMINO',d:360,t:19,backMode:'groove',bottomFit:'cover'})
   p.bays=[[40,5],[null,25],[10,36]].map(loads=>({n:2,doors:0,levels:[],loads}))
   p.domino.fit='play'
   return p
 }
 export function hardwareExample(current){
-  const p=current?fromTemplate(1,current,19):newProject(1)
+  const p=current?fromTemplate(1,current,19,storico.mat):newProject(1,{},storico)
   Object.assign(p,{name:'Madia con cassetti e ante',w:1500,h:840,d:510,t:19,base:80,backMode:'groove',bottomFit:'cover',
     widths:[530],bays:[{n:0,doors:0,levels:[],drawers:{...drawerDefaults(),depth:450,length:450,heights:[290,240],
       caseN:3,boxN:3,caseHoles:[[37,0],[197,0],[389,0]],boxHoles:[[32,0],[192,0],[384,0]]}},

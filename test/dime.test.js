@@ -4,7 +4,8 @@ import {profileTemplate,articleWithProfile,shopProfile} from '../src/inventario-
 import {calibrate,mmAt,pointAt,checkDistance,templatesFor,jigFor,editJig,cutFrom,cupFrom,importDimensions} from '../src/dime-ferramenta.js'
 import {readShop,shopJSON} from '../src/shop-dati.js'
 import {parsePattern} from '../src/quoteprofilo.js'
-import {newProject,design} from '../src/mobile.js'
+import {design} from '../src/mobile.js'
+import {newProject} from './storico.js'
 import {placeHardware} from '../src/scelta-ferramenta.js'
 
 test('Una quota reale calibra sia PDF sia scansioni, senza dipendere dallo zoom o dai DPI',()=>{

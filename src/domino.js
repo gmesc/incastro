@@ -71,6 +71,11 @@ export function profiles(t,reference='center',cfg={},faceT=t){
   })
 }
 const enabled=(cfg,o)=>cfg[(cfg.machine==='xl'?'xl':'bit')+o.d]
+// Un foglio venduto «da 18» misura spesso qualche decimo in meno. Sotto i
+// 18 mm reali il 6 non rispetta 3 · Ø ≤ spessore e la scelta automatica
+// scende al 4 × 20 senza altri segnali: va detto fra le cose da verificare.
+export const thinStock=(p,m)=>p.t>17&&p.t<18&&p.domino.mode==='auto'&&m.joints?.some(j=>j.profile?.key==='4x20')?
+  'Con meno di 18 mm reali il DOMINO da 6 non entra: i giunti passano al 4 × 20. Misura il foglio prima di fresare.':''
 export const availableProfiles=(p,edgeT=p.t,faceT=edgeT)=>profiles(edgeT,p.domino.reference,p.domino,faceT).filter(o=>enabled(p.domino,o))
 
 export function correctedProfile(p,edgeT,faceT,setting){

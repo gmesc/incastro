@@ -1,7 +1,8 @@
 import {esc} from './shop-dati.js'
 import {fmt,massOf} from './misure.js'
 import {icon} from './icons.js'
-import {grid,note,extra,select,number,cmd,choice,names,alertText,kv} from './scelte-ui.js'
+import {grid,note,extra,select,number,cmd,choice,names,alertText,kv,sheets} from './scelte-ui.js'
+import {spessoriSchiena} from './finiture.js'
 import {backOptions,backHint,passOptions,passNote,dominoMode} from './schiena.js'
 import {backPass} from './domino.js'
 import {backCells,smartGroups,smartCaption} from './schiene-smart.js'
@@ -33,15 +34,19 @@ export function endChoices(q,compact=false){
 }
 const attribute=(i,active)=>'data-value="'+i+'" aria-pressed="'+(i===active)+'" style="--group:'+tint(i)+'"'
 const tint=i=>i<0?'#74828c':['#096f9f','#167457','#8657a9','#b75b27','#416c90','#975678'][i%6]
-export function backEditor(q,m,index){
-  const mode=activeBack(q),smart=mode==='smart'
+// `one` è il percorso unico: lì le schiene leggere propongono gli spessori di
+// listino del loro materiale. Una schiena interna con DOMINO è un pannello di
+// struttura e ha solo il campo.
+export function backEditor(q,m,index,one=false){
+  const mode=activeBack(q),smart=mode==='smart',light=one?spessoriSchiena(q.finishes?.S1?.mat||q.mat):[]
+  const listed=(key,val)=>sheets(key,light,val,undefined,'Spessori di listino per la schiena')
   const options=isHanging(q)?[['groove','In scanalatura']]:[...backOptions,...(allowSmart(q)?[['smart','Divisa per vani']]:[])]
   const multi=allowSmart(q)&&(q.rows?q.rows.bands.length>1:q.bays.some(b=>b.n>0))
   let html='<div class="backChoice">'+select('backMode','Montaggio',mode,options,isHanging(q))+
     (multi?cmd('mixed','DOMINO in basso, leggera in alto','title="DOMINO nella fila bassa e schiena leggera in cava sopra"','layers'):'')+'</div>'
   if(!smart){
     html+=note(backHint(mode))
-    if(mode!=='none')html+=grid(number('back','Spessore schiena',q.back,'mm','Indica spessore')+
+    if(mode!=='none')html+=(mode==='dominoInner'?'':listed('back',q.back))+grid(number('back','Spessore schiena',q.back,'mm','Indica spessore')+
       (mode==='dominoInner'?number('backInset','Rientro dal retro',q.backInset||0):''))
     if(mode==='groove')html+=grooveFields(q.groove,'groove.')
     if(dominoMode(mode)){
@@ -58,7 +63,7 @@ export function backEditor(q,m,index){
   if(!group)return html
   const g=group
   html+=grid(select(key+'kind','Giunzione',g.kind,smartTypes)+select(key+'layout','Suddivisione',g.layout,smartLayout))+
-    grid(number(key+'t','Spessore schiena',g.t,'mm','Indica spessore')+(g.kind!=='groove'?number(key+'inset','Rientro dal retro',g.inset||0):''))
+    (g.kind==='domino'?'':listed(key+'t',g.t))+grid(number(key+'t','Spessore schiena',g.t,'mm','Indica spessore')+(g.kind!=='groove'?number(key+'inset','Rientro dal retro',g.inset||0):''))
   if(g.kind==='groove')html+=grooveFields(g.groove,key+'groove.')
   if(g.kind==='domino')html+=note(g.layout==='cells'?'I tasselli sono automatici sui quattro lati di ogni pannello.':
     'DOMINO automatici sul perimetro e sugli appoggi intermedi. Con rientro zero la schiena è a filo.')

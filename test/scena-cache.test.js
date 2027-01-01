@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {newProject,design} from '../src/mobile.js'
+import {design} from '../src/mobile.js'
+import {newProject} from './storico.js'
 import {panelCache} from '../src/engine/panels.js'
 import {allPockets} from '../src/ferramenta.js'
 

@@ -4,7 +4,7 @@ import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
 import assert from 'node:assert/strict'
 import {kitchenExample,generateModule,newKitchen} from '../src/cucina.js'
-import {newProject} from '../src/mobile.js'
+import {newProject} from './storico.js'
 import {defaultCover} from '../src/composizione.js'
 import {setHanging} from '../src/sospensioni.js'
 import {patterns,makePattern} from '../src/modelli-modulari.js'
@@ -220,6 +220,12 @@ await test('lo schema di prima non riporta il vecchio materiale',async()=>{
   await section('scocca','material');await set('mat','mdf')
   await section('tipo','concept');await cmd('concept','columns').catch(()=>$(root+'[data-do=concept][aria-pressed=false]').click())
   const {q}=(await file()).modules[0];assert.equal(q.mat,'mdf');assert.ok(!q.rows)
+})
+await fresh('Listino',k=>{for(const a of k.modules)a.q.mat='betulla'});await pick(1);await section('scocca','material')
+await once('spessore di listino in una composizione: un clic, un passaggio, il solo modulo scelto',()=>cmd('sheet','t:21'),async after=>{
+  assert.deepEqual(after.modules.map(a=>a.q.t),[18,21,18,18,18])
+  assert.equal(await $(root+'[data-step-id=material] .puSheets [aria-pressed=true] b').innerText(),'21')
+  assert.equal(await field('t').inputValue(),'21')
 })
 await test('ingombro totale: scelta conservata cambiando modulo',async()=>{
   await fresh('Ingombro');await section('ingombro','sizes');await set('measure','outer')

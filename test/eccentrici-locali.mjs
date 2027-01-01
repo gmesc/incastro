@@ -1,4 +1,4 @@
-import {newProject} from '../src/mobile.js'
+import {newProject} from './storico.js'
 import {newKitchen,readKitchen} from '../src/cucina.js'
 import {setFastening} from '../src/serraggio.js'
 export function stackWithCams(){

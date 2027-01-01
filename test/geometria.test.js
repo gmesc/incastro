@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {EdgesGeometry, Mesh, Raycaster, Vector3} from 'three'
 import {grooveGeometry} from '../src/geometria.js'
-import {newProject,design} from '../src/mobile.js'
+import {design} from '../src/mobile.js'
+import {newProject} from './storico.js'
 
 const groove={offset:12.5,width:6.3,depth:5.8}
 const near=(a,b,tol=1e-4)=>assert.ok(Math.abs(a-b)<tol,`${a} ≠ ${b}`)

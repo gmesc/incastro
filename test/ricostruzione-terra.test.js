@@ -1,11 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {newProject,design} from '../src/mobile.js'
+import {design} from '../src/mobile.js'
+import {newProject} from './storico.js'
 import {exportOBJ} from '../src/scambio.js'
 import {readReference} from '../src/riferimento.js'
 import {recognize} from '../src/riconoscimento.js'
 
-async function rebuild(m,source){
+async function rebuild(m,source=newProject()){
   const obj=exportOBJ(m).replace(/^o .+$/gm,'')
   return recognize(await readReference(new File([obj],'pezzi.obj')),{},source)
 }

@@ -2,7 +2,8 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {archive,historyKey,unwrap} from '../src/runtime/archive.js'
 import {createStorage} from '../src/runtime/storage.js'
-import {newProject,readProject} from '../src/mobile.js'
+import {readProject} from '../src/mobile.js'
+import {newProject} from './storico.js'
 import {newKitchen,readKitchen} from '../src/cucina.js'
 
 function memory(){

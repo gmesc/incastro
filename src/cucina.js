@@ -16,6 +16,7 @@ import {annotateGrain,readMatching} from './venatura.js'
 import {addWorktops,readTops,cutFor} from './piani.js'
 import {builtins,builtinDefaults,chooseBuiltin,readBuiltin} from './incasso.js'
 import {newProject,fromTemplate,design,readProject,stockOf,validate,mats,fmt,round,resizeWidths,resizeShelves} from './mobile.js'
+import {storico} from './finiture.js'
 import {isHanging} from './sospensioni.js'
 import {setBackMode,pinConflicts} from './schiena.js'
 import {plan} from './tagli.js'
@@ -68,11 +69,13 @@ export function generateModule(type,current=newProject()){
   return {type,space:0,q:validate(q)}
 }
 export const newKitchen=p=>({format:'incastro-cucina',version:1,name:'La mia cucina',level:1440,modules:[generateModule('base',p)]})
+// Esempi documentati da file: i moduli nascono con il materiale storico.
+const documented=type=>generateModule(type,newProject(0,{},storico))
 export function kitchenExample(){
   const file=newKitchen()
   file.name='Cucina lineare'
   file.modules=[['base',600],['base',800],['tall',600],['wall',600],['wall',800]].map(([type,w])=>
-    configure(generateModule(type),{w,doors:w>600?2:1}))
+    configure(documented(type),{w,doors:w>600?2:1}))
   return file
 }
 export const moduleCode=i=>'M'+String(i+1).padStart(2,'0')
@@ -451,7 +454,7 @@ export function kitchenRows(result){
 // build senza Shop. Le dime vanno sempre confermate dall'utilizzatore.
 export function equippedKitchen(articles=[]){
   const choose=(type,code)=>{
-    const unit=generateModule(type)
+    const unit=documented(type)
     const article=articles.find(o=>o.code===code&&unit.q.builtin.kind===o.raw.categoria_incastro)
     return article?configure(unit,{article}):unit
   }

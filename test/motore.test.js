@@ -22,7 +22,8 @@ test('Motore C++ · gioco, tangenza e penetrazione tra pannelli, anche a 45°',a
 })
 
 import {BoxGeometry,EdgesGeometry} from 'three'
-import {newProject,design,hardwareExample} from '../src/mobile.js'
+import {design,hardwareExample} from '../src/mobile.js'
+import {newProject} from './storico.js'
 import {machinedGeometry} from '../src/incastri.js'
 import {allPockets} from '../src/ferramenta.js'
 test('Spigoli tecnici · solo 12 linee su un parallelepipedo, contorni dei fori uguali al riferimento',async()=>{
