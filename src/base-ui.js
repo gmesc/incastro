@@ -29,11 +29,11 @@ export function baseFields(p,ui,k){
   if(p.builtin?.kind==='dishwasher')return module+section('Vano libero',height)
   return module+section('Appoggio',toggle(key+'hasBase','Con zoccolo',!!p.base)+
     (p.base?height+plinthControl(p,toggle,key)+plinthFields(p,ui,key):''))+
-    (p.base?section('Rinforzi interni',supportFields(p,ui,key))+
+    (p.base?section('Traversi di rinforzo',supportFields(p,ui,key))+
       section('Giunzioni',(p.method==='domino'?toggle(key+'baseDomino','DOMINO nello zoccolo',p.baseDomino!==false)+
-        (!p.floorSides&&p.baseDomino!==false?toggle(key+'baseToBottom',p.plinth?.rails===1?'Giunta Z1 al fondo':'Giunta Z1 e Z2 al fondo',!!p.baseToBottom):''):'<p class="note">Giunti DOMINO disattivati.</p>')+
+        (!p.floorSides&&p.baseDomino!==false?toggle(key+'baseToBottom',p.plinth?.rails===1?'Fissa la traversa al fondo':'Fissa le traverse al fondo',!!p.baseToBottom):''):'<p class="note">Giunti DOMINO disattivati.</p>')+
         (!p.floorSides&&!p.builtin?act(key?'kEditEdges':'editEdges','Scegli i lati a 45°','edit','link'):''))+
-      (k?section('Coprizoccolo',act('kCovers','Regola le fasce comuni','layers','outline')):''):'')
+      (k?section('Coprizoccolo',act('kCovers','Regola il coprizoccolo','layers','outline')):''):'')
 }
 
 // Vista da sotto, con il fronte in basso. I rettangoli derivano dai

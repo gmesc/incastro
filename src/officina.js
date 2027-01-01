@@ -18,11 +18,11 @@ const fitOptions=[['between','Tra i fianchi'],['cover','A tutta larghezza']]
 const nice=v=>v>0&&v<.001?'&lt; 0,001':fmt(v)
 export function plinthControl(p,toggle,prefix=''){
   const on=floorSides(p)
-  const note=!p.base?'Imposta l’altezza dello zoccolo per prolungare i fianchi.':
-    p.plinth?.rails===1?(on?'La traversa entra tra i due fianchi estesi.':'Zoccolo indipendente a H con due lati e una traversa centrale.'):
-    on?'Fondo tra i fianchi a '+fmt(p.base)+' mm dal pavimento. Z1 e Z2 lunghi '+fmt(p.w-2*p.t)+' mm.':
+  const note=!p.base?'Imposta l’altezza dello zoccolo per portare i fianchi a terra.':
+    p.plinth?.rails===1?(on?'La traversa entra tra i due fianchi a terra.':'Zoccolo indipendente a H con due lati e una traversa centrale.'):
+    on?'Fondo tra i fianchi a '+fmt(p.base)+' mm da terra. Traverse Z1 e Z2 lunghe '+fmt(p.w-2*p.t)+' mm.':
     'Zoccolo con quattro pezzi perimetrali. Inserisci 0 per escluderlo.'
-  return toggle(prefix+'floorSides','Fianchi estesi',on,!p.base)+'<p class="note">'+note+'</p>'
+  return toggle(prefix+'floorSides','Fianchi a terra',on,!p.base)+'<p class="note">'+note+'</p>'
 }
 export const floorBottomLabel='<div class="line"><span>Fondo B1</span><span>Tra i fianchi</span></div>'
 export const sectionFit=(top,bottom,floor=false)=>{

@@ -105,10 +105,10 @@ export function baseFields(q,edit=false){
   return (edit?'':step(3,'Zoccolo e appoggi'))+'<div class="setupGrid">'+
     select('plinth','Tipo',q.base?z.mode:'none',[['none','Senza zoccolo'],['flush','A filo'],['inset','Rientrante']],2)+
     number('base','Altezza',q.base||z.lastHeight||80,2)+
-    select('floorSides','Fianchi',q.floorSides?1:0,[[0,'Sopra lo zoccolo'],[1,'Fino a terra']],2)+
-    select('rails','Fasce lunghe',z.rails,range(2,6).map(([n])=>[n,n===2?'2 esterne':'2 + '+(n-2)+(n===3?' interna':' interne')]),2)+
+    select('floorSides','Fianchi',q.floorSides?1:0,[[0,'Sopra lo zoccolo'],[1,'Fianchi a terra']],2)+
+    select('rails','Traverse',z.rails,range(2,6).map(([n])=>[n,n===2?'2 esterne':'2 + '+(n-2)+(n===3?' interna':' interne')]),2)+
     number('front','Fronte',z.front)+number('rear','Retro',z.rear)+number('left','Sinistra',z.left)+number('right','Destra',z.right)+
-    select('supports','Traversi corti',s?.mode||'none',supportModes,2)+
+    select('supports','Traversi di rinforzo',s?.mode||'none',supportModes,2)+
     select('short','Distribuzione',z.short,shortModes,2)+number('count','N. assi',s?.count||1,2)+
     label('Centri da sinistra · mm, separati da spazi','<input type="text" name="centers" autocomplete="off" value="'+(s?.centers?.length?s.centers.map(fmt).join(' '):fmt(q.w/2))+'">',4)+
     '</div><p data-insets>Rientri dai bordi della cassa, escluse ante e schiena applicata.</p>'

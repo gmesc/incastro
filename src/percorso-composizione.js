@@ -181,6 +181,8 @@ export function editFile(file,index,key,value,{ctx,cut,articles,bay=0,space=0,mo
     case 'cover':
       file.cover??=defaultCover('none')
       file.cover[a]=value
+      // Una scelta esplicita sostituisce quella tenuta in memoria per il ritorno allo zoccolo.
+      if(a==='mode')delete file.cover.wide
       return file
     case 'top':{
       const top=file.tops[+a]

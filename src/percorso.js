@@ -68,20 +68,20 @@ export function assemblyGuide(ctx){
       continue
     }
     if(m.sharedFrames){
-      take(role('base'),'Traverse dello zoccolo','Prova le traverse tra le sponde e verifica i fissaggi prima del coprizoccolo.',front)
+      take(role('base'),'Traverse dello zoccolo','Prova le traverse tra i fianchi e verifica i fissaggi prima del coprizoccolo.',front)
     }else if(dominoMode(q.backMode)){
       for(const s of caseSteps(q,local))add(id,parts.filter(o=>s.ids.includes(name(o))),s.title,s.text,s.dir)
     }else{
       if(!q.floorSides){
         take(o=>name(o)==='Z1','Prepara lo zoccolo','Identifica il fronte. '+plinthSummary(q),front)
-        take(o=>o.role==='base'&&(o.kind==='T'||o.innerRail),'Traversi dello zoccolo',q.plinth?.rails===1?'Accosta i lati alle estremità della traversa centrale.':'Allinea i traversi e gli eventuali rinforzi alle sedi delle fasce lunghe.',back)
-        take(o=>name(o)==='Z2','Chiudi lo zoccolo','Prova la fascia posteriore e verifica le diagonali del telaio.',back)
+        take(o=>o.role==='base'&&(o.kind==='T'||o.innerRail),'Traversi dello zoccolo',q.plinth?.rails===1?'Accosta i lati alle estremità della traversa centrale.':'Allinea i lati e gli eventuali traversi di rinforzo alle sedi delle traverse.',back)
+        take(o=>name(o)==='Z2','Chiudi lo zoccolo','Prova la traversa posteriore e verifica le diagonali del telaio.',back)
       }
       take(role('bottom'),'Posiziona il fondo',q.floorSides?'Il fondo entra tra i fianchi a quota '+fmt(q.base)+' mm.':
         local.joints.some(j=>j.family==='plinth'&&j.face==='B1')?'Verifica le mortase sotto B1 in corrispondenza dei DOMINO di '+(q.plinth?.rails===1?'Z1.':'Z1 e Z2.'):'Rispetta la faccia interna e il riferimento frontale.',[0,-1,0])
       if(parts.some(o=>o.bottomRail))preassemble(parts.find(role('bottom')))
       take(o=>name(o)==='F1','Fianco di riferimento','Verifica il verso della cava e prova gli accoppiamenti del fondo.',[-1,0,0])
-      if(q.floorSides)take(role('base'),'Zoccolo tra i fianchi','Posa le fasce a partire dal fianco di riferimento e abbina i rinforzi prima di chiudere il secondo fianco. '+plinthSummary(q),right)
+      if(q.floorSides)take(role('base'),'Traverse tra i fianchi','Posa le traverse a partire dal fianco di riferimento e abbina i traversi di rinforzo prima di chiudere il secondo fianco. '+plinthSummary(q),right)
       if(q.rows){
         for(const step of rowSteps(q,local))take(o=>step.ids.includes(name(o)),step.title,step.text,step.dir)
       }else for(let i=0;i<q.bays.length;i++){

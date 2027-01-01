@@ -10,7 +10,7 @@ const info=(o,s,text,cuts=[],tool='bench')=>operation(o,s,text,cuts,tool)
 
 function wheels(s,o,p,m){
   const [W,t,D]=o.size,{diam:d,inset:i,total:h}=s
-  ensure(!isHanging(p)&&!p.floorSides&&p.base===h,'Fondo e gruppo ruota devono essere alla stessa quota. Disattiva fianchi a terra e sospensioni.')
+  ensure(!isHanging(p)&&!p.floorSides&&p.base===h,'Fondo e gruppo ruota devono essere alla stessa quota. Togli Fianchi a terra e la sospensione.')
   if(s.model)return industrialWheels(s,o,m)
   ensure(h>=d+16&&Math.min(W,D)>2*i+62&&i>=d/2&&s.bore<=8&&t>=10,'Verifica altezza del gruppo, diametro, prefori e rientro delle ruote.')
   const pilot=Math.min(12,t-5)

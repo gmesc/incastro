@@ -114,7 +114,7 @@ export function kitchenBook(result){
     blocks.push('<div class="sp-title"><h2>Composizione · '+size(model.coverExcess?{...view,...model.coverExcess}:view)+'</h2><span>'+units.length+' moduli · '+model.parts.length+' pannelli · '+layout.sheets.length+' fogli</span></div>'+
       '<p>Ingombro comprensivo di frontali, schiene, zoccoli e piani presenti. X da sinistra, Y dal pavimento, Z dal retro. Le file posteriori sono ruotate di 180°. Esclusi staffe e accessori sporgenti.</p>'+
       (model.coverExcess?'<p>'+esc(model.coverExcess.text)+' Quote riferite all’origine dei moduli e dei piani.</p>':'')+
-      (floor.length?'<p>Fianchi a pavimento, fondo interno · '+esc(floor.join(', '))+'</p>':'')+
+      (floor.length?'<p>Fianchi a terra, fondo interno · '+esc(floor.join(', '))+'</p>':'')+
       table(['Modulo','Ingombro L × H × P','X','Y','Z','Pezzi','DOMINO','Cave','Fori',...(result.model.notches.length?['Scassi']:[])],group.map(u=>[u.id+(u.side==='rear'?' retro':''),size(u.q),fmt(u.x),fmt(u.y),fmt(u.z||0),u.model.parts.length,u.model.issues.length?'Sospesi':(u.sharedTenons??u.model.tenons.length),u.model.parts.filter(p=>p.groove).length,u.model.hardwareIssues.length?'Sospesi':u.model.holes.length,...(result.model.notches.length?[u.model.hardwareIssues.length?'Sospesi':u.model.notches.length]:[])]))+
       (model.sharedFrames?'<p>File DOMINO numerate sull’insieme. I passanti RP e i montanti MP sono pezzi unici. Ogni tassello è contato una sola volta.</p>':
         '<p>Il prefisso del pezzo identifica il modulo. Il numero della fila DOMINO è locale al modulo. Controlla ancoraggi, interferenze e giochi prima di lavorare.</p>')+
@@ -153,8 +153,8 @@ export function kitchenBook(result){
       const braces=u.model.parts.filter(o=>o.support)
       return [u.id,braces.length,braces.map(o=>o.id+' · '+fmt(o.centerX)).join(' / ')]
     })
-    blocks.push('<div class="sp-title"><h2>Supporti interni dello zoccolo</h2><span>Quote locali · mm</span></div>'+
-      '<p>Parti dal bordo esterno sinistro di ogni mobile. I supporti collegano le fasce lunghe sotto il fondo B1.</p>'+
+    blocks.push('<div class="sp-title"><h2>Traversi di rinforzo dello zoccolo</h2><span>Quote locali · mm</span></div>'+
+      '<p>Parti dal bordo esterno sinistro di ogni mobile. I traversi di rinforzo collegano le traverse sotto il fondo B1.</p>'+
       table(['Modulo','Pezzi','Assi da sinistra'],rows))
   }
   const sheets=new Map()

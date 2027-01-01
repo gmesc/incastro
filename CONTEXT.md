@@ -58,7 +58,7 @@ Telaio di appoggio della cassa. Z1 e Z2 sono le fasce anteriore e posteriore. Z3
 
 **Zoccolo a H**
 
-Una traversa centrale Z1 parallela al fronte unisce i due lati dello zoccolo. Con i fianchi estesi fino a terra, questi sostituiscono i due lati.
+Una traversa centrale Z1 parallela al fronte unisce i due lati dello zoccolo. Con i fianchi a terra, questi sostituiscono i due lati.
 
 **Rientro della traversa posteriore**
 

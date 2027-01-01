@@ -35,6 +35,10 @@ import {editFile,settle,sharedTargets,keepShell,arrangeModules,placeUnit,moduleL
   measureMode,frontDetails,hoodWall,cleatFields,hangUnit,hasFrontDetails,isWallUnit,raised,lockedHeight} from './percorso-composizione.js'
 import {review} from './riepilogo.js'
 import {sharing,sharingValue} from './unione-ui.js'
+import {supportOf,supportNames,changeSupport,freeBackGroove,rearNote,coverBases,rowSupportIssue,groupNotes} from './appoggio-terra.js'
+import {plinthDefaults,plinthDimensions,railCount} from './rinforzi.js'
+import {moduleCode} from './cucina.js'
+export {supportOf,changeSupport}
 
 const copy=structuredClone
 const mm=v=>fmt(v)+' mm'
@@ -44,30 +48,35 @@ const inner=q=>!q.family&&!q.builtin
 const act=(key,label,symbol='',attr='')=>'<button type="button" class="decisionCmd" data-act="'+key+'" '+attr+'>'+(symbol?icon(symbol,16):'')+esc(label)+'</button>'
 const row=(...list)=>'<div class="puActions">'+list.filter(Boolean).join('')+'</div>'
 
-export const supportOf=q=>wheels(q)?'wheels':isHanging(q)?'hanging':!q.base?'ground':q.floorSides?'sides':'plinth'
-const supportNames={plinth:'Zoccolo',sides:'Fianchi a terra',wheels:'Ruote',hanging:'Sospeso a parete',ground:'Nessuno'}
-// Una sola scelta al posto di quattro interruttori sparsi: con zoccolo,
-// fianchi estesi, ruote e sospensione si escludono a vicenda.
-export function changeSupport(q,value,locked=false){
-  const set=wheels(q)
-  if(set){
-    q.details=q.details.filter(d=>d!==set)
-    if(!q.details.length)delete q.details
-    decide(q,'base',0,locked)
-  }
-  if(isHanging(q)&&value!=='hanging')setHanging(q,'mode','none')
-  if(value==='hanging'||value==='ground'){
-    q.floorSides=false
-    if(q.base)decide(q,'baseOn',false,locked)
-    if(value==='hanging')setHanging(q,'mode','cleat')
-  }else{
-    if(!q.base)decide(q,'baseOn',true,locked)
-    q.floorSides=value==='sides'
-  }
+const plinthStep=q=>!q.family&&q.base>0&&!wheels(q)&&q.builtin?.kind!=='dishwasher'
+const coverStep=(q,m,s)=>s.combined&&s.ctx.units.some(u=>u.q.base&&!u.y&&!u.wall&&!u.q.family&&u.q.builtin?.kind!=='dishwasher')
+const jump=(name,value,phase,step)=>'<li><span><b>'+esc(name)+'</b> '+esc(value)+'</span><button type="button" class="decisionCmd" data-go="'+phase+'" data-step="'+step+'" aria-label="'+esc(name)+': apri in Scocca">'+icon('next',16)+'Scocca</button></li>'
+// Ciò che il cambio di appoggio ha adeguato da solo, con l'alternativa a portata di mano.
+const adjusted=a=>a?'<div class="puAdjusted" role="status">'+icon('check')+'<ul>'+a.notes.map(t=>'<li>'+esc(t)+'.</li>').join('')+'</ul></div>'+
+  (a.rear?.length?row('<button type="button" class="decisionCmd" data-do="railsUnderBottom">'+icon('joint',16)+'Fissa le traverse sotto il fondo</button>'):''):''
+// Una sola scelta al posto di quattro interruttori sparsi: zoccolo, fianchi a
+// terra, ruote e sospensione si escludono a vicenda. Sotto, ciò che ne dipende.
+function supportStep({q,m,file,index,ctx,combined,adjust}){
+  const kind=supportOf(q),z=q.plinth||plinthDefaults(),d=plinthDimensions(q),s={q,m,file,index,ctx,combined}
+  const linked=combined&&file.cover&&file.cover.mode!=='none'&&['plinth','sides'].includes(kind)?coverBases(file):[]
+  const rails=kind==='sides'?['Traverse',z.rails===1?'1 centrale':z.rails+' · frontale '+(d.front?'arretrata '+mm(d.front):'a filo dei fianchi')]:
+    ['Zoccolo',railCount(q)+(z.rails===1?'':' · '+(z.mode==='flush'?'a filo della cassa':'rientro frontale '+mm(d.front)))]
+  const length=m.parts.find(o=>o.id==='Z1')?.size[0]??round(q.w-2*q.t)
+  return '<div class="puChoices">'+Object.entries(supportNames).filter(([k])=>!q.builtin||!['hanging','wheels'].includes(k)).map(([k,n])=>choice('support',k,n,'',kind===k)).join('')+'</div>'+
+    adjusted(adjust?.step==='appoggio'&&adjust)+
+    (wheels(q)?row(act('wheelLibrary','Modello e posizione delle ruote','edit')):
+      q.base?grid(number('base','Altezza dell’appoggio',q.base)+(lockedHeight(file,ctx.units[index])?'':select('keepHeight','Mantieni fissa',!!q.keepHeight,[['true','Altezza totale'],['false','Altezza cassa']]))):'')+
+    kv([['Altezza totale',mm(q.h)],['Altezza cassa',mm(round(q.h-q.base))]])+
+    (kind==='sides'?note('I fianchi sono più alti di '+mm(q.base)+' e arrivano a terra. Il fondo sta tra i fianchi, a '+mm(q.base)+' da terra. Traverse lunghe '+mm(length)+'.'):'')+
+    (linked.length>1?note('Il coprizoccolo collega le basi: Zoccolo e Fianchi a terra valgono per '+linked.map(moduleCode).join(', ')+'.'):'')+
+    (file.cover?.wide&&linked.length?note('Con i fianchi a terra il coprizoccolo è solo frontale. Tornando allo zoccolo torna «'+coverNames[file.cover.wide]+'».'):'')+
+    (plinthStep(q)&&['plinth','sides'].includes(kind)?'<ul class="puLinks">'+jump(...rails,'scocca','plinth')+(coverStep(q,m,s)?jump('Coprizoccolo',coverNames[file.cover?.mode||'none'],'scocca','cover'):'')+'</ul>':'')+
+    (kind==='hanging'&&!q.builtin?note('Con Sospeso la schiena è in scanalatura. Una schiena divisa per vani torna intera.'):'')
 }
 
 // I passi con `whole` valgono per tutta la composizione, gli altri per il modulo scelto.
-const step=(id,title,{when=()=>true,value=()=>'',html=s=>renderDecision({...s,step:id}),whole=false}={})=>({id,title,when,value,html,whole})
+// Il titolo può seguire il progetto: lo stesso passo cambia nome con i fianchi a terra.
+const step=(id,title,{when=()=>true,value=()=>'',html=s=>renderDecision({...s,step:id}),whole=false}={})=>({id,title:typeof title==='function'?title:()=>title,when,value,html,whole})
 const many=(q,m,s)=>s.combined
 const underBase=a=>a.q.base>=0&&!a.rise&&!a.q.family&&!isHanging(a.q)&&a.q.h<1350
 const oneCase=q=>!q.family&&!q.builtin
@@ -104,11 +113,7 @@ export const phases=[
     step('sizes','Misure esterne',{value:q=>[q.w,q.h,q.d].map(fmt).join(' × ')+' mm',html:s=>s.combined?unitSizes(s):renderDecision({...s,step:'sizes'})}),
     step('posizione','Posizione nella composizione',{when:many,value:(q,m,s)=>placeValue(s.ctx.units[s.index]),html:unitPosition}),
     step('appoggio','Appoggio a terra',{when:(q,m,s)=>!q.family&&q.builtin?.kind!=='dishwasher'&&!isWallUnit(s.file,s.index)&&!raised(s.file,s.index),value:q=>supportNames[supportOf(q)]+(q.base?' · '+mm(q.base):''),
-      html:({q,file,index,ctx})=>'<div class="puChoices">'+Object.entries(supportNames).filter(([k])=>!q.builtin||!['hanging','wheels'].includes(k)).map(([k,n])=>choice('support',k,n,'',supportOf(q)===k)).join('')+'</div>'+
-        (wheels(q)?row(act('wheelLibrary','Modello e posizione delle ruote','edit')):
-          q.base?grid(number('base','Altezza dell’appoggio',q.base)+(lockedHeight(file,ctx.units[index])?'':select('keepHeight','Mantieni fissa',!!q.keepHeight,[['true','Altezza totale'],['false','Altezza cassa']]))):'')+
-        kv([['Altezza totale',mm(q.h)],['Altezza cassa',mm(round(q.h-q.base))]])+
-        (!isHanging(q)&&!q.builtin?note('Con Sospeso la schiena passa in scanalatura. Una schiena divisa per vani torna intera.'):'')}),
+      html:supportStep}),
     step('wall','Fissaggio a parete',{when:(q,m,s)=>oneCase(q)&&(isHanging(q)||isWallUnit(s.file,s.index)),html:()=>'<div id="flowFittings"></div>',value:q=>!isHanging(q)?'Da scegliere':q.hanging.mode==='rail'?'Binario e attaccaglie':'Listello in legno'}),
     step('cappa','Fissaggio a parete',{when:(q,m,s)=>s.combined&&!!q.builtin&&(isHanging(q)||!q.base&&!raised(s.file,s.index))&&q.builtin.kind!=='dishwasher'&&!isCradle(q.builtin),value:q=>isHanging(q)?names(q.hanging.mode,systems):'Nessuno',html:hoodWall}),
     step('listelli','Listelli e centri a muro',{when:q=>q.hanging?.mode==='cleat',value:q=>'Altezza '+mm(q.hanging.height),html:cleatFields}),
@@ -123,10 +128,10 @@ export const phases=[
     step('fondo','Fondo',{when:q=>isCradle(q.builtin),value:q=>fitName(q.floorSides?'between':q.bottomFit,'sotto'),
       html:({q})=>grid(select('bottomFit','Fondo',q.floorSides?'between':q.bottomFit,[['between','Tra i fianchi'],['cover','Sotto i fianchi']],q.floorSides),1)}),
     step('smart','Schiena',{when:box,value:q=>backCaption(q),html:s=>renderDecision({...s,step:'smart'})+(s.q.smartBack?'<div class="puMap">'+backMap(s.q,s.groupIndex)+'</div>'+(s.pending?'':backResult(s.q,s.m)):'')}),
-    step('plinth','Telaio dello zoccolo',{when:q=>!q.family&&q.base>0&&!wheels(q)&&q.builtin?.kind!=='dishwasher',value:q=>(q.plinth?.rails===1?'1 fascia':'2 fasce')+' · altezza '+mm(q.base)}),
-    step('cover','Coprizoccolo',{whole:true,when:(q,m,s)=>s.combined&&s.ctx.units.some(u=>u.q.base&&!u.y&&!u.wall&&!u.q.family&&u.q.builtin?.kind!=='dishwasher'),
+    step('plinth',q=>q.floorSides?'Traverse tra i fianchi':'Telaio dello zoccolo',{when:plinthStep,value:q=>railCount(q)+' · '+(q.floorSides?'':'altezza ')+mm(q.base)}),
+    step('cover','Coprizoccolo',{whole:true,when:coverStep,
       value:(q,m,s)=>coverNames[s.file.cover?.mode||'none'],
-      html:s=>renderDecision({...s,step:'cover'})+row(act('kCovers','Colore della fascia e zoccolo uguale per tutte le basi','edit'))}),
+      html:s=>adjusted(s.adjust?.step==='cover'&&s.adjust)+renderDecision({...s,step:'cover'})+row(act('kCovers','Colore della fascia e zoccolo uguale per tutte le basi','edit'))}),
     step('tops','Piano di lavoro',{whole:true,when:(q,m,s)=>s.combined,
       value:(q,m,s)=>(s.file.tops||[]).map((t,i)=>'PT'+(i+1)+' '+fmt(t.w)+' × '+fmt(t.d)+' · quota '+mm(round(t.y+t.t))).join(' · ')||'Nessuno',
       html:s=>renderDecision({...s,step:'tops'})+row(s.file.modules.some(a=>underBase(a))?act('kIsland','Isola, posti a sedere e misure finite','edit'):'',act('kAddTop','Aggiungi un piano libero','plus'))}),
@@ -175,7 +180,7 @@ export const phases=[
         .map(([k,n,i])=>'<button type="button" class="decisionCmd" '+k+'>'+icon(i,18)+n+'</button>').join('')+'</div>'}),
   ]},
 ]
-const words={fronte:'tinta colore fuga ante',moduli:'aggiungi duplica elimina riordina modulo base pensile colonna',tipoModulo:'base pensile colonna forno lavello',posizione:'spostare alzare sovrapporre quota posa terra fila retro',cover:'fascia zoccolo comune',tops:'PT1 top isola penisola sbalzo',cutouts:'lavello piano cottura rubinetto passacavi',unione:'fianco in comune una cassa sola fondere fusione condividere pannelli integra sospensione separare',sizes:'dimensioni ingombro esterne',appoggio:'zoccolo base ruote piedini sospeso pensile fianchi',case:'cielo fondo coperchio montaggio',smart:'schiena retro cava scanalatura',plinth:'zoccolo traverse rientro',
+const words={fronte:'tinta colore fuga ante',moduli:'aggiungi duplica elimina riordina modulo base pensile colonna',tipoModulo:'base pensile colonna forno lavello',posizione:'spostare alzare sovrapporre quota posa terra fila retro',cover:'fascia zoccolo comune coprizoccolo scasso fianchi a terra',tops:'PT1 top isola penisola sbalzo',cutouts:'lavello piano cottura rubinetto passacavi',unione:'fianco in comune una cassa sola fondere fusione condividere pannelli integra sospensione separare',sizes:'dimensioni ingombro esterne',appoggio:'zoccolo base ruote piedini sospeso pensile fianchi a terra traverse coprizoccolo',case:'cielo fondo coperchio montaggio',smart:'schiena retro cava scanalatura',plinth:'zoccolo traverse traversi di rinforzo rientro fianchi a terra fissaggio',
   bays:'divisorio colonne larghezza',shelves:'mensola quota',bands:'mensola quota fila',separatori:'separatore verticale interni',carichi:'peso flessione carico',faces:'ante cassetti fuga posa scorrevoli',
   hardware:'anta cassetti cerniere guide ferramenta frontali',handles:'maniglia pomolo presa fresata gola',apertura:'push tip-on',joints:'domino tasselli serraggio',coste:'coste 45 gradi',accessori:'passacavi asta code di rondine denti',material:'legno essenza vena colore'}
 const homes=Object.fromEntries(phases.flatMap(p=>p.steps.map(s=>[s.id,p.id])))
@@ -191,6 +196,8 @@ function problems({units,model,layout,conflicts=[],issues=[],combined}){
     for(const t of m.fitIssues||[])add(q.builtin?'scocca':'giunti',q.builtin?'builtin':'accessori',t)
     add('giunti','accessori',m.detailIssue)
     for(const t of m.issues||[])if(!m.smart?.issues?.includes(t))add(m.clashes?.length?'verifica':'giunti',m.clashes?.length?'clearance':'joints',t)
+    // Un giunto senza posto per il DOMINO resta senza fissaggio: sullo zoccolo si risolve alzandolo o cambiando fissaggio lì.
+    for(const t of m.alerts||[])if(/insufficiente per il DOMINO/.test(t))add(...(/\bZL?\d/.test(t)&&plinthStep(q)?['scocca','plinth']:['giunti','joints']),t)
   }
   const add=(phase,step,text,link='')=>text&&list.push({phase,step,text,link})
   if(combined){
@@ -238,7 +245,7 @@ function insetContext(ctx,index){
 }
 export function percorsoUnico(api){
   const root=api.root,deck=api.deck
-  let base,lastSource,kind,phase='tipo',row=0,groupIndex=0,addType='base',unit=0,cut=newCutSelection(),pending=null,error='',errorStep='',fix='',shown='',hiddenFronts=false,fittingKey='',fittingSource,own=false
+  let base,lastSource,kind,phase='tipo',row=0,groupIndex=0,addType='base',unit=0,cut=newCutSelection(),pending=null,error='',errorStep='',fix='',adjust=null,shown='',hiddenFronts=false,fittingKey='',fittingSource,own=false
   const open=new Map(phases.map(p=>[p.id,new Set()]))
   const bad=new Map(),layouts=new Map(),sliders=new Map(),visited=new Set()
   root.innerHTML='<nav class="puRail" aria-label="Fasi del progetto"><ol>'+phases.map((p,i)=>'<li><button type="button" data-phase="'+p.id+'">'+
@@ -253,16 +260,16 @@ export function percorsoUnico(api){
     const src=api.state(),{file:source,index,combined,ctx}=src
     // Annulla e apertura di un file prevalgono su una bozza incompleta.
     if(lastSource!==source||unit!==index){
-      if(unit!==index){unit=index;row=groupIndex=0;fittingKey='';pending=null}
+      if(unit!==index){unit=index;row=groupIndex=0;fittingKey='';pending=null;adjust=null}
       // Annulla e comandi esterni possono cambiare ordine e contenuto dei moduli.
-      if(lastSource!==source&&!own){layouts.clear();sliders.clear()}
+      if(lastSource!==source&&!own){layouts.clear();sliders.clear();adjust=null}
       lastSource=source;error='';bad.clear();if(base!==source)pending=null
     }
     const file=pending||source,q=projectUnit(file,index),tops=file.tops||[]
     if(!tops[cut.top])cut=newCutSelection()
     cut.slot=Math.max(0,Math.min(cut.slot,(tops[cut.top]?.cuts.length||1)-1))
     return {file,q,m:src.m,layout:ctx.layout,bay:Math.min(src.bay,q.bays.length-1),space:api.space(),row:Math.min(row,(q.rows?.bands.length||1)-1),groupIndex:Math.max(0,Math.min(groupIndex,smartGroups(q).length-1)),
-      index,ctx,combined,cut,addType,mode:q.family?'outer':src.mode||measureMode(q),articles:api.articles,percorso:true,pending:!!pending,options:[],applied:fix,problems:problems(ctx)}
+      index,ctx,combined,cut,addType,mode:q.family?'outer':src.mode||measureMode(q),articles:api.articles,percorso:true,pending:!!pending,options:[],applied:fix,adjust,problems:problems(ctx)}
   }
   const stepsOf=(p,s)=>p.steps.filter(o=>o.when(s.q,s.m,s))
   const usable=s=>phases.filter(p=>stepsOf(p,s).length)
@@ -308,7 +315,7 @@ export function percorsoUnico(api){
       if(body.children[i]!==el)body.insertBefore(el,body.children[i]||null)
       const on=opened.has(o.id),btn=el.querySelector('button')
       btn.setAttribute('aria-expanded',String(on))
-      btn.querySelector('span').textContent=o.title
+      btn.querySelector('span').textContent=o.title(s.q)
       btn.querySelector('em').hidden=!s.combined||!o.whole||phase==='verifica'
       btn.querySelector('small').textContent=o.value(s.q,s.m,s)
       const fields=el.lastElementChild
@@ -388,7 +395,7 @@ export function percorsoUnico(api){
     return editFile(copy(pending||file),index,key,value,options())
   }
   function control(key,value,id){
-    fix=''
+    fix='';adjust=null
     switch(key){
       case 'pickBay':fittingKey='';return api.setBay(value)
       case 'pickSpace':return api.setSpace(value)
@@ -421,6 +428,32 @@ export function percorsoUnico(api){
     if(['cell','group','addGroup','removeGroup','row','allCells','noCells'].includes(key))return groups(key,v)
     const {file:source,m,index,ctx}=api.state(),file=copy(pending||source),q=projectUnit(file,index),before=copy(q)
     const apply=(id,next=q)=>commit(source.modules?settle(replaceUnit(file,index,next),before,index,ctx):next,id)
+    const told=adjust
+    adjust=null
+    // Un cambio di appoggio su una o più basi: un solo passaggio, con ciò che è stato adeguato.
+    const support=(v,targets,step)=>{
+      const stuck=source.modules&&rowSupportIssue(file,targets,v)
+      if(stuck)throw Error(stuck)
+      const rows=[],id=i=>source.modules&&targets.length>1?moduleCode(i):''
+      const others=targets.filter(i=>i!==index&&!sharedTargets(file,index,'base').includes(i))
+      if(step==='appoggio'&&others.length)rows.push(['','Appoggio cambiato anche per '+others.map(moduleCode).join(', ')+': il coprizoccolo collega le basi'])
+      for(const i of targets){
+        const unit=projectUnit(file,i)
+        // Il pensile esce dal piano: la quota finita non lo riguarda più.
+        const change=q=>rows.push(...changeSupport(q,v,v!=='hanging'&&lockedHeight(file,ctx.units[i])).map(t=>[id(i),t]))
+        if(source.modules)hangUnit(file,i,part=>change(part.q))
+        else change(unit)
+        keepShell(unit,projectUnit(source,i),source.modules&&modeOf())
+      }
+      const next=source.modules?settle(file,before,index,ctx):q
+      const rear=v==='sides'?freeBackGroove(next,targets,previewContext):[]
+      rows.push(...rear.map(o=>[id(o.index),rearNote(o)]))
+      if(!commit(next,step))return
+      const was=source.cover,now=api.state().file.cover
+      if(was&&now&&was.mode!==now.mode)rows.push(['',now.wide?'Coprizoccolo ridotto a «'+coverNames.front+'»':
+        'Coprizoccolo tornato a «'+coverNames[now.mode]+'»'])
+      if(rows.length){adjust={step,notes:groupNotes(rows),rear};render()}
+    }
     switch(key){
       case 'pickModule':return pickUnit(+v)
       case 'addModule':case 'duplicateModule':case 'removeModule':case 'moveModule':{
@@ -436,15 +469,26 @@ export function percorsoUnico(api){
       case 'support':
         if(v==='wheels')return supportOf(q)==='wheels'?null:api.wheels()
         if(supportOf(q)===v)return
-        for(const i of source.modules?sharedTargets(file,index,'base'):[0]){
-          const unit=projectUnit(file,i)
-          // Il pensile esce dal piano: la quota finita non lo riguarda più.
-          const change=q=>changeSupport(q,v,v!=='hanging'&&lockedHeight(file,ctx.units[i]))
-          if(source.modules)hangUnit(file,i,part=>change(part.q))
-          else change(unit)
-          keepShell(unit,projectUnit(source,i),source.modules&&modeOf())
+        if(!source.modules)return support(v,[0],'appoggio')
+        // Il coprizoccolo collega le basi come i pannelli in comune: zoccolo e fianchi a terra valgono per tutta la fila.
+        return support(v,[...new Set([...sharedTargets(file,index,'base'),
+          ...(file.cover&&file.cover.mode!=='none'&&['plinth','sides'].includes(v)?coverBases(file).filter(i=>supportOf(projectUnit(file,i))!==v):[])])],'appoggio')
+      case 'allSupport':return support(v,coverBases(file).filter(i=>supportOf(projectUnit(file,i))!==v),'cover')
+      // L'alternativa all'arretramento: nessuna mortasa nei fianchi, la quota di prima torna.
+      case 'railsUnderBottom':{
+        if(!told?.rear?.length)return
+        const rows=[],code=i=>source.modules&&told.rear.length>1?moduleCode(i):''
+        for(const o of told.rear){
+          const z=projectUnit(file,o.index).plinth
+          if(o.from===undefined)delete z[o.field];else z[o.field]=o.from
+          z.floorJoint='bottom'
+          rows.push([code(o.index),'Traverse fissate sotto il fondo'])
         }
-        return apply('appoggio')
+        const rear=freeBackGroove(file,told.rear.map(o=>o.index),previewContext)
+        rows.push(...rear.map(o=>[code(o.index),rearNote(o)]))
+        if(commit(file,told.step)){adjust={step:told.step,notes:groupNotes(rows)};render()}
+        return
+      }
       case 'concept':{
         const horizontal=v==='rows',other=layouts.get(index)
         if(horizontal===!!q.rows)return
@@ -565,8 +609,8 @@ export function percorsoUnico(api){
     entries(){
       const s=state(),rows=[]
       for(const p of usable(s))for(const o of stepsOf(p,s)){
-        const place='percorso',hint=p.name+' › '+o.title
-        rows.push({place,phase:p.id,step:o.id,title:o.title,hint:(s.combined&&!o.whole?s.ctx.units[s.index].id+' · ':'')+p.name+' · '+o.value(s.q,s.m,s),extra:words[o.id]||'',quick:true,icon:p.symbol})
+        const place='percorso',title=o.title(s.q),hint=p.name+' › '+title
+        rows.push({place,phase:p.id,step:o.id,title,hint:(s.combined&&!o.whole?s.ctx.units[s.index].id+' · ':'')+p.name+' · '+o.value(s.q,s.m,s),extra:words[o.id]||'',quick:true,icon:p.symbol})
         if(['hardware','wall','controlli','riepilogo'].includes(o.id))continue
         const draft=document.createElement('template')
         draft.innerHTML=o.html(s)

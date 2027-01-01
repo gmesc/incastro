@@ -47,7 +47,7 @@ test('Fianchi a terra · la cassa mantiene i vani e il montaggio precedente è r
   assert.deepEqual(design({...q,floorSides:false}).parts,before.parts)
   assert.equal(part(design({...q,topFit:'cover'}),'F2').a,q.h-q.t)
   assert.equal(bottomMount({...q,base:0}),'cover')
-  assert.throws(()=>roundTrip({...q,floorSides:1}),/pavimento/)
+  assert.throws(()=>roundTrip({...q,floorSides:1}),/fianchi a terra/)
 })
 
 test('Listelli · ingombri, gioco, presa e formato dei due grezzi con materiale separato',()=>{
@@ -151,7 +151,7 @@ test('Cucina · assi interni locali e quote complessive dal pavimento, anche per
   assert.equal(result.model.mountBoxes[0].xyz[2],-result.view.d)
   assert.equal(batchDrawings(result).filter(o=>o.mount).length,2)
   const html=kitchenBook(result)
-  assert.match(html,/Supporti interni dello zoccolo/)
+  assert.match(html,/Traversi di rinforzo dello zoccolo/)
   assert.match(html,/Posa dei pensili/)
   for(const u of [a,b])assert.ok(html.includes('<td>'+(u.top-u.model.mount.top)+'</td>'))
 })
