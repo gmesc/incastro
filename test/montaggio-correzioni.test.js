@@ -12,6 +12,7 @@ import * as A from '../src/montaggio-automatico.js'
 import * as U from '../src/montaggio-ui.js'
 import * as D from '../src/giunti-locali-ui.js'
 import * as P from '../src/segnali-giunti.js'
+import * as Z from '../src/sostituzione-giunti.js'
 import {editFile} from '../src/percorso-composizione.js'
 const {setFastening,clampSummary}=S,{clampPlaces}=R,{jointChoices}=G,{clampNotes,jointItems,trialMany}=A,{setPattern,patternChoices}=U,{ruleText}=D
 
@@ -165,4 +166,36 @@ test('Più giunti insieme · i rifiuti che arrivano uno alla volta non azzerano 
   // Se la prova li rifiuta tutti non c'è nulla da applicare, e tutti sono elencati.
   const none=trialMany(file,m,shelves.slice(0,4),'add',preview)
   assert.deepEqual([none.count,none.file,none.skipped.length],[0,null,4])
+})
+
+test('Numero e posizione · «Applica anche ad altri giunti» non cancella la scelta appena scritta sull’opposto',()=>{
+  // Madia: un MSV a mano con quota sul ripiano, poi il mobile si accorcia e l'MSV non entra più.
+  const start=make(newProject(1))
+  const first=jointChoices(start.file,start.m).find(q=>q.ref==='R1.1|D1')
+  let file=readProject(G.chooseFastener(start.file,first,[{key:'msv',at:300}]))
+  assert.equal(count(design(file),'msv'),1)
+  file=readProject({...file,d:330})
+  const m=design(file),items=jointChoices(file,m)
+  const q=items.find(o=>o.ref==='R1.1|D1'),mate=q.opposite
+  assert.equal(mate.ref,'R2.1|D1')
+  assert.deepEqual([q.kits.length,mate.kits.length,m.connectors.missing.length],[0,0,1],'l’MSV non entra più: nessun kit, un avviso')
+  // Dall'editor del giunto: un KV a quota automatica, ripetuto sul giunto opposto.
+  const row=[{key:'kv',at:null}]
+  const next=Z.repeatChoice(file,[q,mate],()=>row)
+  assert.deepEqual(next.fastenerOverrides,{'R1.1|D1':row,'R2.1|D1':row})
+  const after=design(readProject(next)),now=jointChoices(readProject(next),after)
+  assert.deepEqual(['R1.1|D1','R2.1|D1'].map(ref=>now.find(o=>o.ref===ref).kits.map(k=>k.key)),[['kv'],['kv']])
+  assert.equal(after.connectors.missing.length,0)
+  assert.deepEqual(Z.repeatChoice(file,[mate,q],()=>row).fastenerOverrides,{'R2.1|D1':row,'R1.1|D1':row},'in qualunque ordine')
+  assert.ok(file.fastenerOverrides['R1.1|D1'].some(o=>o.key==='msv'),'il progetto di partenza resta com’è')
+  // Un MSV che sta al suo posto si cambia da un lato solo, come prima.
+  const placed=readProject(G.chooseFastener(start.file,first,'msv')),pm=design(placed)
+  const a=jointChoices(placed,pm).find(o=>o.ref==='R1.1|D1')
+  assert.throws(()=>Z.repeatChoice(placed,[a,a.opposite],()=>row),/Seleziona un solo lato per ogni giunto MSV condiviso/)
+  assert.throws(()=>Z.repeatChoice(start.file,[first,first.opposite],()=>[{key:'msv',at:null}],true),/Seleziona un solo lato/)
+  // Un rifiuto porta il nome del giunto, e nulla viene scritto.
+  const plinth=jointChoices(start.file,start.m).find(o=>o.ref==='Z3|Z1')
+  assert.throws(()=>Z.repeatChoice(start.file,[first,plinth],()=>'msv'),/^Error: Z3 ↔ Z1 · Per MSV servono due elementi allineati/)
+  // Un giunto solo: la stessa scrittura di chooseFastener.
+  assert.deepEqual(Z.repeatChoice(start.file,[first],()=>'kv'),G.chooseFastener(start.file,first,'kv'))
 })

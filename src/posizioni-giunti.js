@@ -2,8 +2,8 @@ import {catalog,sequences,savePattern,validPattern,patternWords} from './catalog
 import {patternLabel} from './catalogo-schemi-ui.js'
 import {round,fmt} from './misure.js'
 import {references} from './giunti-pannelli.js'
-import {asRow,fixingTypes,maxFixings,chooseFastener,jointChoices,woodOf,swapLayout,countText} from './giunti-locali.js'
-import {wayOf,woodBase,wayGroup,effect,loadOf,jointCount,sumCounts} from './sostituzione-giunti.js'
+import {asRow,fixingTypes,maxFixings,jointChoices,woodOf,swapLayout,countText} from './giunti-locali.js'
+import {wayOf,woodBase,wayGroup,effect,loadOf,jointCount,sumCounts,repeatChoice} from './sostituzione-giunti.js'
 import {solid,woodQuotas,woodRange,conflictItems,proposals,tints} from './conflitti-giunti.js'
 import {evidenceText} from './avvisi-giunti.js'
 import {button,join,row} from './strumenti-ui.js'
@@ -273,14 +273,8 @@ export function positionEditor(form,api,ctx,q,view,fittings,finish){
       const selected=[q,...[...panel.querySelectorAll('[name=copyTo]:checked')].map(el=>targets[+el.value])]
       if(targets.length)get('[data-batch] span').textContent=selected.length>1?'(+'+(selected.length-1)+')':''
       const shared=list.some(o=>o.key==='msv')
-      let file=ctx.file
-      for(const t of selected){
-        if(t.opposite&&selected.some(s=>s.ref===t.opposite.ref)&&(shared||t.kits.some(k=>k.key==='msv')))
-          throw Error('Seleziona un solo lato per ogni giunto MSV condiviso.')
-        // Chi sostituisce cede i propri tasselli: la serie si ricalcola giunto per giunto.
-        try{file=chooseFastener(file,t,t!==q&&list.length&&way==='swap'&&!seq?series(t):choice)}
-        catch(e){throw Error(t.edge+' ↔ '+t.face+' · '+e.message)}
-      }
+      // Chi sostituisce cede i propri tasselli: la serie si ricalcola giunto per giunto.
+      const file=repeatChoice(ctx.file,selected,t=>t!==q&&list.length&&way==='swap'&&!seq?series(t):choice,shared)
       const trial=api.preview(file),next=trial.model
       const code=t=>t?t.edge+' ↔ '+t.face+' · ':''
       const refused=placed&&next.markIssues?.find(o=>selected.some(t=>t.ref===o.ref))
