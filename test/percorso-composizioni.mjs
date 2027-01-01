@@ -18,6 +18,8 @@ page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
 await page.goto(pathToFileURL(resolve(process.argv[2]||'Demo - Percorso unico.html')).href)
 await page.waitForSelector('html[data-ready=true]',{state:'attached'})
 const $=s=>page.locator(s),root='#percorso '
+// L'errore sta in testa alla sezione che l'ha causato; in testata solo quelli senza sezione.
+const said=()=>page.evaluate(()=>[...document.querySelectorAll('#percorso .puStepAlert[role=alert]:not([hidden]),#percorso header p')].map(e=>e.textContent).join(''))
 const file=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('incastro.cucina.v1')))
 const load=async k=>{
   if(await $('#chooseMobile').isVisible())await $('#chooseMobile [data-start=exit]').first().click()
@@ -43,7 +45,7 @@ const once=(name,run,check)=>test(name,async()=>{
   const before=await file()
   await run()
   const after=await file()
-  const alert=await $(root+'header p').textContent()
+  const alert=await said()
   assert.notDeepEqual(after,before,'nessun effetto. '+alert)
   await check?.(after,before)
   await $('#undo').click()
@@ -111,9 +113,9 @@ await once('larghezza della cassa',()=>set('shell.w',700),k=>{assert.equal(k.mod
 await once('altezza della cassa',()=>set('shell.h',800),k=>assert.equal(k.modules[0].q.h-k.modules[0].q.base,800))
 await test('misura non valida: resta nel campo',async()=>{
   const k=await file()
-  await set('shell.w','abc');assert.match(await $(root+'header p').textContent(),/numerica/)
+  await set('shell.w','abc');assert.match(await said(),/numerica/)
   assert.deepEqual(await file(),k);await set('shell.w',600)
-  assert.equal(await $(root+'header p').textContent(),'')
+  assert.equal(await said(),'')
 })
 await section('ingombro','posizione')
 await once('spazio a sinistra',()=>set('module.space',50),k=>assert.equal(k.modules[0].space,50))
@@ -236,7 +238,7 @@ await test('Interni nasconde i frontali anche dopo un altro file',async()=>{
 })
 await test('Esc dopo un errore toglie anche il messaggio',async()=>{
   await phase('ingombro');await section('ingombro','sizes');await set('shell.w','abc');await field('shell.w').focus();await page.keyboard.press('Escape')
-  assert.equal(await $(root+'header p').textContent(),'')
+  assert.equal(await said(),'')
 })
 await test('incassi: posa, fuga, base, fondo e sospensione',async()=>{
   await fresh('Incassi',k=>{for(const t of ['sink','dishwasher','hood'])k.modules.push(generateModule(t,k.modules[0].q))})
@@ -257,7 +259,7 @@ await test('listello a muro, piano libero e incassi sospesi',async()=>{
 await test('sospendere una base occupata spiega perché e non sposta nulla',async()=>{
   await fresh('Sospendi');const was=JSON.stringify((await file()).modules);await pick(0);await section('ingombro','appoggio')
   await $(root+'[data-do=support][data-value=hanging]').click()
-  assert.match(await $(root+'header p').textContent(),/si scontrano/);assert.equal(JSON.stringify((await file()).modules),was)
+  assert.match(await said(),/^Sospensione non applicata: M01 resta a terra\. Sospeso salirebbe tra i pensili, a 1440 mm da terra, dove c’è già M04\./);assert.equal(await $(root+'[data-step-id=appoggio] .puStepAlert').getAttribute('role'),'alert');assert.equal(JSON.stringify((await file()).modules),was)
 })
 // Zoccolo ⇄ fianchi a terra con il coprizoccolo: tutta la fila in un passaggio.
 const bases=(name,change=k=>k)=>{const k=newKitchen(newProject());k.name=name;k.modules=[0,1].map(()=>generateModule('base',newProject()));change(k);return k}
@@ -300,12 +302,12 @@ await test('basi miste: il menu non offre fasce che falliscono',async()=>{
 await once('basi miste: porta a terra i fianchi di tutte le basi',()=>cmd('allSupport','sides'),k=>assert.deepEqual(floors(k),[true,true]))
 await test('basi miste: poi la fascia frontale riesce',async()=>{
   await cmd('allSupport','sides');await set('cover.mode','front')
-  assert.equal(await $(root+'header p').textContent(),'');assert.equal((await file()).cover.mode,'front')
+  assert.equal(await said(),'');assert.equal((await file()).cover.mode,'front')
 })
 await test('coprizoccolo: la base incompatibile è detta per nome, nulla cambia',async()=>{
   await load(bases('Diverse',k=>{k.cover=defaultCover('front');k.modules[1].q.base+=20;k.modules[1].q.h+=20}))
   const was=await file();await section('ingombro','appoggio');await cmd('support','sides')
-  assert.match(await $(root+'header p').textContent(),/M02 ha l’appoggio alto 140 mm, M01 120 mm\. Usa la stessa altezza/)
+  assert.match(await said(),/M02 ha l’appoggio alto 140 mm, M01 120 mm\. Usa la stessa altezza/)
   assert.deepEqual(await file(),was)
 })
 await test('coprizoccolo sotto il piano a quota finita: le altezze restano',async()=>{
@@ -313,7 +315,7 @@ await test('coprizoccolo sotto il piano a quota finita: le altezze restano',asyn
   await section('scocca','tops');await set('linkTop',true);await set('island.lock',true)
   const was=await file();assert.ok(was.island.finishedHeight>0);await pick(0);await section('ingombro','appoggio');await cmd('support','sides')
   const k=await file(),low=k.modules.flatMap((a,i)=>a.q.base&&a.type!=='wall'?[i]:[])
-  assert.equal(await $(root+'header p').textContent(),'')
+  assert.equal(await said(),'')
   assert.ok(low.length>1&&low.every(i=>k.modules[i].q.floorSides))
   assert.deepEqual(k.modules.map(a=>[a.q.h,a.q.base,a.q.d]),was.modules.map(a=>[a.q.h,a.q.base,a.q.d]))
   assert.deepEqual(k.tops,was.tops)
@@ -448,7 +450,7 @@ await test('interferenza in un modulo: si vede nel suo modulo e «Risolvi» port
   Object.assign(k.modules[1].q,{floorSides:true,plinth:{mode:'inset',front:40,rear:5,left:20,right:20,rails:2,short:'all'}})
   await load(k)
   await section('verifica','controlli')
-  assert.match(await rows().first().locator('span').first().innerText(),/^M02 · Fianco sinistro F1 · la mortasa di Z2 incontra la cava della schiena · 4 punti uguali$/)
+  assert.match(await rows().first().locator('span').first().innerText(),/^M02 · Fianco sinistro F1 · la mortasa della traversa posteriore Z2 incontra la cava della schiena · 4 punti uguali$/)
   assert.equal(await $('.k-view .joint-alerts button[data-act=showConflict]').count(),4)
   await rows().first().locator('[data-act=showConflict]').click()
   assert.match(await $('.k-view .conflict-bar p').innerText(),/^1 \/ 4\s+M02 · Fianco sinistro F1/)
@@ -459,6 +461,55 @@ await test('interferenza in un modulo: si vede nel suo modulo e «Risolvi» port
   assert.equal(await $(root+'[data-fold=clearance]').getAttribute('aria-expanded'),'true')
   assert.equal(await $(root+'[data-step-id=clearance] [data-act=showConflict]').count(),4)
   assert.ok(await $(root+'[data-step-id=clearance] [data-do=fix]').count()>0)
+})
+await test('telefono 390: al contenuto restano almeno 380 px e le frecce di fase hanno un nome',async()=>{
+  await page.setViewportSize({width:390,height:844})
+  await load({...kitchenExample(),name:'Telefono alto'})
+  for(const p of ['tipo','frontali','verifica']){
+    await phase(p)
+    assert.ok((await $(root+'.puBody').boundingBox()).height>=380,p+' · corpo '+(await $(root+'.puBody').boundingBox()).height)
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
+  }
+  await phase('scocca')
+  assert.equal(await $(root+'[data-turn="1"]').getAttribute('title'),'Avanti: Interni')
+  assert.ok((await $(root+'[data-turn="1"]').boundingBox()).width>=44)
+  await $(root+'[data-turn="1"]').click();assert.equal(await current(),'interni')
+  await page.setViewportSize({width:1440,height:900})
+})
+await test('avvisi: un solo elenco con due gravità, contatori coerenti e arrivo nel punto giusto',async()=>{
+  const shared=makePattern('madia');shared.name='Avvisi uniti'
+  await load(shared);await section('tipo','unione')
+  await $(root+'[data-act=kUnify]').first().click();await $('#ixUnify button[type=submit]').click()
+  await section('verifica','controlli')
+  assert.equal(await $(root+'[data-fold=controlli] small').textContent(),'1 da verificare')
+  assert.equal(await $(root+'[data-step-id=controlli] .puProblems[data-level=check] li').count(),1)
+  assert.equal(await $(root+'[data-step-id=controlli] .decisionApplied').count(),0)
+  assert.equal(await $(root+'[data-phase=scocca] em').getAttribute('aria-label'),'1 da verificare')
+  await section('verifica','riepilogo');assert.equal(await $(root+'.puReview .reviewWarnings').count(),0)
+  const text=await rows().first().locator('span').first().innerText(),go=rows().first().locator('[data-go]')
+  assert.equal(await go.innerText(),'Vai a Scocca › Coprizoccolo')
+  await go.click()
+  assert.equal(await current(),'scocca')
+  assert.equal(await $(root+'[data-step-id=cover] .puStepAlert').innerText(),text)
+  assert.equal(await page.evaluate(()=>document.activeElement.closest('[data-step-id]')?.dataset.stepId),'cover')
+  // Lo scontro fra moduli porta al suo modulo, con il testo ripetuto nella sezione.
+  await fresh('Scontri',k=>{k.level=600})
+  await section('verifica','controlli')
+  assert.equal(await $(root+'[data-fold=controlli] small').textContent(),'2 da risolvere')
+  assert.equal(await $(root+'[data-phase=ingombro] em').getAttribute('aria-label'),'2 da risolvere')
+  assert.deepEqual(await rows().locator('[data-go]').evaluateAll(l=>l.map(b=>b.dataset.unit+' '+b.textContent)),['0 Vai a Ingombro › Posizione nella composizione','1 Vai a Ingombro › Posizione nella composizione'])
+  await rows().nth(1).locator('[data-go]').click()
+  assert.equal(await field('pickModule').inputValue(),'1')
+  assert.match(await $(root+'[data-step-id=posizione] .puStepAlert').innerText(),/^M02 e M05 si sovrappongono/)
+  assert.equal(await page.evaluate(()=>document.activeElement.dataset.decision),'module.space')
+})
+await test('sezioni del modulo e di tutta la composizione: un’intestazione per gruppo',async()=>{
+  await fresh('Gruppi');await phase('scocca')
+  assert.deepEqual(await $(root+'.puBody .puGroup:not([hidden])').allInnerTexts().then(l=>l.map(t=>t.toLowerCase())),['di questo modulo · m01','di tutta la composizione'])
+  assert.equal(await $(root+'.puBody h3 em:not([hidden])').count(),0)
+  await phase('ingombro');assert.equal(await $(root+'.puBody .puGroup:not([hidden])').count(),0)
+  await section('tipo','moduli')
+  assert.deepEqual(await $(root+'.puTools button').evaluateAll(l=>l.map(b=>b.getAttribute('aria-label'))),['Sposta prima','Sposta dopo','Duplica','Rimuovi'])
 })
 }
 if(all)console.log('moduli percorsi',walked)

@@ -181,6 +181,7 @@ export function chooseHardware(ctx,index,bay,api,wall=false){
       submit.disabled=true
       if(keep)keep.disabled=true
       status.textContent=''
+      delete status.dataset.tone
       const doors=!wall&&['single','double'].includes(front),box=!wall&&front==='drawers'
       form.dataset.kind=front
       const mode=wall?get('system'):'',count=wall?0:+get('count')||1
@@ -229,6 +230,8 @@ export function chooseHardware(ctx,index,bay,api,wall=false){
             return pathDraft(ctx,index,draft)
           }
           status.textContent=areas.length?'Scegli un tipo per gli spazi selezionati.':'Spunta almeno uno spazio o toccalo nel disegno.'
+          // Un invito, non un errore: nel percorso unico si legge in grigio.
+          status.dataset.tone='hint'
           return null
         }
         const current=choices[visible[0]]

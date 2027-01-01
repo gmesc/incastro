@@ -29,7 +29,7 @@ export function baseReference(q,toggle){
     '<p class="note">'+(q.keepHeight?'Totale fisso · '+fmt(q.h)+' mm. Lo zoccolo cambia la luce interna.':
       'Cassa fissa · '+fmt(q.h-q.base)+' mm. Lo zoccolo sposta tutto il mobile.')+'</p>'
 }
-export const shortModes=[['all','Tra tutte le fasce'],['alternate','Alternati'],['front','Solo fila anteriore'],['rear','Solo fila posteriore']]
+export const shortModes=[['all','Tra tutte le traverse'],['alternate','Alternati'],['front','Solo fila anteriore'],['rear','Solo fila posteriore']]
 export function plinthDimensions(p,D=depth(p)){
   const q=p.plinth||plinthDefaults(),flush=q.mode==='flush',floor=floorSides(p)
   const h=q.rails===1

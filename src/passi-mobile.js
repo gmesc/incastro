@@ -81,7 +81,7 @@ function caseEditor(q,one){
 export function edgeEditor(q,plain=false){
   const pairs=mitreOptions(q)
   return pairs.length?(plain?(_,html)=>html:extra)('Spigoli a 45° · '+(q.mitres?.length||0)+' selezionate',grid(pairs.map(x=>toggle('mitre.'+x.key,x.label,q.mitres?.includes(x.key))).join(''))+
-    note('Gli spigoli a 45° sono escluse dalle mortase a squadra.')):''
+    note('Gli spigoli a 45° sono esclusi dalle mortase a squadra.')):''
 }
 const reinforcement=(z,s)=>extra('Traversi di rinforzo',grid(select('supports.mode','Traversi di rinforzo',s.mode,supportModes)+
   (s.mode==='uniform'?number('supports.count','Quantità',s.count,'pz'):'')+
@@ -100,7 +100,7 @@ function floorRails(q){
     grid(toggle('baseDomino','DOMINO nelle traverse',q.baseDomino!==false)+
       (joints?select('plinth.floorJoint','Fissaggio delle traverse',z.floorJoint||'sides',railFixings):''))+
     (h?plinthScheme(q)+note('Una traversa centrale, a metà profondità: non ha rientri né traversi di rinforzo.'):reinforcement(z,s))+
-    note('Il fondo sta tra i fianchi, a '+mm(q.base)+' da terra. Le fasce laterali dello zoccolo non servono: le traverse vanno da fianco a fianco'+
+    note('Il fondo sta tra i fianchi, a '+mm(q.base)+' da terra. I rientri laterali dello zoccolo non servono: le traverse vanno da fianco a fianco'+
       (joints&&z.floorJoint==='bottom'?' e si fissano sotto il fondo.':'.'))
 }
 function plinth(q,locked,one){
@@ -238,7 +238,7 @@ function clampEditor(file,model){
   const rows=levelPreviews(file,model),on=file.jointPattern?'':file.clamping
   return '<div class="puLevels" role="group" aria-label="Quanto serrare">'+clampLevels.map(([key,name],i)=>
     '<button type="button" class="puLevel" data-do="clamping" data-value="'+key+'" aria-pressed="'+(on===key)+'"><b>'+name+'</b>'+
-    '<small>'+esc(rows[i]?rows[i].text+(rows[i].missing?' · '+formatCount(rows[i].missing,'avviso','avvisi'):''):'Non calcolabile con le quote attuali')+'</small></button>').join('')+'</div>'+
+    '<small>'+esc(rows[i]?rows[i].text:'Non calcolabile con le quote attuali')+(rows[i]?.missing?' · <span class="puWarn">'+formatCount(rows[i].missing,'avviso','avvisi')+'</span>':'')+'</small></button>').join('')+'</div>'+
     note(on?clampHelp[on]:file.jointPattern?'Sequenza personalizzata attiva · '+esc(patternWords(file.jointPattern.layout))+'. Scegli un livello per tornare alla regola.':
       'Oggi un serraggio al centro di ogni giunto. Scegli un livello per serrare solo dove serve.')
 }
@@ -253,7 +253,7 @@ function jointEditor(q,m,file,one,whole=m){
   const local=Object.keys(file.fastenerOverrides||{}).length
   return grid(select('method','Giunti della scocca',q.method,[['domino','DOMINO'],['none','Senza DOMINO']])+
     (on?select('domino.machine','Fresatrice',d.machine,[['domino','DF 500'],['xl','DF 700 XL']]):''))+
-    (q.family?'':grid(select('common.fastening',file.modules?'Serraggio della composizione':'Serraggio',file.fastening||'manual',fasteningChoices(file))+camFields(file,(k,...args)=>select('common.'+k,...args)))+
+    (q.family?'':(cam=>grid(select('common.fastening',file.modules?'Serraggio della composizione':'Serraggio',file.fastening||'manual',fasteningChoices(file))+cam,cam?1:2))(camFields(file,(k,...args)=>select('common.'+k,...args)))+
       (one?clampEditor(file,whole):'')+note(fasteningHelp(file))+
       (one?'<div class="puActions"><button type="button" class="decisionCmd" data-act="editJoints">'+icon('joint',16)+'Serraggio per singolo giunto</button>'+
         (local?'<span class="puOutside">'+formatCount(local,'giunto fuori regola','giunti fuori regola')+'</span>':'')+'</div>':''))+

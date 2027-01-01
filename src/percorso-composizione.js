@@ -297,18 +297,20 @@ export function placeUnit(file,index,where,ctx){
   return followStack(readKitchen(next),ctx,index,true)
 }
 
+// Comando a icona: il nome resta per chi usa la tastiera o un lettore di schermo.
+const tool=(key,label,attr,symbol)=>'<button type="button" class="decisionCmd puTool" data-do="'+key+'" '+attr+' aria-label="'+label+'" title="'+label+'">'+icon(symbol,16)+'</button>'
 export function moduleList({file,index,addType}){
   const full=file.modules.length>=24
   return '<ol class="puModules">'+file.modules.map((entry,i)=>{
     const on=i===index
     return '<li><button type="button" class="puModule" data-do="pickModule" data-value="'+i+'" aria-pressed="'+on+'"><b>'+moduleCode(i)+'</b><span>'+esc(entry.q.name||typeName(entry))+
       '<small>'+dims(entry.q)+(entry.side==='rear'?' · retro':'')+(isWall(entry.type)?' · pensile':entry.rise?' · a '+mm(entry.rise):'')+'</small></span></button>'+
-      (on?row(cmd('moveModule','Sposta prima','data-value="-1"'+(i?'':' disabled'),'back'),cmd('moveModule','Sposta dopo','data-value="1"'+(i<file.modules.length-1?'':' disabled'),'next'),
-        cmd('duplicateModule','Duplica','data-value="'+i+'"'+(full?' disabled':''),'layers'),cmd('removeModule','Rimuovi','data-value="'+i+'"'+(file.modules.length===1?' disabled':''),'close')):'')+'</li>'
+      (on?'<span class="puTools" role="group" aria-label="Comandi di '+moduleCode(i)+'">'+tool('moveModule','Sposta prima','data-value="-1"'+(i?'':' disabled'),'back')+tool('moveModule','Sposta dopo','data-value="1"'+(i<file.modules.length-1?'':' disabled'),'next')+
+        tool('duplicateModule','Duplica','data-value="'+i+'"'+(full?' disabled':''),'layers')+tool('removeModule','Rimuovi','data-value="'+i+'"'+(file.modules.length===1?' disabled':''),'close')+'</span>':'')+'</li>'
   }).join('')+'</ol>'+
   note('L’ordine va da sinistra a destra, per ogni fila. Il modulo scelto resta attivo in tutte le fasi.')+
-  group('Aggiungi',grid(select('addType','Tipo di modulo',addType,Object.entries(moduleTypes).map(([k,o])=>[k,o.label])))+
-    row(cmd('addModule','Aggiungi modulo',full?'disabled':'','plus'),act('kPatterns','Prendi da un modello','layers')))+
+  '<div class="puAdd">'+grid(select('addType','Aggiungi un modulo',addType,Object.entries(moduleTypes).map(([k,o])=>[k,o.label])),1)+cmd('addModule','Aggiungi',full?'disabled':'','plus')+'</div>'+
+  row(act('kPatterns','Prendi da un modello','layers'))+
   extra('Scambio con il mobile singolo',note('Il mobile singolo e la composizione hanno file e cronologie distinti.')+
     row(act('kInclude','Aggiungi il mobile singolo aperto','plus'),act('kIsolate','Apri '+moduleCode(index)+' come mobile singolo','box'),act('kReplace','Sostituisci '+moduleCode(index)+' con il mobile singolo','reset')))
 }

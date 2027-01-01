@@ -6,7 +6,7 @@ import {fmt,round} from './misure.js'
 import {esc} from './shop-dati.js'
 import {icon} from './icons.js'
 import {readNum} from './quoteprofilo.js'
-import {grid,note,extra,number,select,choice,cmd,kv,names,alertText,formatCount,refreshDecision} from './scelte-ui.js'
+import {grid,note,extra,number,select,choice,cmd,kv,names,formatCount,refreshDecision} from './scelte-ui.js'
 import {renderDecision,edgeEditor,loadEditor,fixedEditor,jointTitle} from './passi-mobile.js'
 import {decide,canChooseConcept,drawerBays,hasFaces,useSliding} from './decisioni.js'
 import {previewContext} from './strumenti.js'
@@ -34,6 +34,7 @@ import {cutoutEditor,cutPlan,cutStatus,editCut,newCutSelection} from './fori-pia
 import {editFile,settle,sharedTargets,keepShell,arrangeModules,placeUnit,moduleList,moduleType,unitSizes,unitPosition,placeValue,typeName,unitTitle,
   measureMode,frontDetails,hoodWall,cleatFields,hangUnit,hasFrontDetails,isWallUnit,raised,lockedHeight} from './percorso-composizione.js'
 import {review} from './riepilogo.js'
+import {designReview} from './percorso-progetto.js'
 import {sharing,sharingValue} from './unione-ui.js'
 import {supportOf,supportNames,changeSupport,freeBackGroove,rearNote,coverBases,rowSupportIssue,groupNotes} from './appoggio-terra.js'
 import {plinthDefaults,plinthDimensions,railCount} from './rinforzi.js'
@@ -142,15 +143,15 @@ export const phases=[
   ]},
   {id:'interni',name:'Interni',symbol:'list',steps:[
     step('bays','Vani e divisori',{when:q=>inner(q)&&!q.rows,value:q=>formatCount(q.bays.length,'vano','vani')}),
-    step('shelves','Ripiani',{when:q=>inner(q)&&!q.rows,value:interior,html:s=>renderDecision({...s,step:'shelves'})+fixedEditor(s.q)}),
+    step('shelves','Ripiani',{when:q=>inner(q)&&!q.rows,value:interior,html:s=>fixedEditor(s.q)+renderDecision({...s,step:'shelves'})}),
     step('bands','Ripiani passanti',{when:q=>inner(q)&&!!q.rows,value:interior}),
     step('columns','Vani per fila',{when:q=>inner(q)&&!!q.rows,value:q=>q.rows.bands.map(b=>b.count).join(' / ')+' dal basso'}),
-    step('separatori','Separatori dentro il vano',{when:inner,value:(q,m)=>String(m.parts.filter(o=>o.role==='partition').length||'Nessuno'),
+    step('separatori','Separatori dentro il vano',{when:inner,value:(q,m)=>(n=>n?formatCount(n,'separatore','separatori'):'Nessun separatore')(m.parts.filter(o=>o.role==='partition').length),
       html:({q,m,bay})=>(q.bays.length>1?grid(select('pickBay','Vano',bay,q.bays.map((_,i)=>[i,bayTitle(q,i)]))):'')+insideList(q,m,bay)}),
     step('carichi','Portata dei ripiani',{when:q=>!q.family,value:q=>fmt(q.load.kg)+' kg per ripiano',html:({q,combined})=>loadEditor(q,combined)}),
   ]},
   {id:'frontali',name:'Frontali',symbol:'doors',steps:[
-    step('faces','Vale per tutto il mobile',{when:inner,value:q=>(q.sliding?'Scorrevoli':'Ante e cassetti')+' · '+mm(q.frontT||q.t)}),
+    step('faces','Tipo, spessore e fuga dei frontali',{when:inner,value:q=>(q.sliding?'Scorrevoli':'Ante e cassetti')+' · '+mm(q.frontT||q.t)}),
     step('sliding','Ante scorrevoli',{when:q=>inner(q)&&!!q.sliding}),
     step('hardware','Frontale per spazio',{when:q=>inner(q)&&!q.sliding,value:frontCount}),
     step('fronte','Colore e fughe del frontale',{when:(q,m,s)=>s.combined&&hasFrontDetails(q)&&hasFaces(q),value:(q,m,s)=>bayTitle(q,s.bay),html:frontDetails}),
@@ -172,16 +173,17 @@ export const phases=[
       html:()=>'<p class="decisionNote">Lavorazioni decorative, aste, piani estraibili e altri componenti applicati a un pezzo.</p>'+row(act('details','Aggiungi o modifica','edit'))}),
   ]},
   {id:'verifica',name:'Riepilogo',symbol:'check',steps:[
-    step('controlli','Da risolvere',{value:(q,m,s)=>s.problems.length?String(s.problems.length):'Nessun avviso',whole:true,html:s=>problemList(s)}),
+    step('controlli','Avvisi',{value:(q,m,s)=>levelCount(s.problems)||'Nessun avviso',whole:true,html:s=>problemList(s)}),
     step('clearance','Interferenze',{when:(q,m)=>!!(m.issues?.length||m.clashes?.length||q.corrections)}),
-    step('riepilogo','Sintesi',{whole:true,html:({ctx})=>'<div class="puReview">'+review(ctx)+'</div>'}),
+    step('riepilogo','Sintesi',{whole:true,value:(q,m,s)=>formatCount(s.ctx.model.parts.length,'pezzo','pezzi')+' · '+formatCount(s.ctx.layout.sheets.length,'foglio','fogli'),
+      html:({ctx})=>'<div class="puReview">'+review(ctx,{warnings:false})+'</div>'}),
     step('produzione','Vai alla produzione',{whole:true,html:s=>'<p class="decisionNote">Le tavole e i tagli derivano da questo progetto. Formato dei fogli e sega si scelgono nel piano di taglio.</p>'+
       '<div class="puOutputs">'+(s.combined?[['data-act="kStructure"','Distinta e tagli','list'],['data-act="kDraw"','Tavole in HTML','ruler'],['data-tab="optimize"','Ottimizza i tagli','cut'],['data-act="kStock"','Formato e sega','settings']]:
         [['parts','Distinta','list'],['board','Tavole d’insieme','ruler'],['draw','Tavole dei pezzi','box'],['cut','Piano di taglio','cut'],['lab','Laboratorio','lab']].map(([k,...a])=>['data-tab="'+k+'"',...a]))
         .map(([k,n,i])=>'<button type="button" class="decisionCmd" '+k+'>'+icon(i,18)+n+'</button>').join('')+'</div>'}),
   ]},
 ]
-const words={fronte:'tinta colore fuga ante',moduli:'aggiungi duplica elimina riordina modulo base pensile colonna',tipoModulo:'base pensile colonna forno lavello',posizione:'spostare alzare sovrapporre quota posa terra fila retro',cover:'fascia zoccolo comune coprizoccolo scasso fianchi a terra',tops:'PT1 top isola penisola sbalzo',cutouts:'lavello piano cottura rubinetto passacavi',unione:'fianco in comune una cassa sola fondere fusione condividere pannelli integra sospensione separare',sizes:'dimensioni ingombro esterne',appoggio:'zoccolo base ruote piedini sospeso pensile fianchi a terra traverse coprizoccolo',case:'cielo fondo coperchio montaggio',smart:'schiena retro cava scanalatura',plinth:'zoccolo traverse traversi di rinforzo rientro fianchi a terra fissaggio',
+const words={controlli:'da risolvere da verificare avvisi problemi conflitti',fronte:'tinta colore fuga ante',moduli:'aggiungi duplica elimina riordina modulo base pensile colonna',tipoModulo:'base pensile colonna forno lavello',posizione:'spostare alzare sovrapporre quota posa terra fila retro',cover:'fascia zoccolo comune coprizoccolo scasso fianchi a terra',tops:'PT1 top isola penisola sbalzo',cutouts:'lavello piano cottura rubinetto passacavi',unione:'fianco in comune una cassa sola fondere fusione condividere pannelli integra sospensione separare',sizes:'dimensioni ingombro esterne',appoggio:'zoccolo base ruote piedini sospeso pensile fianchi a terra traverse coprizoccolo',case:'cielo fondo coperchio montaggio',smart:'schiena retro cava scanalatura',plinth:'zoccolo traverse traversi di rinforzo rientro fianchi a terra fissaggio',
   bays:'divisorio colonne larghezza',shelves:'mensola quota',bands:'mensola quota fila',separatori:'separatore verticale interni',carichi:'peso flessione carico',faces:'ante cassetti fuga posa scorrevoli',
   hardware:'anta cassetti cerniere guide ferramenta frontali',handles:'maniglia pomolo presa fresata gola',apertura:'push tip-on',joints:'domino tasselli serraggio',coste:'coste 45 gradi',accessori:'passacavi asta code di rondine denti',material:'legno essenza vena colore'}
 const homes=Object.fromEntries(phases.flatMap(p=>p.steps.map(s=>[s.id,p.id])))
@@ -192,7 +194,16 @@ function conflictsOf(ctx){
   try{return conflictItems(ctx)}catch{return []}
 }
 const spotActions=i=>act('showConflict','Mostra nel modello','search','data-spot="'+i+'"')+act('solveConflict','Risolvi','edit','data-spot="'+i+'"')
-function problems({units,model,layout,conflicts=[],issues=[],combined},items=[]){
+// Promemoria del progetto: non fermano il lavoro, ma vanno letti prima di tagliare.
+const reminders={
+  'Rilievo del locale':()=>['ingombro','sizes'],'Profili da controllare':()=>['frontali','hardware'],'Fissaggio schiena':()=>['scocca','smart'],'Dime da verificare':()=>['scocca','builtin'],
+  'Avvisi di progetto':t=>/\bCZ\d|coprizoccolo|fascia/i.test(t)?['scocca','cover']:/zoccolo|travers/i.test(t)?['scocca','plinth']:/cernier|guid[ae]|ant[ae]\b|cassett/i.test(t)?['frontali','hardware']:
+    /ripian/i.test(t)?['interni','shelves']:/DOMINO|tassell|giunt|mortas/i.test(t)?['giunti','joints']:[]
+}
+const levelOf=p=>p.level||'fix'
+const levelCount=list=>[['fix','da risolvere'],['check','da verificare']].map(([k,name])=>[list.filter(p=>levelOf(p)===k).length,name]).filter(([n])=>n).map(a=>a.join(' ')).join(' · ')
+function problems(ctx,items=[]){
+  const {units,model,layout,conflicts=[],issues=[],combined}=ctx
   const list=[]
   for(const u of units){
     const {q,model:m}=u,add=(phase,step,text,link='')=>text&&list.push({phase,step,text:(combined?u.id+' · ':'')+text,link,index:u.index})
@@ -210,7 +221,12 @@ function problems({units,model,layout,conflicts=[],issues=[],combined},items=[])
   const add=(phase,step,text,link='')=>text&&list.push({phase,step,text,link})
   if(combined){
     const known=new Set(list.map(o=>o.text))
-    for(const t of conflicts)add(...(/^(CZ|PT|RL)/.test(t)?['scocca',t.startsWith('CZ')?'cover':'tops']:['ingombro','posizione']),t)
+    for(const t of conflicts){
+      // Lo scontro fra moduli porta al primo modulo nominato.
+      const u=/^(CZ|PT|RL)/.test(t)?null:units.find(u=>u.id&&t.startsWith(u.id))
+      add(...(/^(CZ|PT|RL)/.test(t)?['scocca',t.startsWith('CZ')?'cover':'tops']:['ingombro','posizione']),t)
+      if(u)list.at(-1).index=u.index
+    }
     for(const t of model.fitIssues||[])if(!known.has(t))add('scocca','cutouts',t)
     for(const t of new Set([...issues,...model.issues]))if(!known.has(t)&&!units.some(u=>u.model.issues.some(v=>t===u.id+' · '+v)))add('giunti','joints',t)
   }
@@ -222,13 +238,31 @@ function problems({units,model,layout,conflicts=[],issues=[],combined},items=[])
   const loose=model.connectors?.missing.filter(o=>!o.ref||o.orphan).length
   if(loose)add('giunti','joints',formatCount(loose,'fissaggio senza posizione','fissaggi senza posizione'),jointLink(model)||act('editJoints','Serraggio per singolo giunto','joint'))
   if(layout.unplaced.length)add('verifica','produzione',formatCount(layout.unplaced.length,'pezzo non entra','pezzi non entrano')+' nel foglio: '+layout.unplaced.join(', '))
+  // Gli stessi promemoria della Sintesi, nello stesso elenco e con la loro gravità.
+  let checks=[]
+  try{checks=designReview(ctx)}catch{}
+  const known=new Set(list.map(o=>o.text))
+  for(const c of checks)if(reminders[c.label])for(const t of c.messages)if(!known.has(t)){
+    const u=combined?units.find(u=>u.id&&t.startsWith(u.id+' · ')):null
+    const [phase,step]=reminders[c.label](t)
+    list.push({phase:phase||'verifica',step:step||'controlli',stay:!phase,text:t,link:'',level:'check',...(u?{index:u.index}:{})})
+  }
   return list
 }
-function problemList({problems:list}){
+// Il pulsante dice dove porta: fase e sezione.
+function target(p,s){
+  const home=phases.find(a=>a.id===p.phase),o=home.steps.find(a=>a.id===p.step)
+  return (home.short||home.name)+(o?' › '+o.title(p.index===undefined?s.q:s.ctx.units[p.index]?.q||s.q):'')
+}
+function problemList(s){
+  const list=s.problems
   if(!list.length)return '<div class="decisionApplied">'+icon('check')+'Nessun avviso con le quote attuali.</div>'
-  return '<ul class="puProblems">'+list.map(p=>'<li><span>'+esc(p.text)+'</span><span class="puActions">'+(p.spot===undefined?
-    '<button type="button" class="decisionCmd" data-go="'+p.phase+'" data-step="'+p.step+'"'+(p.index===undefined?'':' data-unit="'+p.index+'"')+'>'+esc(phases.find(a=>a.id===p.phase).name)+'</button>'+p.link:
-    spotActions(p.spot))+'</span></li>').join('')+'</ul>'
+  return [['fix','Da risolvere'],['check','Da verificare']].map(([level,name])=>{
+    const rows=list.filter(p=>levelOf(p)===level)
+    return rows.length?'<h4 class="puLevelName">'+name+' · '+rows.length+'</h4><ul class="puProblems" data-level="'+level+'">'+rows.map(p=>'<li><span>'+esc(p.text)+'</span>'+(p.stay?'':'<span class="puActions">'+(p.spot===undefined?
+      '<button type="button" class="decisionCmd" data-go="'+p.phase+'" data-step="'+p.step+'"'+(p.index===undefined?'':' data-unit="'+p.index+'"')+'>'+icon('next',16)+esc('Vai a '+target(p,s))+'</button>'+p.link:
+      spotActions(p.spot))+'</span>')+'</li>').join('')+'</ul>':''
+  }).join('')
 }
 function valueOf(el){
   if(el.type==='checkbox')return el.checked
@@ -260,7 +294,7 @@ function insetContext(ctx,index){
 }
 export function percorsoUnico(api){
   const root=api.root,deck=api.deck
-  let base,lastSource,kind,phase='tipo',row=0,groupIndex=0,addType='base',unit=0,cut=newCutSelection(),pending=null,error='',errorStep='',fix='',adjust=null,shown='',hiddenFronts=false,fittingKey='',fittingSource,own=false
+  let base,lastSource,kind,phase='tipo',row=0,groupIndex=0,addType='base',unit=0,cut=newCutSelection(),pending=null,error='',errorStep='',arrived=null,fix='',adjust=null,shown='',hiddenFronts=false,fittingKey='',fittingSource,own=false
   const open=new Map(phases.map(p=>[p.id,new Set()]))
   const bad=new Map(),layouts=new Map(),sliders=new Map(),visited=new Set()
   root.innerHTML='<nav class="puRail" aria-label="Fasi del progetto"><ol>'+phases.map((p,i)=>'<li><button type="button" data-phase="'+p.id+'">'+
@@ -278,7 +312,7 @@ export function percorsoUnico(api){
       if(unit!==index){unit=index;row=groupIndex=0;fittingKey='';pending=null;adjust=null}
       // Annulla e comandi esterni possono cambiare ordine e contenuto dei moduli.
       if(lastSource!==source&&!own){layouts.clear();sliders.clear();adjust=null}
-      lastSource=source;error='';bad.clear();if(base!==source)pending=null
+      lastSource=source;error='';bad.clear();if(!own)arrived=null;if(base!==source)pending=null
     }
     const file=pending||source,q=projectUnit(file,index),tops=file.tops||[],items=conflictsOf(ctx)
     if(!tops[cut.top])cut=newCutSelection()
@@ -294,16 +328,17 @@ export function percorsoUnico(api){
     const s=state(),list=usable(s)
     if(!list.some(p=>p.id===phase))phase=list[0].id
     const p=current(),steps=stepsOf(p,s),pos=list.indexOf(p),opened=open.get(phase)
-    if(!steps.some(o=>opened.has(o.id))&&!visited.has(phase))opened.add((steps.find(o=>s.problems.some(x=>x.step===o.id))||steps[phase==='tipo'&&steps.length>1&&!s.combined?1:0]).id)
+    if(!steps.some(o=>opened.has(o.id))&&!visited.has(phase))opened.add((steps.find(o=>s.problems.some(x=>x.step===o.id&&levelOf(x)==='fix'))||steps[phase==='tipo'&&steps.length>1&&!s.combined?1:0]).id)
     visited.add(phase)
     deck.dataset.fase=phase
     root.querySelectorAll('[data-phase]').forEach(b=>{
-      const n=s.problems.filter(o=>o.phase===b.dataset.phase).length,mark=b.querySelector('em')
+      const mine=s.problems.filter(o=>o.phase===b.dataset.phase),n=mine.length,mark=b.querySelector('em')
       b.parentElement.hidden=!list.some(o=>o.id===b.dataset.phase)
       if(b.dataset.phase===phase)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')
       b.toggleAttribute('data-seen',visited.has(b.dataset.phase))
       b.title=n?'Con avvisi':visited.has(b.dataset.phase)?'Vista':'Da vedere'
-      mark.hidden=!n;mark.textContent=n;mark.setAttribute('aria-label',formatCount(n,'avviso','avvisi'))
+      mark.hidden=!n;mark.textContent=n;mark.setAttribute('aria-label',levelCount(mine))
+      mark.dataset.level=mine.some(o=>levelOf(o)==='fix')?'fix':'check'
     })
     heading.textContent=p.name
     pieces.dataset.act=s.combined?'kComponents':'modelComponents'
@@ -311,8 +346,12 @@ export function percorsoUnico(api){
     const choice=s.combined?select('pickModule','Modulo',s.index,s.file.modules.map((_,i)=>[i,unitTitle(s.file,i)])):''
     if(picker.dataset.markup!==choice){picker.dataset.markup=choice;picker.innerHTML=choice}
     else if(choice)picker.querySelector('select').value=String(s.index)
-    status.textContent=error
-    status.className=error?'puError':''
+    // L'errore sta in testa alla sezione che l'ha causato. In testata restano solo quelli senza sezione.
+    const blamed=error&&steps.some(o=>o.id===errorStep)?errorStep:''
+    if(blamed)opened.add(blamed)
+    status.textContent=blamed?'':error
+    status.className=error&&!blamed?'puError':''
+    const mixed=s.combined&&phase!=='verifica'&&steps.some(o=>o.whole)&&steps.some(o=>!o.whole)
     const same=patch&&shown===phase
     if(!same){
       body.innerHTML=''
@@ -326,32 +365,42 @@ export function percorsoUnico(api){
       if(!el){
         el=document.createElement('section')
         el.dataset.stepId=o.id
-        el.innerHTML='<h3><button type="button" data-fold="'+o.id+'" aria-controls="pu-'+o.id+'"><span></span><em hidden>tutti i moduli</em><small></small>'+icon('down',16)+'</button></h3><div id="pu-'+o.id+'" class="puFields"></div>'
+        el.innerHTML='<p class="puGroup" hidden></p><h3><button type="button" data-fold="'+o.id+'" aria-controls="pu-'+o.id+'"><span></span><em hidden>tutti i moduli</em><small></small>'+icon('down',16)+'</button></h3>'+
+          '<p class="puStepAlert" id="pu-alert-'+o.id+'" hidden></p><div id="pu-'+o.id+'" class="puFields"></div>'
       }
       if(body.children[i]!==el)body.insertBefore(el,body.children[i]||null)
       const on=opened.has(o.id),btn=el.querySelector('button')
       btn.setAttribute('aria-expanded',String(on))
       btn.querySelector('span').textContent=o.title(s.q)
-      btn.querySelector('em').hidden=!s.combined||!o.whole||phase==='verifica'
+      // Nelle fasi miste un'intestazione separa le sezioni del modulo da quelle di tutta la composizione.
+      const group=el.firstElementChild,head=mixed&&(!i||steps[i-1].whole!==o.whole)?(o.whole?'Di tutta la composizione':'Di questo modulo · '+s.ctx.units[s.index].id):''
+      group.hidden=!head;if(group.textContent!==head)group.textContent=head
+      btn.querySelector('em').hidden=!s.combined||!o.whole||phase==='verifica'||mixed
+      const alertBox=el.children[2],say=!on?'':blamed===o.id?error:arrived?.step===o.id?arrived.text:''
+      alertBox.hidden=!say
+      if(say&&blamed===o.id)alertBox.setAttribute('role','alert');else alertBox.removeAttribute('role')
+      if(alertBox.textContent!==say)alertBox.textContent=say
       btn.querySelector('small').textContent=o.value(s.q,s.m,s)
       const fields=el.lastElementChild
       fields.hidden=!on
       if(!on){fields.replaceChildren();if(['hardware','wall'].includes(o.id))fittingKey='';return}
       if(o.id==='hardware'||o.id==='wall')return fitting(o,fields,s)
-      const markup=(pending&&error&&errorStep===o.id?alertText(error):'')+local(o.html(o.id==='clearance'&&!pending?{...s,options:correctionOptions(s.q,s.m)}:s),s)
+      const markup=local(o.html(o.id==='clearance'&&!pending?{...s,options:correctionOptions(s.q,s.m)}:s),s)
       refreshDecision(fields,markup,fields.childElementCount?{}:null,new Map(error?bad:[]))
+      for(const input of fields.querySelectorAll('[aria-invalid=true]'))input.setAttribute('aria-describedby',alertBox.id)
       // Un valore rifiutato resta nel campo da correggere. Dopo una modifica
       // valida, ogni campo mostra il valore effettivo del progetto.
       if(!error)for(const input of fields.querySelectorAll('[data-decision]')){
-        input.removeAttribute('aria-invalid')
+        input.removeAttribute('aria-invalid');input.removeAttribute('aria-describedby')
         if(input.type==='checkbox')input.checked=input.defaultChecked
         else if(input.tagName==='SELECT')input.value=(input.querySelector('option[selected]')||input.options[0])?.value
         else input.value=input.defaultValue
       }
     })
     const prev=list[pos-1],next=list[pos+1],turn=root.querySelectorAll('[data-turn]')
-    turn[0].disabled=!prev;turn[0].querySelector('span').textContent=prev?.name||'Inizio'
-    turn[1].hidden=!next;turn[1].querySelector('span').textContent=next?.name||''
+    // Nel piede il nome breve: due pulsanti stanno sempre nella larghezza del pannello.
+    turn[0].disabled=!prev;turn[0].querySelector('span').textContent=prev?.short||prev?.name||'Inizio';turn[0].title=prev?'Indietro: '+prev.name:''
+    turn[1].hidden=!next;turn[1].querySelector('span').textContent=next?.short||next?.name||'';turn[1].title=next?'Avanti: '+next.name:''
     if(!same)body.scrollTop=0
     shown=phase
   }
@@ -385,8 +434,8 @@ export function percorsoUnico(api){
       }
     },o.id==='wall')
     if(s.combined&&o.id==='wall'&&isHanging(q))fields.insertAdjacentHTML('beforeend',buttons(act('kHardware','Quote e centri a muro','edit','data-bay="0" data-pensile="1"')))
-    if(s.combined&&o.id==='hardware')fields.insertAdjacentHTML('beforeend',buttons(act('kHardware','Fughe, posa e quote del vano','edit','data-bay="'+s.bay+'" data-space="'+Math.max(0,api.space())+'"'),
-      file.modules.some(a=>!a.q.sliding&&a.q.bays.some(b=>b.doors))?act('kClearDoors','Togli tutte le ante della composizione','close'):''))
+    if(s.combined&&o.id==='hardware')fields.insertAdjacentHTML('beforeend',buttons(act('kHardware','Fughe, posa e quote del vano','edit','data-bay="'+s.bay+'" data-space="'+Math.max(0,api.space())+'"'))+
+      (file.modules.some(a=>!a.q.sliding&&a.q.bays.some(b=>b.doors))?'<div class="puActions puAside"><button type="button" class="decisionCmd puQuiet" data-act="kClearDoors">'+icon('close',16)+'Togli tutte le ante della composizione</button></div>':''))
   }
   function commit(file,id='',index=unit,order){
     const q=projectUnit(file,index)
@@ -399,8 +448,8 @@ export function percorsoUnico(api){
       done=api.update(file,index,order)
     }catch(e){error=e.message;errorStep=id;render();return false}
     finally{own=false}
-    pending=null;error=''
-    if(done===false)error='Modifica non applicata.'
+    pending=null;error='';arrived=null
+    if(done===false){error='Modifica non applicata.';errorStep=id}
     render()
     return done!==false
   }
@@ -457,8 +506,13 @@ export function percorsoUnico(api){
         const unit=projectUnit(file,i)
         // Il pensile esce dal piano: la quota finita non lo riguarda più.
         const change=q=>rows.push(...changeSupport(q,v,v!=='hanging'&&lockedHeight(file,ctx.units[i])).map(t=>[id(i),t]))
-        if(source.modules)hangUnit(file,i,part=>change(part.q))
-        else change(unit)
+        if(!source.modules)change(unit)
+        else try{hangUnit(file,i,part=>change(part.q))}catch(e){
+          if(v!=='hanging')throw e
+          // Sospeso, il modulo salirebbe tra i pensili: si dice che resta a terra e chi occupa quel posto.
+          const other=/^(M\d+) e (M\d+) si scontrano/.exec(e.message)?.slice(1).find(c=>c!==moduleCode(i))
+          throw Error('Sospensione non applicata: '+moduleCode(i)+' resta a terra. '+(other?'Sospeso salirebbe tra i pensili, a '+mm(file.level)+' da terra, dove c’è già '+other+'. Sposta '+other+' o libera quello spazio in Ingombro › Posizione nella composizione.':e.message))
+        }
         keepShell(unit,projectUnit(source,i),source.modules&&modeOf())
       }
       const next=source.modules?settle(file,before,index,ctx):q
@@ -539,10 +593,11 @@ export function percorsoUnico(api){
     }
   }
   const jointsOpen=()=>phase==='giunti'&&open.get('giunti').has('joints')
-  function go(id,stepId,focus=false){
+  function go(id,stepId,focus=false,said=''){
     if(!phases.some(p=>p.id===id))return
     if(pending&&id!=='scocca'){pending=null;error=''}
     if(!pending)error=''
+    arrived=said&&stepId?{step:stepId,text:said}:null
     const changed=phase!==id
     phase=id
     if(stepId){open.get(id).add(stepId);visited.add(id)}
@@ -550,8 +605,13 @@ export function percorsoUnico(api){
     if(inside!==hiddenFronts&&(inside?api.canHide():true)){hiddenFronts=inside;api.hideFronts(inside,kind)}
     render(!changed)
     api.phase(id,jointsOpen())
-    if(stepId)body.querySelector('[data-step-id="'+stepId+'"]')?.scrollIntoView({block:'nearest'})
-    if(focus)heading.focus({preventScroll:true})
+    const landed=stepId&&body.querySelector('[data-step-id="'+stepId+'"]')
+    if(landed){
+      // Da un avviso o da un rinvio si arriva al primo campo della sezione.
+      if(focus==='field')(landed.querySelector('.puFields :is(input,select,button):not(:disabled)')||landed.querySelector('button')).focus({preventScroll:true})
+      landed.scrollIntoView({block:'nearest'})
+    }
+    if(focus===true)heading.focus({preventScroll:true})
   }
   function apply(el){
     const id=el.closest('[data-step-id]')?.dataset.stepId||''
@@ -560,7 +620,10 @@ export function percorsoUnico(api){
     if(el.type==='text')bad.set(el.dataset.decision,{value:el.value})
     try{control(el.dataset.decision,valueOf(el),id)}
     catch(e){error=e.message;errorStep=id;render()}
-    if(!error)bad.clear()
+    if(!error)return bad.clear()
+    // Il campo rifiutato riprende il fuoco, se nel frattempo non è passato a un altro comando.
+    const again=[...body.querySelectorAll('[data-decision]')].find(o=>o.dataset.decision===el.dataset.decision)
+    if(again&&!root.contains(document.activeElement))again.focus({preventScroll:true})
   }
   root.addEventListener('change',e=>{
     if(!e.target.dataset.decision)return
@@ -589,7 +652,11 @@ export function percorsoUnico(api){
     const d=b.dataset
     try{
       if(d.phase)return go(d.phase)
-      if(d.go){if(d.unit!==undefined&&+d.unit!==unit)pickUnit(+d.unit);return go(d.go,d.step)}
+      if(d.go){
+        const said=b.closest('.puProblems li')?.firstElementChild.textContent||''
+        if(d.unit!==undefined&&+d.unit!==unit)pickUnit(+d.unit)
+        return go(d.go,d.step,'field',said)
+      }
       if(d.turn){const list=usable(state());return go(list[list.findIndex(p=>p.id===phase)+ +d.turn].id,undefined,true)}
       if(d.fold){
         const set=open.get(phase)
@@ -598,7 +665,7 @@ export function percorsoUnico(api){
         return api.phase(phase,jointsOpen())
       }
       if(d.do){e.preventDefault();command(d.do,d.value)}
-    }catch(err){error=err.message;render()}
+    }catch(err){error=err.message;errorStep=b.closest('[data-step-id]')?.dataset.stepId||'';render()}
   })
   return {render,go,
     current:()=>phase,

@@ -111,7 +111,7 @@ test('Da risolvere · una riga per conflitto, scritta in chiaro e senza sigle in
   assert.equal(node.label,'si sovrappongono di 4,5 mm')
   assert.deepEqual([...node.tint.values()],['#e87419','#c8261a'])
   const groove=conflictItems(ctxOf(grooved()))
-  assert.equal(groove[0].text,'Fianco sinistro F1 · la mortasa di Z2 incontra la cava della schiena')
+  assert.equal(groove[0].text,'Fianco sinistro F1 · la mortasa della traversa posteriore Z2 incontra la cava della schiena')
   for(const o of [...items,...list,...groove])assert.doesNotMatch(o.text,inner)
 })
 test('Da risolvere · con la tracciatura sospesa i fissaggi non ripetono lo stesso avviso',()=>{
@@ -175,6 +175,6 @@ test('Composizione · le quote manuali seguono il modulo e i suoi riferimenti',(
   Object.assign(b.modules[1].q,{floorSides:true,plinth:{...plinthDefaults(),rear:5}})
   const blocked=ctxOf(b)
   assert.equal(blocked.model.conflictPins.length,4)
-  assert.equal(conflictItems(blocked)[0].text,'M02 · Fianco sinistro F1 · la mortasa di Z2 incontra la cava della schiena')
+  assert.equal(conflictItems(blocked)[0].text,'M02 · Fianco sinistro F1 · la mortasa della traversa posteriore Z2 incontra la cava della schiena')
   assert.equal(conflictItems(blocked)[0].unit,1)
 })

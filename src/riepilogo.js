@@ -64,12 +64,13 @@ function unitSummary(q,m){
         doors.length&&['Spessore ante',mm(q.frontT||q.t)],boxes.length&&['Spessore frontali cassetti',mm(q.drawerFrontT||q.frontT||q.t)]
       ])+q.bays.map((b,i)=>b.drawers?note(esc(bayTitle(q,i)+' · '+drawerAssembly(b.drawers))):'').join(''))
 }
-export function review(ctx){
+// Nel percorso unico i promemoria stanno nell'elenco degli avvisi: qui non si ripetono.
+export function review(ctx,{warnings:show=true}={}){
   const checks=designReview(ctx),s=ctx.stock||ctx.units[0].q.stock
   const n=checks.reduce((n,c)=>n+c.messages.length,0),blocked=ctx.model.issues.length||ctx.layout.unplaced.length
   const warnings=checks.map(c=>'<strong>'+esc(c.label)+'</strong>'+c.messages.map(t=>note(esc(t))).join('')).join('')
   const heading=blocked?'Lavorazioni da verificare':'Da verificare'
-  const notices=n?'<div class="reviewWarnings">'+extra(heading+' · '+n+' · '+checks.map(c=>c.label).join(', '),warnings,n===1&&warnings.length<255)+'</div>':''
+  const notices=n&&show?'<div class="reviewWarnings">'+extra(heading+' · '+n+' · '+checks.map(c=>c.label).join(', '),warnings,n===1&&warnings.length<255)+'</div>':''
   const body=ctx.units.map(({id,q,model})=>{
     const html=unitSummary(q,model)
     return ctx.combined?extra(id+' · '+q.name+' · '+measure(q),html):html

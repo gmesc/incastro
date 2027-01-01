@@ -48,7 +48,9 @@ export function positionEditor(form,api,ctx,q,view,fittings,finish){
   hint.textContent='Trascina numeri e tasselli (D) lungo la linea. Trascina lo sfondo per ruotare.'
   form.classList.add('spacing-mode')
   panel.hidden=false
-  panel.innerHTML='<h3>'+esc(q.edge+' ↔ '+q.face)+'</h3><p>Tratto di contatto · '+fmt(length)+' mm · quote '+origin+'</p>'+
+  // Stesso nome della riga in Avvisi: il pezzo per esteso, poi la sigla.
+  const named=id=>((ctx.model.parts.find(o=>o.id===id)?.name||'')+' '+id).trim()
+  panel.innerHTML='<h3>'+esc(named(q.edge)+' ↔ '+named(q.face))+'</h3><p>Tratto di contatto · '+fmt(length)+' mm · quote '+origin+'</p>'+
     row(button('frame','Inquadra giunto'))+'<div data-proposals aria-live="polite"></div>'+
     '<label>Disposizione<select name="layout"><option value="">Automatico · mantieni i DOMINO</option><option value="near">Aggiungi accanto ai DOMINO</option>'+
     '<option value="replace">Sostituisci i DOMINO più vicini</option>'+

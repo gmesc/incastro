@@ -35,6 +35,8 @@ export function conflictItems({file,model,units}){
   const list=[],combined=!!file.modules
   const whole=solid(model),parts=new Map(whole.parts.map(o=>[o.id,o]))
   const label=(id,map=parts)=>((map.get(id)?.name||'')+' '+id).trim()
+  // Le traverse dello zoccolo si chiamano per nome, non solo con la sigla.
+  const owner=(id,map)=>(name=>/^Traversa /.test(name)?'della '+name[0].toLowerCase()+name.slice(1)+' '+id:/^Traverso /.test(name)?'del '+name[0].toLowerCase()+name.slice(1)+' '+id:'di '+id)(map.get(id)?.name||'')
   if(model.connectors)for(const q of jointChoices(file,whole)){
     const t=q.problem
     // Con la tracciatura sospesa ogni fissaggio ripete lo stesso avviso: la causa ha già la sua riga.
@@ -51,7 +53,7 @@ export function conflictItems({file,model,units}){
       // Si corregge la fila dello zoccolo o della schiena: quelle della scocca portano il carico.
       const pick=rowB&&(rowB.family||!rowA.family)?o.b:o.a,row=m.joints[pick.joint]
       const what=o.kind==='mortise'?'due mortase si incontrano a '+where(part,o.b.point):
-        'la mortasa di '+row.edge+' incontra '+(o.kind==='mitre'?'la costa a 45°':o.route.type==='track'?'la pista':'la cava della schiena')
+        'la mortasa '+owner(row.edge,own)+' incontra '+(o.kind==='mitre'?'la costa a 45°':o.route.type==='track'?'la pista':'la cava della schiena')
       list.push({kind:o.kind,unit:u.index,ref:prefix+row.edge+'|'+prefix+row.face,edge:row.edge,face:row.face,conflict:o,
         text:(combined?u.id+' · ':'')+label(o.part,own)+' · '+what,
         same:[o.kind,u.index,part.role,o.overlap,own.get(rowA.edge)?.role,rowB&&own.get(rowB.edge)?.role,row.edge].join('|')})

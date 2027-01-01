@@ -19,6 +19,8 @@ await page.addInitScript(v=>{if(!sessionStorage.seeded){localStorage['incastro.p
 await page.goto(url)
 await page.waitForSelector('html[data-ready=true]',{state:'attached'})
 const $=s=>page.locator(s),root='#percorso '
+// L'errore sta in testa alla sezione che l'ha causato; in testata solo quelli senza sezione.
+const said=()=>page.evaluate(()=>[...document.querySelectorAll('#percorso .puStepAlert[role=alert]:not([hidden]),#percorso header p')].map(e=>e.textContent).join(''))
 const project=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('incastro.progetto.v1')))
 const raw=()=>page.evaluate(()=>({mine:Object.keys(localStorage).filter(k=>k.startsWith('demo-percorso.')).length,other:Object.keys(localStorage).filter(k=>!k.startsWith('demo-percorso.')&&!k.startsWith('seeded')),original:localStorage['incastro.progetto.v1']}))
 const phase=id=>$(root+'[data-phase='+id+']').click()
@@ -81,14 +83,37 @@ await tryOnce('larghezza',()=>set('w',1300),q=>assert.equal(q.w,1300))
 await test('misura non valida: resta nel campo, progetto invariato',async()=>{
   const q=await project()
   await set('w','abc')
-  assert.match(await $(root+'header p').textContent(),/numerica/)
+  assert.match(await said(),/numerica/)
   await set('w',20)
-  assert.ok((await $(root+'header p').textContent()).length>5)
+  assert.ok((await said()).length>5)
   assert.equal(await field('w').inputValue(),'20')
   assert.equal(await field('w').getAttribute('aria-invalid'),'true')
   assert.deepEqual(await project(),q)
-  await set('w',q.w)
+  // Il messaggio sta nella sezione del campo, che lo dichiara e tiene il fuoco.
+  const box=$(root+'[data-step-id=sizes] .puStepAlert')
+  assert.equal(await box.getAttribute('role'),'alert')
+  assert.equal(await field('w').getAttribute('aria-describedby'),await box.getAttribute('id'))
+  assert.equal(await page.evaluate(()=>document.activeElement.dataset.decision),'w')
   assert.equal(await $(root+'header p').textContent(),'')
+  await set('w',q.w)
+  assert.equal(await said(),'')
+  assert.equal(await box.isHidden(),true)
+  assert.equal(await field('w').getAttribute('aria-describedby'),null)
+})
+await test('finestra da 1024: nessun elemento del pannello sporge, in nessuna fase',async()=>{
+  await page.setViewportSize({width:1024,height:768})
+  const wide=[]
+  for(const p of await $(root+'li:not([hidden]) [data-phase]').evaluateAll(l=>l.map(b=>b.dataset.phase))){
+    await phase(p)
+    wide.push(...await page.evaluate(id=>{
+      const panel=document.querySelector('#percorso .puPanel'),edge=panel.getBoundingClientRect().right
+      return [panel,...panel.querySelectorAll('.puBody,footer,header,.puBody>section')].filter(e=>e.scrollWidth>e.clientWidth).map(e=>id+' '+e.tagName+'.'+e.className+' '+e.scrollWidth+'>'+e.clientWidth)
+        .concat([...panel.querySelectorAll('button,input,select,small,p')].filter(e=>e.getClientRects().length&&e.getBoundingClientRect().right>edge+.5).map(e=>id+' fuori: '+e.textContent.trim().slice(0,30)))
+    },p))
+  }
+  await page.setViewportSize({width:1440,height:900})
+  assert.deepEqual(wide,[])
+  await phase('ingombro')
 })
 await section('ingombro','appoggio')
 const support=v=>$(root+'[data-do=support][data-value='+v+']').click()
@@ -122,7 +147,7 @@ await test('schiena DOMINO: bozza incompleta trattenuta',async()=>{
   const q=await project()
   await set('backMode','dominoInner')
   assert.deepEqual(await project(),q)
-  assert.ok(await $(root+'.decisionAlert').count())
+  assert.ok(await $(root+'[data-step-id=smart] .puStepAlert[role=alert]:not([hidden])').count())
   await set('back',18)
   const n=await project()
   assert.equal(n.backMode,'dominoInner')
@@ -255,7 +280,7 @@ const open=async q=>{
 }
 const told=()=>$(root+'[data-step-id=appoggio] .puAdjusted').innerText()
 const stepText=s=>$(root+'[data-step-id='+s+']').innerText()
-const alertNow=()=>$(root+'header p').textContent()
+const alertNow=()=>said()
 await open({...newProject(),name:'Spigoli',mitres:['Z1:Z3','Z1:Z4']})
 await tryOnce('fianchi a terra: spigoli a 45° tolti e detti',()=>support('sides'),async q=>{
   assert.ok(q.floorSides);assert.deepEqual(q.mitres,[])
@@ -272,7 +297,7 @@ await test('traverse tra i fianchi: solo le scelte che agiscono',async()=>{
   assert.match(await $(root+'[data-fold=plinth]').innerText(),/Traverse tra i fianchi\s+2 traverse · 60 mm/)
   const keys=()=>$(root+'[data-step-id=plinth] [data-decision]').evaluateAll(l=>l.map(e=>e.dataset.decision))
   assert.deepEqual(await keys(),['plinth.rails','plinth.mode','plinth.front','plinth.rear','baseDomino','plinth.floorJoint','supports.mode'])
-  assert.match(await stepText('plinth'),/Il fondo sta tra i fianchi, a 60 mm da terra\. Le fasce laterali dello zoccolo non servono/)
+  assert.match(await stepText('plinth'),/Il fondo sta tra i fianchi, a 60 mm da terra\. I rientri laterali dello zoccolo non servono/)
   await set('plinth.mode','flush');assert.deepEqual((await keys()).slice(0,3),['plinth.rails','plinth.mode','plinth.flushRear'])
   await set('plinth.rails',1);assert.deepEqual(await keys(),['plinth.rails','baseDomino','plinth.floorJoint'])
   assert.match(await $(root+'[data-fold=plinth]').innerText(),/1 traversa centrale · 60 mm/)
