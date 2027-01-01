@@ -4,7 +4,7 @@ Apri [Incastro](../Incastro.html). Alla prima apertura compare **Scegli mobile**
 
 1. Nella prima colonna scrivi il nome e seleziona **Volumi**, **Armadi e scaffali**, **Moduli cucina** o **Tavoli**. Cambiare famiglia conserva il nome che hai digitato.
 2. Nella seconda cerca un modello, un design modulare o un esempio all’interno della famiglia.
-3. Nella terza ruota l’anteprima 3D. Sui mobili compatibili usa **Fianchi estesi** per portare i fianchi a pavimento, **Casuale** per provare altre combinazioni di ante e cassetti e **Apri** per vedere l’interno. Il pulsante con la freccia circolare ripristina modello e vista.
+3. Nella terza ruota l’anteprima 3D. Sui mobili compatibili usa **Fianchi a terra** per portare i fianchi a pavimento, **Casuale** per provare altre combinazioni di ante e cassetti e **Apri** per vedere l’interno. Il pulsante con la freccia circolare ripristina modello e vista.
 4. **Adatta** apre il modello così come appare nell’anteprima. **Progetta** apre la bozza a finestra intera. Ogni passo affianca i comandi alla vista utile per la decisione, senza finestre aggiuntive.
 
 ## Una decisione per volta
@@ -49,7 +49,7 @@ Il programma unisce rettangoli contigui solo quando è possibile arretrare per i
 
 Per impostazione iniziale l’altezza della cassa resta costante e lo zoccolo alza o abbassa il mobile. Attiva **Blocca altezza totale** se hai un vincolo esterno. Nella composizione puoi scegliere fra **Cassa** e **Ingombro totale** in **Misure di**. I moduli sovrapposti seguono gli appoggi effettivi. Prova il [progetto a tre moduli](../Esempi/Moduli%20in%20appoggio.cucina.incastro.json).
 
-In **Zoccolo e appoggi** imposta **Rientro Z2 dal retro** dal bordo posteriore della cassa. Puoi tenere il fronte a filo e arretrare la traversa posteriore. Per lo zoccolo a H scegli **Traverse lunghe → 1 centrale · H**. La sola Z1 corre parallela al fronte e unisce i lati Z3 e Z4, oppure i fianchi estesi fino a terra.
+In **Zoccolo e appoggi** imposta **Rientro Z2 dal retro** dal bordo posteriore della cassa. Puoi tenere il fronte a filo e arretrare la traversa posteriore. Per lo zoccolo a H scegli **Numero di traverse → 1 centrale · H**. La sola Z1 corre parallela al fronte e unisce i lati Z3 e Z4, oppure i fianchi a terra.
 
 Per provare il controllo apri **Armadio con schiena mista**. In **Schiena** porta il **Lembo dal retro** del gruppo superiore da 18 a **12 mm**. Raggiungi **Interferenze**. Sul ripiano R1.1 la cava per S2 dall’alto incontra la mortasa per S1 dal basso. Seleziona **Riduci la profondità della fresatura**. Alterna **Prima** e **Dopo**. Solo la cava sul ripiano passa da 8 a 4 mm. Il pannello S2 si ridimensiona e fra gli scavi rimane 1 mm. Con **Annulla modifica** puoi provare l’altro tassello.
 

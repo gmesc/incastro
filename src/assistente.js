@@ -15,7 +15,7 @@ import {setDoorHand} from './spazi.js'
 
 export const priorities={balance:'Equilibrio',stiff:'Rigidezza',cost:'Costo',waste:'Meno sfrido',easy:'Facilità'}
 export const fitName={between:'Tra i fianchi',cover:'Intero'}
-export const bottomName=p=>floorSides(p)?'Tra i fianchi a pavimento':fitName[bottomMount(p)]
+export const bottomName=p=>floorSides(p)?'Tra i fianchi a terra':fitName[bottomMount(p)]
 const both=(flag,now,other)=>flag?[now,other]:[now]
 const flip=k=>k==='cover'?'between':'cover'
 const sum=(arr,fn)=>arr.reduce((s,v)=>s+fn(v),0)

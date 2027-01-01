@@ -4,6 +4,7 @@ import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
 import assert from 'node:assert/strict'
 import {newProject} from '../src/mobile.js'
+import {plinthDefaults} from '../src/rinforzi.js'
 const browser=await chromium.launch({channel:'chrome',headless:true})
 const context=await browser.newContext({viewport:{width:1440,height:900},offline:true,locale:'it-IT'})
 // Un progetto dell'app originale già presente nel browser.
@@ -203,6 +204,75 @@ await test('clic sul pezzo: modifica nel percorso',async()=>{
   await $(root+'[data-act=modelComponents]').click()
   await page.waitForTimeout(300)
   assert.equal(await $('#dialog[open]').count(),0)
+})
+// Appoggio a terra: il cambio adegua da solo ciò che non vale più e lo dice.
+const open=async q=>{
+  await $('input[type=file]').first().setInputFiles({name:'prova.incastro.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(q))})
+  await page.waitForFunction(n=>document.querySelector('#projectName').textContent===n,q.name)
+  await section('ingombro','appoggio')
+}
+const told=()=>$(root+'[data-step-id=appoggio] .puAdjusted').innerText()
+const stepText=s=>$(root+'[data-step-id='+s+']').innerText()
+const alertNow=()=>$(root+'header p').textContent()
+await open({...newProject(),name:'Spigoli',mitres:['Z1:Z3','Z1:Z4']})
+await tryOnce('fianchi a terra: spigoli a 45° tolti e detti',()=>support('sides'),async q=>{
+  assert.ok(q.floorSides);assert.deepEqual(q.mitres,[])
+  assert.equal(await alertNow(),'');assert.match(await told(),/Tolti 2 spigoli a 45° dello zoccolo/)
+})
+await test('fianchi a terra: che cosa cambia e rinvio alle traverse',async()=>{
+  const text=await stepText('appoggio')
+  assert.match(text,/I fianchi sono più alti di 60 mm e arrivano a terra\. Il fondo sta tra i fianchi, a 60 mm da terra\. Traverse lunghe 1120 mm\./)
+  assert.match(text,/Traverse\s+2 · frontale arretrata 40 mm/);assert.doesNotMatch(text,/Sospeso la schiena/)
+  await $(root+'[data-step-id=appoggio] [data-go=scocca][data-step=plinth]').click()
+  assert.equal(await current(),'scocca');assert.equal(await $(root+'[data-fold=plinth]').getAttribute('aria-expanded'),'true')
+})
+await test('traverse tra i fianchi: solo le scelte che agiscono',async()=>{
+  assert.match(await $(root+'[data-fold=plinth]').innerText(),/Traverse tra i fianchi\s+2 traverse · 60 mm/)
+  const keys=()=>$(root+'[data-step-id=plinth] [data-decision]').evaluateAll(l=>l.map(e=>e.dataset.decision))
+  assert.deepEqual(await keys(),['plinth.rails','plinth.mode','plinth.front','plinth.rear','baseDomino','plinth.floorJoint','supports.mode'])
+  assert.match(await stepText('plinth'),/Il fondo sta tra i fianchi, a 60 mm da terra\. Le fasce laterali dello zoccolo non servono/)
+  await set('plinth.mode','flush');assert.deepEqual((await keys()).slice(0,3),['plinth.rails','plinth.mode','plinth.flushRear'])
+  await set('plinth.rails',1);assert.deepEqual(await keys(),['plinth.rails','baseDomino','plinth.floorJoint'])
+  assert.match(await $(root+'[data-fold=plinth]').innerText(),/1 traversa centrale · 60 mm/)
+  // Ciò che qui non si vede resta salvato per il ritorno allo zoccolo.
+  const z=(await project()).plinth;assert.deepEqual([z.left,z.right,z.front,z.rear],[20,20,40,20])
+})
+await open({...newProject(),name:'Traversi',floorSides:true,supports:{mode:'manual',count:1,centers:[32]}})
+await tryOnce('ritorno allo zoccolo: traversi manuali riportati nel campo utile',()=>support('plinth'),async q=>{
+  assert.ok(!q.floorSides);assert.deepEqual(q.supports.centers,[50])
+  assert.equal(await alertNow(),'');assert.match(await told(),/Traversi di rinforzo riportati tra 50 e 1110 mm da sinistra/)
+})
+await test('zoccolo: il passo torna Telaio dello zoccolo',async()=>{
+  assert.match(await stepText('appoggio'),/Zoccolo\s+2 traverse · rientro frontale 40 mm/)
+  await phase('scocca');assert.match(await $(root+'[data-fold=plinth]').innerText(),/Telaio dello zoccolo\s+2 traverse · altezza 60 mm/)
+})
+await open({...newProject(),name:'Cava',backMode:'groove',plinth:{...plinthDefaults(),mode:'flush'}})
+await test('schiena in cava: la traversa posteriore arretra nello stesso passaggio',async()=>{
+  const before=await project()
+  await support('sides')
+  const q=await project()
+  assert.ok(q.floorSides&&q.plinth.flushRear>0)
+  assert.match(await told(),new RegExp('Traversa posteriore arretrata a '+q.plinth.flushRear+' mm per liberare la cava della schiena'))
+  assert.equal(await $(root+'[data-phase=verifica] em').isVisible(),false)
+  await undo();assert.deepEqual(await project(),before)
+  // L'alternativa resta accanto al messaggio finché non si cambia altro.
+  await support('sides');assert.deepEqual(await project(),q)
+})
+await tryOnce('schiena in cava: alternativa sotto il fondo',()=>$(root+'[data-do=railsUnderBottom]').click(),async q=>{
+  assert.equal(q.plinth.floorJoint,'bottom');assert.match(await told(),/Traverse fissate sotto il fondo/)
+  assert.equal(await $(root+'[data-phase=verifica] em').isVisible(),false)
+})
+await test('sospeso: la nota sulla schiena compare solo con Sospeso',async()=>{
+  await support('hanging');assert.match(await stepText('appoggio'),/Con Sospeso la schiena è in scanalatura/)
+  await support('plinth');assert.doesNotMatch(await stepText('appoggio'),/Con Sospeso/)
+})
+await open({...newProject(),name:'Basso',base:30})
+await test('zoccolo basso: l’avviso DOMINO è in Da risolvere e rinvia al telaio',async()=>{
+  assert.equal(await $(root+'[data-phase=scocca] em').textContent(),'4')
+  await section('verifica','controlli')
+  assert.match(await stepText('controlli'),/Z3 ↔ Z1 · spazio o spessore insufficiente per il DOMINO/)
+  await $(root+'[data-step-id=controlli] [data-go=scocca][data-step=plinth]').first().click()
+  assert.equal(await current(),'scocca');assert.equal(await $(root+'[data-fold=plinth]').getAttribute('aria-expanded'),'true')
 })
 await test('dati separati dall’originale',async()=>{
   // La lettura diretta delle proprietà non passa dal prefisso della demo.

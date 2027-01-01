@@ -60,7 +60,7 @@ export function chooseMobile(api,restore){
     preview.update(ctx,open,reset?'iso':undefined)
     button('extend').disabled=!canExtend(file)
     button('extend').setAttribute('aria-checked',String(extended(file)))
-    button('extend').title=canExtend(file)?'Porta i fianchi a pavimento'+(!ctx.combined&&!initial.base?' con uno zoccolo da 80 mm':''):'Disponibile sui mobili con zoccolo'
+    button('extend').title=canExtend(file)?'Porta i fianchi a terra'+(!ctx.combined&&!initial.base?' con uno zoccolo da 80 mm':''):'Disponibile sui mobili con zoccolo'
     button('random').disabled=!canVary(file)
     opening()
     const info=[]

@@ -50,7 +50,7 @@ test('Tre fasce lasciano due luci da 220 mm, traversi corti separati e mortase o
   assert.deepEqual(design(p).parts.filter(o=>o.support).map(o=>o.xyz[2]),[-290,-530,-290])
   p.floorSides=true
   assert.equal(get(design(p),'ZL1').a,1160)
-  assert.throws(()=>readProject({...p,plinth:{...p.plinth,rails:6},d:300}),/fasce/i)
+  assert.throws(()=>readProject({...p,plinth:{...p.plinth,rails:6},d:300}),/traverse/i)
   for(const patch of [{front:-2},{rear:0.01},{mode:'err'},{short:'x'},{rails:99},{rails:2.1},{left:1200}])
     assert.throws(()=>readProject({...p,floorSides:false,plinth:{...p.plinth,...patch}}))
 })

@@ -7,7 +7,34 @@ const grounded=a=>!a.wall&&!a.y&&a.q.base>0
 const floor=a=>grounded(a)&&a.q.floorSides
 const sameLine=(a,b)=>a.z===b.z&&a.q.d===b.q.d&&a.side===b.side
 export const coverAlign={frame:'Segui il telaio',flush:'A filo della cassa'}
-export const coverSplit={single:'Unico con scassi',split:'Diviso tra le sponde'}
+export const coverSplit={single:'Unico con scassi',split:'Diviso tra i fianchi'}
+// Scelte più ampie del solo fronte: con i fianchi a terra restano in memoria.
+export const coverWide=['sides','all']
+
+// Perché la fascia tra i fianchi a terra non si può posare: quale modulo e che cosa fare.
+export function floorRowIssue(bases){
+  const row=bases.slice().sort((a,b)=>a.x-b.x),first=row[0],mm=v=>fmt(v)+' mm'
+  for(const [i,b] of row.entries()){
+    const why=b.q.builtin?.kind==='dishwasher'?' è un vano lavastoviglie senza fianchi: la fascia tra i fianchi a terra non può attraversarlo. Togli il coprizoccolo o riporta le basi sullo zoccolo.':
+      !floor(b)?' poggia ancora sullo zoccolo. Porta a terra i fianchi di tutte le basi o riportale tutte sullo zoccolo.':
+      b.side==='rear'?' è nella fila posteriore: la fascia tra i fianchi a terra vale per una sola fila. Togli il coprizoccolo o riporta le basi sullo zoccolo.':
+      !sameLine(first,b)?' non è allineato a '+first.id+'. Usa la stessa profondità e la stessa distanza dal retro.':
+      b.q.base!==first.q.base?' ha l’appoggio alto '+mm(b.q.base)+', '+first.id+' '+mm(first.q.base)+'. Usa la stessa altezza.':
+      b.q.plinth?.rails===1?' ha una sola traversa centrale. Per il coprizoccolo serve la traversa frontale: scegli 2 traverse.':
+      i&&b.x>row[i-1].end?' è staccato da '+row[i-1].id+' di '+mm(round(b.x-row[i-1].end))+'. Accosta le basi.':''
+    if(why)return 'Coprizoccolo tra i fianchi a terra · '+b.id+why
+  }
+}
+// Sotto i 10 mm il piede rimasto sotto la fascia si spezzerebbe: lo scasso scende a terra.
+export function seatSize(c,H,depth){
+  const rise=c.clear>=10?c.clear:0
+  return {depth,rise,height:round(H-rise)}
+}
+// Misura dello scasso prima di posare la fascia, dalle sole scelte.
+export function seatPreview(c,q){
+  const front=c.align==='flush'?c.t:Math.max(c.t,plinthDimensions(q).front)
+  return seatSize(c,q.base,front)
+}
 
 // Le quote salvate restano quelle del telaio nudo. Derivare ogni volta
 // la battuta evita che lo spessore si accumuli dopo un cambio di materiale.
@@ -38,22 +65,21 @@ export function withPlinth(file,a,units){
 }
 
 // Le estremità esterne restano integre. La fascia passante sottrae
-// solo il volume necessario alle sponde interne fino al pavimento.
+// solo il volume necessario ai fianchi interni.
 export function floorCover(c,bases,model,conflicts,panel){
   const pieces=[],cut=[],walls=new Set()
   const row=bases.slice().sort((a,b)=>a.x-b.x)
-  for(const [i,b] of row.entries()){
-    if(!floor(b)||b.side==='rear'||!sameLine(row[0],b)||b.q.base!==row[0].q.base||b.q.plinth?.rails===1||
-       i&&b.x>row[i-1].end)throw Error('Per la fascia tra le sponde allinea le basi contigue, porta tutti i fianchi a terra e usa lo stesso zoccolo con traversa frontale.')
-    for(const id of ['F1','F2'])walls.add(b.shared?.[id]||b.id+'-'+id)
-  }
+  const issue=floorRowIssue(bases)
+  if(issue)throw Error(issue)
+  for(const b of row)for(const id of ['F1','F2'])walls.add(b.shared?.[id]||b.id+'-'+id)
   const sides=model.parts.filter(o=>walls.has(o.id)).sort((a,b)=>a.xyz[0]-b.xyz[0])
-  if(sides.length<2)throw Error('Verifica i fianchi di appoggio del coprizoccolo.')
+  if(sides.length<2)throw Error('Coprizoccolo tra i fianchi a terra · non trovo i due fianchi esterni. Controlla i fianchi di '+row[0].id+' e '+row.at(-1).id+'.')
   const H=row[0].q.base,h=round(H-c.clear),t=c.t
   const end=(o,j)=>round(o.xyz[j]+o.size[j])
   const z=Math.max(...model.parts.filter(o=>row.some(b=>o.id===b.id+'-Z1')).map(o=>end(o,2)))
   const depth=round(end(sides[0],2)-z)
-  if(!Number.isFinite(z)||depth<t||sides.some(o=>end(o,2)!==end(sides[0],2)))throw Error('Allinea il fronte delle sponde e controlla la traversa Z1.')
+  if(!Number.isFinite(z)||depth<t||sides.some(o=>end(o,2)!==end(sides[0],2)))throw Error('Coprizoccolo tra i fianchi a terra · i fianchi non hanno il fronte allineato o la traversa frontale Z1 è troppo avanti. Allinea le basi e arretra Z1 di almeno '+fmt(t)+' mm.')
+  const seat=seatSize(c,H,depth)
   function span(a,b){
     const x=end(a,0),w=round(b.xyz[0]-x)
     if(w<=0)return
@@ -69,8 +95,8 @@ export function floorCover(c,bases,model,conflicts,panel){
   }else{
     for(const o of sides.slice(1,-1)){
       const op={id:'plinthSeat',title:'Scasso coprizoccolo',group:'base',tool:'router',
-        note:'Angolo anteriore a terra · profondità '+fmt(depth)+' mm · altezza '+fmt(H)+' mm · passante nello spessore.',
-        solids:[prism(0,0,o.t,rect(round(o.size[2]-depth),0,depth,H))]}
+        note:(seat.rise?'Bordo anteriore, a '+fmt(seat.rise)+' mm da terra':'Angolo anteriore a terra')+' · profondità '+fmt(depth)+' mm · altezza '+fmt(seat.height)+' mm · passante nello spessore.',
+        solids:[prism(0,0,o.t,rect(round(o.size[2]-depth),seat.rise,depth,seat.height))]}
       o.operations=[...(o.operations||[]),op]
       cut.push(o)
       const u=row.find(b=>b.index===o.module)
@@ -80,6 +106,6 @@ export function floorCover(c,bases,model,conflicts,panel){
     checkOperations(model,cut)
     span(sides[0],sides.at(-1))
   }
-  model.fitNotes.push('Coprizoccolo · '+(pieces.length===1?'1 fascia frontale':pieces.length+' fasce frontali')+' · '+(cut.length===1?'1 scasso':cut.length+' scassi')+(cut.length?' da '+fmt(depth)+' × '+fmt(H)+' mm':'')+'.')
+  model.fitNotes.push('Coprizoccolo · '+(pieces.length===1?'1 fascia frontale':pieces.length+' fasce frontali')+' · '+(cut.length===1?'1 scasso':cut.length+' scassi')+(cut.length?' da '+fmt(depth)+' × '+fmt(seat.height)+' mm'+(seat.rise?' a '+fmt(seat.rise)+' mm da terra':''):'')+'.')
   return pieces
 }

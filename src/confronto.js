@@ -23,7 +23,7 @@ const state={ready:'Confrontabile',review:'Da verificare',excluded:'Esclusa'}
 function headFit(q){
   if(q.builtin?.kind==='dishwasher')return 'Solo frontale'
   if(isCradle(q.builtin))return 'Traverse · fondo '+bottomName(q).toLowerCase()
-  if(floorSides(q))return 'Fianchi a pavimento · '+(q.topFit==='cover'?'cielo intero':'cielo interno')
+  if(floorSides(q))return 'Fianchi a terra · '+(q.topFit==='cover'?'cielo intero':'cielo interno')
   return q.bottomFit===q.topFit?(q.topFit==='cover'?'Fondo e cielo interi':'Fondo e cielo interni'):
     q.bottomFit==='cover'?'Solo fondo intero':'Solo cielo intero'
 }
@@ -65,7 +65,7 @@ export function assistantFields(p,ui){
   return section('Obiettivo','<div class="fits">'+select('estimate.priority','Priorità',r.priority,Object.entries(priorities))+'</div>'+
     '<p class="note">Ingombro esterno, materiale e carico restano invariati.</p>')+
     section('Varianti',(p.builtin?.kind==='dishwasher'||isCradle(p.builtin)&&floorSides(p)?'':flag('fits',isCradle(p.builtin)?'Montaggio fondo':floorSides(p)?'Montaggio cielo':'Fondo e cielo'))+
-      (floorSides(p)?'<p class="note">Con i fianchi a pavimento il fondo resta tra i fianchi in tutte le varianti.</p>':'')+
+      (floorSides(p)?'<p class="note">Con i fianchi a terra il fondo resta tra i fianchi in tutte le varianti.</p>':'')+
       (openCase(p.builtin)?'<p class="note">Retro aperto per gli impianti.</p>':isHanging(p)?'<p class="note">Schiena in scanalatura per la sospensione.</p>':flag('backs',p.back?'Montaggio schiena':'Aggiungi una schiena'))+
       (!openCase(p.builtin)&&!p.back&&r.backs?c('backT','Schiena proposta','mm'):'')+
       flag('saws','Confronta le seghe')+flag('thickness','Secondo spessore')+

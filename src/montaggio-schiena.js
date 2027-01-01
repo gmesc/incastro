@@ -77,7 +77,7 @@ export function caseSteps(p,m){
   if(!p.rows&&bottom==='between')cap('B1',bottom)
   if(p.topFit==='between')cap('C1',p.topFit)
   const base=role('base')
-  if(p.floorSides)add(base,'Prepara lo zoccolo tra i fianchi',plinthSummary(p)+' Prova fasce e traversi prima di presentare i fianchi.',down)
+  if(p.floorSides)add(base,'Prepara le traverse tra i fianchi',plinthSummary(p)+' Prova traverse e traversi di rinforzo prima di presentare i fianchi.',down)
   for(const id of ['F1','F2'])add([id],id==='F1'?'Fianco sinistro F1':'Fianco destro F2',
     'Accosta il fianco lateralmente. Allinea tutti i centri sullo stesso lato'+(m.smart?', compresi i pannelli del retro':inner?', compresi quelli della schiena S1':'')+
     '. Controlla i riferimenti frontali e le battute senza forzare.',id==='F1'?[-1,0,0]:right)

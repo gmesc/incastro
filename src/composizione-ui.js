@@ -174,26 +174,27 @@ export function coverDialog(api,file,result,index,save){
       check('sync','Usa lo stesso zoccolo per le basi a terra',state.sync)+
       (state.sync?grid((locked?'':num('height','Altezza',state.height))+
         pick('settings.rails','Traverse',state.settings.rails,[[1,'Una centrale'],[2,'Due'],[3,'Tre'],[4,'Quattro'],[5,'Cinque'],[6,'Sei']])+
-        check('floor','Sponde fino a terra',state.floor)+
-        (state.floor?pick('settings.floorJoint','Fissaggio traverse',state.settings.floorJoint,railFixings):''))+
+        check('floor','Fianchi a terra',state.floor)+
+        (state.floor?pick('settings.floorJoint','Fissaggio delle traverse',state.settings.floorJoint,railFixings):''))+
         grid((flush?notice('Rientro frontale automatico'):num('settings.front','Rientro frontale',state.settings.front))+
           num('settings.rear','Rientro retro',state.settings.rear)+
           (floor()?'':num('settings.left','Sinistra',state.settings.left)+num('settings.right','Destra',state.settings.right)))+
         notice(locked?'Altezza vincolata al piano.':'L’altezza delle casse resta invariata. I moduli appoggiati seguono la base.'):
         notice(bases.map(b=>b.id+' · '+fmt(b.q.base)+' mm').join('   /   ')))+
-      '<h3>2 · Coprizoccolo</h3>'+grid(pick('mode','Fasce',options.mode,Object.entries(coverNames).filter(([k])=>!floor()||k==='none'||k==='front'))+
+      '<h3>2 · Coprizoccolo</h3>'+grid(pick('mode','Coprizoccolo',options.mode,Object.entries(coverNames).filter(([k])=>!floor()||k==='none'||k==='front'))+
         (enabled?pick('align','Posa',options.align,Object.entries(coverAlign))+
-          (floor()?pick('split','Tra le sponde',options.split,Object.entries(coverSplit)):''):''))+
+          (floor()?pick('split','Tra i fianchi',options.split,Object.entries(coverSplit)):''):''))+
       (enabled?grid(num('t','Spessore',options.t)+num('clear','Luce dal pavimento',options.clear)+pick('mat','Materiale',options.mat,materials))+
         row(pick('tint','Tinta uniforme',options.tint,colours))+
         (wash?'<h3>Rientro sotto la lavastoviglie</h3>'+grid(num('toe','Profondità libera',options.toe)+num('toeH','Altezza libera',options.toeH),2)+notice('Riporta le due quote del costruttore. Controlla la corsa dello sportello e la ventilazione.'):'')+
-        (floor()?notice('Con sponde fino a terra la fascia è solo frontale. Le sponde esterne restano intere.'):''):'')+
+        (floor()?notice('Con i fianchi a terra il coprizoccolo è solo frontale. I fianchi esterni restano interi.'):''):'')+
       '<div data-preview aria-live="polite"></div>'+bar(cancel()+applyButton('Applica alla composizione'))
     const form=toolDialog(api,'Zoccolo e coprizoccolo','ixCover',html,(cmd,el)=>{
       if(cmd==='cancel'){api.close();return}
       if(cmd==='save'){save(proposed());api.close();return}
       if(cmd!=='change')return
       patch(Object.hasOwn(state,el.name.split('.')[0])?state:options,el)
+      if(el.name==='mode')delete options.wide
       if(['sync','mode','floor','align'].includes(el.name)){draw();return}
       live()
     },{liveNumbers:true})

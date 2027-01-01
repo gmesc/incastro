@@ -1,6 +1,6 @@
 // Coordinate di posa in millimetri. X cresce verso destra, Z dal retro al
 // fronte. In scena si sottrae la profondità totale solo all'ultimo passaggio.
-import {floorCover,coverAlign,coverSplit} from './zoccolo-comune.js'
+import {floorCover,coverAlign,coverSplit,coverWide} from './zoccolo-comune.js'
 import {round,fmt} from './misure.js'
 import {mm} from './incasso.js'
 import {readTops} from './piani.js'
@@ -26,7 +26,8 @@ export function readCover(c){
   if(!plain(c)||!validTint(c.tint))throw Error('Controlla il rivestimento dello zoccolo.')
   return {...(c.align!==undefined?{align:has(coverAlign,c.align,'la posa del coprizoccolo')}:{}),
     ...(c.split!==undefined?{split:has(coverSplit,c.split,'la divisione del coprizoccolo')}:{}),toe:mm(c.toe??0,0,500,'Rientro sotto lavastoviglie'),toeH:mm(c.toeH??0,0,400,'Altezza libera sotto lavastoviglie'),mode:has(coverNames,c.mode,'il perimetro dello zoccolo'),t:mm(c.t,3,40,'Spessore rivestimento'),
-    clear:mm(c.clear,0,80,'Luce da terra'),mat:has(mats,c.mat,'il materiale del rivestimento'),tint:c.tint}
+    clear:mm(c.clear,0,80,'Luce da terra'),mat:has(mats,c.mat,'il materiale del rivestimento'),tint:c.tint,
+    ...(c.wide!==undefined?{wide:has(Object.fromEntries(coverWide.map(k=>[k,1])),c.wide,'il perimetro dello zoccolo')}:{})}
 }
 export function readIsland(s){
   if(!plain(s))throw Error('Controlla le sporgenze del piano.')
@@ -163,8 +164,8 @@ function addPiece(o,model,conflicts,extra){
   if(crossing.length)conflicts.push(o.id+' interferisce con '+crossing.map(v=>v.id).join(', ')+'. Controlla la posizione dei pezzi comuni.')
   extra.push(o);model.parts.push(o)
 }
-// Si parte dalle traverse già dimensionate. Con i fianchi a pavimento
-// la fascia resta tra le due sponde esterne e segue la battuta di Z1.
+// Si parte dalle traverse già dimensionate. Con i fianchi a terra
+// la fascia resta tra i due fianchi esterni e segue la battuta di Z1.
 export function addCover(c,units,model,conflicts){
   const pieces=[]
   if(!c||c.mode==='none')return pieces

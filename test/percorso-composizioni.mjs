@@ -3,7 +3,9 @@ import {chromium} from 'playwright'
 import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
 import assert from 'node:assert/strict'
-import {kitchenExample,generateModule} from '../src/cucina.js'
+import {kitchenExample,generateModule,newKitchen} from '../src/cucina.js'
+import {newProject} from '../src/mobile.js'
+import {defaultCover} from '../src/composizione.js'
 import {setHanging} from '../src/sospensioni.js'
 import {patterns,makePattern} from '../src/modelli-modulari.js'
 const browser=await chromium.launch({channel:'chrome',headless:true})
@@ -238,6 +240,66 @@ await test('sospendere una base occupata spiega perché e non sposta nulla',asyn
   await fresh('Sospendi');const was=JSON.stringify((await file()).modules);await pick(0);await section('ingombro','appoggio')
   await $(root+'[data-do=support][data-value=hanging]').click()
   assert.match(await $(root+'header p').textContent(),/si scontrano/);assert.equal(JSON.stringify((await file()).modules),was)
+})
+// Zoccolo ⇄ fianchi a terra con il coprizoccolo: tutta la fila in un passaggio.
+const bases=(name,change=k=>k)=>{const k=newKitchen(newProject());k.name=name;k.modules=[0,1].map(()=>generateModule('base',newProject()));change(k);return k}
+const stepText=s=>$(root+'[data-step-id='+s+']').innerText()
+const floors=k=>k.modules.map(a=>!!a.q.floorSides)
+await load(bases('Fila',k=>{k.cover=defaultCover('all')}))
+await section('ingombro','appoggio')
+await once('coprizoccolo: fianchi a terra per tutta la fila',()=>cmd('support','sides'),async(k,old)=>{
+  assert.deepEqual(floors(k),[true,true]);assert.deepEqual([k.cover.mode,k.cover.wide],['front','all'])
+  assert.deepEqual(k.modules.map(a=>[a.q.h,a.q.base]),old.modules.map(a=>[a.q.h,a.q.base]))
+  const text=await stepText('appoggio')
+  assert.match(text,/Appoggio cambiato anche per M02: il coprizoccolo collega le basi/);assert.match(text,/Coprizoccolo ridotto a «Solo fronte»/)
+  assert.match(text,/Tornando allo zoccolo torna «Perimetro completo»/);assert.match(text,/Coprizoccolo\s+Solo fronte/)
+})
+await test('coprizoccolo: andata e ritorno ripristinano la scelta',async()=>{
+  const start=await file()
+  await cmd('support','sides');await pick(1);await section('ingombro','appoggio')
+  await once('coprizoccolo: ritorno allo zoccolo dall’altro modulo',()=>cmd('support','plinth'),async k=>{
+    assert.deepEqual(floors(k),[false,false]);assert.deepEqual(k.cover,start.cover)
+    assert.match(await stepText('appoggio'),/Coprizoccolo tornato a «Perimetro completo»/)
+  })
+  await $('#undo').click();assert.deepEqual(await file(),start)
+})
+await test('coprizoccolo con fianchi a terra: scasso a misura nel passo',async()=>{
+  await load(bases('Scasso',k=>{k.cover=defaultCover('front');for(const a of k.modules)a.q.floorSides=true}))
+  await section('scocca','cover')
+  assert.deepEqual(await field('cover.mode').evaluate(e=>[...e.options].map(o=>o.value)),['none','front'])
+  assert.match(await stepText('cover'),/Scasso su ogni fianco interno\s+40 × 120 mm, fino a terra/)
+  assert.match(await stepText('cover'),/Con posa «A filo della cassa»\s+12 × 120 mm, fino a terra/)
+  await set('cover.clear',12);assert.match(await stepText('cover'),/40 × 108 mm, a 12 mm da terra/)
+  await set('cover.align','flush');assert.match(await stepText('cover'),/12 × 108 mm, a 12 mm da terra/)
+  await set('cover.split','split');assert.doesNotMatch(await stepText('cover'),/Scasso su ogni fianco/)
+})
+await test('basi miste: il menu non offre fasce che falliscono',async()=>{
+  await load(bases('Miste',k=>{k.modules[0].q.floorSides=true}))
+  await section('scocca','cover')
+  assert.deepEqual(await field('cover.mode').evaluate(e=>[...e.options].map(o=>o.value)),['none'])
+  assert.match(await stepText('cover'),/M01 con i fianchi a terra, M02 sullo zoccolo/)
+})
+await once('basi miste: porta a terra i fianchi di tutte le basi',()=>cmd('allSupport','sides'),k=>assert.deepEqual(floors(k),[true,true]))
+await test('basi miste: poi la fascia frontale riesce',async()=>{
+  await cmd('allSupport','sides');await set('cover.mode','front')
+  assert.equal(await $(root+'header p').textContent(),'');assert.equal((await file()).cover.mode,'front')
+})
+await test('coprizoccolo: la base incompatibile è detta per nome, nulla cambia',async()=>{
+  await load(bases('Diverse',k=>{k.cover=defaultCover('front');k.modules[1].q.base+=20;k.modules[1].q.h+=20}))
+  const was=await file();await section('ingombro','appoggio');await cmd('support','sides')
+  assert.match(await $(root+'header p').textContent(),/M02 ha l’appoggio alto 140 mm, M01 120 mm\. Usa la stessa altezza/)
+  assert.deepEqual(await file(),was)
+})
+await test('coprizoccolo sotto il piano a quota finita: le altezze restano',async()=>{
+  await fresh('Isola',k=>{k.cover=defaultCover('sides')})
+  await section('scocca','tops');await set('linkTop',true);await set('island.lock',true)
+  const was=await file();assert.ok(was.island.finishedHeight>0);await pick(0);await section('ingombro','appoggio');await cmd('support','sides')
+  const k=await file(),low=k.modules.flatMap((a,i)=>a.q.base&&a.type!=='wall'?[i]:[])
+  assert.equal(await $(root+'header p').textContent(),'')
+  assert.ok(low.length>1&&low.every(i=>k.modules[i].q.floorSides))
+  assert.deepEqual(k.modules.map(a=>[a.q.h,a.q.base,a.q.d]),was.modules.map(a=>[a.q.h,a.q.base,a.q.d]))
+  assert.deepEqual(k.tops,was.tops)
+  await $('#undo').click();assert.deepEqual(await file(),was)
 })
 await test('officina zoccolo: la traversa toccata apre il telaio',async()=>{
   await fresh('Zoccolo');await $('[data-tab=plinth]').first().evaluate(e=>e.click());await $('[data-base-edit="plinth.front"]').first().dispatchEvent('click')

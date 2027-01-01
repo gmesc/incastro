@@ -260,7 +260,7 @@ function validateFields(p){
   check(p.keepHeight===undefined||typeof p.keepHeight==='boolean','Controlla il blocco dell’altezza totale.')
   check(p.baseToBottom===undefined||typeof p.baseToBottom==='boolean','Impostazione dei fissaggi al fondo non valida.')
   check(p.baseDomino===undefined||typeof p.baseDomino==='boolean','Impostazione dei giunti dello zoccolo non valida.')
-  check(p.floorSides===undefined||typeof p.floorSides==='boolean','Impostazione dei fianchi a pavimento non valida.')
+  check(p.floorSides===undefined||typeof p.floorSides==='boolean','Impostazione dei fianchi a terra non valida.')
   range(p.gap,1,10,'Fuga')
   checkDomino(p.domino,range)
   range(p.count,2,12,'Tasselli per giunto',1)

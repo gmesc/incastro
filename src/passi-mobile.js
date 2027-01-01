@@ -9,7 +9,7 @@ import {grid,note,group,extra,select,number,inherit,toggle,input,cmd,choice,kv,f
 import {familyFields} from './progetti-ui.js'
 import {bayTitle,rowLevels,spreadHeight,spreadWidth,shelfT} from './struttura.js'
 import {mitreOptions} from './coste.js'
-import {plinthDefaults,plinthFields,supportModes,supportDefaults,shortModes,plinthScheme} from './rinforzi.js'
+import {plinthDefaults,plinthFields,supportModes,supportDefaults,shortModes,plinthScheme,railFixings} from './rinforzi.js'
 import {floorMounts,boxJoints} from './cassa-cassetto.js'
 import {slideSystems,trackDefaults} from './scorrevoli.js'
 import {gripChoice,gripOptions} from './scelta-maniglie.js'
@@ -21,7 +21,7 @@ import {smartGroups} from './schiene-smart.js'
 import {backEditor,endChoices} from './schiene-ui.js'
 import {cutoutEditor} from './fori-piano.js'
 import {isWall,moduleTypes,moduleCode} from './cucina.js'
-import {coverAlign,coverSplit} from './zoccolo-comune.js'
+import {coverAlign,coverSplit,seatPreview} from './zoccolo-comune.js'
 import {coverNames,edgeNames,levelNames,underTop,defaultCover} from './composizione.js'
 import {deviceNames,linkNames} from './incasso.js'
 
@@ -79,8 +79,29 @@ export function edgeEditor(q,plain=false){
   return pairs.length?(plain?(_,html)=>html:extra)('Spigoli a 45° · '+(q.mitres?.length||0)+' selezionate',grid(pairs.map(x=>toggle('mitre.'+x.key,x.label,q.mitres?.includes(x.key))).join(''))+
     note('Gli spigoli a 45° sono escluse dalle mortase a squadra.')):''
 }
+const reinforcement=(z,s)=>extra('Traversi di rinforzo',grid(select('supports.mode','Traversi di rinforzo',s.mode,supportModes)+
+  (s.mode==='uniform'?number('supports.count','Quantità',s.count,'pz'):'')+
+  (s.mode==='manual'?input('supports.centers','Centri da sinistra in mm',s.centers.map(fmt).join(' ')):'')+
+  (z.rails>2?select('plinth.short','Posizione',z.short,shortModes):'')))
+// Con i fianchi a terra il telaio non c'è più: restano le traverse tra i
+// fianchi. Rientri laterali e giunto al fondo restano salvati per il ritorno
+// allo zoccolo, ma qui non agiscono e non si mostrano.
+function floorRails(q){
+  const z=q.plinth||plinthDefaults(),s=q.supports||supportDefaults(),h=z.rails===1,flush=z.mode==='flush'
+  const joints=q.method==='domino'&&q.baseDomino!==false
+  return grid(select('plinth.rails','Numero di traverse',z.rails,[[1,'1 centrale'],...[2,3,4,5,6].map(n=>[n,n+' traverse'])])+
+      (h?'':select('plinth.mode','Traversa frontale',z.mode,[['inset','Arretrata'],['flush','A filo dei fianchi']])),1)+
+    (h?'':grid((flush?'':number('plinth.front','Frontale arretrata di',z.front))+
+      number(flush?'plinth.flushRear':'plinth.rear','Posteriore arretrata di',flush?z.flushRear??0:z.rear)))+
+    grid(toggle('baseDomino','DOMINO nelle traverse',q.baseDomino!==false)+
+      (joints?select('plinth.floorJoint','Fissaggio delle traverse',z.floorJoint||'sides',railFixings):''))+
+    (h?plinthScheme(q)+note('Una traversa centrale, a metà profondità: non ha rientri né traversi di rinforzo.'):reinforcement(z,s))+
+    note('Il fondo sta tra i fianchi, a '+mm(q.base)+' da terra. Le fasce laterali dello zoccolo non servono: le traverse vanno da fianco a fianco'+
+      (joints&&z.floorJoint==='bottom'?' e si fissano sotto il fondo.':'.'))
+}
 function plinth(q,locked,one){
   const z=q.plinth||plinthDefaults(),s=q.supports||supportDefaults()
+  if(one&&floorSides(q))return floorRails(q)
   return (one?'':grid(toggle('baseOn','Con zoccolo',q.base>0)+(q.base?number('base','Altezza zoccolo',q.base):''))+
     (locked||q.builtin?.kind==='dishwasher'?note('Altezza totale vincolata. La cassa si adatta allo zoccolo.'):
       toggle('keepHeight','Blocca altezza totale',!!q.keepHeight)+
@@ -88,10 +109,7 @@ function plinth(q,locked,one){
     (q.base?grid((one?'':toggle('floorSides','Fianchi a terra',q.floorSides))+toggle('baseDomino','DOMINO nello zoccolo',q.baseDomino!==false)+
       (!q.floorSides&&q.baseDomino!==false?toggle('baseToBottom',z.rails===1?'Fissa la traversa al fondo':'Fissa le traverse al fondo',q.baseToBottom):''))+
       grid(plinthFields(q,{select,field}))+
-      (z.rails!==1?extra('Traversi di rinforzo',grid(select('supports.mode','Traversi',s.mode,supportModes)+
-        (s.mode==='uniform'?number('supports.count','Quantità',s.count,'pz'):'')+
-        (s.mode==='manual'?input('supports.centers','Centri da sinistra in mm',s.centers.map(fmt).join(' ')):'')+
-        (z.rails>2?select('plinth.short','Posizione',z.short,shortModes):''))):''):
+      (z.rails!==1?reinforcement(z,s):''):
       note('Il mobile appoggia direttamente a terra o può essere sospeso.'))
 }
 function boardDepth(m,id,owner,index,key){
@@ -225,15 +243,28 @@ function conflicts(q,m,options,applied){
   else if(blocked.length)html+=note('Nessuna modifica automatica libera tutte le sedi. Rivedi gli spessori, il rientro o il sistema di posa. La tracciatura resta sospesa.')
   return html
 }
-function coverEditor(file){
-  const c=file.cover||defaultCover('none'),floor=file.modules.some(a=>a.q.base&&a.q.floorSides)
-  return grid(select('cover.mode','Fasce comuni',c.mode,Object.entries(coverNames).filter(([k])=>!floor||k==='none'||k==='front'))+
-    (c.mode==='none'?'':select('cover.align','Posa',c.align||'frame',Object.entries(coverAlign))+
-      (floor?select('cover.split','Tra le sponde',c.split||'single',Object.entries(coverSplit)):'')+
+function coverEditor(file,guided){
+  const c=file.cover||defaultCover('none'),on=c.mode!=='none'
+  const bases=file.modules.flatMap((a,i)=>a.q.base&&!isWall(a.type)&&!a.rise&&!a.q.family&&a.q.builtin?.kind!=='dishwasher'?[[moduleCode(i),a.q]]:[])
+  const down=bases.filter(([,q])=>q.floorSides),floor=down.length>0,mixed=floor&&down.length<bases.length
+  const codes=list=>list.map(([id])=>id).join(', ')
+  // Con basi miste ogni fascia sarebbe rifiutata: prima si sceglie lo stesso appoggio per tutte.
+  const modes=Object.entries(coverNames).filter(([k])=>k===c.mode||!mixed&&(!floor||k==='none'||k==='front'))
+  const seat=floor&&!mixed&&(c.split||'single')==='single'&&bases.length>1?seatPreview(c,down[0][1]):null
+  const size=s=>fmt(s.depth)+' × '+fmt(s.height)+' mm'+(s.rise?', a '+fmt(s.rise)+' mm da terra':', fino a terra')
+  return grid(select('cover.mode','Coprizoccolo',c.mode,modes)+
+    (!on?'':select('cover.align','Posa',c.align||'frame',Object.entries(coverAlign))+
+      (floor?select('cover.split','Tra i fianchi',c.split||'single',Object.entries(coverSplit)):'')+
       number('cover.t','Spessore',c.t)+number('cover.clear','Luce da terra',c.clear)+
-      (file.modules.some(a=>a.q.builtin?.kind==='dishwasher')?number('cover.toe','Rientro',c.toe)+number('cover.toeH','Altezza rientro',c.toeH):'')))+
-    note((floor?'Solo fronte. La fascia unica crea gli scassi sulle sponde interne. ':'')+
-      (c.align==='flush'&&c.mode!=='none'?'Rientro del telaio '+fmt(c.t)+' mm.':'A filo adatta il telaio allo spessore della fascia.'))
+      (file.modules.some(a=>a.q.builtin?.kind==='dishwasher')?number('cover.toe','Rientro',c.toe)+number('cover.toeH','Altezza rientro',c.toeH):'')),on?2:1)+
+    (mixed?alertText(codes(down)+' con i fianchi a terra, '+codes(bases.filter(([,q])=>!q.floorSides))+' sullo zoccolo. Il coprizoccolo chiede lo stesso appoggio per tutte le basi.')+
+      (guided?'<div class="puActions">'+cmd('allSupport','Porta a terra i fianchi di tutte le basi','data-value="sides"','down')+cmd('allSupport','Riporta tutte le basi sullo zoccolo','data-value="plinth"','reset')+'</div>':''):'')+
+    (floor&&!mixed?note('Con i fianchi a terra il coprizoccolo è solo frontale, tra i due fianchi esterni.'+
+      (c.wide?' Tornando allo zoccolo torna «'+coverNames[c.wide]+'».':'')):'')+
+    (seat?kv([['Scasso su ogni fianco interno',size(seat)],
+      ...(on&&c.align==='flush'?[]:[['Con posa «'+coverAlign.flush+'»',size(seatPreview({...c,align:'flush'},down[0][1]))]])])+
+      note('Profondità × altezza. Sotto i 10 mm di luce da terra lo scasso scende fino a terra: un piede più basso si spezzerebbe. «'+coverSplit.split+'» non chiede scassi.'):'')+
+    (on?note(c.align==='flush'?'Rientro del telaio '+fmt(c.t)+' mm.':'«'+coverAlign.flush+'» adatta il telaio allo spessore della fascia.'):'')
 }
 function moduleEditor(file,index){
   const a=file.modules[index],wall=isWall(a.type),q=a.q
@@ -300,7 +331,7 @@ export function renderDecision(state){
     }
     case 'case':return caseEditor(q,state.percorso)
     case 'builtin':return builtin(q,state.articles())
-    case 'cover':return coverEditor(file)
+    case 'cover':return coverEditor(file,state.percorso)
     case 'plinth':return plinth(q,!!file.island?.finishedHeight&&underTop(ctx.units[index]),state.percorso)
     case 'bands':return shelfEditor(q,0,m)
     case 'columns':return columns(q,row,m)

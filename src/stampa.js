@@ -97,7 +97,7 @@ function overview(p, m, layout) {
     ${handSummary(m)?'<p>'+escape(handSummary(m))+'</p>':''}
     ${alerts}${elevations(p,m)}
     ${noBox||!p.base?'':'<p class="sp-small">'+plinthSummary(p)+'</p>'}
-    ${m.parts.some(o=>o.support)?'<p class="sp-small"><b>Supporti sotto B1</b> · Assi dal fianco esterno sinistro in mm · '+m.parts.filter(o=>o.support).map(o=>o.id+' a '+fmt(o.centerX)).join(' · ')+'. Paralleli ai fianchi, tra le fasce lunghe.</p>':''}
+    ${m.parts.some(o=>o.support)?'<p class="sp-small"><b>Traversi di rinforzo sotto B1</b> · Assi dal fianco esterno sinistro in mm · '+m.parts.filter(o=>o.support).map(o=>o.id+' a '+fmt(o.centerX)).join(' · ')+'. Paralleli ai fianchi, tra le traverse.</p>':''}
     ${m.mount?'<p><b>Sospensione</b> · '+(m.mount.mode==='rail'?'Binario metallico con due attaccaglie':'French cleat · biselli a 45° su L1 e L2')+' · Bordo superiore a muro a '+fmt(m.mount.top)+' mm dal cielo esterno. Vedi Tavole → Posa a parete. Ancoraggi e portata da verificare.</p>':''}
     ${m.niche?'<h3>Vano disponibile · L × H × P</h3><p>'+dims(m.niche.w,m.niche.h,m.niche.d)+' mm · Controlla gli ingombri e le dime negli allegati.</p>':`<h3>Vani da sinistra · altezza interna ${fmt(m.H)} mm</h3>
     <p>X parte dal fianco esterno sinistro. I livelli misurano dal piano superiore del fondo alla faccia inferiore di ogni ripiano.</p>

@@ -111,9 +111,17 @@ export function readKitchen(data){
     const current=kitchen.tops[0]
     if(previous&&['x','y','wall','w','d','t'].some(k=>current[k]!==previous[k]))for(const c of current.cuts)c.checked=false
   }
+  if(kitchen.cover?.mode==='none')delete kitchen.cover.wide
   if(kitchen.cover&&kitchen.cover.mode!=='none'){
-    const bases=modules.filter(a=>a.q.base&&!isWall(a.type)&&!a.rise)
-    if(bases.some(a=>a.q.floorSides))kitchen.cover.mode='front'
+    const bases=modules.filter(a=>a.q.base&&!isWall(a.type)&&!a.rise),c=kitchen.cover
+    // Tra i fianchi a terra la fascia è solo frontale. La scelta più ampia
+    // resta in memoria e torna con lo zoccolo.
+    if(bases.some(a=>a.q.floorSides)){
+      if(c.mode!=='front'){c.wide=c.mode;c.mode='front'}
+    }else if(c.wide){
+      if(c.mode==='front')c.mode=c.wide
+      delete c.wide
+    }
     if(!bases.some(a=>a.q.builtin?.kind!=='dishwasher'))throw Error('Prima di togliere l’ultimo telaio disattiva il coprizoccolo comune.')
     if(bases.some(a=>a.q.base<kitchen.cover.clear+10))throw Error('Riduci la luce da terra del coprizoccolo o aumenta lo zoccolo.')
   }

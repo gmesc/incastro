@@ -74,7 +74,7 @@ Le quote descrivono le geometrie finite. Prima di lavorare verifica giochi, uten
 
 Su Mac apri un progetto JSON con **File → Apri progetto…** (⌘O) oppure selezionalo nel Finder e scegli **Apri con → Incastro**. Apri un progetto alla volta. Il salvataggio automatico lavora su una copia locale. Il file di origine rimane intatto.
 
-Alla prima apertura **Scegli mobile** occupa la finestra. Dal logo puoi riaprirla in ogni momento. A sinistra dai un nome al nuovo lavoro e scegli la famiglia. Al centro cerca un modello, un esempio o un design modulare. A destra ruota l’anteprima e prova **Fianchi estesi**, **Casuale** e **Apri** se disponibili. Con **Adatta** entri direttamente nel modello scelto.
+Alla prima apertura **Scegli mobile** occupa la finestra. Dal logo puoi riaprirla in ogni momento. A sinistra dai un nome al nuovo lavoro e scegli la famiglia. Al centro cerca un modello, un esempio o un design modulare. A destra ruota l’anteprima e prova **Fianchi a terra**, **Casuale** e **Apri** se disponibili. Con **Adatta** entri direttamente nel modello scelto.
 
 **Progetta** apre **Progetto** a finestra intera. Ogni passo riunisce le quote e la vista utile alla decisione. Con **Indietro** puoi rivedere una scelta. **Ripristina passo** annulla le modifiche del passo corrente. **Esci** abbandona la bozza. In **Riepilogo** controlla l’anteprima 3D, i dati e le segnalazioni. **Salva e apri modello** conferma il progetto e ne salva una copia con il nome scelto. Dal modello premi il nome accanto al logo per modificare i parametri. Lo schema costruttivo resta quello scelto alla partenza.
 
@@ -243,9 +243,9 @@ La libreria modificata è conservata nel browser o nella cartella dei cataloghi 
 7. In **Officina → Piano di taglio** indica formato lordo, rifilo per lato e perdita effettiva della sega. **Segui i tagli** evidenzia ogni passata. Il riquadro tratteggiato delimita la sezione corrente. Le coordinate X e Y partono dall’angolo superiore sinistro del foglio intero. La misura netta si prende invece dal bordo sinistro o superiore della sezione. Il solco è oltre la quota, a destra o in basso.
 8. **Stampa progetto** produce un fascicolo A4 con prospetti, distinta, riferimenti e sequenze di taglio. Usa le quote scritte. Le tavole sono fuori scala.
 
-## Fianchi estesi
+## Fianchi a terra
 
-In **Modello → Struttura → Costruzione** imposta l’altezza dello **Zoccolo** e attiva **Fianchi estesi**. In **Cucina → Dimensioni** l’interruttore si applica al singolo modulo a terra. Con lo zoccolo a 0 il comando è disattivato. I progetti precedenti si riaprono con lo zoccolo separato.
+In **Modello → Struttura → Costruzione** imposta l’altezza dello **Zoccolo** e attiva **Fianchi a terra**. In **Cucina → Dimensioni** l’interruttore si applica al singolo modulo a terra. Con lo zoccolo a 0 il comando è disattivato. I progetti precedenti si riaprono con lo zoccolo separato.
 
 - F1 e F2 arrivano a pavimento per tutta la profondità del corpo. Sostituiscono Z3 e Z4. Il cielo può ancora essere interno oppure coprire i fianchi.
 - La faccia inferiore del fondo B1 resta alla quota dello zoccolo. B1, il frontale Z1 e il retro Z2 entrano tra i fianchi. La loro larghezza è quella del mobile meno due spessori. I rientri iniziali di Z1 e Z2 sono 40 mm dal fronte e 20 mm dal retro. Puoi modificarli separatamente o scegliere la posa a filo.
@@ -256,7 +256,7 @@ Apri la [madia con fianchi a terra](Esempi/Madia%20con%20fianchi%20a%20terra.inc
 
 ### Traversa centrale e rientro posteriore
 
-In **Progetto → Zoccolo e appoggi** scegli **Traverse lunghe → 1 centrale · H** per unire i due lati con la sola Z1 parallela al fronte. Nella [libreria con schiene alternate](Esempi/Libreria%20con%20schiene%20alternate.incastro.json) puoi osservare insieme lo zoccolo a H e i cinque vani chiusi sul retro. Se servono due o più fasce, regola **Rientro Z2 dal retro** dal bordo posteriore della cassa. Funziona anche con la posa a filo. In **Interferenze** controlla le mortase sul fondo e confronta le soluzioni disponibili.
+In **Progetto → Zoccolo e appoggi** scegli **Numero di traverse → 1 centrale · H** per unire i due lati con la sola Z1 parallela al fronte. Nella [libreria con schiene alternate](Esempi/Libreria%20con%20schiene%20alternate.incastro.json) puoi osservare insieme lo zoccolo a H e i cinque vani chiusi sul retro. Se servono due o più fasce, regola **Rientro Z2 dal retro** dal bordo posteriore della cassa. Funziona anche con la posa a filo. In **Interferenze** controlla le mortase sul fondo e confronta le soluzioni disponibili.
 
 ## Supporti interni dello zoccolo
 
@@ -744,7 +744,7 @@ Su formato 2500 × 1250 mm, con rifilo di 5 mm per lato e solco di 1,8 mm, entra
 ## Convenzioni di progetto
 
 - Nel modello iniziale i fianchi sono continui, con cielo e fondo tra i fianchi. Cambia ciascun montaggio in **Analisi** o nelle proprietà del modello. I divisori sono tra cielo e fondo. Le luci personalizzate dei primi vani restano fisse e l’ultimo riceve la larghezza residua. Modificando il numero di vani si torna a luci uniformi. Le quote dei ripiani si misurano dalla faccia superiore del fondo al bordo inferiore del ripiano. Cambiando il numero di ripiani si ripristinano distanze uniformi nel vano.
-- I ripiani mobili hanno 1 mm di gioco per lato. Per escludere schiena o zoccolo, inserisci 0 nel rispettivo campo. La schiena applicata copre il retro del corpo. La vena della schiena segue il lato maggiore in entrambe le modalità. Lo zoccolo separato rientra di 40 mm dal fronte del corpo, 20 mm dal retro e 20 mm dai lati. Con [Fianchi estesi](#fianchi-fino-a-terra) i fianchi chiudono i lati dello zoccolo.
+- I ripiani mobili hanno 1 mm di gioco per lato. Per escludere schiena o zoccolo, inserisci 0 nel rispettivo campo. La schiena applicata copre il retro del corpo. La vena della schiena segue il lato maggiore in entrambe le modalità. Lo zoccolo separato rientra di 40 mm dal fronte del corpo, 20 mm dal retro e 20 mm dai lati. Con [Fianchi a terra](#fianchi-fino-a-terra) i fianchi chiudono i lati dello zoccolo.
 - Ante e frontali dei cassetti possono essere sovrapposti o a filo. Se almeno un frontale è sovrapposto, il suo spessore viene detratto una sola volta dalla profondità esterna per ricavare la profondità della struttura. Il progetto non dimensiona reggipiani, bordature, battute, profili, fissaggi della schiena o dello zoccolo. Verifica giochi, ferramenta e accessibilità dei giunti prima di acquistare o tagliare. Restano da verificare portata, stabilità e ancoraggi.
 - Nel mobile e nella composizione cucina le assegnazioni sono per pannello. Il piano separa articoli, tinte, formati e spessori e usa il foglio standard per le finiture generiche. L’ottimizzatore confronta più disposizioni con tagli rettilinei passanti e non garantisce il minimo assoluto di fogli. La resa è riferita al formato lordo. I pezzi fuori formato bloccano la stampa e sono segnalati nel CSV.
 

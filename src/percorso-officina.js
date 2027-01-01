@@ -12,7 +12,7 @@ export function pathFields(page,p,m,ui){
   const text=s=>'<p class="note">'+esc(s)+'</p>'
   switch(page){
     case 'plinth':return section('Appoggio a terra',text(p.base?plinthSummary(p):'Il mobile non ha uno zoccolo.')+link('ingombro','appoggio','Tipo e altezza')+
-      (p.base?link('scocca','plinth','Telaio dello zoccolo'):''))
+      (p.base?link('scocca','plinth',p.floorSides?'Traverse tra i fianchi':'Telaio dello zoccolo'):''))
     case 'joint':return section('Scelte del progetto',text((p.method==='none'?'Senza DOMINO':'DOMINO')+' · '+m.joints.length+' giunti · '+m.tenons.length+' tasselli')+
       link('giunti','joints','Tasselli e serraggio')+link('scocca','case','Cielo e fondo'))
     case 'groove':return section('Schiena',text(backCaption(p)+(p.back&&p.backMode==='groove'&&!p.smartBack?' · cava profonda '+fmt(p.groove.depth)+' mm, fresa Ø '+fmt(p.groove.bit)+' mm':''))+

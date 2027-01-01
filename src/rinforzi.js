@@ -47,7 +47,7 @@ export function checkPlinth(p,range){
     for(const k of ['front','rear','left','right'])range(q[k],0,k==='front'||k==='rear'?1800:6000,'Rientro dello zoccolo')
     if(q.flushRear!==undefined)range(q.flushRear,0,1800,'Rientro della traversa posteriore')
     if(q.floorJoint!==undefined&&!['sides','bottom'].includes(q.floorJoint))throw Error('Scegli una posa valida per le traverse dello zoccolo.')
-    range(q.rails,1,6,'Fasce lunghe dello zoccolo',1)
+    range(q.rails,1,6,'Traverse dello zoccolo',1)
     if(q.lastHeight!==undefined)range(q.lastHeight,25,400,'Ultima altezza dello zoccolo')
   }
   if(!p.base)return
@@ -56,7 +56,7 @@ export function checkPlinth(p,range){
   if(length<(rails===1?p.t+40:floor&&rails===2?0:40))
     throw Error('Il mobile è troppo poco profondo per lo zoccolo arretrato. Riduci i rientri o aumenta la profondità.')
   if(rails>2&&round(length-(rails-2)*p.t)<40*(rails-1))
-    throw Error('Spazio insufficiente fra le fasce lunghe. Lascia almeno 40 mm tra due fasce consecutive.')
+    throw Error('Spazio insufficiente fra le traverse. Lascia almeno 40 mm tra due traverse consecutive.')
 }
 // Profondità dal filo anteriore della cassa. Z3 e Z4 restano interi,
 // così gli spigoli esterni e le eventuali giunzioni a 45° non cambiano.
@@ -72,11 +72,16 @@ export function railLayout(p,D=depth(p)){
 export function plinthSummary(p){
   if(!p.base)return 'Senza zoccolo.'
   const {front,rear,left,right,rails,floor}=plinthDimensions(p)
-  const side=floor?'Fianchi F1 e F2 fino a terra.'+(p.plinth?.floorJoint==='bottom'&&p.baseDomino!==false?' Traverse sotto B1. Scegli il fissaggio in Giunti 3D.':''):'Rientri laterali di '+sb(left)+' a sinistra e '+sb(right)+' a destra.'
+  const flush=p.plinth?.mode==='flush'
+  const side=floor?'Fianchi a terra.'+(p.plinth?.floorJoint==='bottom'&&p.baseDomino!==false?' Traverse sotto B1. Scegli il fissaggio in Giunti 3D.':''):
+    flush?'Lati a filo della cassa.':'Rientri laterali di '+sb(left)+' a sinistra e '+sb(right)+' a destra.'
   function sb(v){return fmt(v)+' mm'}
   if(rails===1)return 'Zoccolo a H. Altezza '+sb(p.base)+'. Traversa centrale Z1 parallela al fronte, asse a '+sb(round(railLayout(p).positions[0]+p.t/2))+' dal fronte della cassa. '+side
-  return 'Altezza '+sb(p.base)+'. Rientri dal corpo di '+sb(front)+' sul fronte e '+sb(rear)+' sul retro. '+side+
-    (rails>2?' '+rails+' fasce lunghe inclusi Z1 e Z2. Bordi anteriori dal fronte della cassa in mm · '+railLayout(p).positions.map(fmt).join(' · ')+'.':'')
+  // A filo non ci sono rientri da leggere: conta solo la traversa posteriore, se arretrata.
+  const insets=flush?'Traversa frontale a filo '+(floor?'dei fianchi':'della cassa')+', posteriore '+(rear?'arretrata di '+sb(rear):'a filo del retro')+'.':
+    'Rientri dal corpo di '+sb(front)+' sul fronte e '+sb(rear)+' sul retro.'
+  return 'Altezza '+sb(p.base)+'. '+insets+' '+side+
+    (rails>2?' '+rails+' traverse inclusi Z1 e Z2. Bordi anteriori dal fronte della cassa in mm · '+railLayout(p).positions.map(fmt).join(' · ')+'.':'')
 }
 export function setPlinth(p,key,value){
   const q=p.plinth??=plinthDefaults()
@@ -104,27 +109,44 @@ export function supportCenters(p){
   return Array.from({length:s.count},(_,i)=>round(left+p.t/2+i*p.t+(i+1)*gap))
 }
 
+// Campo utile degli assi dei traversi di rinforzo, dal lato esterno sinistro.
+export function supportRange(p){
+  const {start,stop}=plinthDimensions(p)
+  return {min:round(start+p.t/2),max:round(stop-p.t/2),room:round(stop-start)}
+}
 function positionsError(p,centers){
-  const {start,stop}=plinthDimensions(p),min=round(start+p.t/2),max=round(stop-p.t/2)
-  if(round(stop-start-centers.length*p.t)<0)
-    return 'Spazio insufficiente nello zoccolo. Riduci il numero di supporti o aumenta la larghezza.'
+  const {min,max,room}=supportRange(p)
+  if(round(room-centers.length*p.t)<0)
+    return 'Spazio insufficiente nello zoccolo. Riduci il numero di traversi di rinforzo o aumenta la larghezza.'
   for(const [i,x] of centers.entries()){
     if(x<min||x>max)return 'Centro Z'+(5+i)+' fuori dallo zoccolo. Usa quote tra '+fmt(min)+' e '+fmt(max)+' mm da sinistra.'
-    if(i&&round(x-centers[i-1])<p.t)return 'I supporti devono avere centri crescenti, distanti almeno '+fmt(p.t)+' mm.'
+    if(i&&round(x-centers[i-1])<p.t)return 'I traversi di rinforzo devono avere centri crescenti, distanti almeno '+fmt(p.t)+' mm.'
   }
+}
+// Cambiando appoggio il campo utile si sposta: i centri scelti a mano lo
+// seguono, nello stesso ordine e senza sovrapporsi.
+export function fitSupports(p){
+  const s=p.supports
+  if(!p.base||p.plinth?.rails===1||s?.mode!=='manual'||!positionsError(p,s.centers))return
+  const {min,max,room}=supportRange(p),n=s.centers.length
+  if(round(room-n*p.t)<0){s.mode='none';return {removed:true}}
+  const centers=[...s.centers].sort((a,b)=>a-b)
+  for(let i=0;i<n;i++)centers[i]=round(Math.min(Math.max(centers[i],i?centers[i-1]+p.t:min),max-(n-1-i)*p.t))
+  s.centers=centers
+  return {min,max}
 }
 export function checkSupports(p,range){
   const s=p.supports
   if(s===undefined)return
   if(!s||typeof s!=='object'||Array.isArray(s)||!supportModes.some(([key])=>key===s.mode))
-    throw Error('Modalità dei supporti dello zoccolo non valida.')
-  range(s.count,1,limit,'Numero di supporti',1)
+    throw Error('Modalità dei traversi di rinforzo non valida.')
+  range(s.count,1,limit,'Numero di traversi di rinforzo',1)
   if(!Array.isArray(s.centers)||s.centers.length>limit||s.mode==='manual'&&!s.centers.length)
-    throw Error('Inserisci da 1 a '+limit+' centri dei supporti separati da spazi.')
-  for(const x of s.centers)range(x,0,6000,'Centro del supporto da sinistra',.001)
+    throw Error('Inserisci da 1 a '+limit+' centri dei traversi di rinforzo separati da spazi.')
+  for(const x of s.centers)range(x,0,6000,'Centro del traverso di rinforzo da sinistra',.001)
   const centers=supportCenters(p)
   if(!centers.length)return
-  if(plinthDimensions(p).length<40)throw Error('Per i supporti servono almeno 40 mm liberi tra Z1 e Z2. Aumenta la profondità o disattiva i supporti.')
+  if(plinthDimensions(p).length<40)throw Error('Per i traversi di rinforzo servono almeno 40 mm liberi tra Z1 e Z2. Aumenta la profondità o togli i traversi.')
   const problem=positionsError(p,centers)
   if(problem)throw Error(problem)
 }
@@ -160,19 +182,19 @@ export function addPlinth(p,D,add){
     }
     return
   }
-  add('Z1','Zoccolo frontale','base',left,0,-front-t,width,base,t,'P')
-  add('Z2','Zoccolo posteriore','base',left,0,-D+rear,width,base,t,'P')
+  add('Z1','Traversa frontale','base',left,0,-front-t,width,base,t,'P')
+  add('Z2','Traversa posteriore','base',left,0,-D+rear,width,base,t,'P')
   if(!floor){
     add('Z3','Zoccolo sinistro','base',left,0,-D+rear+t,t,base,length,'T')
     add('Z4','Zoccolo destro','base',left+width-t,0,-D+rear+t,t,base,length,'T')
   }
   positions.slice(1,-1).forEach((z,k)=>{
-    const rail=add('ZL'+(k+1),'Fascia interna '+(k+1),'base',start,0,-z-t,stop-start,base,t,'P')
+    const rail=add('ZL'+(k+1),'Traversa interna '+(k+1),'base',start,0,-z-t,stop-start,base,t,'P')
     rail.innerRail=true
   })
   for(const [i,x] of supportCenters(p).entries())for(const row of rowsFor(i)){
     const suffix=positions.length>2?'.'+(row.k+1):''
-    const piece=add('Z'+(5+i)+suffix,'Supporto interno '+(i+1)+suffix,'base',x-t/2,0,-row.end,t,base,row.length,'T')
+    const piece=add('Z'+(5+i)+suffix,'Traverso di rinforzo '+(i+1)+suffix,'base',x-t/2,0,-row.end,t,base,row.length,'T')
     piece.support=true
     piece.centerX=x
   }
@@ -221,34 +243,35 @@ export function plinthScheme(p,centers=supportCenters(p)){
     '<text x="132" y="74" text-anchor="middle" font-size="10" fill="#53595a">Fronte'+(dividers.length?' · ▼ asse divisorio':'')+'</text></svg>'
 }
 
-export const railFixings=[['sides','Alle sponde'],['bottom','Sotto il fondo B1']]
+export const railFixings=[['sides','Ai fianchi'],['bottom','Sotto il fondo']]
+export const railCount=q=>q.plinth?.rails===1?'1 traversa centrale':(q.plinth?.rails||2)+' traverse'
 export function plinthFields(p,{select,field},prefix=''){
   if(!p.base)return ''
   const q=p.plinth||plinthDefaults(),key=prefix+'plinth.'
   const h=q.rails===1
-  return select(key+'rails','Traverse lunghe',q.rails,[[1,'1 centrale · H'],...[2,3,4,5,6].map(n=>[n,n+' fasce'])])+
-    (floorSides(p)&&p.method==='domino'&&p.baseDomino!==false?select(key+'floorJoint','Fissaggio traverse',q.floorJoint||'sides',railFixings):'')+
+  return select(key+'rails','Numero di traverse',q.rails,[[1,'1 centrale · H'],...[2,3,4,5,6].map(n=>[n,n+' traverse'])])+
+    (floorSides(p)&&p.method==='domino'&&p.baseDomino!==false?select(key+'floorJoint','Fissaggio delle traverse',q.floorJoint||'sides',railFixings):'')+
     (h&&floorSides(p)?plinthScheme(p):select(key+'mode','Posa',q.mode,[['inset','Rientrante'],['flush','A filo']])+
     (q.mode==='inset'?field(key+'front','Rientro dal fronte',q.front)+field(key+'rear','Rientro dal retro',q.rear)+
       (floorSides(p)?'':field(key+'left','Rientro a sinistra',q.left)+field(key+'right','Rientro a destra',q.right)):h?'':field(key+'flushRear','Rientro dal retro',q.flushRear??0)))+
-    '<p class="note">'+(h?plinthSummary(p):'Quote dal bordo della cassa. Z2 può rientrare anche con il fronte a filo.')+'</p>'
+    '<p class="note">'+(h?plinthSummary(p):'Quote dal bordo della cassa. La traversa posteriore Z2 può rientrare anche con il fronte a filo.')+'</p>'
 }
 
 export function supportFields(p,{select,field},prefix=''){
   if(!p.base)return ''
-  if(p.plinth?.rails===1)return '<p class="note">La traversa centrale collega i due lati. I traversi corti sono esclusi.</p>'
+  if(p.plinth?.rails===1)return '<p class="note">La traversa centrale collega i due lati. I traversi di rinforzo sono esclusi.</p>'
   const s=p.supports||supportDefaults(),key=prefix+'supports.'
-  let html='<div class="fits">'+select(key+'mode','Traversi corti',s.mode,supportModes)+'</div>'
+  let html='<div class="fits">'+select(key+'mode','Traversi di rinforzo',s.mode,supportModes)+'</div>'
   if(s.mode==='none')return html
   if(p.plinth?.rails>2)html+=select(prefix+'plinth.short','Distribuzione',p.plinth.short,shortModes)
   if(s.mode==='uniform')html+=field(key+'count','Numero assi',s.count,'','pz')
   const centers=supportCenters(p)
-  if(!centers.length)return html+'<p class="note">Nessun divisorio. Aggiungi un vano o scegli supporti equidistanti.</p>'
+  if(!centers.length)return html+'<p class="note">Nessun divisorio. Aggiungi un vano o scegli traversi equidistanti.</p>'
   if(s.mode==='manual')html+='<label class="line" style="display:grid"><span>Centri da sinistra · mm</span>'+
     '<input type="text" autocomplete="off" data-field="'+key+'centers" value="'+centers.map(fmt).join(' ')+'"></label>'+
     '<p class="note">Misura dal lato esterno sinistro. Separa le quote crescenti con spazi.</p>'
   const {rowsFor}=railLayout(p),rows=centers.flatMap((_,i)=>rowsFor(i))
-  const label=rows.length===1?'1 traverso interno':rows.length+' traversi interni'
+  const label=rows.length===1?'1 traverso di rinforzo':rows.length+' traversi di rinforzo'
   const lengths=[...new Set(rows.map(r=>fmt(r.length)))].join(' / ')
   html+=plinthScheme(p,centers)+'<p class="note">'+label+' · '+lengths+' × '+fmt(p.base)+' × '+fmt(p.t)+' mm.'
   if(s.mode!=='manual')html+=' Centri da sinistra in mm · '+centers.map(fmt).join(' · ')+'.'
