@@ -1,0 +1,359 @@
+// Colore delle parti: «dal foglio» (il colore è del materiale) e «a mano»
+// (secchiello: nota di finitura per faccia, foglio grezzo nel piano di taglio).
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync,readdirSync} from 'node:fs'
+import {newProject,design,readProject,validate,stockOf} from '../src/mobile.js'
+import {plan} from '../src/tagli.js'
+import {materialFor,setFinish,faceLabel,paintNote,sheetColour} from '../src/finiture.js'
+import {faceKey,facesOfBay,brush,withPaint,setSheet,colouredRows,dropColour,clearColours,hasColours,paintedArea} from '../src/colore.js'
+import {secchiello,owners,vanoAt,vanoFaces,coatsOf} from '../src/secchiello.js'
+import {finishValue,tintFor} from '../src/materiali.js'
+import {readKitchen,assemble,kitchenRows} from '../src/cucina.js'
+import {makePattern,patterns} from '../src/modelli-modulari.js'
+import {partLinks} from '../src/riferimenti-pezzi.js'
+import {convertLayout} from '../src/scelta-mobile.js'
+import {panelCache} from '../src/engine/panels.js'
+
+const green='#35675f',dark='#363737'
+const madia=()=>({...newProject(1),name:'Madia'})
+const names=list=>list.map(f=>f.id+'.'+f.face).sort()
+const sheetOf=(layout,id)=>layout.sheets.findIndex(s=>s.items.some(a=>a.id===id))
+const cut=q=>{const m=design(q);return {m,layout:plan(m.parts,stockOf(q))}}
+// Il contesto che l'app passa allo strumento: mobile singolo oppure composizione.
+const single=q=>{const m=design(q);return {file:q,units:[{q,model:m,id:'',index:0}],model:m,combined:false}}
+const combined=file=>({...assemble(file),file,combined:true})
+// Lo strumento con un'app finta: `commit` registra i progetti scritti e li rende correnti.
+function bench(start,context=single){
+  const log={commits:[],coats:[],said:[]}
+  let file=start
+  const tool=secchiello({context:()=>context(file),index:()=>0,notify:t=>log.said.push(t),tell:t=>log.said.push(t),refresh(){},reveal(){},fronts(){},
+    coats:map=>log.coats.push(map),commit:next=>{log.commits.push(next);file=next;return true}})
+  return {tool,log,file:()=>file,set:next=>{file=next}}
+}
+// Faccia toccata nel 3D: pezzo, normale e punto, come li dà la scena.
+function touch(ctx,id,axis,side){
+  const part=ctx.model.parts.find(o=>o.id===id)
+  const point=part.xyz.map((v,k)=>k===axis?v+(side>0?part.size[k]:0):v+part.size[k]/2)
+  return {id,part,axis,side,point}
+}
+
+test('Colore · l’interno di un vano sono le facce che guardano dentro, schiena compresa',()=>{
+  const q=madia(),m=design(q)
+  assert.equal(m.openings.length,3)
+  assert.deepEqual(names(facesOfBay(q,m,1)),['B1.hi','C1.lo','D1.hi','D2.lo','R2.1.hi','R2.1.lo','S1.hi'])
+  // Il primo vano è chiuso dal fianco sinistro, l'ultimo dal destro: sempre la faccia interna.
+  assert.deepEqual(names(facesOfBay(q,m,0)),['B1.hi','C1.lo','D1.lo','F1.hi','R1.1.hi','R1.1.lo','S1.hi'])
+  assert.deepEqual(names(facesOfBay(q,m,2)),['B1.hi','C1.lo','D2.hi','F2.lo','R3.1.hi','R3.1.lo','S1.hi'])
+  // Frontali, zoccolo e facce esterne non guardano dentro.
+  for(const i of [0,1,2])assert.ok(!facesOfBay(q,m,i).some(f=>/^(A|Z)/.test(f.id)))
+  assert.deepEqual(facesOfBay(q,m,7),[])
+  // Con la schiena in scanalatura la faccia a vista è più avanti del filo dei fianchi.
+  const grooved={...q,backMode:'groove'}
+  assert.ok(names(facesOfBay(grooved,design(grooved),1)).includes('S1.hi'))
+})
+test('Colore · ripiani passanti: il vano è la cella, chiusa dai ripiani sopra e sotto',()=>{
+  const q=convertLayout(madia(),true),m=design(q)
+  const faces=facesOfBay(q,m,0)
+  assert.ok(faces.length>=4,JSON.stringify(faces))
+  const byId=id=>m.parts.find(o=>o.id===id)
+  for(const f of faces)assert.ok(['side','top','bottom','divider','shelf','back'].includes(byId(f.id).role),f.id)
+  assert.ok(faces.some(f=>f.id==='F1'&&f.face==='hi'))
+})
+test('Colore · la faccia toccata diventa lo, hi oppure coste secondo l’asse dello spessore',()=>{
+  const m=design(madia()),side=m.parts.find(o=>o.id==='F1'),top=m.parts.find(o=>o.id==='C1'),door=m.parts.find(o=>o.role==='door')
+  assert.deepEqual([faceKey(side,0,1),faceKey(side,0,-1),faceKey(side,1,1),faceKey(side,2,-1),faceKey(side,-1,0)],['hi','lo','edge','edge','edge'])
+  assert.deepEqual([faceKey(top,1,-1),faceKey(top,1,1),faceKey(top,0,1)],['lo','hi','edge'])
+  assert.deepEqual([faceKey(door,2,1),faceKey(door,2,-1)],['hi','lo'])
+  assert.deepEqual([faceLabel(side,'hi'),faceLabel(side,'lo'),faceLabel(top,'lo'),faceLabel(door,'hi'),faceLabel(door,'lo'),faceLabel(side,'edge')],
+    ['interno','esterno','interno','esterno','interno','coste'])
+})
+
+test('Secchiello · le pennellate restano in bozza: «Applica colore» scrive un solo progetto',()=>{
+  const q=madia(),{tool,log,file}=bench(q),ctx=single(q)
+  tool.run('colour',green)
+  tool.paint(touch(ctx,'F1',0,1))
+  tool.run('scope','piece')
+  tool.paint(touch(ctx,'C1',1,1))
+  tool.run('scope','vano')
+  tool.paint(touch(ctx,'D1',0,1))
+  // Tre pennellate: nessuna scrittura, il progetto è quello di prima, la bozza si vede nel modello.
+  assert.equal(log.commits.length,0)
+  assert.equal(file(),q);assert.equal(q.paint,undefined)
+  assert.deepEqual(tool.state().draft,{faces:10,pieces:7})
+  assert.deepEqual(log.coats.at(-1).get('F1'),{hi:green})
+  assert.deepEqual(log.coats.at(-1).get('C1'),{lo:green,hi:green,edge:green})
+  tool.run('apply')
+  assert.equal(log.commits.length,1)
+  const next=log.commits[0]
+  assert.deepEqual(next.paint.F1,{hi:green})
+  assert.deepEqual(next.paint.C1,{lo:green,hi:green,edge:green})
+  assert.deepEqual(Object.keys(next.paint).sort(),['B1','C1','D1','D2','F1','R2.1','S1'])
+  assert.deepEqual({...next,paint:undefined},{...q,paint:undefined},'cambia solo il campo paint')
+  assert.doesNotThrow(()=>validate(next))
+  assert.equal(tool.state().draft,null)
+  assert.equal(log.coats.at(-1),null)
+  // Senza bozza «Applica colore» non scrive nulla.
+  tool.run('apply')
+  assert.equal(log.commits.length,1)
+})
+test('Secchiello · «Annulla bozza» e «Togli l’ultima» non toccano il progetto',()=>{
+  const q=madia(),{tool,log,file}=bench(q),ctx=single(q)
+  tool.run('colour',dark)
+  tool.paint(touch(ctx,'F1',0,1))
+  tool.paint(touch(ctx,'F2',0,-1))
+  tool.run('back')
+  assert.deepEqual(tool.state().draft,{faces:1,pieces:1})
+  tool.run('back')
+  assert.equal(tool.state().draft,null)
+  tool.paint(touch(ctx,'F1',0,1))
+  tool.run('cancel')
+  assert.equal(tool.state().draft,null);assert.equal(log.commits.length,0);assert.equal(file(),q)
+  assert.equal(log.coats.at(-1),null)
+})
+test('Secchiello · la gomma toglie il colore a mano per faccia, pezzo o vano',()=>{
+  const start=withPaint(madia(),{F1:{lo:dark,hi:dark,edge:dark},C1:{lo:green},D1:{hi:green},'R2.1':{hi:green}})
+  const {tool,log}=bench(start),ctx=single(start)
+  tool.run('eraser')
+  assert.equal(tool.state().erasing,true)
+  tool.paint(touch(ctx,'F1',0,1))
+  assert.deepEqual(log.coats.at(-1).get('F1'),{lo:dark,edge:dark})
+  tool.run('scope','vano')
+  tool.paint(touch(ctx,'D1',0,1))
+  tool.run('apply')
+  assert.deepEqual(log.commits[0].paint,{F1:{lo:dark,edge:dark}})
+  // Gomma sul pezzo intero: la voce sparisce, e con l'ultima anche il campo.
+  tool.run('scope','piece')
+  tool.paint(touch(single(log.commits[0]),'F1',0,-1))
+  tool.run('apply')
+  assert.equal(log.commits.length,2)
+  assert.ok(!('paint' in log.commits[1]))
+  // Dove non c'è colore a mano la gomma non apre una bozza.
+  tool.paint(touch(single(log.commits[1]),'F2',0,1))
+  assert.equal(tool.state().draft,null)
+})
+test('Secchiello · una modifica fatta altrove prevale sulla bozza',()=>{
+  const q=madia(),{tool,log,set}=bench(q)
+  tool.paint(touch(single(q),'F1',0,1))
+  assert.ok(tool.state().draft)
+  set({...q,w:q.w+100})
+  tool.sync()
+  assert.equal(tool.state().draft,null)
+  assert.match(log.said.at(-1),/Bozza del colore scartata/)
+  assert.equal(log.commits.length,0)
+})
+
+test('Piano di taglio · il colore a mano lascia il pezzo sul foglio grezzo, il colore del foglio no',()=>{
+  const q=madia(),plain=cut(q)
+  const painted=cut(withPaint(q,{F1:{lo:green,hi:green,edge:green},C1:{lo:green},'A1.1':{hi:green}}))
+  assert.equal(painted.layout.sheets.length,plain.layout.sheets.length)
+  assert.deepEqual(painted.layout.sheets.map(s=>[s.material,s.items.map(a=>a.id)]),plain.layout.sheets.map(s=>[s.material,s.items.map(a=>a.id)]))
+  for(const id of ['F1','C1','A1.1']){
+    const o=painted.m.parts.find(a=>a.id===id),was=plain.m.parts.find(a=>a.id===id)
+    assert.equal(o.material,was.material,id);assert.equal(o.tint,undefined,id)
+    assert.equal(sheetOf(painted.layout,id),sheetOf(plain.layout,id),id)
+  }
+  // Lo stesso colore scelto con il materiale: il pezzo va sul suo foglio.
+  const sheet=cut(setFinish(q,['F1'],{mat:'betulla',grain:true,tint:green}))
+  const own=sheet.layout.sheets[sheetOf(sheet.layout,'F1')]
+  assert.equal(sheet.m.parts.find(o=>o.id==='F1').tint,green)
+  assert.deepEqual(own.items.map(a=>a.id),['F1']);assert.match(own.material,/Multistrato di betulla · #35675F/)
+  assert.equal(sheet.layout.sheets.length,plain.layout.sheets.length+1)
+})
+test('Foglio del mobile · il colore vale per i pezzi che seguono il materiale del mobile',()=>{
+  const q=setSheet(madia(),green),m=design(q)
+  assert.equal(q.sheetTint,green);assert.equal(sheetColour(q),green)
+  assert.ok(m.parts.filter(o=>!o.mat).every(o=>o.tint===green&&o.material==='Multistrato di betulla · #35675F'))
+  // Un pezzo con il suo materiale non lo eredita; «Nessun colore» toglie il campo.
+  const mixed=design(setFinish(q,['F1'],{mat:'rovere',grain:true}))
+  assert.equal(mixed.parts.find(o=>o.id==='F1').tint,undefined)
+  assert.ok(!('sheetTint' in setSheet(q,'')))
+  // Sull'MDF resta la tinta in massa già prevista.
+  const mdf=setSheet({...madia(),mat:'mdf',grain:false},dark)
+  assert.equal(mdf.mdfTint,dark);assert.ok(!('sheetTint' in mdf))
+  assert.ok(design(mdf).parts.some(o=>o.material==='MDF · Antracite'))
+  assert.doesNotThrow(()=>validate(q))
+})
+test('Distinta · il pezzo dipinto a mano porta la nota di finitura per faccia',()=>{
+  const q=withPaint(madia(),{F1:{hi:dark},C1:{lo:green,hi:green,edge:green},'A1.1':{hi:green,edge:dark},'R2.1':{lo:dark,hi:dark}})
+  const part=id=>design(q).parts.find(o=>o.id===id)
+  assert.equal(part('F1').finishNote,'Da dipingere · interno · Antracite')
+  assert.equal(part('C1').finishNote,'Da dipingere · tutto il pezzo · Verde bosco')
+  assert.equal(part('A1.1').finishNote,'Da dipingere · esterno · Verde bosco / coste · Antracite')
+  assert.equal(part('R2.1').finishNote,'Da dipingere · sotto + sopra · Antracite')
+  assert.equal(part('F2').finishNote,undefined);assert.equal(part('F2').paint,undefined)
+  assert.equal(part('F1').material,'Multistrato di betulla')
+  assert.equal(paintNote({id:'X1',kind:'P',role:'wall'},{lo:'#123456'}),'Da dipingere · dietro · #123456')
+  // Superficie da dipingere: facce A × B, coste sul perimetro.
+  const f1=part('F1'),area=paintedArea([f1])
+  assert.deepEqual(area,[{colour:dark,m2:Math.round(f1.a*f1.b/1e4)/100}])
+  // Elenco per via: il foglio del mobile, i pezzi dal foglio, i pezzi a mano.
+  const both=setFinish(setSheet(q,'#2d5578'),['A3.1'],{mat:'betulla',grain:true,tint:green})
+  const rows=colouredRows(both,design(both))
+  assert.deepEqual(rows.map(r=>r.via+' '+r.key),['sheet sheet','sheet tint:A3.1','hand paint:A1.1','hand paint:C1','hand paint:F1','hand paint:R2.1'])
+  assert.equal(rows[0].title,'Foglio del mobile');assert.match(rows[0].detail,/Multistrato di betulla · \d+ pezzi/)
+  assert.equal(rows.find(r=>r.key==='paint:F1').detail,'interno · Antracite')
+  // «Togli» per voce, «Togli tutti i colori» in un colpo.
+  assert.ok(!('sheetTint' in dropColour(both,'sheet')))
+  assert.deepEqual(dropColour(both,'tint:A3.1').finishes['A3.1'],{mat:'betulla',grain:true})
+  assert.ok(!('F1' in dropColour(both,'paint:F1').paint))
+  const none=clearColours(both)
+  assert.equal(hasColours(both),true);assert.equal(hasColours(none),false)
+  assert.ok(design(none).parts.every(o=>!o.tint&&!o.paint))
+  assert.equal(clearColours(none),null)
+})
+test('Composizione · la distinta in CSV porta la colonna «Finitura a mano» solo se serve',()=>{
+  const file=readKitchen(makePattern('bar'))
+  const before=kitchenRows(assemble(file))
+  assert.ok(!before[0].includes('Finitura a mano'))
+  file.modules[0].q=withPaint(file.modules[0].q,{F1:{hi:dark}})
+  const rows=kitchenRows(assemble(readKitchen(file))),at=rows[0].indexOf('Finitura a mano')
+  assert.equal(at,rows[0].length-1)
+  assert.equal(rows.find(r=>r[0]==='M01-F1')[at],'Da dipingere · interno · Antracite')
+  assert.equal(rows.find(r=>r[0]==='M01-F2')[at],'')
+})
+
+test('File salvati · senza `paint` il progetto si legge e si disegna senza campi nuovi',()=>{
+  const folder=new URL('../Esempi/',import.meta.url)
+  const files=readdirSync(folder).filter(f=>f.endsWith('.incastro.json'))
+  assert.ok(files.length>5)
+  for(const name of files){
+    const data=JSON.parse(readFileSync(new URL(name,folder),'utf8')),kitchen=name.endsWith('.cucina.incastro.json')
+    let file
+    try{file=kitchen?readKitchen(data):readProject(data)}catch{continue}
+    const units=kitchen?file.modules.map(a=>a.q):[file]
+    for(const q of units){assert.ok(!('paint' in q)&&!('sheetTint' in q),name)}
+    const parts=kitchen?assemble(file).model.parts:design(file).parts
+    assert.ok(parts.every(o=>!('paint' in o)&&!('finishNote' in o)),name)
+  }
+})
+test('File salvati · le tinte esistenti restano «dal foglio»: stesso materiale, stesso foglio a parte',()=>{
+  // I modelli che nascono colorati: frontali tinti e fascia antracite, come prima.
+  const file=readKitchen(makePattern('bar')),ctx=assemble(file)
+  const fronts=ctx.model.parts.filter(o=>o.tint===green)
+  assert.equal(fronts.length,5)
+  for(const o of fronts){
+    assert.equal(o.material,'Multistrato di betulla · #35675F');assert.equal(o.paint,undefined)
+    assert.ok(ctx.layout.sheets[sheetOf(ctx.layout,o.id)].items.every(a=>fronts.some(f=>f.id===a.id)),o.id)
+  }
+  assert.ok(patterns.some(o=>makePattern(o.id).cover?.tint==='#363737'))
+  // Lettura: valori validi accettati e normalizzati, gli altri rifiutati.
+  const q=madia()
+  assert.deepEqual(readProject({...q,paint:{F1:{hi:'#35675F',edge:'#ABCDEF'}},sheetTint:'#2D5578'}).paint,{F1:{hi:green,edge:'#abcdef'}})
+  assert.equal(readProject({...q,sheetTint:'#2D5578'}).sheetTint,'#2d5578')
+  assert.ok(!('paint' in readProject({...q,paint:{}})))
+  for(const bad of [{F1:{}},{F1:{top:green}},{F1:{hi:'verde'}},{F1:{hi:''}},{'f-1':{hi:green}},{F1:green},[],'x'])
+    assert.throws(()=>readProject({...q,paint:bad}),/Controlla i materiali/,JSON.stringify(bad))
+  assert.throws(()=>readProject({...q,sheetTint:'blu'}),/Controlla i materiali/)
+  assert.throws(()=>readProject({...q,paint:Object.fromEntries(Array.from({length:701},(_,i)=>['R'+(i%900+1)+'.'+(i%7),{hi:green}]))}),/Controlla i materiali/)
+})
+test('Materiale del pannello · aprire e confermare non cancella la tinta esistente',()=>{
+  // Un frontale in betulla tinto, come nei «Design modulari».
+  const p=setFinish(madia(),['A1.1'],{mat:'betulla',grain:true,tint:green}),o=design(p).parts.find(a=>a.id==='A1.1')
+  const start=materialFor(o,p)
+  assert.equal(start.tint,green)
+  // Il dialogo parte dalla tinta del pezzo e, senza toccare nulla, la riscrive.
+  const untouched=finishValue({start,key:start.mat,keep:false,grain:start.grain,tint:tintFor(p,start,start.mat),layers:0})
+  assert.deepEqual(setFinish(p,['A1.1'],untouched).finishes['A1.1'],{mat:'betulla',grain:true,tint:green})
+  // «Nessun colore» la toglie in modo esplicito; cambiando materiale il colore non segue.
+  assert.ok(!('tint' in finishValue({start,key:'betulla',keep:false,grain:true,tint:''})))
+  assert.equal(tintFor(p,start,'rovere'),'');assert.equal(tintFor({...p,mdfTint:dark},start,'mdf'),dark)
+  // Un articolo dello Shop tenuto resta com'è, colore compreso.
+  const offer={mat:'betulla',grain:true,tint:'#52372a',offer:{id:'x'}}
+  assert.deepEqual(finishValue({start:offer,key:'betulla',keep:true,grain:true,tint:''}),offer)
+  // Il dialogo non tocca la vernice data a mano.
+  const painted=withPaint(p,{'A1.1':{lo:dark}})
+  assert.deepEqual(setFinish(painted,['A1.1'],untouched).paint,{'A1.1':{lo:dark}})
+})
+test('Rinumerazione · la vernice segue il pezzo come la finitura',()=>{
+  const q=withPaint(setFinish(madia(),['A1.1'],{mat:'betulla',grain:true,tint:green}),{'A1.1':{hi:dark},'A3.1':{hi:dark},F1:{hi:dark}})
+  partLinks(q,new Map([['A1.1','A1.2'],['A3.1',null]]))
+  assert.deepEqual(q.paint,{'A1.2':{hi:dark},F1:{hi:dark}})
+  assert.deepEqual(Object.keys(q.finishes),['A1.2'])
+  // Cambio di schema: divisori, ripiani e frontali ripartono; la scocca tiene il colore.
+  const rows=convertLayout(withPaint(madia(),{D1:{hi:dark},'R1.1':{hi:dark},F1:{hi:dark},S1:{hi:dark}}),true)
+  assert.deepEqual(rows.paint,{F1:{hi:dark},S1:{hi:dark}})
+  assert.ok(!('paint' in convertLayout(withPaint(madia(),{D1:{hi:dark}}),true)))
+})
+
+test('Composizione · il secchiello scrive nel modulo del pezzo, in un solo file',()=>{
+  const start=readKitchen(makePattern('bar')),{tool,log}=bench(start,combined),ctx=combined(start)
+  assert.deepEqual(owners(ctx,'M02-F1'),[{unit:1,id:'F1'}])
+  assert.deepEqual(owners(ctx,'PT1'),[]);assert.deepEqual(owners(ctx,'CZ1'),[])
+  tool.run('colour',dark)
+  tool.paint(touch(ctx,'M02-F1',0,1))
+  // Piano e fascia non sono di un modulo: il secchiello lo dice e non apre una bozza per loro.
+  tool.paint(touch(ctx,'PT1',1,1))
+  assert.match(log.said.at(-1),/PT1 · .*si sceglie con il suo materiale/)
+  // L'interno del vano vale per il modulo toccato, anche attraverso il suo frontale.
+  tool.run('scope','vano')
+  const door=ctx.model.parts.find(o=>o.id==='M01-A1.1')
+  assert.deepEqual(vanoAt(ctx,{id:door.id,part:door,axis:2,side:1,point:door.xyz}),{unit:0,bay:0})
+  const inner=touch(ctx,'M03-F1',0,1)
+  assert.deepEqual(vanoAt(ctx,inner),{unit:2,bay:0})
+  assert.ok(vanoFaces(ctx,{unit:2,bay:0}).every(f=>f.unit===2))
+  tool.paint(inner)
+  assert.equal(log.commits.length,0)
+  assert.deepEqual(log.coats.at(-1).get('M02-F1'),{hi:dark})
+  tool.run('apply')
+  assert.equal(log.commits.length,1)
+  const next=log.commits[0]
+  assert.deepEqual(next.modules[1].q.paint,{F1:{hi:dark}})
+  assert.ok(!('paint' in next.modules[0].q))
+  assert.ok(Object.keys(next.modules[2].q.paint).includes('F1'))
+  const done=assemble(readKitchen(next))
+  assert.equal(done.model.parts.find(o=>o.id==='M02-F1').finishNote,'Da dipingere · interno · Antracite')
+  // I pezzi dipinti stanno sugli stessi fogli di prima.
+  assert.deepEqual(done.layout.sheets.map(s=>s.items.map(a=>a.id)),ctx.layout.sheets.map(s=>s.items.map(a=>a.id)))
+  // «Togli tutti i colori»: tinte dei frontali, fascia e vernice, in un solo file.
+  const none=clearColours(readKitchen(next))
+  assert.ok(none.modules.every(a=>!hasColours(a.q)));assert.equal(none.cover.tint,'')
+  assert.ok(assemble(readKitchen(none)).model.parts.every(o=>!o.tint&&!o.paint))
+  assert.ok(assemble(readKitchen(none)).layout.sheets.length<done.layout.sheets.length)
+})
+test('Design modulari · ogni modello dichiara i colori con cui nasce e li toglie in un solo file',()=>{
+  let coloured=0
+  for(const o of patterns){
+    const file=readKitchen(makePattern(o.id)),ctx=combined(file)
+    const byId=new Map(ctx.model.parts.map(a=>[a.id,a]))
+    const rows=ctx.units.flatMap(u=>colouredRows(u.q,u.model,id=>byId.get(u.shared?.[id]||u.id+'-'+id)))
+    const tinted=ctx.model.parts.filter(a=>a.tint&&!/^(CZ|PT|RL)/.test(a.id)).length
+    // Ogni pezzo tinto del modello ha la sua voce, e tutte sono «dal foglio».
+    assert.equal(rows.length,tinted,o.id)
+    assert.ok(rows.every(r=>r.via==='sheet'&&!r.fixed),o.id)
+    const none=clearColours(file)
+    if(!tinted&&!(file.cover&&file.cover.mode!=='none'&&file.cover.tint)){assert.equal(none,null,o.id);continue}
+    coloured++
+    assert.ok(assemble(readKitchen(none)).model.parts.every(a=>!a.tint),o.id)
+  }
+  assert.ok(coloured>=20,'modelli colorati: '+coloured)
+})
+test('Composizione · su un pannello in comune la vernice dei moduli si somma',()=>{
+  const ctx={combined:true,units:[{id:'M01',index:0,shared:{F2:'MP1'}},{id:'M02',index:1,shared:{F1:'MP1'}}]}
+  assert.deepEqual(owners(ctx,'MP1'),[{unit:0,id:'F2'},{unit:1,id:'F1'}])
+  const map=coatsOf(ctx,{0:{F2:{lo:dark},C1:{lo:dark}},1:{F1:{hi:green}}})
+  assert.deepEqual(map.get('MP1'),{lo:dark,hi:green});assert.deepEqual(map.get('M01-C1'),{lo:dark})
+})
+
+test('Modello 3D · il colore a mano è un attributo per vertice, solo sulle facce dipinte',()=>{
+  const q=withPaint(madia(),{F1:{hi:green},C1:{edge:dark}}),m=design(q),cache=panelCache()
+  cache.begin()
+  const panel=id=>{const i=m.parts.findIndex(o=>o.id===id);return cache.panel(q,m,m.parts[i],i,false,null)}
+  const side=panel('F1').geo,top=panel('C1').geo,plain=panel('F2').geo
+  assert.equal(plain.hasAttribute('coat'),false)
+  const painted=(geo,test)=>{
+    const {normal,coat}=geo.attributes
+    for(let i=0;i<normal.count;i++)assert.equal(coat.getX(i)>=0,test(normal.getX(i),normal.getY(i),normal.getZ(i)),'vertice '+i)
+  }
+  painted(side,x=>x>.9)
+  painted(top,(x,y)=>Math.abs(y)<.5)
+  cache.finish()
+  // La stessa vernice riusa la geometria; una vernice diversa la rifà.
+  cache.begin()
+  assert.equal(panel('F1').geo,side)
+  const i=m.parts.findIndex(o=>o.id==='F1')
+  assert.notEqual(cache.panel(q,m,m.parts[i],i,false,null,false,{hi:dark}).geo,side)
+  // Nella bozza un pezzo senza voce è senza vernice, anche se nel progetto l'aveva.
+  assert.equal(cache.panel(q,m,m.parts[i],i,false,null,false,null).geo.hasAttribute('coat'),false)
+  cache.finish()
+})

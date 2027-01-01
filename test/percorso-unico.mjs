@@ -816,8 +816,8 @@ await test('giunti e riepilogo: superfici inerti, i bollini aprono il giunto',as
 await test('pillola: dice il modo di ogni fase; la scelta a mano vale fino al cambio di sezione o di fase',async()=>{
   const modes={tipo:'misure',ingombro:'misure',scocca:'misure',interni:'vani',frontali:'vani',giunti:'giunti',verifica:'solo vista'}
   for(const [p,mode] of Object.entries(modes)){await phase(p);assert.equal(await pill(),'Clic sul modello: '+mode)}
-  // Finché manca lo strumento che tinge, il colore non si offre.
-  assert.deepEqual(await $('#aim select option').allInnerTexts(),['Misure dei pezzi','Vani','Giunti','Solo vista'])
+  // Il secchiello è registrato: il colore si offre in ogni fase.
+  assert.deepEqual(await $('#aim select option').allInnerTexts(),['Misure dei pezzi','Vani','Giunti','Colore','Solo vista'])
   await section('frontali','hardware')
   assert.equal(await $('#aim .aimAuto').isVisible(),false)
   await $('#aim select').selectOption('misure')
@@ -911,7 +911,7 @@ await test('tavolo: senza vani il clic resta alle misure',async()=>{
     await phase(p)
     assert.match(await pill(),/: (misure|giunti|solo vista)$/,p)
   }
-  assert.deepEqual(await $('#aim select option').allInnerTexts(),['Misure dei pezzi','Giunti','Solo vista'])
+  assert.deepEqual(await $('#aim select option').allInnerTexts(),['Misure dei pezzi','Giunti','Colore','Solo vista'])
 })
 await test('vista semplificata senza WebGL: lo stesso modo di puntamento',async()=>{
   const plain=await context.newPage()

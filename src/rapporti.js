@@ -160,7 +160,7 @@ export function kitchenBook(result){
   const sheets=new Map()
   layout.sheets.forEach((s,i)=>s.items.forEach(o=>sheets.set(o.id,i+1)))
   for(let i=0;i<model.parts.length;i+=25){
-    const rows=model.parts.slice(i,i+25).map(o=>[o.id,o.name,fmt(cutSize(o).a),fmt(cutSize(o).b),fmt(o.t),o.material,o.grain?'Su A':'Libera',sheets.get(o.id)])
+    const rows=model.parts.slice(i,i+25).map(o=>[o.id,o.name,fmt(cutSize(o).a),fmt(cutSize(o).b),fmt(o.t),o.material+(o.finishNote?' · '+o.finishNote:''),o.grain?'Su A':'Libera',sheets.get(o.id)])
     blocks.push('<div class="sp-title"><h2>Distinta di taglio</h2><span>Taglio in mm · spessore dei bordi già sottratto</span></div>'+
       table(['Codice','Pannello','A','B','Sp.','Materiale','Vena','Foglio'],rows))
   }

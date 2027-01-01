@@ -70,6 +70,8 @@ export function superfici(renderer,draw){
     if(!!mat.map!==!!map)mat.needsUpdate=true
     mat.map=map
     mat.color.set(selected?(flags.section?'#f1aa38':'#46bdf6'):flags.technical?'#fafbfa':tint||(map?0xffffff:mats[key][1]))
+    // Il pezzo scelto e la vista tecnica mostrano il loro colore anche sopra la vernice.
+    if(mat.userData?.coatOn)mat.userData.coatOn.value=selected||flags.technical?0:1
   }
   apply.dispose=()=>{
     for(const {map,img,entry} of maps.values()){
@@ -117,4 +119,31 @@ export function tintedMDF(shader){
     vec3 fiber=texture2D(map,vMapUv).rgb;
     diffuseColor.rgb*=clamp(dot(fiber,vec3(0.27,0.62,0.11))/0.35,0.70,1.28);
   #endif`)
+}
+
+// Vernice data a mano su singole facce: copre venatura, strati e tinta del
+// foglio e conserva l'ombreggiatura del pannello. Si aggiunge dopo gli altri
+// ritocchi dello stesso materiale, che restano validi sulle facce non dipinte.
+export function coated(mat){
+  const base=Object.hasOwn(mat,'onBeforeCompile')?mat.onBeforeCompile:null
+  const on=mat.userData.coatOn={value:1}
+  const compile=shader=>{
+    base?.(shader)
+    shader.uniforms.coatOn=on
+    shader.vertexShader='attribute vec3 coat; varying vec3 vCoat;\n'+
+      shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n vCoat=coat;')
+    shader.fragmentShader='varying vec3 vCoat; uniform float coatOn;\n'+shader.fragmentShader.replace('#include <alphamap_fragment>',`
+  if(coatOn>0.5&&vCoat.r>=0.0){
+    vec3 paint=vCoat;
+    #if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )
+      paint*=vColor.rgb;
+    #endif
+    diffuseColor.rgb=paint;
+  }
+  #include <alphamap_fragment>`)
+  }
+  // Un programma per combinazione: il testo della funzione composta sarebbe sempre lo stesso.
+  compile.toString=()=>'coat/'+(base?base.toString():'')
+  mat.onBeforeCompile=compile
+  mat.customProgramCacheKey=()=>compile.toString()
 }

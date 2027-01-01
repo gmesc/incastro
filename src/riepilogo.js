@@ -1,7 +1,8 @@
 import {designReview,frontSummary} from './percorso-progetto.js'
 import {mm,dimsMM,backCaption} from './ingombri.js'
 import {esc} from './shop-dati.js'
-import {mats} from './finiture.js'
+import {mats,sheetColour,colourName} from './finiture.js'
+import {paintedArea} from './colore.js'
 import {fmt} from './misure.js'
 import {drawerAssembly} from './cassa-cassetto.js'
 import {familyCaption} from './famiglie.js'
@@ -42,7 +43,11 @@ function unitSummary(q,m){
   }))
   const pieces=m.parts.filter(o=>['shelf','divider'].includes(o.role))
   const options=q.corrections
+  // Le due vie del colore, distinte: il foglio già finito e la superficie da dipingere a mano.
+  const sheet=sheetColour(q),tinted=m.parts.filter(o=>o.tint&&q.finishes?.[o.id]),coats=paintedArea(m.parts)
   return kv([['Misure esterne',measure(q)],['Vani e ripiani',signature(q,m)],['Materiale',mats[q.mat][0]+' · '+mm(q.t)],
+    (sheet||tinted.length)&&['Colore dal foglio',[sheet&&'mobile in '+colourName(sheet),tinted.length&&formatCount(tinted.length,'pezzo','pezzi')+' su foglio colorato'].filter(Boolean).join(' · ')],
+    coats.length&&['Da dipingere a mano',coats.map(a=>fmt(a.m2)+' m² '+colourName(a.colour)).join(' · ')],
     q.base&&['Zoccolo',mm(q.base)+(q.floorSides?' · fianchi a terra':'')+(q.plinth?.rails===1?' · a H':'')],
     !q.family&&['Schiena',backCaption(q)],
     !q.family&&['Frontali',q.sliding?count(doors,'anta','ante')+' · '+names(q.sliding.system||'strips',slideSystems):

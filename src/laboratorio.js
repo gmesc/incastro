@@ -64,7 +64,7 @@ function sheets(p,layout){
 }
 
 function panels(p,m,layout){
-  const list=each(m.parts,o=>`<button class="summary" data-go="part-${o.id}"><b>${o.id}</b><span>${o.name}${o.mitres?.length?'<small>Coste a 45° · '+o.mitres.length+'</small>':''}${o.offer||o.tint||o.mat&&o.mat!==p.mat?'<small>'+esc(o.material)+'</small>':''}</span><strong>${dim(o.a,o.b,o.t)}</strong>${icon('diagonal',16)}</button>`)
+  const list=each(m.parts,o=>`<button class="summary" data-go="part-${o.id}"><b>${o.id}</b><span>${o.name}${o.mitres?.length?'<small>Coste a 45° · '+o.mitres.length+'</small>':''}${o.offer||o.tint||o.mat&&o.mat!==p.mat?'<small>'+esc(o.material)+'</small>':''}${o.finishNote?'<small>'+esc(o.finishNote)+'</small>':''}</span><strong>${dim(o.a,o.b,o.t)}</strong>${icon('diagonal',16)}</button>`)
   const overview=entry('summary','Σ','Distinta','Distinta · '+m.parts.length+' pannelli',
     `${esc(materialSummary(m))} · A × B × spessore in mm · ${grainSummary(m)}`,
     `<p>Seleziona un pannello per aprire la tavola quotata e le sue lavorazioni. Misure nette, senza maggiorazioni per bordi e finiture.</p>${m.tableHardware?note(esc(movementText(p)))+each(m.tableHardware,r=>check('part-accessory-'+r.id,esc(r.name)+' · '+r.qty+' pz')):''}${each(m.hardwareWarnings,w=>note(esc(w)))}${list}`)
@@ -85,7 +85,7 @@ function panels(p,m,layout){
       (o.recess?go('grip-'+o.id,'Presa fresata'):'')+
       each(rows,r=>go(r.code,r.code+' · '+r.other))
     return entry('part-'+o.id,o.id,o.name,o.id+' · '+o.name,
-      `${o.blank?'Taglio '+dim(o.blank.a,o.blank.b)+' mm · Finito ':''}A × B × s · ${dim(o.a,o.b,o.t)} mm · ${esc(o.material)} · ${o.grain?'Vena su A':'Vena libera'}`,
+      `${o.blank?'Taglio '+dim(o.blank.a,o.blank.b)+' mm · Finito ':''}A × B × s · ${dim(o.a,o.b,o.t)} mm · ${esc(o.material)} · ${o.grain?'Vena su A':'Vena libera'}${o.finishNote?' · '+esc(o.finishNote):''}`,
       `<div class="links">${links}</div>
        ${check('part-done-'+o.id,'Verificati formato, verso e sigla '+o.id)}
        ${o.mitres?.length?check('part-angle-'+o.id,esc(cutDescription(o))):''}

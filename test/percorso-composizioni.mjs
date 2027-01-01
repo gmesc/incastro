@@ -772,7 +772,7 @@ await test('puntamento, interni: il vano si sceglie intero, ripiani e divisori r
 })
 await test('puntamento, pillola: scelta a mano, ritorno all’automatico e decadenza al cambio di fase',async()=>{
   await section('frontali','fronte')
-  assert.deepEqual(await $('.km-tools .aimPill select option').allInnerTexts(),['Misure dei pezzi','Vani','Giunti','Solo vista'])
+  assert.deepEqual(await $('.km-tools .aimPill select option').allInnerTexts(),['Misure dei pezzi','Vani','Giunti','Colore','Solo vista'])
   await $('.km-tools .aimPill select').selectOption('misure')
   assert.equal(await kPill(),'Clic sul modello: misure');assert.equal(await $('.km-tools .aimAuto').isVisible(),true)
   await tap(anta)

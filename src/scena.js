@@ -8,7 +8,7 @@ import {finishMaps,studioLighting} from './render/look.js'
 import {roomOverlay,markOverlap,previewStep,trialTenons,stepBounds,entryDistance} from './verifica3d.js'
 import {proiezione} from './proiezione.js'
 import {holeLabels} from './ispezione.js'
-import {superfici,birchEdges,tintedMDF} from './superfici.js'
+import {superfici,birchEdges,tintedMDF,coated} from './superfici.js'
 import {panelCache} from './engine/panels.js'
 import {attachDetails} from './engine/detail-solids.js'
 import * as T from 'three'
@@ -109,6 +109,8 @@ export function scene3D(host,pick,onOrbit,onMove,handles){
   // esploso, trasparenza, montaggio e pezzo isolato prevalgono come sempre;
   // con l'elenco dei componenti aperto i clic sono suoi.
   let aimMode='misure',aimKeep='',onPaint=null
+  // Bozza del secchiello: per codice del pezzo, la vernice da mostrare al posto di quella del progetto.
+  let draftCoats=null
   const aiming=()=>flags.install||flags.section||flags.explode||flags.xray||flags.assembly||flags.drawPins||piece||kitGroup||
     host.hasAttribute('data-components')?'misure':aimMode
   const gripsOn=()=>aiming()==='misure'||aiming()==='vani'&&aimKeep==='maniglie'
@@ -401,11 +403,12 @@ export function scene3D(host,pick,onOrbit,onMove,handles){
       const detail=!!piece||flags.assembly||flags.explode||flags.xray||flags.section
       const cuts=detail||flags.install||m.holesByPart?.[o.id]||m.connectors?.byPart?.[o.id]?allPockets(m,o.id):[]
       const milled=cuts.length||o.recess||o.notches?.length||o.cutouts?.length?cuts:null
-      const {geo,edges}=panels.panel(p,m,o,i,detail||!!o.drawer||o.role==='door',milled,flags.realistic)
+      const {geo,edges}=panels.panel(p,m,o,i,detail||!!o.drawer||o.role==='door',milled,flags.realistic,draftCoats?draftCoats.get(o.id)||null:o.paint)
       const material=o.mat||p.mat
       const mat=flags.realistic?new T.MeshStandardMaterial({color:0xffffff,roughness:.6}):new T.MeshBasicMaterial({vertexColors:true,color:mats[material][1],transparent:!!ghost,opacity:flags.install?.067:flags.xray?.13:1,depthWrite:!ghost})
       if(geo.hasAttribute('ply')&&!ghost)mat.onBeforeCompile=birchEdges
       else if(o.tint&&material==='mdf')mat.onBeforeCompile=tintedMDF
+      if(geo.hasAttribute('coat')&&!ghost)coated(mat)
       if(flags.realistic)relief.add(mat,material,document.querySelector('#finishes [data-wood="'+material+'"] img'),draw)
       const mesh=new T.Mesh(geo,mat)
       mesh.userData.tint=o.tint
@@ -495,7 +498,16 @@ export function scene3D(host,pick,onOrbit,onMove,handles){
     const part=first?.object.userData.part&&first.face&&m.parts.find(o=>o.id===first.object.name)
     if(!part)return null
     const normal=first.face.normal.toArray(),axis=normal.findIndex(v=>Math.abs(v)>.98)
-    return {id:part.id,part,axis,side:axis<0?0:Math.sign(normal[axis])}
+    return {id:part.id,part,axis,side:axis<0?0:Math.sign(normal[axis]),point:first.point.toArray()}
+  }
+  // Contorno sullo schermo di una faccia di un pezzo.
+  function faceCorners(o,axis,side){
+    const bit=1<<axis,k=side>0?bit:0,[a,b]=[1,2,4].filter(z=>z!==bit)
+    const matrix=animation?.transforms.get(o.id)
+    return [k,k+a,k+a+b,k+b].map(mask=>{
+      const at=new V(...o.xyz.map((v,i)=>v+(mask&(1<<i)?o.size[i]:0)))
+      return project(matrix?at.applyMatrix4(matrix):at).join(',')
+    }).join(' ')
   }
   function quoteFace(first,part,face){
     const {axis,side}=faceOf(first)
@@ -562,7 +574,8 @@ export function scene3D(host,pick,onOrbit,onMove,handles){
         return {id:hit.object.name,accessory:hit.object.userData.accessory}
     }
     if(mode==='colore'){
-      const paint=faceOf(results[0])
+      // Ferramenta e ombra a terra non fermano il secchiello: risponde il primo pannello.
+      const paint=faceOf(results.find(a=>a.object.userData.part))
       return paint?{paint}:''
     }
     if(mode==='vani')return bayHit(results,space,face)
@@ -647,20 +660,15 @@ export function scene3D(host,pick,onOrbit,onMove,handles){
     const face={},id=hit(e,face),board=editable(e,id),mode=aiming()
     if(id?.accessory){leave();canvas.style.cursor='pointer';return}
     if(mode!=='misure'&&!face.part){
-      // Il vano sotto il puntatore prende il contorno; giunti, colore e moduli solo il cursore.
+      // Il vano sotto il puntatore prende il contorno, la faccia da colorare il suo; giunti e moduli solo il cursore.
       const corners=mode==='vani'?bayCorners(id):''
-      preselect.innerHTML=corners?'<polygon class="dq-prevano" points="'+corners+'"/>':''
+      preselect.innerHTML=corners?'<polygon class="dq-prevano" points="'+corners+'"/>':
+        id?.paint?.axis>=0?'<polygon class="dq-prepaint" points="'+faceCorners(id.paint.part,id.paint.axis,id.paint.side)+'"/>':''
       canvas.style.cursor=corners?'cell':id?.paint?bucket:id&&mode!=='vani'?'pointer':''
       return
     }
     if(!face.part||face.part.id!==id)return leave()
-    const {part:o,axis,side}=face,bit=1<<axis,k=side>0?bit:0,[a,b]=[1,2,4].filter(z=>z!==bit)
-    const matrix=animation?.transforms.get(o.id)
-    const points=[k,k+a,k+a+b,k+b].map(mask=>{
-      const at=new V(...o.xyz.map((v,i)=>v+(mask&(1<<i)?o.size[i]:0)))
-      return project(matrix?at.applyMatrix4(matrix):at).join(',')
-    })
-    preselect.innerHTML='<polygon points="'+points.join(' ')+'"/>'
+    preselect.innerHTML='<polygon points="'+faceCorners(face.part,face.axis,face.side)+'"/>'
     canvas.style.cursor=board?board.role==='shelf'?'ns-resize':'ew-resize':'pointer'
   }
   canvas.addEventListener('pointerleave',leave)
@@ -816,6 +824,12 @@ export function scene3D(host,pick,onOrbit,onMove,handles){
     // qualunque modo, e il gestore del clic nel modo «colore».
     faceAt:e=>m?faceOf(cast(e)[0]):null,
     paint(fn){onPaint=fn},
+    // Anteprima della bozza del secchiello: una mappa codice → vernice, oppure nulla per tornare al progetto.
+    coats(map){
+      if(map===draftCoats)return
+      draftCoats=map
+      if(p)update(p,m,flags,activeArticles,!!original)
+    },
     lighting(preset){studio?.set(preset,closedBox,root,flags.wall);draw()},
     snapshot(){
       cam.updateMatrixWorld(true);root.updateMatrixWorld(true)

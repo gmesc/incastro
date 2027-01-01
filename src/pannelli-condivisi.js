@@ -5,6 +5,7 @@ import {solids,inventory} from './domino.js'
 import {routesOf,routeIssues,routeBox} from './cave.js'
 import {overlap,jointConflicts,meetsChannel} from './interferenze.js'
 import {isBackJoint} from './schiena.js'
+import {paintNote} from './finiture.js'
 
 // I moduli descrivono le luci. Le loro quote esterne includono lo spessore
 // del pannello in comune. In distinta e in scena quel pannello esiste una volta.
@@ -32,6 +33,15 @@ export function sharedContact(a,b,dx,dy){
 const end=(o,j)=>round(o.xyz[j]+o.size[j])
 const intersects=(a,b)=>a.xyz.every((v,j)=>v<end(b,j)&&b.xyz[j]<end(a,j))
 const finish=o=>JSON.stringify([o.mat,o.material,o.grain,o.tint,o.layers,o.offer])
+// Il pannello in comune porta la vernice data a mano su ciascuno dei pezzi che sostituisce.
+function sharedPaint(panel,sources){
+  const paint=Object.assign({},...sources.map(s=>s.o.paint))
+  delete panel.paint;delete panel.finishNote
+  if(Object.keys(paint).length){
+    panel.paint=paint
+    panel.finishNote=paintNote(panel,paint)
+  }
+}
 
 function frameParts(unit){
   const {q,model,id}=unit
@@ -155,6 +165,7 @@ function joinedFrames({units,d}){
         }
       }
       attachOperations(panel,sources)
+      sharedPaint(panel,sources)
       panel.xyz[2]=round(panel.xyz[2]-d)
       common.push(panel)
     }
@@ -214,7 +225,9 @@ export function shareFrames(frame,options){
       }
       attachOperations(panel,sources)
       panel.xyz[2]=round(panel.xyz[2]-d)
-      common.push({...panel,id,name,role:axis?'divider':'shelf',a:panel.size[axis]})
+      const shared={...panel,id,name,role:axis?'divider':'shelf',a:panel.size[axis]}
+      sharedPaint(shared,sources)
+      common.push(shared)
     }
   }
   return common

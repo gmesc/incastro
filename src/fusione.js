@@ -2,7 +2,7 @@ import {readKitchen,assemble,isWall,moduleCode,shellOf} from './cucina.js'
 import {modulePositions} from './composizione.js'
 import {plinthDefaults} from './rinforzi.js'
 import {widthsOf,readProject,round} from './mobile.js'
-import {mats} from './finiture.js'
+import {mats,partMaps} from './finiture.js'
 import {hurdle} from './struttura-comune.js'
 import {dropUnitChoices} from './giunti-locali.js'
 
@@ -97,7 +97,7 @@ export function fuseModules(file,i,j){
       else delete combined[k]
     }
   }
-  if(q.finishes)combined.finishes={...p.finishes,...Object.fromEntries(Object.entries(q.finishes).map(([id,v])=>[partAfter(id,n),v]))}
+  for(const key of partMaps)if(q[key])combined[key]={...p[key],...Object.fromEntries(Object.entries(q[key]).map(([id,v])=>[partAfter(id,n),v]))}
   if(!p.matching&&q.matching)combined.matching=structuredClone(q.matching)
   if(p.base)combined.supports={mode:'dividers',count:combined.bays.length-1,centers:[]}
   const next=structuredClone(file)

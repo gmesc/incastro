@@ -2,6 +2,7 @@ import {isWall} from './cucina.js'
 import './demo-isolata.js'
 import {percorsoUnico} from './percorso-unico.js'
 import {aimPill,dockPill,aimHint} from './modo-puntamento.js'
+import {secchiello} from './secchiello.js'
 import {conflictView} from './vista-conflitto.js'
 import {conflictItems} from './conflitti-giunti.js'
 import {decide} from './decisioni.js'
@@ -394,6 +395,25 @@ function setPaintTool(fn){
 }
 // Il cambio di fase ridisegna il modello: una quota scritta e non confermata resta in prova.
 const keepDraft=run=>direct?direct.keeping(run):run()
+// Secchiello: uno per banco e composizione, creato con il percorso. L'interno di
+// un vano si colora a frontali nascosti, come negli Interni; poi tornano com'erano.
+let bucket=null,paintHid=false
+function paintFronts(on){
+  if(on===paintHid)return
+  const composed=inKitchen()
+  if(on&&(composed?kitchen.fronts()||!kitchen.context().units.some(u=>hasFront(u.q)):
+    !hasFront(p)||flags.open||flags.install||flags.single||flags.section||flags.explode||flags.xray))return
+  paintHid=on
+  if(!on&&percorso?.current()==='interni')return
+  if(composed)kitchen.keepDraft(()=>{
+    kitchen.setFronts(on)
+    if(!painting&&inPath())paint()
+  })
+  else{
+    flags.open=on;flags.aperture=0;flags.movePart=''
+    if(tab==='model')keepDraft(modelView)
+  }
+}
 function showAim(){
   const on=aimOn&&tab==='model'&&aimMode()===aim.mode
   pill?.show(on?aim:null)
@@ -417,6 +437,7 @@ function setAim(next){
   showAim()
   if(tab==='model'&&m)tidyAim()
   hint()
+  bucket?.aim(aimOn&&aim.mode==='colore')
 }
 function props(name=$('workspace').dataset.tool){
   const b=p.builtin,opening=b?section(deviceNames[b.kind],act('soloFit','Configura incasso','edit','outline hw-launch')+
@@ -970,6 +991,7 @@ function partsPage(){
       const i=sheetIdx(o.id)
       return '<tr class="'+(sel===o.id?'current':'')+'">'+cell('<b>'+o.id+'</b>')+cell(act('showPart',o.name,'','link','data-id="'+o.id+'"')+
         (hinged(o)?'<small class="edgeLabel">Cerniere a '+handText(o)+'</small>':'')+
+        (o.finishNote?'<small class="edgeLabel pcNote">'+icon('bucket',14)+esc(o.finishNote)+'</small>':'')+
         (o.mitres?.length?'<small class="edgeLabel">'+esc(mitreLabel(o))+'</small>':'')+(o.blank?'<small class="edgeLabel">Finito '+dims(o.a,o.b)+' · '+o.blank.name+' '+fmt(o.blank.thickness)+' mm</small>':o.bandIssue?'<small class="edgeLabel">'+esc(o.bandIssue)+'</small>':''))+cell(fmt(cutSize(o).a))+cell(fmt(cutSize(o).b))+cell(fmt(o.t))+cell(finishButton(o,p))+
         cell(i<0?'Fuori formato':act('sheetPart','<span>N.</span><span>Foglio</span>'+(i+1),'','link','data-id="'+o.id+'" title="Mostra '+o.id+' sul foglio '+(i+1)+'" aria-label="Foglio '+(i+1)+' · '+o.id+'"'))+cell('<span class="tp-pair">'+iconAct('drawing','Tavola '+o.id,'ruler','','data-id="'+o.id+'"')+iconAct('showPart','Vedi '+o.id+' nel modello','eye','','data-id="'+o.id+'"')+'</span>')+'</tr>'
     }))+'</div>'+(p.mitres?.length?'<p class="note spaced"><b>Coste a 45°</b> · A e B sono le misure sulle punte lunghe. Le tavole dei pannelli riportano le sezioni e le misure interne.</p>':'')+
@@ -1084,6 +1106,7 @@ function renderWork(refresh=false){
 }
 let painting=false
 function paint(){
+  bucket?.sync()
   $('app').dataset.tab=tab
   const composition3D=tab==='kitchen'&&kitchen.focused()
   $('app').classList.toggle('composition3D',composition3D)
@@ -1241,6 +1264,7 @@ function csv(){
     const o=m.parts[i-1]
     row.push(i?hinged(o)?handText(o):'':'Lato cerniere dal fronte')
   })
+  if(m.parts.some(o=>o.finishNote))rows.forEach((row,i)=>row.push(i?m.parts[i-1].finishNote||'':'Finitura a mano'))
   if(handles.length)rows.push([],['Maniglie','Quantità','Sporgenza mm','Frontali'],...handles.map(r=>[r.name,r.ids.length,fmt(r.projection),r.ids.join(' · ')]),[handleNote])
   if(m.tableHardware)rows.push([],['Ferramenta del tavolo','Quantità','Controllo'],...m.tableHardware.map(r=>[r.name,r.qty,r.note]),[movementText(p)])
   const supplies=projectSupplies()
@@ -2094,6 +2118,21 @@ percorso=percorsoUnico({root:$('percorso'),deck:$('workspace'),articles:()=>stor
     scene?.refreshOutline()
   }})
 pill=aimPill(mode=>percorso.force(mode),$('aim'))
+bucket=secchiello({root:$('percorso'),context:projectContext,index:()=>inKitchen()?kitchen.spot().index:0,notify,fronts:paintFronts,
+  // Sul telefono l'avviso a comparsa coprirebbe il modello appena colorato: la pennellata si legge nella bozza.
+  tell:text=>{if(!smallScreen.matches)notify(text)},
+  commit:next=>{
+    if(!inKitchen())return update(next)
+    try{kitchen.commit(next);return true}catch(e){notify(e.message);return false}
+  },
+  coats:map=>{scene?.coats(inKitchen()?null:map);kitchen.coats(inKitchen()?map:null)},
+  refresh:()=>percorso.render(),
+  // Dipingendo con il modo forzato dalla pillola, il pannello mostra lo strumento in uso.
+  reveal:()=>{
+    const id=inKitchen()?'colori':'colore'
+    if(!$('percorso').querySelector('[data-step-id='+id+'] .puFields:not([hidden])'))percorso.go('scocca',id)
+  }})
+setPaintTool(bucket.paint)
 dockPill($('aim'),$('cam'),$('options'),$('stage'))
 const directApi={file:()=>p,resume:()=>selectQuote(),settled:()=>{if(staleAim)tidyAim()},
   profile:(unit,o)=>hardware({dataset:{bay:o.bay,space:o.space,focusField:o.field}},unit.q),

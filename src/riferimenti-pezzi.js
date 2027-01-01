@@ -1,5 +1,6 @@
 import {trimMeetings} from './posa.js'
 import {frontZones,doorHand} from './spazi.js'
+import {partMaps} from './finiture.js'
 
 export const changed=(ids,id)=>ids.has(id)?ids.get(id):id
 // La rinumerazione non deve assegnare al ripiano superstite il materiale
@@ -36,7 +37,7 @@ export function partLinks(q,ids){
     })
     if(!Object.keys(q.corrections).length)delete q.corrections
   }
-  mapObject(q,'finishes',id=>changed(ids,id))
+  for(const key of partMaps)mapObject(q,key,id=>changed(ids,id))
   links(q,ids)
 }
 
