@@ -89,7 +89,7 @@ export function applyLayouts(file,m,plan,valid,across){
     const peer=!opposites[ref]&&m.joints.find(o=>o.face===a.face&&o.side!==a.side&&Math.abs(o.at-a.at)<Math.max(a.profile.d,o.profile.d))
     const mate=opposites[ref]||(peer&&contactRef(m,peer.edge,peer.face)),other=overrides[mate]
     if(!mate||spans.has(ref)||!other?.[0]?.layout||[other[0].layout,row[0].layout].some(v=>['replace','near'].includes(v)))continue
-    if(!file.jointPattern||!file.inheritedRefs?.[ref]&&!file.inheritedRefs?.[mate])continue
+    if(!file.inheritedRefs?.[ref]&&!file.inheritedRefs?.[mate])continue
     const b=m.joints[rows.get(mate)]
     if(!a||!b||a.marks.length<2||b.marks.length<2||a.length!==b.length)continue
     const start=Math.min(a.marks[0],b.marks[0]),end=Math.max(a.marks.at(-1),b.marks.at(-1))

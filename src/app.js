@@ -1985,7 +1985,10 @@ percorso=percorsoUnico({root:$('percorso'),deck:$('workspace'),articles:()=>stor
     flags.open=on;flags.aperture=0;flags.movePart=''
     if(tab==='model')modelView()
   },
-  phase:id=>{
+  phase:(id,joints=false)=>{
+    // Bollini dei giunti solo sul mobile singolo e solo a passo aperto.
+    const pins=joints&&!inKitchen()&&!p.family
+    if(!!flags.jointPins!==pins){flags.jointPins=pins;if(tab==='model'&&scene)modelView()}
     const tool=tab==='model'&&!p.family&&!p.builtin&&{interni:'bays',frontali:'shelves'}[id]
     if(tool)$('workspace').dataset.tool=tool
     else delete $('workspace').dataset.tool

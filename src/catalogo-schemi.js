@@ -4,6 +4,8 @@ import {clean} from './shop-dati.js'
 const key='incastro.schemi.v1'
 export const sequences=['DSD','SDS','SDDS']
 export const patternText=s=>[...s].join(' / ')
+// In chiaro per chi legge: la sigla resta solo nel nome salvato.
+export const patternWords=s=>[...s].map(k=>k==='S'?'serraggio':'tassello').join(' · ')
 export const presets=sequences.map(layout=>({layout,name:patternText(layout)}))
 export const validPattern=s=>typeof s==='string'&&/^(?=.*S)(?=.*D)[DS]{2,32}$/.test(s)
 

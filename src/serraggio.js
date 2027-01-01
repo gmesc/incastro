@@ -1,6 +1,6 @@
-import {round} from './misure.js'
+import {round,franchi} from './misure.js'
 import {camProfile,camName,camDescription,firstCam} from './eccentrici.js'
-import {readOrder} from './parco.js'
+import {readOrder,connectorPrices,fleetDefaults} from './parco.js'
 import {contactRef,structuralPair,editablePair,hasLocal,woodOnly,dominoContacts,noDomino,asRow} from './giunti-locali.js'
 
 export const fasteningModes=[
@@ -27,7 +27,7 @@ export function setFastening(file,value){
   return file
 }
 export const connectorOrder=file=>readOrder(dominoBase(file)?{}:file?.order||{})
-const festool=p=>p.fastening==='d8'||p.fastening==='mixedD8'
+export const festool=p=>p.fastening==='d8'||p.fastening==='mixedD8'
 const bolts=p=>p.fastening==='mixed'||p.fastening==='mixedD8'
 export const fasteningHelp=p=>p?.fastening==='glued'?
   'Fissaggio permanente con tasselli in legno incollati. Prova gli innesti a secco. Le scelte locali in Serraggio per singolo giunto hanno precedenza.':dominoBase(p)?
@@ -59,6 +59,34 @@ export const fasteningText=plan=>{
   if(n)totals.push(n+(n===1?' giunto':' giunti')+' solo DOMINO')
   if(plan?.assembly?.length)totals.push(plan.assembly.length+' da fare in montaggio')
   return totals.join(' · ')
+}
+export const connectorShort={kv:'KV',msv:'MSV',kv32:'KV-LR32',msv32:'MSV-LR32',cam34:'eccentrici',m6:'M6',ev:'SV D14 angolo',fv:'SV D14 piano'}
+// Solo i prezzi presenti in catalogo. Ciò che manca è dichiarato, mai stimato.
+export function connectorCost(plan){
+  let cost=0
+  const unpriced=[]
+  for(const [key,label] of Object.entries(connectorShort)){
+    const n=plan?.groups.filter(g=>g.key===key).length||0
+    if(!n)continue
+    if(connectorPrices[key]==null)unpriced.push(label)
+    else cost+=n*connectorPrices[key]
+  }
+  return {cost:Math.round(cost*100)/100,unpriced,note:unpriced.length?unpriced.join(', ')+' senza prezzo in catalogo':''}
+}
+// Connettori che serrano e tasselli che allineano, con costo e tempo di prova.
+export function clampSummary(file,model){
+  const plan=model.connectors,count=key=>plan?.groups.filter(g=>g.key===key).length||0
+  const keys=Object.keys(connectorShort).filter(key=>count(key)||festool(file)&&(key==='kv'||key==='msv'))
+  const kits=plan?.groups.length||0,pegs=model.tenons.length
+  const used=Object.keys(connectorShort).filter(count).map(key=>count(key)+' '+connectorShort[key]).join(' · ')
+  const {cost,note}=connectorCost(plan)
+  const minutes=round(kits*(file.fleet?.lockTime??fleetDefaults().lockTime))
+  const dry=dryFit(file)
+  const clamps=keys.map(key=>count(key)+' '+connectorShort[key]).join(' · ')||'Nessun connettore'
+  const wood=pegs+(pegs===1?' tassello':' tasselli')+(dry?' a secco':'')
+  const money=kits?(cost||!note?franchi(cost):'')+(note?(cost?' + ':'')+note:''):''
+  return {kits,pegs,cost,note,minutes,clamps,used,wood,missing:plan?.missing.length||0,
+    text:[clamps,wood,money,kits?minutes+' min':''].filter(Boolean).join(' · ')}
 }
 export const dryNote='Montaggio senza colla. I DOMINO in legno allineano i pezzi. Controlla il serraggio, lo squadro e la stabilità sul mobile reale.'
 const end=(o,k)=>round(o.xyz[k]+o.size[k])
@@ -156,7 +184,7 @@ export function fastenerPlanner(file,m,across,groups,missing,pocket,candidate,va
   const {pairs,twins,opposites}=fastenerPairs(m,across)
   const forced=file.fastenerOverrides||{}
   const waiting=new Set(pairs.keys()),dominoOnly=[],glued=[],assembly=[]
-  const wood=dominoBase(file)||Object.values(forced).some(woodOnly)?dominoContacts(m):null
+  let wood=dominoBase(file)||Object.values(forced).some(woodOnly)?dominoContacts(m):null
   const blocked=m.issues[0]||m.hardwareIssues[0]
   const thickness=o=>o.t>=18&&o.t<=28
   function place(pair,key,at=null,fraction=.5,near=false,note){
@@ -223,7 +251,7 @@ export function fastenerPlanner(file,m,across,groups,missing,pocket,candidate,va
     ...(note?.label?{diagnosis:note}:{}),
     reason:pair.a.id+' ↔ '+pair.b.id+' · '+reason,detail:reason})
   function keepDomino(pair,kind){
-    const pegs=wood.get(pair.ref)
+    const pegs=(wood??=dominoContacts(m)).get(pair.ref)
     if(!pegs)return fail(pair,kind,noDomino)
     dominoOnly.push(pegs.joint)
     if(kind==='glued')glued.push(pegs.joint)
@@ -306,7 +334,9 @@ export function fastenerPlanner(file,m,across,groups,missing,pocket,candidate,va
     const key=festool(file)?'kv':file.fastening==='m6'?'m6':'cam34'
     for(const ref of waiting){
       const pair=pairs.get(ref),note={},reason=place(pair,key,null,.5,false,note)
-      if(reason)fail(pair,key,reason,note)
+      // Nello zoccolo il D8 non entra: restano i tasselli in legno, se ci sono.
+      if(reason&&festool(file)&&(pair.a.role==='base'||pair.b.role==='base')&&(wood??=dominoContacts(m)).has(pair.ref))keepDomino(pair,'domino')
+      else if(reason)fail(pair,key,reason,note)
     }
   }
   return {finish,reserved,opposites,dominoOnly,glued,assembly}

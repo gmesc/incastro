@@ -1,4 +1,4 @@
-import {catalog,sequences,savePattern,validPattern} from './catalogo-schemi.js'
+import {catalog,sequences,savePattern,validPattern,patternWords} from './catalogo-schemi.js'
 import {patternLabel} from './catalogo-schemi-ui.js'
 import {round,fmt} from './misure.js'
 import {references} from './giunti-pannelli.js'
@@ -39,11 +39,11 @@ export function positionEditor(form,api,ctx,q,view,fittings,finish){
     row(button('frame','Inquadra giunto'))+
     '<label>Disposizione<select name="layout"><option value="">Automatico · mantieni i DOMINO</option><option value="near">Aggiungi accanto ai DOMINO</option>'+
     '<option value="replace">Sostituisci i DOMINO più vicini</option>'+
-    join(presets,s=>'<option value="'+s+'">'+[...s].map(k=>k==='S'?'Serraggio':'DOMINO').join(' / ')+'</option>')+
-    '<optgroup label="I miei schemi">'+savedOptions()+'</optgroup><option value="custom">Schema personalizzato…</option></select></label>'+
-    '<label data-custom-row>Sequenza · D = DOMINO, S = serraggio<input name="sequence" maxlength="63" placeholder="D / S / D / S / D"></label>'+
-    '<details data-store-pattern><summary>Salva schema con nome</summary><label>Nome<input name="patternName" maxlength="48" placeholder="Es. Ripiani lunghi"></label>'+
-    row(button('save-layout','Salva schema'))+'<p role="status">Salva la sequenza D/S senza quote fisse. La ritrovi anche in Schema generale del mobile.</p></details>'+
+    join(presets,s=>'<option value="'+s+'">'+patternWords(s)+'</option>')+
+    '<optgroup label="Le mie sequenze">'+savedOptions()+'</optgroup><option value="custom">Sequenza personalizzata…</option></select></label>'+
+    '<label data-custom-row>Sequenza · D per un tassello, S per un serraggio<input name="sequence" maxlength="63" placeholder="D / S / D / S / D"></label>'+
+    '<details data-store-pattern><summary>Salva la sequenza con nome</summary><label>Nome<input name="patternName" maxlength="48" placeholder="Es. Ripiani lunghi"></label>'+
+    row(button('save-layout','Salva sequenza'))+'<p role="status">Salva la sequenza senza quote fisse. La ritrovi anche in Sequenza personalizzata.</p></details>'+
     '<p data-wood></p>'+
     '<div class="spacing-head"><b data-count></b>'+button('add-fix','+ Aggiungi','primary')+'</div>'+
     '<div data-lines></div>'+row(button('spread-fix','Quote automatiche'))+
@@ -242,7 +242,7 @@ export function positionEditor(form,api,ctx,q,view,fittings,finish){
     if(cmd==='apply-row'&&ready)return close(ready)
     if(cmd==='frame')return frame()
     if(cmd==='save-layout'){
-      if(!validPattern(layout))throw Error('Scegli una sequenza D/S o crea uno schema personalizzato.')
+      if(!validPattern(layout))throw Error('Scegli una sequenza o creane una personalizzata.')
       const p=savePattern(get('[name=patternName]').value,layout)
       saved=catalog()
       mode.querySelector('optgroup').innerHTML=savedOptions()

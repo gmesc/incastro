@@ -201,7 +201,7 @@ export function assistantDetails(o,c,ui){
   const cost='<h3>Preventivo indicativo</h3>'+
     table(['Voce','Attuale','In esame'],multi([['body','Corpo · '+o.body+(o.body===1?' foglio':' fogli')],['back','Schiena · '+o.backSheets+(o.backSheets===1?' foglio dedicato':' fogli dedicati')],
       ['other','Altri spessori · '+o.otherSheets+' fogli'],['hinges','Cerniere con basetta · '+o.hinges],['slides','Coppie di guide · '+o.slidePairs],
-      ['dowels','DOMINO · '+o.dowels+' tasselli'],['fixing','Fissaggi schiena'],['extras','Altre spese'],['labour','Manodopera · '+franchi(r.rate)+'/h']],
+      ['dowels','DOMINO · '+o.dowels+' tasselli'],...(o.kits||c.kits?[['connectors','Connettori di serraggio · '+o.kits+(o.unpricedConnectors?' · '+o.unpricedConnectors:'')]]:[]),['fixing','Fissaggi schiena'],['extras','Altre spese'],['labour','Manodopera · '+franchi(r.rate)+'/h']],
       ([k,label])=>'<tr>'+cell(label)+cell(usable?franchi(c.prices[k]):'—')+cell(franchi(o.prices[k]))+'</tr>')+
       '<tr>'+cell('<b>Totale</b>')+cell(franchi(c.cost))+cell('<b>'+franchi(o.cost)+'</b>')+'</tr>')+
     '<p>Prezzi e tempi iniziali di esempio. Aggiungi altra ferramenta, finitura, altri consumabili ed eventuali lavorazioni extra.</p>'
@@ -228,14 +228,14 @@ export function comparisonRows(result){
   if(result.current.q.family)return projectRows(result)
   const header=['ID','Stato','Attuale','Consiglio','Priorità','Fondo','Cielo','Schiena','Spessore schiena mm','Spessore corpo mm','Vano diviso','Sega','Solco TSC mm','Solco banco mm','Formati DOMINO mm','Cambi fresa DOMINO','Passate TSC','Passate banco','Cambi sega',
     'Obiettivo mm','Carico generale kg','Carichi singoli','Freccia max mm','Fianchi senza appoggio diretto','Reazioni dei ripiani N','Fogli','Pannelli','Tagli divisori','Rifili','Tasselli','Mortase','Scanalature','Cava m',
-    'Pezzi m²','Recupero m²','Ritagli m²','Rifili m²','Lama m²','Sfrido perso m²','Minuti','Corpo CHF','Schiena CHF','Altri fogli CHF','Cerniere','Coppie guide','Fori','Cerniere CHF','Guide CHF','Tasselli CHF','Fissaggi CHF','Extra CHF','Lavoro CHF','Totale CHF','Note']
+    'Pezzi m²','Recupero m²','Ritagli m²','Rifili m²','Lama m²','Sfrido perso m²','Minuti','Corpo CHF','Schiena CHF','Altri fogli CHF','Cerniere','Coppie guide','Fori','Cerniere CHF','Guide CHF','Tasselli CHF','Connettori CHF','Fissaggi CHF','Extra CHF','Lavoro CHF','Totale CHF','Note']
   return [header,...result.rows.map(o=>{
     const p=o.q,valid=o.status!=='excluded',a=o.material
     const start=[o.id,state[o.status],o.current?'Sì':'',o===result.recommended?'Sì':'',priorities[p.estimate.priority],
       p.builtin?.kind==='dishwasher'?'Assente':bottomName(p),openCase(p.builtin)?isCradle(p.builtin)?'Traverse':'Assente':fitName[p.topFit],backName(p),fmt(p.back),fmt(p.t),o.bay||'',sawNames[p.stock.saw],fmt(p.stock.tsc),fmt(p.stock.saw==='compact'?p.stock.csc:p.stock.dewalt),
       valid?inventoryText(o.hardware):'',valid?o.cutterChanges:'',valid?o.runs.tsc:'',valid?o.runs.csc??o.runs.dewalt:'',valid?o.transfers:'',fmt(p.load.limit),fmt(p.load.kg),loadNotes(p).join(' · ')]
     const end=valid?[o.sag,p.base?o.support.missing:null,o.support.total,o.sheets,o.parts,o.cuts,o.trimCuts,o.dowels,o.mortises,o.channels,o.channelLength,a.parts,a.recoverable,a.small,a.trim,a.kerf,a.waste,
-      o.minutes,o.prices.body,o.prices.back,o.prices.other,o.hinges,o.slidePairs,o.bores,o.prices.hinges,o.prices.slides,o.prices.dowels,o.prices.fixing,o.prices.extras,o.prices.labour,o.cost].map(x=>x==null?'':fmt(x)):Array(header.length-start.length-1).fill('')
+      o.minutes,o.prices.body,o.prices.back,o.prices.other,o.hinges,o.slidePairs,o.bores,o.prices.hinges,o.prices.slides,o.prices.dowels,o.prices.connectors,o.prices.fixing,o.prices.extras,o.prices.labour,o.cost].map(x=>x==null?'':fmt(x)):Array(header.length-start.length-1).fill('')
     return [...start,...end,o.reason||o.cautions?.join(' ')||'']
   })]
 }

@@ -168,7 +168,7 @@ export function scene3D(host,pick,onOrbit,onMove,handles){
     }})
     flags.drawPins?.(position=>project(new V(...position)),width,height)
     alerts?.draw(m,position=>project(new V(...position)),width,height,
-      flags.hideWarnings||original||drag||piece||flags.realistic||flags.install||flags.explode||flags.section||pulls?.group?.active())
+      flags.hideWarnings||original||drag||piece||flags.realistic||flags.install||flags.explode||flags.section||pulls?.group?.active(),!!flags.jointPins)
     drawAxes()
     dims.innerHTML=''
     if(flags.target&&!pulls?.group?.active()&&!flags.aperture&&cam.position.z>controls.target.z){

@@ -5,6 +5,7 @@ import {fmt,round} from './misure.js'
 import {automatic,hasFastening,fastenerPlanner,connectorOrder} from './serraggio.js'
 
 import {applyLayouts,inheritLayouts} from './schemi-giunti.js'
+import {clampLayouts,clampActive} from './regola-serraggio.js'
 
 // Gli assi di ogni coppia coincidono
 // nel sistema del mobile. Le coordinate di officina sono locali al pezzo finito.
@@ -190,12 +191,21 @@ export function connectorNotice(plan){
 }
 export const modelNote=h=>h.estimated?(h.invalidDepth?'Misura incompatibile · ':'')+'fondo indicativo, verifica la battuta':h.jig?'fondo misurato '+fmt(h.depth)+' mm':''
 export function planConnectors(file,m){
-  if(file.jointPattern&&automatic(file)){
-    const inherited=inheritLayouts(file,m,planHardware(file,m))
+  // La sequenza personalizzata, finché è scelta, prevale sul livello.
+  const rule=clampActive(file)&&!file.jointPattern
+  if(rule||file.jointPattern&&automatic(file)){
+    const base=planHardware(file,m)
+    const clamping=rule?clampLayouts(file,m,base,joints(m,new Map(m.parts.map(o=>[o.id,o]))).across):null
+    const inherited=clamping?.inherited||inheritLayouts(file,m,base)
     const fastenerOverrides={...file.fastenerOverrides,...inherited}
     const result=planRows({...file,fastenerOverrides,inheritedRefs:inherited},m)
-    for(const ref of Object.keys(result.patternSkipped||{}))delete inherited[ref]
-    result.inherited=inherited
+    for(const ref of Object.keys(result.patternSkipped||{})){
+      delete inherited[ref]
+      if(clamping?.refs[ref])clamping.refs[ref].choice='one'
+    }
+    // Solo le serie di fissaggi: i giunti lasciati ai tasselli stanno in clamping.
+    result.inherited=Object.fromEntries(Object.entries(inherited).filter(([,row])=>Array.isArray(row)))
+    if(clamping)result.clamping={level:clamping.level,refs:clamping.refs}
     result.fastenerOverrides=file.fastenerOverrides
     return result
   }

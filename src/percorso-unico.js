@@ -7,7 +7,7 @@ import {esc} from './shop-dati.js'
 import {icon} from './icons.js'
 import {readNum} from './quoteprofilo.js'
 import {grid,note,extra,number,select,choice,cmd,kv,names,alertText,formatCount,refreshDecision} from './scelte-ui.js'
-import {renderDecision,edgeEditor,loadEditor,fixedEditor} from './passi-mobile.js'
+import {renderDecision,edgeEditor,loadEditor,fixedEditor,jointTitle} from './passi-mobile.js'
 import {decide,canChooseConcept,drawerBays,hasFaces,useSliding} from './decisioni.js'
 import {previewContext} from './strumenti.js'
 import {convertLayout} from './scelta-mobile.js'
@@ -158,8 +158,8 @@ export const phases=[
       html:()=>'<p class="decisionNote">Per ante senza maniglia: scegli l’inserto e l’anta. Foro e riscontro seguono il codice.</p>'+row(act('opening','Scegli inserto e anta','doors'))}),
   ]},
   {id:'giunti',name:'Giunti e accessori',short:'Giunti',symbol:'joint',steps:[
-    step('joints','Tasselli DOMINO e serraggio',{value:q=>q.method==='none'?'Senza DOMINO':names(q.fastening||'manual',fasteningChoices(q)),
-      html:s=>renderDecision({...s,step:'joints'})+(s.q.family?'':row(act('editJoints','Serraggio per singolo giunto','joint'),s.combined&&s.file.modules.some(a=>a.q.method!=='domino')?act('kAllDomino','DOMINO su tutti i moduli','joint'):''))}),
+    step('joints','Tasselli DOMINO e serraggio',{value:(q,m,s)=>q.family?(q.method==='none'?'Senza DOMINO':names(q.fastening||'manual',fasteningChoices(q))):jointTitle(s.file,s.combined?s.ctx.model:m),
+      html:s=>renderDecision({...s,step:'joints'})+(!s.q.family&&s.combined&&s.file.modules.some(a=>a.q.method!=='domino')?row(act('kAllDomino','DOMINO su tutti i moduli','joint')):'')}),
     step('coste','Spigoli a 45°',{when:q=>mitreOptions(q).length>0,value:q=>q.mitres?.length?formatCount(q.mitres.length,'giunzione','giunzioni'):'Nessuna',html:({q})=>edgeEditor(q,true)}),
     step('accessori','Giunti a vista e accessori',{value:q=>String(q.details?.filter(d=>d.id!=='casters').length||'Nessuno'),
       html:()=>'<p class="decisionNote">Lavorazioni decorative, aste, piani estraibili e altri componenti applicati a un pezzo.</p>'+row(act('details','Aggiungi o modifica','edit'))}),
@@ -459,6 +459,7 @@ export function percorsoUnico(api){
         useSliding(q,v==='sliding',sliders.get(index))
         keepShell(q,before,source.modules&&modeOf())
         return apply('faces')
+      case 'clamping':return source.clamping===v&&!source.jointPattern?null:commit(draftOf('common.clamping',v),'joints')
       case 'pickRow':row=+v;return render()
       case 'equalHeights':decide(q,'uniformHeight.'+v,true);return apply('shelves')
       case 'equalWidths':decide(q,'uniformWidth.'+v,true);return apply('bays')
@@ -476,6 +477,7 @@ export function percorsoUnico(api){
       case 'cancelDraft':pending=null;error='';return render()
     }
   }
+  const jointsOpen=()=>phase==='giunti'&&open.get('giunti').has('joints')
   function go(id,stepId,focus=false){
     if(!phases.some(p=>p.id===id))return
     if(pending&&id!=='scocca'){pending=null;error=''}
@@ -486,7 +488,7 @@ export function percorsoUnico(api){
     const inside=id==='interni'&&!root.hidden
     if(inside!==hiddenFronts&&(inside?api.canHide():true)){hiddenFronts=inside;api.hideFronts(inside,kind)}
     render(!changed)
-    api.phase(id)
+    api.phase(id,jointsOpen())
     if(stepId)body.querySelector('[data-step-id="'+stepId+'"]')?.scrollIntoView({block:'nearest'})
     if(focus)heading.focus({preventScroll:true})
   }
@@ -523,7 +525,8 @@ export function percorsoUnico(api){
       if(d.fold){
         const set=open.get(phase)
         if(set.has(d.fold))set.delete(d.fold);else set.add(d.fold)
-        return render()
+        render()
+        return api.phase(phase,jointsOpen())
       }
       if(d.do){e.preventDefault();command(d.do,d.value)}
     }catch(err){error=err.message;render()}

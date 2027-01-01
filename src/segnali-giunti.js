@@ -64,23 +64,29 @@ export function projectPins(layer,items,project,width,height){
 export function jointAlerts(host){
   const layer=document.createElement('div')
   layer.className='joint-alerts'
-  let plan,items=[]
-  function draw(model,project,width,height,hide){
-    if(plan!==model.connectors){
+  let plan,items=[],shown=false
+  // Con il passo dei giunti aperto: un bollino per giunto, azzurro dove si
+  // serra e arancio dove restano i soli tasselli. Altrimenti solo i conflitti.
+  function draw(model,project,width,height,hide,all=false){
+    if(plan!==model.connectors||shown!==all){
       plan=model.connectors
+      shown=all
       layer.remove()
-      items=plan?.missing.some(o=>o.key==='cam34'&&o.ref&&!o.orphan)?
-        jointChoices(plan,model).filter(q=>q.problem?.key==='cam34'):[]
+      layer.classList.toggle('joint-preview',all)
+      items=all&&plan?.opposites?jointChoices(plan,model).filter(q=>!q.back&&(q.problem||q.kits.length||q.domino)):
+        plan?.missing.some(o=>o.key==='cam34'&&o.ref&&!o.orphan)?jointChoices(plan,model).filter(q=>q.problem?.key==='cam34'):[]
       if(items.length){
         layer.innerHTML=pinLines
         for(const q of items){
-          const button=document.createElement('button')
+          const button=document.createElement('button'),n=q.kits.length
           button.type='button'
           button.dataset.act='editJoints'
-          button.dataset.problem=q.ref
-          button.textContent='!'
-          button.title=[q.edge+' ↔ '+q.face,q.problem.system,evidenceText(q.problem.diagnosis)||q.problem.reason].filter(Boolean).join(' · ')
-          button.setAttribute('aria-label','Verifica giunto '+button.title)
+          if(q.problem)button.dataset.problem=q.ref
+          else Object.assign(button.dataset,{edge:q.edge,face:q.face,kind:n?'clamp':'wood'})
+          button.textContent=q.problem?'!':n||q.domino.count
+          button.title=[q.edge+' ↔ '+q.face,...(q.problem?[q.problem.system,evidenceText(q.problem.diagnosis)||q.problem.reason]:
+            [n?n+(n===1?' serraggio':' serraggi'):'',q.domino?q.domino.count+(q.domino.count===1?' tassello':' tasselli'):''])].filter(Boolean).join(' · ')
+          button.setAttribute('aria-label',(q.problem?'Verifica giunto ':'Giunto ')+button.title)
           layer.append(button)
         }
         host.append(layer)

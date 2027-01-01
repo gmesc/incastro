@@ -6,7 +6,7 @@ import {moduleCode,moduleTypes,isWall,shellOf,frontOf,configure,followStack,gene
 import {modulePositions,underTop,defaultCover} from './composizione.js'
 import {neighbours} from './fusione.js'
 import {supportedWall} from './struttura-comune.js'
-import {setFastening} from './serraggio.js'
+import {pickFastening,setClamping} from './regola-serraggio.js'
 import {camSetting,setCam} from './eccentrici.js'
 import {chooseBuiltin} from './incasso.js'
 import {decide,connectTop,changeIsland} from './decisioni.js'
@@ -144,7 +144,8 @@ export function editFile(file,index,key,value,{ctx,cut,articles,bay=0,space=0,mo
   const [name,a,b]=key.split('.'),whole=!!file.modules
   const q=whole?file.modules[index].q:file
   if(name==='common'){
-    if(a==='fastening')setFastening(file,value)
+    if(a==='fastening')pickFastening(file,value)
+    else if(a==='clamping')setClamping(file,value)
     else if(camSetting(a))setCam(file,a,value)
     else file[a]=value
     return file

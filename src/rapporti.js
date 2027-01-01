@@ -48,7 +48,7 @@ export function comparisonBook(p,report,selected){
     ['DOMINO · cambi fresa',o=>o.dowels?inventoryText(o.hardware)+' · '+o.cutterChanges:'Esclusi'],
     ['Tempo stimato',o=>minute(o.minutes)],
     ['Fogli per tutti gli spessori',o=>franchi(o.prices.body+o.prices.back+o.prices.other)],
-    ['Ferramenta, tasselli ed extra',o=>franchi(o.prices.hinges+o.prices.slides+o.prices.dowels+o.prices.fixing+o.prices.extras)],
+    ['Ferramenta, tasselli, connettori ed extra',o=>franchi(o.prices.hinges+o.prices.slides+o.prices.dowels+o.prices.connectors+o.prices.fixing+o.prices.extras)+(o.unpricedConnectors?' · '+o.unpricedConnectors:'')],
     ['Manodopera',o=>franchi(o.prices.labour)],
     ['Costo totale stimato',o=>franchi(o.cost)]
   ]

@@ -148,6 +148,25 @@ await once('serraggio di tutta la composizione',async()=>{
   const v=await field('common.fastening').locator('option').evaluateAll((l,n)=>l.map(o=>o.value).find(v=>v!==n),now)
   await set('common.fastening',v)
 },(k,b)=>assert.notEqual(k.fastening,b.fastening))
+await test('serraggio D8 della composizione: livello equilibrato in un passaggio',async()=>{
+  if((await file()).fastening==='d8'){await set('common.fastening','domino')}
+  const before=await file()
+  await set('common.fastening','d8')
+  const after=await file()
+  assert.equal(after.clamping,'mid')
+  assert.equal(after.fastenerOverrides,undefined)
+  await $('#undo').click()
+  assert.deepEqual(await file(),before)
+  await $('#redo').click()
+})
+await once('livello di serraggio della composizione',()=>$(root+'.puLevel[data-value=min]').click(),k=>assert.equal(k.clamping,'min'))
+await test('composizione: anteprima dei tre livelli sull’insieme dei moduli',async()=>{
+  await $(root+'.puLevel[data-value=mid][aria-pressed=true]').waitFor()
+  const rows=await $(root+'.puLevel small').allInnerTexts()
+  assert.equal(rows.length,3)
+  for(const t of rows)assert.match(t.replace(/\s/g,' '),/^\d+ KV · \d+ MSV · \d+ tasselli a secco · /)
+  assert.equal(await $(root+'[data-step-id=joints]').getByText('senza spazio per il serraggio').count(),0)
+})
 await test('anteprima mentre si scrive, Esc annulla',async()=>{
   await section('ingombro','sizes')
   const k=await file()

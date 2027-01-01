@@ -2,6 +2,7 @@ import {boreCount,openerOrders} from './aperture.js'
 import {gripJobs} from './prese.js'
 import {processDefaults} from './opzioni.js'
 import {connectorWarning} from './connettori.js'
+import {connectorCost} from './serraggio.js'
 import {fleetDefaults} from './parco.js'
 import {isHanging,railCost} from './sospensioni.js'
 import {materialSummary} from './finiture.js'
@@ -150,10 +151,11 @@ export function evaluate(o,cache,prepared){
   const minutes=sum(Object.values(time),v=>v)
   const openingItems=openerOrders([{q:p,model:m}])
   const openingCost=sum(openingItems,o=>o.qty*(o.price||0))
+  const clamps=connectorCost(m.connectors),kits=m.connectors?.groups.length||0
   const prices={body:boardCost('body'),back:boardCost('back'),other:boardCost('other'),
     hinges:money(sum(m.hinges,h=>p.bays[h.bay].hinge.spec?.price||e.hingePrice)),
     slides:money(sum(m.drawers,d=>p.bays[d.bay].drawers.spec?.price||e.slidePrice)),
-    labour:money(minutes*e.rate/60),dowels:money(sum(hardware,q=>q.n*q.unit)),
+    labour:money(minutes*e.rate/60),dowels:money(sum(hardware,q=>q.n*q.unit)),connectors:clamps.cost,
     fixing:p.back&&p.backMode==='applied'?e.backFix:0,extras:money(e.extras+openingCost+(m.mount?.mode==='rail'?railCost(p.hanging):0))}
   const cost=money(sum(Object.values(prices),v=>v))
   const notes=observations(p,m,layout,rows)
@@ -167,6 +169,7 @@ export function evaluate(o,cache,prepared){
   for(const part of m.parts)if(part.recessNote)cautions.push(part.recessNote)
   if(m.hardwareWarnings.length)cautions.push(m.hardwareWarnings[0])
   const unpricedOpeners=openingItems.some(o=>o.price==null)
+  if(clamps.note)cautions.push('Connettori · '+clamps.note+'. Costo incompleto.')
   if(unpricedOpeners)cautions.push('Aperture a pressione · articoli senza prezzo esclusi dalla stima.')
   if(m.alerts.length)cautions.push('Controlla il profilo DOMINO manuale rispetto alla proposta.')
   if(worst?.high)cautions.push('Freccia oltre l’obiettivo di '+fmt(p.load.limit)+' mm.')
@@ -179,7 +182,7 @@ export function evaluate(o,cache,prepared){
     cautions.push('Taglio più lungo di '+fmt(e.rail)+' mm utili sul binario, rifili inclusi.')
   for(const note of notes)if(note.alert&&note.tab==='groove')cautions.push(note.head+'.')
   const status=blocks.length?'excluded':cautions.length?'review':'ready'
-  return {...o,status,materialLabel:materialSummary(m),reason:blocks.join(' '),cautions,unpricedOpeners,notes,sheets,body,backSheets,otherSheets,hinges,slidePairs,bores,kerf:s.kerf,support:loadPath(p,m),
+  return {...o,status,materialLabel:materialSummary(m),reason:blocks.join(' '),cautions,unpricedOpeners,unpricedConnectors:clamps.note,kits,notes,sheets,body,backSheets,otherSheets,hinges,slidePairs,bores,kerf:s.kerf,support:loadPath(p,m),
     cuts,passes,trimCuts,maxStop,longest,maxCross,crossCount,transfers,runs,tools,time,minutes,dowels,mortises,hardware,cutterChanges,channels,channelLength,bevels,
     parts:m.parts.length,supportCount:m.parts.filter(o=>o.support).length,innerD:m.innerD,lights:m.openings.map(r=>r.width),insideH:m.H,
     side:m.parts.find(o=>o.role==='side')?.a??null,sag,worst:worst?.ids||[],material,prices,cost:blocks.length?null:cost,

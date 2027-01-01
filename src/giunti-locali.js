@@ -155,7 +155,7 @@ export function jointChoices(file,model,focus){
     start[c.run]=c.anchor[c.run]-(reversed?direction*c.length:0)
     const offset=p=>round((p[c.run]-start[c.run])*direction)
     const positions=kits.map(k=>({key:k.key,at:offset(k.holes.find(h=>h.part===edge&&h.axis===c.axis).point),id:k.id}))
-    choices.push({edge,face,edgeT:a.t,faceT:b.t,ref,c,point,pin,kit,kits,positions,start,direction,custom,inherited:plan?.inherited?.[ref],skipped:plan?.patternSkipped?.[ref],problem,back,domino,dominoOnly:onlyWood.has(domino?.joint),glued:!!plan?.glued?.includes(domino?.joint)})
+    choices.push({edge,face,edgeT:a.t,faceT:b.t,ref,c,point,pin,kit,kits,positions,start,direction,custom,inherited:plan?.inherited?.[ref],rule:plan?.clamping?.refs[ref],skipped:plan?.patternSkipped?.[ref],problem,back,domino,dominoOnly:onlyWood.has(domino?.joint),glued:!!plan?.glued?.includes(domino?.joint)})
   }
   const lookup=new Map(choices.map(o=>[o.ref,o]))
   for(const q of choices)q.opposite=lookup.get(plan?.opposites?.[q.ref])

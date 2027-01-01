@@ -28,6 +28,9 @@ export const connectors={
   kv32:['KV-LR32 D8 · angolo',203168],msv32:['MSV-LR32 D8 · divisorio',203169],
   ev:['SV D14 · angolo','SV-AB + SV-SA + SV-QA'],fv:['SV D14 · piano','SV-DB + 2 SV-QA']
 }
+// CHF al pezzo, IVA inclusa, come in catalogo-base.json (OPO, rilevazione
+// 2026-12-19). Dove il catalogo non ha un prezzo la voce manca: non si stima.
+export const connectorPrices={kv:2.79}
 export const orderDefaults=()=>({kv:0,msv:0,kv32:0,msv32:0,ev:0,fv:0,wide14:0,extra8:0,extra14:0})
 export const fleetDefaults=()=>({
   tsc:true,dewalt:true,csc:true,mitre:true,ks60:true,router:true,drill:true,domino:true,xl:true,jig:true,

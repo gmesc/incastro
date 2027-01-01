@@ -144,3 +144,6 @@
 #loads #levelError:empty{display:none}
 .dfFix{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:14px 0}
 .dfFix p{margin:3px 0 0;color:var(--sub)}
+.joint-alerts.joint-preview svg path:first-child{stroke:#384846;stroke-width:1.2}
+#app .joint-alerts button[data-kind=clamp]{background:#0b6fa4}
+#app .joint-alerts button[data-kind=wood]{background:#a35405}

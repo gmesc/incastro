@@ -1,5 +1,6 @@
 import {readPattern} from './catalogo-schemi.js'
 import {readFasteners} from './giunti-locali.js'
+import {readClamping} from './regola-serraggio.js'
 import {fasteningModes} from './serraggio.js'
 import {camProfile} from './eccentrici.js'
 import {readFleet,readOrder} from './parco.js'
@@ -47,6 +48,7 @@ export function readOptions(p){
     data.eccentric={housing,bolt}
   }
   if(p.jointPattern!==undefined)data.jointPattern=readPattern(p.jointPattern)
+  if(p.clamping!==undefined)data.clamping=readClamping(p.clamping)
   if(p.fastenerOverrides!==undefined)data.fastenerOverrides=readFasteners(p.fastenerOverrides)
   if(p.fastening!==undefined){
     if(!fasteningModes.some(([key])=>key===p.fastening))throw Error('Scegli un sistema di serraggio valido.')
