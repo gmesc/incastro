@@ -162,10 +162,18 @@
 #app .conflict-bar button.primary{border-color:#0b6fa4;background:#0b6fa4;color:white}
 #app .conflict-bar button:disabled{opacity:.45;cursor:default}
 #app .conflict-bar button:focus-visible{outline:3px solid #142f3a;outline-offset:2px}
+#app .conflict-bar .cb-short{display:none}
 [data-conflict] .joint-alerts{display:none!important}
 /* Su schermo stretto il testo sta già nella riga del pannello: nel modello restano i comandi. */
 @media (max-width:700px){
   #app .conflict-bar{left:6px;right:6px;bottom:6px;padding:6px;gap:4px}
   #app .conflict-bar p{flex:0 0 auto}
-  #app .conflict-bar p span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  #app .conflict-bar p span,#app .conflict-bar .cb-long{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  /* Una riga sola, e nella composizione i comandi della vista lasciano l'altezza al modello:
+     altrimenti la barra coprirebbe il nodo che «Mostra nel modello» deve far vedere. */
+  #app .conflict-bar{flex-wrap:nowrap}
+  #app .conflict-bar .cb-short{display:inline}
+  #app .conflict-bar [data-spot=close]{margin-left:auto}
+  #app .km-view:has(.k-view[data-conflict]){grid-template-rows:minmax(0,1fr)}
+  #app .km-view:has(.k-view[data-conflict]) :is(.km-tools,.km-foot){display:none}
 }

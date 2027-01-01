@@ -6,11 +6,14 @@ import {fastenerPairs,festool,setFastening} from './serraggio.js'
 // sideSpan · oltre questa luce un ripiano a metà trattiene il fianco.
 export const clampRule={twoFrom:200,sideSpan:1200}
 export const clampLevels=[['min','Minimo'],['mid','Equilibrato'],['max','Massimo']]
-export const clampHelp={
+const help={
   min:'Serra solo i quattro spigoli della scocca. Divisori, ripiani fissi e zoccolo restano sui tasselli a secco.',
   mid:'Spigoli della scocca, un serraggio su ogni divisorio e sui ripiani allineati ai due lati. Oltre '+clampRule.sideSpan+' mm di luce anche il ripiano a metà fianco.',
-  max:'Due serraggi su ogni giunto della scocca, ripiani fissi compresi. Lo zoccolo resta sui tasselli.'
+  max:'Due serraggi su ogni giunto della scocca, ripiani fissi compresi.'
 }
+// A «Massimo» lo zoccolo segue il sistema: con gli eccentrici si serrava già.
+export const clampHelp=(level,file)=>help[level]+(level!=='max'?'':file?.fastening==='cam34'?
+  ' Sullo zoccolo un eccentrico dove c’è posto, altrimenti i tasselli.':' Lo zoccolo resta sui tasselli.')
 export const clampPlaces={corner:'spigolo di scocca',divider:'divisorio',tie:'ripiano a metà fianco',shelf:'ripiano fisso',plinth:'zoccolo',other:'giunto interno'}
 export function readClamping(value){
   if(!clampLevels.some(([key])=>key===value))throw Error('Scegli un livello di serraggio valido.')
@@ -89,6 +92,8 @@ export function clampLayouts(file,m,base,across,loose=null){
     const through=kit?.key==='msv',mate=through&&opposites[ref]
     let choice=choose(level,place,kit,d8)
     if(choice==='wood'&&!j)choice='one'
+    // Sullo zoccolo un solo serraggio: se il contatto non lo ospita restano i tasselli.
+    if(place==='plinth'&&choice==='one'&&!kit&&j)choice='wood'
     // Al posto dei due tasselli estremi, mai meno di quelli chiesti dal carico.
     const between=j&&Math.max(1,j.marks.length-2,pair.a.role==='shelf'?j.byLoad:0)
     const span=j&&(j.marks.length>1?j.marks.at(-1)-j.marks[0]:pair.c.length-2*Math.min(50,pair.c.length/4))

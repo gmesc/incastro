@@ -1,13 +1,13 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {newProject,design,validate} from '../src/mobile.js'
-import {changeSupport,supportOf,freeBackGroove,rearNote,coverBases,rowSupportIssue,groupNotes} from '../src/appoggio-terra.js'
-import {plinthDefaults,plinthSummary,fitSupports,supportRange} from '../src/rinforzi.js'
+import {changeSupport,supportOf,freeBackGroove,dropLostChoices,rearNote,coverBases,rowSupportIssue,groupNotes} from '../src/appoggio-terra.js'
+import {plinthDefaults,plinthSummary,fitSupports,supportRange,setPlinth} from '../src/rinforzi.js'
 import {previewContext} from '../src/strumenti.js'
 import {readKitchen,assemble,newKitchen,generateModule} from '../src/cucina.js'
 import {defaultCover,readCover} from '../src/composizione.js'
-import {floorRowIssue,seatSize} from '../src/zoccolo-comune.js'
-import {editFile} from '../src/percorso-composizione.js'
+import {floorRowIssue,seatSize,seatPreview} from '../src/zoccolo-comune.js'
+import {editFile,arrangeModules} from '../src/percorso-composizione.js'
 
 const copy=structuredClone
 const row=(n=2)=>{
@@ -143,4 +143,109 @@ test('Scasso del coprizoccolo · alto quanto la fascia quando il piede regge, co
     }
     assert.ok(model.fitNotes.some(t=>t.includes('4 scassi da 12 × '+(H-rise)+' mm'+(rise?' a '+rise+' mm da terra':''))))
   }
+})
+
+test('Scasso del coprizoccolo · con rientri frontali diversi il passo mostra la misura del modello',()=>{
+  const k=row(3)
+  for(const [i,front] of [60,30,40].entries())Object.assign(k.modules[i].q,{floorSides:true,plinth:{...plinthDefaults(),front}})
+  k.cover=defaultCover('front')
+  const file=readKitchen(k),{model}=assemble(file)
+  const shown=seatPreview(file.cover,file.modules.map(a=>a.q))
+  // Decide la traversa frontale più avanzata, non la prima base.
+  assert.deepEqual(shown,{depth:30,rise:0,height:file.modules[0].q.base})
+  assert.ok(model.fitNotes.some(t=>t.includes('4 scassi da '+shown.depth+' × '+shown.height+' mm')))
+  for(const o of model.parts)for(const op of o.operations||[])if(op.id==='plinthSeat')assert.match(op.note,/profondità 30 mm/)
+  assert.equal(seatPreview({...file.cover,align:'flush'},file.modules.map(a=>a.q)).depth,file.cover.t)
+})
+
+test('Cambio di appoggio · le scelte per giunto rimaste senza giunto si tolgono e il pannello dice quante',()=>{
+  const moved=v=>Object.fromEntries(['Z1|F1','Z1|F2','Z2|F1','Z2|F2'].map(k=>[k,v()]))
+  const q=validate({...newProject(),fastening:'cam34',base:80,floorSides:true,
+    fastenerOverrides:{...moved(()=>[{key:'cam34',at:null,wood:[51]}]),'Z9|F1':'domino'}})
+  const before=design(q)
+  // Una scelta già orfana prima del cambio resta segnalata: non è questo cambio a toglierla.
+  assert.deepEqual(before.connectors.missing.map(o=>o.ref),['Z9|F1'])
+  changeSupport(q,'plinth')
+  assert.equal(design(validate(copy(q))).connectors.missing.filter(o=>o.orphan).length,5)
+  assert.equal(dropLostChoices(q,before,previewContext,'plinth'),'Tolte 4 scelte per singolo giunto: con «Zoccolo» quei giunti non esistono più')
+  assert.deepEqual(q.fastenerOverrides,{'Z9|F1':'domino'})
+  assert.deepEqual(design(validate(q)).connectors.missing.map(o=>o.ref),['Z9|F1'])
+  // Nulla da togliere: nessuna riga, file intatto.
+  const still=validate({...newProject(),fastening:'cam34',base:80}),same=copy(still)
+  changeSupport(still,'sides')
+  assert.equal(dropLostChoices(still,design(same),previewContext,'sides'),'')
+  const one=validate({...newProject(),fastening:'cam34',base:80,floorSides:true,fastenerOverrides:{'Z1|F1':[{key:'cam34',at:null,wood:[51]}]}})
+  const was=design(one)
+  changeSupport(one,'plinth')
+  assert.equal(dropLostChoices(one,was,previewContext,'plinth'),'Tolta 1 scelta per singolo giunto: con «Zoccolo» quel giunto non esiste più')
+  assert.equal(one.fastenerOverrides,undefined)
+})
+
+test('Andata e ritorno · la traversa posteriore arretrata per i fianchi a terra torna alla quota di prima, e il pannello lo dice',()=>{
+  const turn=(plinth,back)=>{
+    const q=validate({...newProject(),backMode:'groove',plinth:{...plinthDefaults(),...plinth}}),start=copy(q)
+    changeSupport(q,'sides')
+    const [o]=freeBackGroove(q,[0],previewContext)
+    assert.deepEqual(q.plinth.rearBefore,{field:o.field,to:o.to,...(o.from===undefined?{}:{from:o.from})})
+    // Il ricordo è un campo facoltativo del file: si salva e si rilegge.
+    const saved=validate(copy(q))
+    assert.deepEqual(saved.plinth.rearBefore,q.plinth.rearBefore)
+    assert.deepEqual(changeSupport(saved,'plinth'),[back])
+    assert.deepEqual(validate(saved),start)
+  }
+  turn({rear:5},'Traversa posteriore riportata a 5 mm dal retro')
+  turn({mode:'flush'},'Traversa posteriore riportata a filo del retro')
+  // Una quota scelta a mano nel frattempo resta: il ricordo si toglie senza righe.
+  const q=validate({...newProject(),backMode:'groove',plinth:{...plinthDefaults(),rear:5}})
+  changeSupport(q,'sides')
+  freeBackGroove(q,[0],previewContext)
+  setPlinth(q,'rear',30)
+  assert.equal(q.plinth.rearBefore,undefined)
+  assert.deepEqual(changeSupport(q,'plinth'),[])
+  assert.equal(q.plinth.rear,30)
+  // Senza arretramento non c'è nulla da ricordare.
+  const plain=validate({...newProject(),floorSides:true})
+  freeBackGroove(plain,[0],previewContext)
+  assert.equal(plain.plinth?.rearBefore,undefined)
+  assert.throws(()=>validate({...newProject(),plinth:{...plinthDefaults(),rearBefore:{field:'left',to:10}}}),/zoccolo non valida/)
+})
+
+test('Ritorno allo zoccolo · i traversi che non entrano nel telaio si tolgono con la causa giusta',()=>{
+  const base={...newProject(),w:400,floorSides:true},r=supportRange(base)
+  const centers=Array.from({length:Math.floor(r.room/base.t)},(_,i)=>r.min+i*base.t)
+  const q=validate({...base,supports:{mode:'manual',count:1,centers}})
+  // Tra i fianchi lo spazio c'era: è il telaio dello zoccolo, più stretto, a non ospitarli.
+  assert.ok(supportRange({...q,floorSides:false}).room<r.room)
+  assert.deepEqual(changeSupport(q,'plinth'),['Traversi di rinforzo tolti: nel telaio dello zoccolo non c’è spazio per tutti'])
+  assert.equal(q.supports.mode,'none')
+})
+
+test('Fila a fianchi a terra con coprizoccolo · la base aggiunta nasce con i fianchi a terra e la fascia passa',()=>{
+  const floorRow=()=>{const k=row(2);k.cover=defaultCover('front');for(const a of k.modules)a.q.floorSides=true;return readKitchen(k)}
+  for(const type of ['base','drawers','sink','tall']){
+    const f=copy(floorRow())
+    assert.deepEqual(arrangeModules(f,0,'addModule',type).index,2,type)
+    const k=readKitchen(f),r=assemble(k)
+    assert.deepEqual(k.modules.map(a=>!!a.q.floorSides),[true,true,true],type)
+    assert.deepEqual(r.conflicts,[],type)
+    assert.equal(r.covers.length,1,type)
+  }
+  // Un pensile non c'entra con la fila; il cambio di tipo di una base la tiene a terra.
+  const wall=copy(floorRow())
+  arrangeModules(wall,0,'addModule','wall')
+  assert.equal(wall.modules[2].q.floorSides,false)
+  assert.equal(assemble(readKitchen(wall)).covers.length,1)
+  const f=copy(floorRow()),next=editFile(f,1,'module.type','drawers',{ctx:{...assemble(f),file:f}})
+  assert.deepEqual(readKitchen(next).modules.map(a=>[a.type,!!a.q.floorSides]),[['base',true],['drawers',true]])
+  // Sullo zoccolo, o senza coprizoccolo, il modulo nuovo nasce come prima.
+  const plinth=row(2);plinth.cover=defaultCover('front')
+  arrangeModules(plinth,0,'addModule','base')
+  assert.equal(plinth.modules[2].q.floorSides,false)
+  const free=row(2);for(const a of free.modules)a.q.floorSides=true
+  arrangeModules(free,0,'addModule','base')
+  assert.equal(free.modules[2].q.floorSides,false)
+  // Chi non può arrivare a terra resta fuori, e il rifiuto dà una via percorribile.
+  const wash=copy(floorRow())
+  arrangeModules(wash,0,'addModule','dishwasher')
+  assert.throws(()=>assemble(readKitchen(wash)),/M03 è un vano lavastoviglie senza fianchi.*Togli il coprizoccolo o riporta le basi sullo zoccolo/)
 })

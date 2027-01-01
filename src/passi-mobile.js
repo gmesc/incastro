@@ -239,7 +239,7 @@ function clampEditor(file,model){
   return '<div class="puLevels" role="group" aria-label="Quanto serrare">'+clampLevels.map(([key,name],i)=>
     '<button type="button" class="puLevel" data-do="clamping" data-value="'+key+'" aria-pressed="'+(on===key)+'"><b>'+name+'</b>'+
     '<small>'+esc(rows[i]?rows[i].text:'Non calcolabile con le quote attuali')+(rows[i]?.missing?' · <span class="puWarn">'+formatCount(rows[i].missing,'avviso','avvisi')+'</span>':'')+'</small></button>').join('')+'</div>'+
-    note(on?clampHelp[on]:file.jointPattern?'Sequenza personalizzata attiva · '+esc(patternWords(file.jointPattern.layout))+'. Scegli un livello per tornare alla regola.':
+    note(on?clampHelp(on,file):file.jointPattern?'Sequenza personalizzata attiva · '+esc(patternWords(file.jointPattern.layout))+'. Scegli un livello per tornare alla regola.':
       'Oggi un serraggio al centro di ogni giunto. Scegli un livello per serrare solo dove serve.')
 }
 function jointSummary(file,model){
@@ -299,7 +299,7 @@ function coverEditor(file,guided){
   const codes=list=>list.map(([id])=>id).join(', ')
   // Con basi miste ogni fascia sarebbe rifiutata: prima si sceglie lo stesso appoggio per tutte.
   const modes=Object.entries(coverNames).filter(([k])=>k===c.mode||!mixed&&(!floor||k==='none'||k==='front'))
-  const seat=floor&&!mixed&&(c.split||'single')==='single'&&bases.length>1?seatPreview(c,down[0][1]):null
+  const seat=floor&&!mixed&&(c.split||'single')==='single'&&bases.length>1?seatPreview(c,down.map(([,q])=>q)):null
   const size=s=>fmt(s.depth)+' × '+fmt(s.height)+' mm'+(s.rise?', a '+fmt(s.rise)+' mm da terra':', fino a terra')
   return grid(select('cover.mode','Coprizoccolo',c.mode,modes)+
     (!on?'':select('cover.align','Posa',c.align||'frame',Object.entries(coverAlign))+
@@ -311,7 +311,7 @@ function coverEditor(file,guided){
     (floor&&!mixed?note('Con i fianchi a terra il coprizoccolo è solo frontale, tra i due fianchi esterni.'+
       (c.wide?' Tornando allo zoccolo torna «'+coverNames[c.wide]+'».':'')):'')+
     (seat?kv([['Scasso su ogni fianco interno',size(seat)],
-      ...(on&&c.align==='flush'?[]:[['Con posa «'+coverAlign.flush+'»',size(seatPreview({...c,align:'flush'},down[0][1]))]])])+
+      ...(on&&c.align==='flush'?[]:[['Con posa «'+coverAlign.flush+'»',size(seatPreview({...c,align:'flush'},down.map(([,q])=>q)))]])])+
       note('Profondità × altezza. Sotto i 10 mm di luce da terra lo scasso scende fino a terra: un piede più basso si spezzerebbe. «'+coverSplit.split+'» non chiede scassi.'):'')+
     (on?note(c.align==='flush'?'Rientro del telaio '+fmt(c.t)+' mm.':'«'+coverAlign.flush+'» adatta il telaio allo spessore della fascia.'):'')
 }

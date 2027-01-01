@@ -1,7 +1,8 @@
 import {readKitchen,assemble,isWall,moduleCode,followStack,configure} from './cucina.js'
 import {mats,fmt,round,widthsOf} from './mobile.js'
 import {palette} from './finiture.js'
-import {coverAlign,coverSplit} from './zoccolo-comune.js'
+import {coverAlign,coverSplit,coverWide} from './zoccolo-comune.js'
+import {mitreNotes,groupNotes} from './appoggio-terra.js'
 import {plinthDefaults,plinthDimensions,railFixings} from './rinforzi.js'
 import {edgeNames,coverNames,defaultCover,defaultIsland,levelNames,modulePositions,underTop,footprint,resizeLinked,seatLabel,seatExtension,readIsland} from './composizione.js'
 import {axon,planView,sharedSummary,coverDetail} from './viste-composizione.js'
@@ -107,7 +108,12 @@ export function coverDialog(api,file,result,index,save){
   }
   function draw(){
     const enabled=options.mode!=='none'
-    if(floor()&&enabled)options.mode='front'
+    // Tra i fianchi a terra la fascia è solo frontale: la scelta più ampia resta
+    // in memoria e torna con lo zoccolo, come nel passo Appoggio a terra.
+    if(enabled){
+      if(floor()){if(coverWide.includes(options.mode)){options.wide=options.mode;options.mode='front'}}
+      else if(options.wide){if(options.mode==='front')options.mode=options.wide;delete options.wide}
+    }
     const flush=enabled&&options.align==='flush'
     const html='<h3>1 · Zoccolo</h3>'+
       check('sync','Usa lo stesso zoccolo per le basi a terra',state.sync)+
@@ -126,7 +132,7 @@ export function coverDialog(api,file,result,index,save){
       (enabled?grid(num('t','Spessore',options.t)+num('clear','Luce dal pavimento',options.clear)+pick('mat','Materiale',options.mat,materials))+
         row(pick('tint','Tinta uniforme',options.tint,colours))+
         (wash?'<h3>Rientro sotto la lavastoviglie</h3>'+grid(num('toe','Profondità libera',options.toe)+num('toeH','Altezza libera',options.toeH),2)+notice('Riporta le due quote del costruttore. Controlla la corsa dello sportello e la ventilazione.'):'')+
-        (floor()?notice('Con i fianchi a terra il coprizoccolo è solo frontale. I fianchi esterni restano interi.'):''):'')+
+        (floor()?notice('Con i fianchi a terra il coprizoccolo è solo frontale. I fianchi esterni restano interi.'+(options.wide?' Tornando allo zoccolo torna «'+coverNames[options.wide]+'».':'')):''):'')+
       '<div data-preview aria-live="polite"></div>'+bar(cancel()+applyButton('Applica alla composizione'))
     const form=toolDialog(api,'Zoccolo e coprizoccolo','ixCover',html,(cmd,el)=>{
       if(cmd==='cancel'){api.close();return}
@@ -141,13 +147,15 @@ export function coverDialog(api,file,result,index,save){
       const confirm=form.querySelector('button[type=submit]')
       confirm.disabled=true
       preview(form,()=>{
-        const r=assemble(proposed()),first=r.covers[0]
+        const next=proposed(),r=assemble(next),first=r.covers[0]
+        // Ciò che il cambio toglie si dice prima della conferma.
+        const lost=groupNotes(file.modules.flatMap((a,i)=>mitreNotes(a.q.mitres,next.modules[i].q.mitres).map(t=>[moduleCode(i),t])))
         const fronts=r.covers.filter(o=>o.kind==='P'&&o.id!==(options.mode==='all'?'CZ4':''))
         const tone=options.tint||mats[options.mat][1]
         const inset=first?round(-first.xyz[2]-first.t):0
         const msg=first?'<div class="im-tone"><i aria-hidden="true" style="background:'+tone+'"></i>'+esc(mats[options.mat][0])+' · '+esc(colours.find(c=>c[0]===options.tint)[1])+'</div>'+
           notice('Fronte '+fronts.map(o=>fmt(o.a)).join(' + ')+' mm · '+(flush?'telaio arretrato di '+fmt(first.t)+' mm':(inset<0?'sporgenza ':'rientro ')+fmt(Math.abs(inset))+' mm')):''
-        const html=msg+coverDetail(r)+planView(r,true)+(first?commonRows(r.covers):'')+notes(r)+
+        const html=msg+lost.map(t=>notice(t+'.')).join('')+coverDetail(r)+planView(r,true)+(first?commonRows(r.covers):'')+notes(r)+
           r.model.fitNotes.filter(s=>/CZ1|Coprizoccolo|Fascia esterna/.test(s)).map(q=>notice(q)).join('')+
           (r.model.connectors?.missing.length?notice(r.model.connectors.missing.length+' giunti da verificare. '+r.model.connectors.missing[0].reason,true):'')
         confirm.disabled=!!r.conflicts.length

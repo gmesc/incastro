@@ -36,7 +36,7 @@ import {editFile,settle,sharedTargets,keepShell,arrangeModules,placeUnit,moduleL
 import {review} from './riepilogo.js'
 import {designReview} from './percorso-progetto.js'
 import {sharing,sharingValue} from './unione-ui.js'
-import {supportOf,supportNames,changeSupport,freeBackGroove,rearNote,coverBases,rowSupportIssue,groupNotes} from './appoggio-terra.js'
+import {supportOf,supportNames,changeSupport,freeBackGroove,dropLostChoices,rearNote,coverBases,rowSupportIssue,groupNotes} from './appoggio-terra.js'
 import {plinthDefaults,plinthDimensions,railCount} from './rinforzi.js'
 import {moduleCode} from './cucina.js'
 export {supportOf,changeSupport}
@@ -520,6 +520,8 @@ export function percorsoUnico(api){
       const next=source.modules?settle(file,before,index,ctx):q
       const rear=v==='sides'?freeBackGroove(next,targets,previewContext):[]
       rows.push(...rear.map(o=>[id(o.index),rearNote(o)]))
+      const lost=dropLostChoices(next,ctx.model,previewContext,v)
+      if(lost)rows.push(['',lost])
       if(!commit(next,step))return
       const was=source.cover,now=api.state().file.cover
       if(was&&now&&was.mode!==now.mode)rows.push(['',now.wide?'Coprizoccolo ridotto a «'+coverNames.front+'»':
@@ -553,6 +555,7 @@ export function percorsoUnico(api){
         for(const o of told.rear){
           const z=projectUnit(file,o.index).plinth
           if(o.from===undefined)delete z[o.field];else z[o.field]=o.from
+          delete z.rearBefore
           z.floorJoint='bottom'
           rows.push([code(o.index),'Traverse fissate sotto il fondo'])
         }

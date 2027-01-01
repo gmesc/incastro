@@ -46,6 +46,13 @@ export function checkPlinth(p,range){
       throw Error('Configurazione dello zoccolo non valida.')
     for(const k of ['front','rear','left','right'])range(q[k],0,k==='front'||k==='rear'?1800:6000,'Rientro dello zoccolo')
     if(q.flushRear!==undefined)range(q.flushRear,0,1800,'Rientro della traversa posteriore')
+    // Facoltativo: la quota della traversa posteriore prima dell'arretramento per i fianchi a terra.
+    if(q.rearBefore!==undefined){
+      const m=q.rearBefore
+      if(!m||typeof m!=='object'||!['rear','flushRear'].includes(m.field))throw Error('Configurazione dello zoccolo non valida.')
+      range(m.to,0,1800,'Rientro della traversa posteriore')
+      if(m.from!==undefined)range(m.from,0,1800,'Rientro della traversa posteriore')
+    }
     if(q.floorJoint!==undefined&&!['sides','bottom'].includes(q.floorJoint))throw Error('Scegli una posa valida per le traverse dello zoccolo.')
     range(q.rails,1,6,'Traverse dello zoccolo',1)
     if(q.lastHeight!==undefined)range(q.lastHeight,25,400,'Ultima altezza dello zoccolo')
@@ -86,6 +93,8 @@ export function plinthSummary(p){
 export function setPlinth(p,key,value){
   const q=p.plinth??=plinthDefaults()
   if(key==='rails'&&Number(value)===1&&p.mitres)p.mitres=p.mitres.filter(k=>!/^Z/.test(k))
+  // Una quota scelta a mano sostituisce quella tenuta in memoria per il ritorno allo zoccolo.
+  if(key===q.rearBefore?.field)delete q.rearBefore
   if(Object.hasOwn(q,key)||key==='flushRear'||key==='floorJoint')q[key]=['mode','short','floorJoint'].includes(key)?value:readNum(String(value))
 }
 

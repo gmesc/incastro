@@ -195,3 +195,21 @@ test('Unire · una cassa sola dichiara la vena del modulo adeguato',()=>{
     assert.deepEqual(fusePlan(f,ctx,0,1,{ref:1}).changes[0],{id:'M01',lines:['vena: libera → su A']})
   }
 })
+test('Una cassa sola · le scelte per giunto del modulo assorbito non restano orfane',()=>{
+  let k=readKitchen({...makePattern('madia'),fastening:'cam34'})
+  for(const a of k.modules)if(a.q.base)Object.assign(a.q,{floorSides:true,base:80})
+  k.modules.forEach((a,i)=>{a.joinId=i+1})
+  k.fastenerOverrides=Object.fromEntries([1,2,3].flatMap(u=>['Z1|F1','Z1|F2','Z2|F1','Z2|F2'].map(r=>
+    [r.split('|').map(id=>'U'+u+'-'+id).join('|'),[{key:'cam34',at:null,wood:[51]}]])))
+  k=readKitchen(k)
+  assert.deepEqual(k.modules.map(a=>a.joinId),[1,2,3])
+  assert.equal(assemble(k).model.connectors.missing.length,0)
+  const {file}=fuseModules(k,0,1)
+  assert.deepEqual(file.modules.map(a=>a.joinId),[1,3])
+  assert.deepEqual(Object.keys(file.fastenerOverrides).filter(key=>/U2-/.test(key)),[])
+  assert.equal(Object.keys(file.fastenerOverrides).length,8)
+  assert.deepEqual(assemble(file).model.connectors.missing.filter(o=>o.orphan),[])
+  // L'ultima scelta tolta porta via anche il contenitore vuoto.
+  const only=readKitchen({...k,fastenerOverrides:{'U2-Z1|U2-F1':[{key:'cam34',at:null,wood:[51]}]}})
+  assert.equal(fuseModules(only,0,1).file.fastenerOverrides,undefined)
+})

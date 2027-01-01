@@ -4,6 +4,7 @@ import {plinthDefaults} from './rinforzi.js'
 import {widthsOf,readProject,round} from './mobile.js'
 import {mats} from './finiture.js'
 import {hurdle} from './struttura-comune.js'
+import {dropUnitChoices} from './giunti-locali.js'
 
 export function neighbours(file,i){
   const units=modulePositions(file,isWall),a=units[i]
@@ -58,7 +59,8 @@ export function reasons(a,b){
   }
   for(const id of ['shell','joints','back','gap','load'])same(id,fuseGroups[id][1].map(k=>p[k]),fuseGroups[id][1].map(k=>q[k]))
   if(p.base){
-    const base=o=>[!!o.floorSides,o.baseDomino!==false,!!o.baseToBottom,o.plinth||plinthDefaults()]
+    // La quota ricordata per il ritorno allo zoccolo non è una differenza di assetto.
+    const base=o=>[!!o.floorSides,o.baseDomino!==false,!!o.baseToBottom,{...(o.plinth||plinthDefaults()),rearBefore:undefined}]
     same('plinth',base(p),base(q))
   }
   const hasFront=o=>o.bays.some(b=>b.doors||b.drawers)
@@ -100,6 +102,8 @@ export function fuseModules(file,i,j){
   if(p.base)combined.supports={mode:'dividers',count:combined.bays.length-1,centers:[]}
   const next=structuredClone(file)
   next.modules[left]={...next.modules[left],type:'custom',q:readProject(combined)}
+  // Il modulo assorbito non esiste più: le sue scelte per giunto non restano orfane.
+  dropUnitChoices(next,next.modules[right].joinId??right+1)
   next.modules.splice(right,1)
   if(next.matching?.ids?.length)next.matching.ids=next.matching.ids.map(id=>{
     const match=/^M(\d+)-(.+)$/.exec(id)

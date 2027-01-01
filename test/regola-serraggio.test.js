@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import {newProject,design,readProject} from '../src/mobile.js'
 import {readKitchen,assemble,kitchenExample} from '../src/cucina.js'
 import {setFastening,connectorCost,clampSummary} from '../src/serraggio.js'
-import {clampRule,pickFastening,setClamping} from '../src/regola-serraggio.js'
+import {clampRule,clampHelp,pickFastening,setClamping} from '../src/regola-serraggio.js'
 import {jointChoices,chooseFastener} from '../src/giunti-locali.js'
 import {connectorPrices} from '../src/parco.js'
 import {evaluate} from '../src/assistente.js'
@@ -151,4 +151,22 @@ test('Eccentrici e ruote · il livello non toglie il dettaglio: su quel giunto t
   // Dove il livello non incontra il dettaglio nulla cambia.
   const d8=run('d8','mid')
   assert.deepEqual(d8.issues,[]);assert.ok(Object.values(d8.connectors.clamping.refs).every(r=>!r.loose))
+})
+test('Massimo con eccentrici · sullo zoccolo un eccentrico dove c’è posto; con i fianchi a terra restano i tasselli, senza avvisi',()=>{
+  const plinth=o=>Object.values(o.connectors.clamping.refs).filter(r=>r.place==='plinth').map(r=>r.choice)
+  const onPlinth=make(0,'max','cam34').m
+  assert.deepEqual(plinth(onPlinth),['one','one','one','one'])
+  assert.equal(count(onPlinth,'cam34'),40)
+  assert.equal(onPlinth.connectors.missing.length,0)
+  // Il contatto fra traversa e fianco è troppo corto per l'eccentrico: la regola scende ai tasselli.
+  for(const k of [0,1,2,3,4]){
+    const floor=make(k,'max','cam34',{floorSides:true}).m
+    if(k===0)assert.equal(plinth(floor).length,4)
+    assert.ok(plinth(floor).every(c=>c==='wood'),newProject(k).name)
+    assert.equal(floor.connectors.missing.length,0,newProject(k).name)
+  }
+  // Il testo del livello dice ciò che la regola fa, sistema per sistema.
+  assert.match(clampHelp('max',{fastening:'cam34'}),/Sullo zoccolo un eccentrico dove c’è posto, altrimenti i tasselli\.$/)
+  assert.match(clampHelp('max',{fastening:'d8'}),/Lo zoccolo resta sui tasselli\.$/)
+  assert.doesNotMatch(clampHelp('min',{fastening:'cam34'}),/eccentrico/)
 })

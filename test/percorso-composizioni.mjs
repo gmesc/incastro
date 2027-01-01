@@ -546,6 +546,99 @@ await test('sezioni del modulo e di tutta la composizione: un’intestazione per
   await section('tipo','moduli')
   assert.deepEqual(await $(root+'.puTools button').evaluateAll(l=>l.map(b=>b.getAttribute('aria-label'))),['Sposta prima','Sposta dopo','Duplica','Rimuovi'])
 })
+// Difetti della revisione: zoccolo, giunti e unione insieme.
+await test('finestra «Zoccolo e coprizoccolo»: i fianchi a terra ricordano la fascia ampia e dicono gli spigoli tolti',async()=>{
+  const k=bases('Finestra zoccolo',k=>{k.cover=defaultCover('all');k.modules[0].q.mitres=['Z1:Z3','Z1:Z4']})
+  await load(k);await section('scocca','cover')
+  await once('finestra zoccolo: fianchi a terra per tutte le basi',async()=>{
+    await $(root+'[data-act=kCovers]').first().click();await $('#ixCover').waitFor()
+    await $('#ixCover [name=sync]').check();await $('#ixCover [name=floor]').check()
+    const text=(await $('#ixCover').innerText()).replace(/\s+/g,' ')
+    assert.match(text,/Tornando allo zoccolo torna «Perimetro completo»/)
+    assert.match(text,/M01 · Tolti 2 spigoli a 45° dello zoccolo\./)
+    await $('#ixCover button[type=submit]').click()
+  },async f=>{
+    assert.deepEqual(floors(f),[true,true]);assert.deepEqual([f.cover.mode,f.cover.wide],['front','all'])
+  })
+  await $('#redo').click()
+  await section('ingombro','appoggio');await cmd('support','plinth')
+  const f=await file()
+  assert.deepEqual(floors(f),[false,false]);assert.deepEqual([f.cover.mode,f.cover.wide],['all',undefined])
+  assert.match(await stepText('appoggio'),/Coprizoccolo tornato a «Perimetro completo»/)
+})
+await test('scasso del coprizoccolo: con rientri frontali diversi il passo dà la misura del modello',async()=>{
+  const k=bases('Rientri diversi',k=>{k.cover=defaultCover('front');for(const [i,a] of k.modules.entries())Object.assign(a.q,{floorSides:true,plinth:{...a.q.plinth,mode:'inset',front:[60,30][i],rear:20,left:20,right:20,rails:2,short:'all'}})})
+  await load(k);await section('scocca','cover')
+  assert.match(await stepText('cover'),/Scasso su ogni fianco interno\s+30 × 120 mm, fino a terra/)
+  await section('verifica','controlli')
+  assert.match(await $(root+'[data-step-id=controlli]').innerText(),/2 scassi da 30 × 120 mm/)
+})
+await test('fila a fianchi a terra con coprizoccolo: la base aggiunta entra nella fila',async()=>{
+  await load(bases('Fila che cresce',k=>{k.cover=defaultCover('front');for(const a of k.modules)a.q.floorSides=true}))
+  await section('tipo','moduli')
+  await once('fila a terra: aggiungi una base',async()=>{await field('addType').selectOption('base');await cmd('addModule')},async f=>{
+    assert.equal(await said(),'');assert.deepEqual(floors(f),[true,true,true])
+  })
+})
+await test('una cassa sola: la quota manuale che non vale più è detta prima della conferma',async()=>{
+  const k=bases('Quota e cassa',k=>{
+    k.modules[1].q.d-=100
+    k.modules.forEach((a,i)=>{a.joinId=i+1})
+    k.fastenerOverrides={'U1-R1.1|U1-F1':{mode:'wood',wood:[50,270.4,500]}}
+  })
+  await load(k);await section('verifica','controlli')
+  assert.equal(await rows().filter({hasText:'Quota manuale'}).count(),0)
+  await section('tipo','unione')
+  await $(root+'[data-act=kJoin][data-ref="1"]').first().click();await $('#ixJoin [data-preview]').waitFor()
+  const text=(await $('#ixJoin [data-preview]').innerText()).replace(/\s+/g,' ')
+  assert.match(text,/M01 profondità 578 → 478 mm/)
+  assert.match(text,/1 giunto da verificare\. M01-R1\.1 ↔ M01-F1 · Quota manuale non più valida\./)
+  await $('#ixJoin [data-ix=cancel]').click()
+})
+await test('montante in comune: la quota del tassello non si scrive e la finestra dice perché',async()=>{
+  const k={...makePattern('madia'),name:'Montante e quota',fastening:'cam34'}
+  for(const a of k.modules)if(a.q.base)Object.assign(a.q,{floorSides:true,base:80})
+  await load(k);await section('tipo','unione')
+  await $(root+'[data-act=kUnify]').first().click();await $('#ixUnify button[type=submit]').click()
+  await section('verifica','controlli')
+  const line=rows().filter({hasText:'Montante condiviso'}).first()
+  await line.locator('[data-act=solveConflict]').click()
+  const editor='#ixFasteners [data-spacing] '
+  await $(editor+'[name=woodMM]').first().waitFor()
+  assert.deepEqual(await $(editor+'[name=woodMM]').evaluateAll(l=>l.map(e=>e.disabled)),[true])
+  assert.equal(await $('#ixFasteners [data-wood-handle]').count(),0)
+  assert.match(await $(editor+'[data-wood]').innerText(),/^Sul pannello in comune fra due moduli i tasselli seguono la regola del progetto\./)
+  await $(editor+'[data-proposal]').first().waitFor()
+  // Scelta la proposta da tastiera, il fuoco resta nella finestra ancora aperta.
+  await $(editor+'[data-proposal]').first().focus();await page.keyboard.press('Space')
+  await page.waitForFunction(()=>!document.querySelector('#ixFasteners [data-spacing] [data-proposal]'))
+  assert.equal(await page.evaluate(()=>document.querySelector('#dialog').open&&document.activeElement.dataset.ix),'done')
+  await page.keyboard.press('Escape')
+})
+await test('telefono 390, composizione: la barra del conflitto lascia vedere il nodo e il fuoco torna alla riga',async()=>{
+  await page.setViewportSize({width:390,height:844})
+  const k={...makePattern('madia'),name:'Telefono conflitto',fastening:'cam34'}
+  for(const a of k.modules)if(a.q.base)Object.assign(a.q,{floorSides:true,base:80})
+  await load(k);await section('verifica','controlli')
+  await rows().first().locator('[data-act=showConflict]').focus();await page.keyboard.press('Space')
+  await $('.k-view .conflict-bar').waitFor();await $('.k-view .conflict-mark span').waitFor()
+  await page.waitForTimeout(600)
+  const box=await page.evaluate(()=>{
+    const r=s=>document.querySelector(s).getBoundingClientRect(),bar=r('.k-view .conflict-bar'),view=r('.k-view'),mark=r('.k-view .conflict-mark span')
+    const at=document.elementFromPoint((mark.left+mark.right)/2,(mark.top+mark.bottom)/2)
+    return {bar:bar.height,free:bar.top-view.top,view:view.height,above:mark.bottom<=bar.top,covered:!!at?.closest('.conflict-bar'),
+      name:[...document.querySelectorAll('.k-view .conflict-bar [data-spot=close] span')].filter(e=>e.getBoundingClientRect().width>1).map(e=>e.textContent).join('|'),wide:document.documentElement.scrollWidth>innerWidth}
+  })
+  assert.ok(box.bar<=52,'barra su una riga · '+box.bar)
+  assert.ok(box.view>=170&&box.free>=120,'modello visibile · vista '+box.view+' · libero '+box.free)
+  assert.equal(box.above,true);assert.equal(box.covered,false);assert.equal(box.wide,false)
+  assert.equal(box.name,'Chiudi')
+  assert.match(await $('.k-view .conflict-bar [data-spot=close]').evaluate(e=>e.textContent),/^Torna alla composizione/)
+  await page.keyboard.press('Escape')
+  assert.equal(await $('.k-view .conflict-bar').count(),0)
+  assert.equal(await page.evaluate(()=>document.activeElement.dataset.act),'showConflict')
+  await page.setViewportSize({width:1440,height:900})
+})
 }
 if(all)console.log('moduli percorsi',walked)
 console.log(passed.length+' riuscite');if(failed.length)console.log(failed.length+' fallite\n- '+failed.join('\n- '))

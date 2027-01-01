@@ -161,6 +161,7 @@ export function readProject(value){
   if(src.plinth)p.plinth=copy(src.plinth,plinthDefaults())
   if(src.plinth?.floorJoint!==undefined&&src.plinth.floorJoint!=='sides')p.plinth.floorJoint=src.plinth.floorJoint
   if(src.plinth?.flushRear!==undefined)p.plinth.flushRear=src.plinth.flushRear
+  if(src.plinth?.rearBefore)p.plinth.rearBefore=(({field,to,from})=>({field,to,...(from===undefined?{}:{from})}))(src.plinth.rearBefore)
   if(!p.base&&src.plinth?.lastHeight)p.plinth.lastHeight=src.plinth.lastHeight
   if(src.supports)p.supports={...copy(src.supports,supportDefaults()),centers:[...src.supports.centers]}
   if(src.hanging)p.hanging=copyHanging(src.hanging)

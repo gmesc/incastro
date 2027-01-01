@@ -538,6 +538,52 @@ await test('quote manuali sotto la Fascia di carico: il percorso lo segnala fra 
   assert.match(await rows().filter({hasText:'quote manuali lasciano'}).first().innerText(),/R1\.1 ↔ F1 · le quote manuali lasciano 2 tasselli dove interasse e Fascia di carico ne chiedono 6\./)
   assert.deepEqual((await project()).fastenerOverrides,q.fastenerOverrides)
 })
+// Difetti della revisione: ritorno allo zoccolo, livello Massimo con eccentrici, fuoco da tastiera.
+await load(madia('Ritorno allo zoccolo',q=>{q.base=80;q.floorSides=true;q.fastening='cam34'
+  q.fastenerOverrides=Object.fromEntries(['Z1|F1','Z1|F2','Z2|F1','Z2|F2'].map(k=>[k,[{key:'cam34',at:null,wood:[51]}]]))}))
+await tryOnce('ritorno allo zoccolo: le scelte sui giunti delle traverse si tolgono nello stesso passaggio',async()=>{
+  await section('verifica','controlli');assert.equal(await rows().count(),0)
+  await section('ingombro','appoggio');await support('plinth')
+},async q=>{
+  assert.equal(q.floorSides,false);assert.equal(q.fastenerOverrides,undefined)
+  assert.match(await told(),/Tolte 4 scelte per singolo giunto: con «Zoccolo» quei giunti non esistono più\./)
+  await section('verifica','controlli')
+  assert.equal(await rows().filter({hasText:'senza posizione'}).count(),0)
+  assert.equal(await $(root+'[data-phase=giunti] em').isVisible(),false)
+  await section('ingombro','appoggio')
+})
+await load({...newProject(),name:'Cava e ritorno',backMode:'groove',plinth:{...plinthDefaults(),rear:5}})
+await test('andata e ritorno: la traversa posteriore torna alla quota di prima, un passaggio per verso',async()=>{
+  const start=await project()
+  await section('ingombro','appoggio');await support('sides')
+  const down=await project()
+  assert.ok(down.plinth.rear>5);assert.deepEqual(down.plinth.rearBefore,{field:'rear',to:down.plinth.rear,from:5})
+  await support('plinth')
+  assert.match(await told(),/Traversa posteriore riportata a 5 mm dal retro\./)
+  assert.deepEqual(await project(),start)
+  await undo();assert.deepEqual(await project(),down)
+  await undo();assert.deepEqual(await project(),start)
+})
+await load({...newProject(),name:'Massimo con eccentrici',fastening:'cam34',clamping:'max',floorSides:true})
+await test('Massimo con eccentrici: il testo dice che cosa succede allo zoccolo e i fianchi a terra non danno avvisi',async()=>{
+  await section('giunti','joints')
+  assert.match(await $(root+'[data-step-id=joints]').innerText(),/Sullo zoccolo un eccentrico dove c’è posto, altrimenti i tasselli\./)
+  assert.doesNotMatch(await $(root+'.puLevel[data-value=max] small').innerText(),/avvis/)
+  await section('verifica','controlli')
+  assert.equal(await rows().filter({hasText:'troppo corto'}).count(),0)
+})
+await test('vista del conflitto da tastiera: alla chiusura il fuoco torna a «Mostra nel modello»',async()=>{
+  await load(madia('Fuoco da tastiera',q=>{q.base=80;q.floorSides=true;q.fastening='cam34'}))
+  await section('verifica','controlli')
+  for(const close of [()=>page.keyboard.press('Escape'),()=>page.keyboard.press('Space')]){
+    await rows().first().locator('[data-act=showConflict]').focus();await page.keyboard.press('Space')
+    await $('#host .conflict-bar').waitFor()
+    assert.equal(await page.evaluate(()=>document.activeElement.dataset.spot),'close')
+    await close()
+    assert.equal(await $('#host .conflict-bar').count(),0)
+    assert.deepEqual(await page.evaluate(()=>[document.activeElement.dataset.act,document.activeElement.dataset.spot]),['showConflict','0'])
+  }
+})
 }
 if(all)await test('ogni modello, ogni fase: si apre senza errori',async()=>{
   if(!await $('#chooseMobile').isVisible())await $('#file').click()

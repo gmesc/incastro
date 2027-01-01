@@ -23,6 +23,11 @@ function line(name,list,c,ready,uniform){
   return '<div class="puOp" data-state="'+state+'"><p><b>'+name+'</b> · '+esc(stateText(list))+(state==='manual'?'. Da sistemare a mano':'')+'</p>'+
     row(state==='ready'?ready:'',...(state==='fix'?[c.a,c.b].map(uniform):[]))+'</div>'
 }
+// Le scelte per giunto che dopo l'unione non valgono più si dicono prima della conferma.
+function jointsToCheck(r){
+  const list=r.model.connectors?.missing||[]
+  return list.length?notice(formatCount(list.length,'giunto da verificare','giunti da verificare')+'. '+list[0].reason,true):''
+}
 export function sharing({file}){
   const units=modulePositions(file,isWall)
   const integrate=u=>act('kIntegrate','Integra '+moduleCode(u.index)+' senza sospensione','joint','data-unit="'+u.index+'"')
@@ -88,13 +93,12 @@ export function shareDialog(api,file,result,save,{ref=-1}={}){
   function draw(){
     plan=live(form,()=>{
       const next=sharePlan(file,ctx,{adjust,ref:refs}),r=next.result
-      const missing=r.model.connectors?.missing.length||0
       return {plan:r.conflicts.length?null:next,html:sides(result,r,'pezzi')+
         notice(dims(r.view.w,r.view.h,r.view.d)+' · '+r.units.length+' moduli · '+formatCount(r.shared.length,'pannello comune','pannelli comuni'))+
         changed(next.changes)+
         table(['Codice','Pezzo','Taglio A × B × s','Quota sotto'],r.shared.map(o=>[o.id,o.name,dims(o.a,o.b,o.t),fmt(o.xyz[1])]))+
         next.notes.map(t=>notice(t)).join('')+warnings(r)+
-        (missing?notice(missing+' giunti da verificare. '+r.model.connectors.missing[0].reason,true):'')+
+        jointsToCheck(r)+
         r.issues.slice(0,2).map(t=>notice(t,true)).join('')+r.model.hardwareIssues.slice(0,2).map(t=>notice(t,true)).join('')+
         notice('Per separare i moduli usa Annulla.')}
     })
@@ -130,7 +134,7 @@ export function fuseDialog(api,file,result,index,save,{other,ref=-1}={}){
       plan=live(form,()=>{
         const next=fusePlan(file,ctx,index,other,{ref:fixable?ref:-1}),q=next.unit.q
         return {plan:next,html:sides(result,next.result,'pannelli')+
-          notice(dims(q.w,q.h,q.d)+' · '+q.bays.length+' vani · luci '+widthsOf(q).map(fmt).join(' / ')+' mm')+changed(next.changes)+warnings(next.result)+
+          notice(dims(q.w,q.h,q.d)+' · '+q.bays.length+' vani · luci '+widthsOf(q).map(fmt).join(' / ')+' mm')+changed(next.changes)+warnings(next.result)+jointsToCheck(next.result)+
           notice('Verifica la nuova ferramenta e la sequenza di taglio. Per separare i due moduli usa Annulla.')}
       })
     }

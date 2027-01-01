@@ -102,7 +102,9 @@ test('Coprizoccolo a filo · scassi reali e reversibili, disegni e quote assolut
 
 test('Basi sospese sul telaio · fronte e retro condivisi, un solo traverso laterale al giunto',()=>{
   const g=joinStructure(file(generateModule('base'),generateModule('base')))
-  assert.ok(g.notes.some(o=>o.includes('Frontali a filo')))
+  assert.ok(g.notes.some(o=>o.includes('Frontali a filo tra i fianchi')))
+  // «Sponde» resta il nome dei pezzi del cassetto: per la scocca si dice «fianchi».
+  assert.ok(!g.notes.some(o=>/spond/.test(o)))
   const r=assemble(covered(g.file))
   assert.equal(r.shared.filter(o=>o.role==='base').length,3)
   assert.deepEqual(r.conflicts,[])

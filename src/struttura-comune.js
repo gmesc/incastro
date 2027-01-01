@@ -111,7 +111,7 @@ export function joinStructure(source,adjust=true){
     }else{right.add(a);left.add(b)}
     linked.add(a);linked.add(b)
   }
-  if(!linked.size)throw Error('Avvicina i moduli fino a portare le sponde o i ripiani a contatto.')
+  if(!linked.size)throw Error('Avvicina i moduli fino a portare i fianchi o i ripiani a contatto.')
   const positions=units.map(u=>u.x)
   for(const unit of linked){
     const {index:i,wall,y}=unit,entry=file.modules[i],q=entry.q,id='M'+String(i+1).padStart(2,'0')
@@ -122,7 +122,7 @@ export function joinStructure(source,adjust=true){
     if(right.has(unit))q.w=round(q.w+q.t-half)
     if(projection(q)){
       for(const b of q.bays)b.fronts={...frontDefaults(),...b.fronts,door:'inset',drawer:'inset'}
-      notes.push(id+' · Frontali a filo tra le sponde, profondità esterna invariata. Verifica le cerniere per la nuova posa.')
+      notes.push(id+' · Frontali a filo tra i fianchi, profondità esterna invariata. Verifica le cerniere per la nuova posa.')
     }
     q.topFit=q.bottomFit='between'
     if(above.has(unit)){

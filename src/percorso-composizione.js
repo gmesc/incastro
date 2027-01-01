@@ -5,6 +5,8 @@ import {grid,note,extra,group,number,select,input,cmd,kv,formatCount} from './sc
 import {moduleCode,moduleTypes,isWall,shellOf,frontOf,configure,followStack,generateModule,assemblyFrontLinks,readKitchen} from './cucina.js'
 import {modulePositions,underTop,defaultCover} from './composizione.js'
 import {pickFastening,setClamping} from './regola-serraggio.js'
+import {dropUnitChoices} from './giunti-locali.js'
+import {joinFloorRow} from './appoggio-terra.js'
 import {camSetting,setCam} from './eccentrici.js'
 import {chooseBuiltin} from './incasso.js'
 import {decide,connectTop,changeIsland} from './decisioni.js'
@@ -158,6 +160,7 @@ export function editFile(file,index,key,value,{ctx,cut,articles,bay=0,space=0,mo
         if(isWall(value)||next.q.builtin)delete next.side
         if(isWall(value))delete next.out
         if(isWall(value)||next.q.base)delete next.rise
+        joinFloorRow(file,next,index)
         file.modules[index]=next
         assemblyFrontLinks(file,q,index)
         const now=isWall(value)||isHanging(next.q)
@@ -245,11 +248,7 @@ function renumber(file,order,gone){
     const i=order.indexOf(found[1]-1)
     return i<0?[]:[moduleCode(i)+'-'+found[2]]
   })
-  if(gone!==undefined&&file.fastenerOverrides){
-    const mark=new RegExp('(^|[|+])U'+gone+'-')
-    for(const key of Object.keys(file.fastenerOverrides))if(mark.test(key))delete file.fastenerOverrides[key]
-    if(!Object.keys(file.fastenerOverrides).length)delete file.fastenerOverrides
-  }
+  dropUnitChoices(file,gone)
   for(const t of file.tops||[])for(const c of t.cuts)c.checked=false
 }
 
@@ -258,7 +257,7 @@ export function arrangeModules(file,index,key,value){
   const list=file.modules,i=+value,order=list.map((_,n)=>n)
   if(['duplicateModule','addModule'].includes(key)&&list.length>=24)throw Error('Una composizione contiene fino a 24 moduli.')
   switch(key){
-    case 'addModule':list.push(generateModule(value,list[0].q));return {index:list.length-1,order:[...order,-1]}
+    case 'addModule':list.push(joinFloorRow(file,generateModule(value,list[0].q)));return {index:list.length-1,order:[...order,-1]}
     case 'duplicateModule':{
       const next={...copy(list[i]),space:0}
       delete next.joinId

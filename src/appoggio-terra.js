@@ -11,6 +11,15 @@ const wheels=q=>q.details?.find(d=>d.id==='casters')
 export const supportOf=q=>wheels(q)?'wheels':isHanging(q)?'hanging':!q.base?'ground':q.floorSides?'sides':'plinth'
 export const supportNames={plinth:'Zoccolo',sides:'Fianchi a terra',wheels:'Ruote',hanging:'Sospeso a parete',ground:'Nessuno'}
 
+// Gli spigoli a 45° che il nuovo appoggio non ammette più, detti per posto.
+export function mitreNotes(had=[],kept=[]){
+  const notes=[],left=new Set(kept)
+  for(const [own,where] of [[k=>/^Z/.test(k),'dello zoccolo'],[k=>!/^Z/.test(k),'del fondo']]){
+    const n=had.filter(k=>own(k)&&!left.has(k)).length
+    if(n)notes.push((n===1?'Tolto 1 spigolo':'Tolti '+n+' spigoli')+' a 45° '+where)
+  }
+  return notes
+}
 // Restituisce le righe da mostrare: spigoli a 45° tolti e traversi spostati.
 export function changeSupport(q,value,locked=false){
   const set=wheels(q),had=q.mitres||[]
@@ -32,13 +41,23 @@ export function changeSupport(q,value,locked=false){
   if(had.length){
     const free=new Set(mitreOptions(q).map(o=>o.key))
     q.mitres=had.filter(k=>free.has(k))
-    for(const [own,where] of [[k=>/^Z/.test(k),'dello zoccolo'],[k=>!/^Z/.test(k),'del fondo']]){
-      const n=had.filter(k=>own(k)&&!free.has(k)).length
-      if(n)notes.push((n===1?'Tolto 1 spigolo':'Tolti '+n+' spigoli')+' a 45° '+where)
+    notes.push(...mitreNotes(had,q.mitres))
+  }
+  // La traversa posteriore arretrata per i fianchi a terra torna alla quota di
+  // prima, se nel frattempo nessuno l'ha cambiata.
+  const kept=value!=='sides'&&q.plinth?.rearBefore
+  if(kept){
+    const z=q.plinth
+    delete z.rearBefore
+    if(z[kept.field]===kept.to){
+      if(kept.from===undefined)delete z[kept.field];else z[kept.field]=kept.from
+      const rear=plinthDimensions(q).rear
+      if(value==='plinth')notes.push('Traversa posteriore riportata '+(rear?'a '+fmt(rear)+' mm dal retro':'a filo del retro'))
     }
   }
   const moved=fitSupports(q)
-  if(moved)notes.push(moved.removed?'Traversi di rinforzo tolti: tra i fianchi non c’è più spazio':
+  // La rimozione scatta solo verso lo zoccolo: il suo telaio è più stretto del campo tra i fianchi.
+  if(moved)notes.push(moved.removed?'Traversi di rinforzo tolti: nel telaio dello zoccolo non c’è spazio per tutti':
     'Traversi di rinforzo riportati tra '+fmt(moved.min)+' e '+fmt(moved.max)+' mm da sinistra')
   return notes
 }
@@ -57,7 +76,9 @@ export function freeBackGroove(file,targets,preview){
     const z=q.plinth??=plinthDefaults(),field=z.mode==='flush'?'flushRear':'rear',from=plinthDimensions(q).rear
     const to=m.rearSuggestion
     if(!Number.isFinite(to)||to<=from)continue
-    moved.push({index:i,field,from:z[field],to})
+    moved.push({index:i,field,from:z[field],to,memo:z.rearBefore})
+    // La quota di prima resta nel telaio: torna con lo zoccolo.
+    z.rearBefore={field,to,...(z[field]===undefined?{}:{from:z[field]})}
     z[field]=to
   }
   if(!moved.length)return moved
@@ -66,14 +87,40 @@ export function freeBackGroove(file,targets,preview){
   for(const o of moved){
     const z=project(file,o.index).plinth
     if(o.from===undefined)delete z[o.field];else z[o.field]=o.from
+    if(o.memo)z.rearBefore=o.memo;else delete z.rearBefore
   }
   return []
+}
+// Le scelte per giunto rimaste senza giunto con il nuovo appoggio (traverse
+// che cambiano pannello d'arrivo): si tolgono nello stesso passaggio e si dice
+// quante. Quelle già orfane prima del cambio non c'entrano e restano segnalate.
+export function dropLostChoices(file,before,preview,value){
+  const lost=m=>(m?.connectors?.missing||[]).filter(o=>o.orphan&&o.ref).map(o=>o.ref)
+  if(!file.fastenerOverrides)return ''
+  let after
+  try{after=preview(file).model}catch{return ''}
+  const old=new Set(lost(before)),refs=lost(after).filter(r=>!old.has(r)&&r in file.fastenerOverrides)
+  if(!refs.length)return ''
+  for(const r of refs)delete file.fastenerOverrides[r]
+  if(!Object.keys(file.fastenerOverrides).length)delete file.fastenerOverrides
+  const with_='con «'+supportNames[value]+'» '
+  return refs.length===1?'Tolta 1 scelta per singolo giunto: '+with_+'quel giunto non esiste più':
+    'Tolte '+refs.length+' scelte per singolo giunto: '+with_+'quei giunti non esistono più'
 }
 export const rearNote=o=>'Traversa posteriore arretrata a '+fmt(o.to)+' mm per liberare la cava della schiena'
 
 // Le basi che un coprizoccolo collega: tutte quelle a terra con un appoggio alto.
 export const coverBases=file=>file.modules.flatMap((a,i)=>!isWall(a.type)&&!a.rise&&a.q.base>0&&!a.q.family&&!isHanging(a.q)&&!wheels(a.q)?[i]:[])
 export const canReachFloor=q=>!q.family&&q.builtin?.kind!=='dishwasher'
+// Una base che entra in una fila tenuta a terra dal coprizoccolo nasce con i
+// fianchi a terra come le altre: altrimenti la fascia non potrebbe passare.
+// `skip` · il posto del modulo sostituito, che non conta fra i vicini.
+export function joinFloorRow(file,entry,skip=-1){
+  const row=coverBases(file).filter(i=>i!==skip),q=entry.q
+  if(file.cover&&file.cover.mode!=='none'&&row.length&&row.every(i=>file.modules[i].q.floorSides)&&
+    !isWall(entry.type)&&!entry.rise&&q.base>0&&canReachFloor(q)&&!isHanging(q)&&!wheels(q))q.floorSides=true
+  return entry
+}
 // Prima di provare: il modulo che non può seguire gli altri, detto per nome.
 export function rowSupportIssue(file,targets,value){
   if(value!=='sides')return

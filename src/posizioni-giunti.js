@@ -102,7 +102,11 @@ export function positionEditor(form,api,ctx,q,view,fittings,finish){
     preview()
   }
   // I tasselli si spostano solo dove non li ridistribuisce già una sequenza.
-  const movable=()=>!!pegs&&(!layout||layout==='near')
+  // Su un pannello in comune fra due moduli la quota manuale non vale
+  // (woodMarks la scarta): campo e maniglia restano spenti, e lo si dice.
+  const common=q.ref.includes('+')
+  const commonNote='Sul pannello in comune fra due moduli i tasselli seguono la regola del progetto. Per far posto al connettore usa una proposta o sposta il fissaggio.'
+  const movable=()=>!!pegs&&!common&&(!layout||layout==='near')
   function woodLines(values){
     const box=get('[data-wood-lines]'),free=movable()
     if(box.childElementCount!==values.length||box.dataset.free!==String(free)){
@@ -117,6 +121,8 @@ export function positionEditor(form,api,ctx,q,view,fittings,finish){
     }
     for(const [i,el] of [...box.querySelectorAll('input')].entries())if(el!==document.activeElement||drag)el.value=fmt(values[i])
     get('[data-ix=wood-auto]').disabled=!wood
+    // Anche quando l'anteprima è ferma su un errore, che è il caso in cui serve saperlo.
+    if(common&&values.length)get('[data-wood]').textContent=commonNote
   }
   // Sul tassello che tocca un'altra lavorazione si dice quale e di quanto.
   function woodNotes(model){
@@ -254,7 +260,7 @@ export function positionEditor(form,api,ctx,q,view,fittings,finish){
       woodLines(woodNow)
       woodNotes(shown)
       const left=conflictItems(trial),solved=before.some(o=>o.ref===q.ref)&&!left.some(o=>o.ref===q.ref)
-      get('[data-wood]').textContent=(!woodNow.length?'Nessun tassello su questo lato.':!movable()?'La sequenza scelta decide le quote dei tasselli.':
+      get('[data-wood]').textContent=(!woodNow.length?'Nessun tassello su questo lato.':common?commonNote:!movable()?'La sequenza scelta decide le quote dei tasselli.':
         placed?'Quote scelte a mano.':'Quote della regola del progetto. Scrivi una quota o trascina un tassello per spostarlo.')+
         (solved?' Conflitto risolto'+(left.length?' · nel progetto ne restano '+left.length:'')+'.':'')
       if(shared&&actual.opposite)get('[data-pair]').textContent+=' DOMINO sul lato opposto · '+(actual.opposite.domino?.count||0)+'.'
@@ -326,6 +332,7 @@ export function positionEditor(form,api,ctx,q,view,fittings,finish){
   }
   function close(file){
     closed=true
+    const held=panel.contains(document.activeElement)
     layer.onpointerdown=layer.onpointermove=layer.onpointerup=layer.onpointercancel=layer.onlostpointercapture=null
     panel.oninput=null
     panel.hidden=true
@@ -333,6 +340,10 @@ export function positionEditor(form,api,ctx,q,view,fittings,finish){
     hint.textContent=previous
     form.classList.remove('spacing-mode')
     finish(file)
+    // Il pannello si svuota con il fuoco dentro: la finestra resta aperta e il
+    // fuoco passa a un suo comando stabile, la conferma o la scelta del giunto.
+    if(held&&form.isConnected&&!form.contains(document.activeElement))
+      (form.querySelector('[data-ix=done]:not(:disabled)')||form.querySelector('[name=position]'))?.focus({preventScroll:true})
   }
   function handle(cmd,el){
     const line=el?.closest('[data-line]')

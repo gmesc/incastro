@@ -111,6 +111,13 @@ export function identifyUnits(modules,overrides){
     u.joinId=++high
   }
 }
+// Un modulo tolto o assorbito porta via le sue scelte per giunto.
+export function dropUnitChoices(file,joinId){
+  if(joinId==null||!file.fastenerOverrides)return
+  const mark=new RegExp('(^|[|+])U'+joinId+'-')
+  for(const key of Object.keys(file.fastenerOverrides))if(mark.test(key))delete file.fastenerOverrides[key]
+  if(!Object.keys(file.fastenerOverrides).length)delete file.fastenerOverrides
+}
 export function assemblyRefs(units){
   const refs={}
   for(const u of units){
