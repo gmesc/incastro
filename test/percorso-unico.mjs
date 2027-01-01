@@ -3,6 +3,7 @@ import {chromium} from 'playwright'
 import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import {newProject} from '../src/mobile.js'
 import {plinthDefaults,supportDefaults} from '../src/rinforzi.js'
 const browser=await chromium.launch({channel:'chrome',headless:true})
@@ -583,6 +584,277 @@ await test('vista del conflitto da tastiera: alla chiusura il fuoco torna a «Mo
     assert.equal(await $('#host .conflict-bar').count(),0)
     assert.deepEqual(await page.evaluate(()=>[document.activeElement.dataset.act,document.activeElement.dataset.spot]),['showConflict','0'])
   }
+})
+// Selezione nel modello per fase: il modo di puntamento decide che cosa risponde al clic.
+// I punti si cercano con il puntatore su una griglia intorno al centro della vista, come farebbe l'utente.
+const frames=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
+const points=(kind,dir=1,max=1)=>page.evaluate(async([kind,dir,max])=>{
+  const host=document.querySelector('#host'),canvas=host.querySelector('canvas'),b=canvas.getBoundingClientRect(),list=[]
+  const wait=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
+  scan:for(let dx=-190;dx<=190;dx+=10)for(const dy of [0,-26,26,-52,52,-78,78,-104,104]){
+    const x=Math.round(b.left+b.width/2+dir*dx),y=Math.round(b.top+b.height/2+dy)
+    if(document.elementFromPoint(x,y)!==canvas)continue
+    canvas.dispatchEvent(new PointerEvent('pointermove',{clientX:x,clientY:y,bubbles:true,pointerType:'mouse',pointerId:1,isPrimary:true}))
+    if(kind!=='move')await wait()
+    const face=host.querySelectorAll('.dq-preselect polygon:not(.dq-prevano)').length,vano=host.querySelectorAll('.dq-prevano').length
+    if(kind==='face'?face&&canvas.style.cursor==='pointer':kind==='vano'?vano&&canvas.style.cursor==='cell':canvas.style.cursor===kind)list.push([x,y])
+    if(list.length>=max)break scan
+  }
+  canvas.dispatchEvent(new PointerEvent('pointerleave'))
+  return list
+},[kind,dir,max])
+const over=async at=>{
+  await page.mouse.move(...at);await frames()
+  return page.evaluate(()=>[document.querySelectorAll('#host .dq-preselect polygon:not(.dq-prevano)').length,document.querySelectorAll('#host .dq-prevano').length,document.querySelector('#host canvas').style.cursor])
+}
+const tap=async at=>{await page.mouse.move(...at);await frames();await page.mouse.click(...at);await frames()}
+const card=()=>$('#host .dq-card').isVisible(),chosen=()=>$('#selected').innerText()
+const pill=()=>$('#aim .aimText').textContent(),quote=$('#host [data-direct-value]')
+const close=async()=>{await page.keyboard.press('Escape');await frames()}
+let fianco,ripiano
+await load({...newProject(),name:'Selezione nel modello'})
+await test('scocca e ingombro: la superficie si accende e apre la sua quota, come prima',async()=>{
+  await section('scocca','material')
+  assert.equal(await pill(),'Clic sul modello: misure')
+  ;[fianco]=await points('face',-1)
+  assert.ok(fianco,'nessuna superficie risponde')
+  for(const p of ['scocca','ingombro']){
+    await phase(p)
+    assert.deepEqual(await over(fianco),[1,0,'pointer'],p)
+    await tap(fianco)
+    assert.equal(await card(),true,p);assert.match(await chosen(),/^F2 · Fianco destro/,p)
+    await close()
+    assert.equal(await chosen(),'')
+  }
+})
+await test('frontali: la scocca è inerte, il clic sceglie il vano nel pannello e non entra in cronologia',async()=>{
+  await section('frontali','hardware')
+  assert.equal(await pill(),'Clic sul modello: vani')
+  assert.match(await $('#hint').innerText(),/^Tocca un vano per sceglierlo nel pannello$/)
+  const before=await project(),undoable=await $('#undo').isEnabled()
+  assert.deepEqual(await over(fianco),[0,0,''])
+  await tap(fianco)
+  assert.equal(await card(),false);assert.equal(await chosen(),'')
+  const [left]=await points('vano',1),[right]=await points('vano',-1)
+  assert.ok(left&&right,'nessun vano risponde')
+  assert.deepEqual(await over(right),[0,1,'cell'])
+  await tap(right)
+  assert.equal(await field('pickBay').inputValue(),'2')
+  await tap(left)
+  assert.equal(await field('pickBay').inputValue(),'0')
+  assert.equal(await card(),false);assert.equal(await chosen(),'')
+  assert.deepEqual(await project(),before);assert.equal(await $('#undo').isEnabled(),undoable)
+  // Con la sola sezione dei tipi aperta, il clic apre «Frontale per spazio» sul vano scelto.
+  await $(root+'[data-fold=hardware]').click()
+  await tap(right)
+  assert.equal(await $(root+'[data-fold=hardware]').getAttribute('aria-expanded'),'true')
+  assert.equal(await field('pickBay').inputValue(),'2')
+})
+await test('interni: fianchi e schiena non aprono quote, il vano si sceglie; ripiani e divisori restano vivi',async()=>{
+  await section('interni','shelves')
+  assert.equal(await pill(),'Clic sul modello: vani')
+  assert.deepEqual(await over(fianco),[0,0,''])
+  await tap(fianco)
+  assert.equal(await card(),false);assert.equal(await chosen(),'')
+  const before=await project(),[right]=await points('vano',-1),[left]=await points('vano',1)
+  await tap(left)
+  assert.equal(await $(root+'#pu-shelves [data-decision=pickBay]').inputValue(),'0')
+  await tap(right)
+  assert.equal(await $(root+'#pu-shelves [data-decision=pickBay]').inputValue(),'2')
+  assert.equal(await card(),false);assert.equal(await chosen(),'')
+  assert.deepEqual(await project(),before)
+  ;[ripiano]=await points('face',1)
+  assert.ok(ripiano,'nessun ripiano risponde')
+  await tap(ripiano)
+  assert.equal(await card(),true);assert.match(await chosen(),/Ripiano|Divisorio/)
+})
+await tryOnce('interni: la quota confermata sul pezzo interno vale un passaggio',async()=>{
+  await quote.fill(String(Number((await quote.inputValue()).replace(',','.'))+10))
+  await quote.press('Enter')
+})
+await undo();await close()
+await test('bozza di quota al cambio di fase: resta aperta, un solo esito e un solo passaggio',async()=>{
+  await section('interni','shelves')
+  await tap(ripiano)
+  const before=await project(),value=String(Number((await quote.inputValue()).replace(',','.'))+10)
+  await quote.fill(value);await frames()
+  await phase('frontali')
+  assert.equal(await card(),true);assert.equal(await quote.inputValue(),value)
+  assert.deepEqual(await project(),before)
+  await quote.press('Enter');await frames()
+  assert.notDeepEqual(await project(),before)
+  // Confermata la quota, il pezzo che ai Frontali non appartiene si lascia.
+  assert.equal(await card(),false);assert.equal(await chosen(),'')
+  await undo()
+  assert.deepEqual(await project(),before)
+  // Esc la annulla: nessun passaggio.
+  await phase('interni');await tap(ripiano)
+  await quote.fill(value);await frames()
+  await phase('giunti')
+  assert.equal(await card(),true)
+  await quote.press('Escape');await frames()
+  assert.equal(await card(),false);assert.equal(await chosen(),'')
+  assert.deepEqual(await project(),before)
+})
+await test('giunti e riepilogo: superfici inerti, i bollini aprono il giunto',async()=>{
+  await section('giunti','joints')
+  await set('common.fastening','d8')
+  assert.equal(await pill(),'Clic sul modello: giunti')
+  for(const p of ['giunti','verifica']){
+    await phase(p)
+    assert.deepEqual(await over(fianco),[0,0,''],p)
+    await tap(fianco)
+    assert.equal(await card(),false,p);assert.equal(await chosen(),'',p)
+  }
+  assert.equal(await pill(),'Clic sul modello: solo vista')
+  await phase('giunti')
+  await $('#host .joint-alerts button[data-act=editJoints]').first().click()
+  await $('#ixFasteners .joint-rule').waitFor()
+  await $('#ixFasteners [data-ix=done]').click()
+  await undo()
+})
+await test('pillola: dice il modo di ogni fase; la scelta a mano vale fino al cambio di sezione o di fase',async()=>{
+  const modes={tipo:'misure',ingombro:'misure',scocca:'misure',interni:'vani',frontali:'vani',giunti:'giunti',verifica:'solo vista'}
+  for(const [p,mode] of Object.entries(modes)){await phase(p);assert.equal(await pill(),'Clic sul modello: '+mode)}
+  // Finché manca lo strumento che tinge, il colore non si offre.
+  assert.deepEqual(await $('#aim select option').allInnerTexts(),['Misure dei pezzi','Vani','Giunti','Solo vista'])
+  await section('frontali','hardware')
+  assert.equal(await $('#aim .aimAuto').isVisible(),false)
+  await $('#aim select').selectOption('misure')
+  assert.equal(await pill(),'Clic sul modello: misure');assert.equal(await $('#aim .aimAuto').isVisible(),true)
+  assert.deepEqual(await over(fianco),[1,0,'pointer'])
+  await tap(fianco)
+  assert.equal(await card(),true);assert.match(await chosen(),/^F2 · Fianco destro/)
+  // «Automatico» torna al modo della fase e lascia il pezzo che non gli appartiene.
+  await $('#aim .aimAuto').click()
+  assert.equal(await pill(),'Clic sul modello: vani');assert.equal(await $('#aim .aimAuto').isVisible(),false)
+  assert.equal(await card(),false);assert.equal(await chosen(),'')
+  // Cambio di sezione e cambio di fase: la scelta a mano decade.
+  await $('#aim select').selectOption('giunti')
+  assert.equal(await pill(),'Clic sul modello: giunti')
+  await $(root+'[data-fold=hardware]').click()
+  assert.equal(await pill(),'Clic sul modello: vani')
+  await $('#aim select').selectOption('vista')
+  assert.equal(await $('#host').getAttribute('data-aim'),'vista')
+  await phase('scocca')
+  assert.equal(await pill(),'Clic sul modello: misure');assert.equal(await $('#aim .aimAuto').isVisible(),false)
+  // Modo «vani» forzato fuori da Interni e Frontali: il vano si sceglie, il pannello resta dov'è.
+  await $('#aim select').selectOption('vani')
+  const [vano]=await points('vano',1)
+  await tap(vano)
+  assert.equal(await current(),'scocca');assert.equal(await card(),false)
+  assert.equal(await $('#targetBay').evaluate(e=>getComputedStyle(e).visibility),'visible')
+})
+await test('elenco dei pezzi aperto: i clic sul modello restano suoi, in ogni modo',async()=>{
+  await section('frontali','hardware')
+  assert.deepEqual(await over(fianco),[0,0,''])
+  await $(root+'header [data-act=modelComponents]').click()
+  await $('#host[data-components]').waitFor()
+  assert.equal(await $('#aim').isVisible(),false)
+  // La scheda sposta il modello: la superficie si cerca di nuovo, e risponde.
+  const [face]=await points('face',-1)
+  assert.ok(face,'con l’elenco aperto nessuna superficie risponde')
+  await close()
+  assert.equal(await $('#host[data-components]').count(),0)
+  assert.equal(await $('#aim').isVisible(),true)
+  assert.deepEqual(await over(fianco),[0,0,''])
+})
+await test('pillola su telefono: resta visibile, senza coprire i comandi delle viste e dell’inquadratura',async()=>{
+  await page.setViewportSize({width:390,height:844})
+  await phase('verifica');await frames()
+  const box=s=>$(s).boundingBox(),apart=(a,b)=>a.x+a.width<=b.x||b.x+b.width<=a.x||a.y+a.height<=b.y||b.y+b.height<=a.y
+  const [at,cam,zoom,stage]=[await box('#aim'),await box('#cam'),await box('#zoom'),await box('#stage')]
+  await page.setViewportSize({width:1440,height:900})
+  assert.ok(at&&at.height>=30&&at.x>=stage.x&&at.x+at.width<=stage.x+stage.width&&at.y+at.height<=stage.y+stage.height,JSON.stringify(at))
+  assert.ok(cam&&zoom&&apart(at,cam)&&apart(at,zoom),'la pillola copre un altro comando')
+})
+await test('cassettiera: il clic su un frontale sceglie il vano, senza scheda',async()=>{
+  await load(JSON.parse(readFileSync(new URL('../Esempi/Cassettiera con guide a scomparsa.incastro.json',import.meta.url),'utf8')))
+  await section('frontali','hardware')
+  const before=await project(),[front]=await points('vano',1)
+  assert.ok(front,'nessun vano risponde sui cassetti')
+  await tap(front)
+  assert.equal(await card(),false);assert.equal(await chosen(),'')
+  assert.deepEqual(await project(),before)
+  // Lo stesso punto, nella Scocca, è il frontale del cassetto con la sua quota.
+  await phase('scocca')
+  assert.deepEqual(await over(front),[1,0,'pointer'])
+  await tap(front)
+  assert.equal(await card(),true);assert.match(await chosen(),/^CF\d.* · Frontale/)
+  await close()
+})
+await test('maniglie: si trascinano solo nella loro sezione',async()=>{
+  await load(JSON.parse(readFileSync(new URL('../Esempi/Madia a spazi misti.incastro.json',import.meta.url),'utf8')))
+  await section('frontali','hardware')
+  assert.deepEqual(await points('move'),[])
+  await section('frontali','handles')
+  assert.match(await $('#hint').innerText(),/Trascina una maniglia per spostarla$/)
+  const [grip]=await points('move')
+  assert.ok(grip,'nessuna maniglia risponde')
+  // Tornando a «Frontale per spazio» la stessa maniglia non si muove più.
+  await $(root+'[data-step-id=hardware] .puFields').click({position:{x:4,y:4}})
+  assert.notEqual((await over(grip))[2],'move')
+})
+await test('ripiani passanti: il vano porta con sé la sua fila',async()=>{
+  await load(JSON.parse(readFileSync(new URL('../Esempi/Armadio con schiena mista.incastro.json',import.meta.url),'utf8')))
+  await section('interni','columns')
+  const before=await project(),row=()=>$(root+'[data-do=pickRow][aria-pressed=true]').getAttribute('data-value')
+  const all=await points('vano',1,40),rows=new Set()
+  assert.ok(all.length>3,'pochi vani rispondono: '+all.length)
+  for(const at of all){await tap(at);rows.add(await row())}
+  assert.ok(rows.size>1,'file toccate: '+[...rows])
+  assert.equal(await card(),false);assert.deepEqual(await project(),before)
+})
+await test('tavolo: senza vani il clic resta alle misure',async()=>{
+  await load(JSON.parse(readFileSync(new URL('../Esempi/Tavolo in massello.incastro.json',import.meta.url),'utf8')))
+  for(const p of await $(root+'li:not([hidden]) [data-phase]').evaluateAll(l=>l.map(b=>b.dataset.phase))){
+    await phase(p)
+    assert.match(await pill(),/: (misure|giunti|solo vista)$/,p)
+  }
+  assert.deepEqual(await $('#aim select option').allInnerTexts(),['Misure dei pezzi','Giunti','Solo vista'])
+})
+await test('vista semplificata senza WebGL: lo stesso modo di puntamento',async()=>{
+  const plain=await context.newPage()
+  plain.on('pageerror',e=>errors.push(e.stack))
+  plain.setDefaultTimeout(6000)
+  await plain.addInitScript(()=>{
+    const original=HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext=function(type,...rest){return type==='webgl2'?null:original.call(this,type,...rest)}
+  })
+  try{
+    await plain.goto(url)
+    await plain.waitForSelector('html[data-ready=true]',{state:'attached'})
+    const at=s=>plain.locator(s)
+    if(await at('#chooseMobile').isVisible())await at('#chooseMobile [data-start=exit]').first().click()
+    await at('input[type=file]').first().setInputFiles({name:'prova.incastro.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...newProject(),name:'Senza WebGL'}))})
+    await plain.waitForFunction(()=>document.querySelector('#projectName')?.textContent==='Senza WebGL')
+    await at('#host .simple-view').waitFor()
+    // Un punto in cui il pannello cercato è quello in vista.
+    const spot=prefix=>plain.evaluate(prefix=>{
+      const b=document.querySelector('#host .simple-view').getBoundingClientRect()
+      for(let x=b.left+6;x<b.right;x+=5)for(let y=b.top+6;y<b.bottom;y+=5)if(document.elementFromPoint(x,y)?.closest('[data-panel]')?.dataset.panel.startsWith(prefix))return [x,y]
+    },prefix)
+    const picked=()=>at('#selected').innerText()
+    await at('#percorso [data-phase=scocca]').click()
+    const side=await spot('F2'),shelf=await spot('R3.')
+    assert.ok(side&&shelf,'pannelli non trovati')
+    await plain.mouse.click(...side)
+    assert.match(await picked(),/^F2 · Fianco destro/)
+    await plain.keyboard.press('Escape')
+    await at('#percorso [data-phase=frontali]').click()
+    assert.equal(await at('#aim .aimText').textContent(),'Clic sul modello: vani')
+    await plain.mouse.click(...side)
+    assert.equal(await picked(),'')
+    // Un ripiano non si sceglie: vale il vano in cui sta.
+    await plain.mouse.click(...shelf)
+    assert.equal(await picked(),'');assert.equal(await at('#percorso [data-decision=pickBay]').first().inputValue(),'2')
+    await at('#percorso [data-phase=giunti]').click()
+    await plain.mouse.click(...shelf)
+    assert.equal(await picked(),'')
+    await at('#percorso [data-phase=interni]').click()
+    await plain.mouse.click(...shelf)
+    assert.match(await picked(),/^R3\./)
+  }finally{await plain.close()}
 })
 }
 if(all)await test('ogni modello, ogni fase: si apre senza errori',async()=>{

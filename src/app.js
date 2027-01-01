@@ -1,6 +1,7 @@
 import {isWall} from './cucina.js'
 import './demo-isolata.js'
 import {percorsoUnico} from './percorso-unico.js'
+import {aimPill,dockPill,aimHint} from './modo-puntamento.js'
 import {conflictView} from './vista-conflitto.js'
 import {conflictItems} from './conflitti-giunti.js'
 import {decide} from './decisioni.js'
@@ -117,6 +118,9 @@ function baseView(render){
   return render(k?.q||p,k?.model||m,ui,k)
 }
 let simpleScene,direct,percorso
+// Modo di puntamento del percorso: che cosa risponde al puntatore sul modello.
+// `aimOn` è falso fuori dal percorso, dove tutto resta com'era.
+let aim={mode:'misure',keep:''},aimOn=false,staleAim=false,pill
 let p={...newProject(),fastening:'domino'},m,layout,area,storeOK=false,tab='model',bay=0,sheet=0,cut=-1,joint=0,sel='',scene,toastTimer
 let expanded=new Set(),past=[],future=[],flags={dims:true,explode:false,open:false,xray:false}
 const chose=id=>m.parts.find(a=>a.id===id),stock=()=>stockOf(p)
@@ -162,6 +166,7 @@ const kitchen=kitchenController(ui,{current:()=>p,articles:()=>store.articles(),
   editJoint:hit=>actions.editJoints({dataset:hit}),solveConflict:i=>actions.solveConflict({dataset:{spot:i}}),
   inspect:()=>{if(smallScreen.matches&&!inPath())showPanel('settings')},
   path:(phase,step)=>{toPath();percorso.go(phase,step,true)},fresh:()=>percorso?.start(false),
+  forceAim:mode=>percorso.force(mode),showVano:()=>{if(aim.keep!=='maniglie')percorso?.route('shelves',true)},
   hideInspector:()=>{if(smallScreen.matches)closeSide()},
   enter:()=>navigate('kitchen'),close:()=>$('dialog').close(),edit:q=>{if(update(q,true))kitchenSelected=true}})
 let mounted=[]
@@ -354,12 +359,64 @@ function inspectMount(row,key=''){
 function pickModel(hit,key){
   if(direct?.items?.pick(hit))return
   if(hit?.accessory)return direct?.items.accessory(measureContext(),hit)
-  if(hit?.space!=null)return pickBay(hit.bay,hit.space)
+  if(hit?.space!=null)return aimMode()==='vani'?pickVano(hit.bay,hit.space):pickBay(hit.bay,hit.space)
   if(hit?.kit)return p.family?actions.kitView({dataset:{kit:hit.kit,component:hit.id}}):actions.editJoints({dataset:hit})
   if(hit?.article)return inspectMount(hit.article,hit.group)
   if(flags.install)return
-  if(typeof hit==='string')highlight(hit,!!key&&sel===hit&&direct?.mode()!==key,key)
-  else showJoint(hit.joint,hit.index)
+  if(typeof hit==='string'){
+    const o=hit&&chose(hit)
+    if(o&&!admits(o)){
+      // Vista semplificata e maniglie consegnano il pezzo: nel modo «vani» vale il vano in cui sta.
+      const i=aim.mode==='vani'&&o.role!=='divider'?openingFor(p,o):null
+      if(i!=null&&p.bays[i])pickVano(i,o.space??-1)
+      return
+    }
+    highlight(hit,!!key&&sel===hit&&direct?.mode()!==key,key)
+  }else showJoint(hit.joint,hit.index)
+}
+// Sezione, esploso, trasparenza, ferramenta e pezzo isolato prevalgono sul modo di puntamento.
+const aimMode=()=>flags.single||flags.install||flags.section||flags.explode||flags.xray?'misure':aim.mode
+// Il pezzo resta selezionabile: sempre nelle misure; negli Interni solo ripiani, divisori e separatori.
+const admits=o=>aimMode()==='misure'||aim.mode==='vani'&&aim.keep==='interni'&&['shelf','divider','partition'].includes(o.role)
+// Il vano scelto sul modello è quello del pannello. Se nessuna sezione aperta
+// lo mostra si apre quella della fase, tranne mentre si spostano le maniglie.
+function pickVano(i,j){
+  pickBay(i,j,true)
+  if(aim.keep!=='maniglie')percorso?.route('shelves',true)
+}
+// Strumento che tinge (secchiello), uno per banco e composizione: riceve pezzo
+// e faccia a ogni clic nel modo «colore». Finché manca, quel modo non si offre.
+let paintTool=null
+function setPaintTool(fn){
+  paintTool=fn
+  scene?.paint(fn);kitchen.paint(fn)
+  percorso?.render()
+}
+// Il cambio di fase ridisegna il modello: una quota scritta e non confermata resta in prova.
+const keepDraft=run=>direct?direct.keeping(run):run()
+function showAim(){
+  const on=aimOn&&tab==='model'&&aimMode()===aim.mode
+  pill?.show(on?aim:null)
+}
+// Al cambio di modo la selezione che non gli appartiene si chiude. Una quota
+// scritta e non confermata resta aperta: decide chi la conferma o la annulla.
+function tidyAim(){
+  staleAim=false
+  const o=sel&&aimMode()===aim.mode&&chose(sel)
+  if(!o||admits(o))return
+  if(direct?.pending()){staleAim=true;return}
+  highlight('')
+}
+function setAim(next){
+  aimOn=!!next
+  aim=next?{...next}:{mode:'misure',keep:''}
+  // Il percorso parla del modello che si vede: l'altro resta alle misure.
+  const composed=inKitchen()
+  scene?.aim(...(composed?[]:[aim.mode,aim.keep]))
+  kitchen.aim(aimOn&&composed?aim:null)
+  showAim()
+  if(tab==='model'&&m)tidyAim()
+  hint()
 }
 function props(name=$('workspace').dataset.tool){
   const b=p.builtin,opening=b?section(deviceNames[b.kind],act('soloFit','Configura incasso','edit','outline hw-launch')+
@@ -700,6 +757,7 @@ function measureContext(){
 }
 function selectQuote(key){
   if(!direct)return
+  if(staleAim&&!direct.pending())tidyAim()
   if(tab!=='model'||scene?.selectingHandles()||flags.single||flags.install||flags.section||flags.explode||flags.xray||!sel)return direct.hide()
   direct.select(measureContext(),sel,key)
 }
@@ -887,6 +945,7 @@ function modelView(){
   }
   highlight(sel,true)
   spot?.refresh()
+  showAim()
 }
 function printTools(csv='',action='print',label='Stampa progetto'){
   const blocked=action==='print'&&layout.unplaced.length>0
@@ -1073,7 +1132,7 @@ function hint(){
     $('hint').textContent='Trascina una maniglia · Esc annulla il gesto · Fine chiude la selezione'
     return
   }
-  if(tab==='kitchen'&&kitchen.focused()){$('hint').textContent='Seleziona una costa · Maiusc + clic per raggruppare le ante';return}
+  if(tab==='kitchen'&&kitchen.focused()){$('hint').textContent=aimOn?aimHint(aim,true):'Seleziona una costa · Maiusc + clic per raggruppare le ante';return}
   if(tab==='model'&&direct?.editing()){$('hint').textContent='Trascina la freccia o scrivi la quota · Invio applica · Esc annulla';return}
   if(tab==='shop'){$('hint').textContent='Prezzi in CHF · Catalogo sul dispositivo';return}
   if(tab==='model'&&flags.install){$('hint').textContent=flags.mountKey?'Trascina per ruotare · Esc per tornare al mobile':'Ferramenta · Scegli una posizione o fai clic sul componente per avvicinarti';return}
@@ -1086,7 +1145,13 @@ function hint(){
   }
   const front=!!$('cam').querySelector('[data-direction=front][aria-pressed=true]')&&!flags.explode
   if(tab==='model'&&!scene){$('hint').textContent='3D semplificato · Ingombri dei pannelli · Trascina per ruotare';return}
-  if(tab==='model'&&!flags.explode&&!flags.xray&&!flags.open&&m.parts.some(o=>o.handle&&o.handle!=='none'||o.recess||o.operations?.some(v=>v.group===0))){
+  const grips=tab==='model'&&!flags.explode&&!flags.xray&&!flags.open&&m.parts.some(o=>o.handle&&o.handle!=='none'||o.recess||o.operations?.some(v=>v.group===0))
+  // Nel percorso la riga dice che cosa fa il clic in questa fase; nelle misure le maniglie restano trascinabili.
+  if(tab==='model'&&aimOn&&!flags.explode&&!flags.xray&&!(front&&aim.mode==='misure')){
+    $('hint').innerHTML=icon('mouse',16)+esc(aimHint(aim.mode==='misure'&&grips?{mode:'misure',keep:'maniglie'}:aim))
+    return
+  }
+  if(grips){
     $('hint').textContent=front?'Trascina maniglie, prese, ripiani o divisori':'Trascina una maniglia per posizionarla · Trascina altrove per ruotare'
     return
   }
@@ -2003,28 +2068,34 @@ percorso=percorsoUnico({root:$('percorso'),deck:$('workspace'),articles:()=>stor
   hideFronts:(on,kind)=>{
     if(kind==='kitchen'){
       if(kitchen.fronts()===on)return
-      kitchen.setFronts(on)
-      if(!painting&&inPath())paint()
+      kitchen.keepDraft(()=>{
+        kitchen.setFronts(on)
+        if(!painting&&inPath())paint()
+      })
       return
     }
     if(flags.open===on)return
     flags.open=on;flags.aperture=0;flags.movePart=''
-    if(tab==='model')modelView()
+    if(tab==='model')keepDraft(modelView)
   },
-  phase:(id,joints=false)=>{
+  canPaint:()=>!!paintTool,
+  phase:(id,joints=false,next)=>{
     // Il nodo isolato appartiene alla fase in cui lo si è aperto.
     if(id!==spotPhase){spotPhase=id;openSpot()?.close()}
     // Bollini dei giunti solo sul mobile singolo e solo a passo aperto.
     const pins=joints&&!inKitchen()&&!p.family
-    if(!!flags.jointPins!==pins){flags.jointPins=pins;if(tab==='model'&&scene)modelView()}
+    if(!!flags.jointPins!==pins){flags.jointPins=pins;if(tab==='model'&&scene)keepDraft(modelView)}
     const tool=tab==='model'&&!p.family&&!p.builtin&&{interni:'bays',frontali:'shelves'}[id]
     if(tool)$('workspace').dataset.tool=tool
     else delete $('workspace').dataset.tool
+    setAim(id?next:null)
     if(tab!=='model')return
     if(m)syncBench()
     scene?.refreshOutline()
   }})
-const directApi={file:()=>p,resume:()=>selectQuote(),
+pill=aimPill(mode=>percorso.force(mode),$('aim'))
+dockPill($('aim'),$('cam'),$('options'),$('stage'))
+const directApi={file:()=>p,resume:()=>selectQuote(),settled:()=>{if(staleAim)tidyAim()},
   profile:(unit,o)=>hardware({dataset:{bay:o.bay,space:o.space,focusField:o.field}},unit.q),
   confirmSpot:(q,index,o)=>{sel='';bay=o.bay;setSpace(o.bay,o.space);return update(q)},
   opening:opts=>showOpening(opts),
@@ -2045,6 +2116,8 @@ function initScene(){
     })
     direct?.dispose()
     direct=directEditor($('host'),scene,directApi)
+    scene.aim(aim.mode,aim.keep)
+    scene.paint(paintTool)
   }catch(error){
     console.warn('Vista 3D semplificata',error)
   }

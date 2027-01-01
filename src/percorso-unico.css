@@ -245,3 +245,44 @@
 #percorso button.puLevel b{font-size:15px;font-weight:610;line-height:1.28}
 #percorso button.puLevel small{font-size:13.5px;font-weight:420;line-height:1.4;color:var(--sub);overflow-wrap:anywhere}
 .puOutside{align-self:center;padding:4px 10px;border-radius:999px;background:#fff4e6;color:#703507;font-size:13.5px;font-weight:560}
+/* Modo di puntamento: la pillola accanto ai comandi delle viste dice che cosa risponde al clic sul modello. */
+.aimPill{display:flex;align-items:stretch;gap:2px;padding:3px;border:1px solid var(--floatline);border-radius:12px;background:#fff;box-shadow:var(--lift);color:var(--ink);font-size:14px;white-space:nowrap;user-select:none}
+.aimPill[hidden],.aimPill [hidden]{display:none}
+#stage>.aimPill{position:absolute;z-index:1}
+.aimPick{position:relative;display:flex;align-items:center;gap:6px;min-height:34px;padding:0 8px 0 10px;border-radius:8px;font-weight:530}
+.aimPick svg{flex:none;color:var(--sub)}
+.aimPick b{font-weight:660;color:var(--on-active)}
+/* Il menu è un select nativo steso sull'etichetta: la pillola ne mostra il nome breve. */
+.aimPick select{position:absolute;inset:0;width:100%;height:100%;margin:0;border:0;opacity:0;cursor:pointer;font-size:16px}
+.aimPick:hover{background:var(--hover)}
+.aimPick:has(select:focus-visible){outline:2px solid var(--accento);outline-offset:-2px}
+.aimPill[data-forced] .aimPick{background:var(--active)}
+#app .aimPill button.aimAuto{min-height:34px;min-width:0;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--accento);font-size:14px;font-weight:560;letter-spacing:0;text-transform:none}
+#app .aimPill button.aimAuto:hover{background:var(--hover)}
+.aimAuto svg{display:none}
+.km-tools>.aimPill{margin-right:auto;padding:3px;gap:2px;align-items:stretch;flex-wrap:nowrap}
+/* Con l'elenco dei componenti aperto i clic sono suoi: la pillola si ritira. */
+#stage:has([data-components])>.aimPill,.km-view:has([data-components]) .aimPill{display:none}
+/* Il vano scelto resta segnato anche quando il modo «vani» è forzato fuori da Interni e Frontali. */
+#app[data-tab=model] #workspace #host[data-aim=vani] #targetBay{visibility:visible}
+@media(max-width:820px){
+  .aimPill{font-size:13px}
+  .aimPick{min-height:30px;padding:0 6px 0 8px;gap:4px}
+  #app .aimPill button.aimAuto{min-height:30px;padding:0 8px;font-size:13px}
+  .km-tools>.aimPill{margin-right:0}
+  /* Con un pezzo scelto la vista corta è tutta della sua barra e della sua quota. */
+  #stage:has(#selected:not(:empty))>.aimPill{display:none}
+}
+/* Telefono: «Clic: vani» e il ritorno all'automatico come icona. Il testo intero resta per i lettori di schermo. */
+@media(max-width:520px){
+  .aimWide{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .aimPill .aimAuto svg{display:block}
+  #app .aimPill button.aimAuto{width:30px;padding:0}
+  /* Sul banco l'angolo in basso a sinistra è l'unico che il modello lascia sempre libero. */
+  #stage>.aimPill{left:6px!important;top:auto!important;bottom:6px}
+}
+/* Schermi da 320: resta il solo nome del modo, così la riga dei comandi non va a capo. */
+@media(max-width:360px){
+  .aimLead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .aimPick>svg:first-child{display:none}
+}
