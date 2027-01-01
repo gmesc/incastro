@@ -14,6 +14,9 @@ import * as D from '../src/giunti-locali-ui.js'
 import * as P from '../src/segnali-giunti.js'
 import * as Z from '../src/sostituzione-giunti.js'
 import {editFile} from '../src/percorso-composizione.js'
+import {readKitchen,assemble} from '../src/cucina.js'
+import {makePattern} from '../src/modelli-modulari.js'
+import {sharePlan} from '../src/unione.js'
 const {setFastening,clampSummary}=S,{clampPlaces}=R,{jointChoices}=G,{clampNotes,jointItems,trialMany}=A,{setPattern,patternChoices}=U,{ruleText}=D
 
 const make=(raw,level='ess',mode='d8')=>{
@@ -268,4 +271,141 @@ test('Quanti connettori? · Annulla e Ripeti, base ed essenziali: i bollini scel
   assert.deepEqual([c.ui.manual,c.picking()],[null,true])
   now=ess
   assert.equal(c.picking(),false)
+})
+
+// Composizioni dei modelli del menu, separate e unite («fianco in comune»), con KV/MSV D8.
+const composed=(raw,level='ess')=>{
+  const file=readKitchen({...raw,fastening:'d8',...(level?{clamping:level}:{})})
+  return {file,m:assemble(file).model}
+}
+const joined=id=>{
+  const f=readKitchen(makePattern(id))
+  return sharePlan(f,{...assemble(f),file:f},{adjust:true}).file
+}
+// Due casse a cappello con fondo e cielo passanti, come nella libreria a pannelli condivisi.
+const box=(w,h,n=0)=>{
+  const q={...newProject(4),w,h,d:320,t:18,topFit:'cover',bottomFit:'cover'}
+  q.bays[0].n=n
+  return {type:'custom',q,space:0,rise:0}
+}
+const shelving=(...modules)=>({format:'incastro-cucina',version:2,sharedPanels:{fullTop:false},name:'Libreria',level:1440,modules})
+const numbers=m=>[count(m,'kv'),count(m,'msv'),m.tenons.length,m.connectors.missing.length]
+// I pannelli che chiudono le casse: fianchi, fondi, cieli e pannelli in comune.
+const shell=m=>m.parts.filter(o=>['side','top','bottom'].includes(o.role)||/^(RP|MP)\d+$/.test(o.id))
+const unheld=m=>{
+  const held=new Set(m.connectors.groups.flatMap(g=>g.members))
+  return shell(m).filter(o=>!held.has(o.id)).map(o=>o.id)
+}
+test('Essenziali · composizioni unite: ogni cassa è serrata anche contro il montante in comune',()=>{
+  for(const [id,expected,corners] of [['madia',[8,8,46,0],12],['tavola',[8,8,40,0],12],['bar',[8,8,40,0],12],['nicchia',[20,8,60,0],14]]){
+    const {file,m}=composed(joined(id))
+    assert.deepEqual(numbers(m),expected,id)
+    assert.deepEqual(unheld(m),[],id+' · nessun pannello di scocca senza connettori')
+    assert.equal(m.connectors.patternSkipped,undefined,id)
+    const refs=Object.values(m.connectors.clamping.refs)
+    assert.equal(refs.filter(r=>r.place==='corner').length,corners,id)
+    assert.ok(refs.filter(r=>r.place==='corner').every(r=>r.choice==='two'),id)
+    // Due spigoli allineati sullo stesso montante condividono gli MSV: mai due KV uno contro l'altro.
+    for(const g of m.connectors.groups)if(g.key==='msv')assert.ok(g.members.some(v=>/^MP\d+$/.test(v))&&g.members.length===3,id+' · '+g.members)
+    assert.ok(!clampNotes(m).some(t=>/nessun connettore|non entrano|non serrabil/.test(t)),id)
+    assert.equal(A.levelPreview(file,m,'ess').missing,0,id)
+    // I gruppi della scelta di più giunti leggono gli stessi spigoli.
+    assert.equal(jointItems(file,m).filter(q=>q.place==='corner').length,corners,id)
+  }
+  const madia=composed(joined('madia'))
+  assert.equal(A.clampWhere(madia.file,madia.m),'16 sugli spigoli di scocca')
+  assert.equal(A.startPreview(readKitchen({...joined('madia'),fastening:'domino'})).used,'8 KV · 8 MSV')
+  // La nicchia: il passante fra i due moduli sovrapposti è cielo dell'uno e fondo dell'altro. Dall'altra
+  // parte del montante non c'è uno spigolo: due KV per capo, nessun MSV.
+  const niche=composed(joined('nicchia')).m
+  const onPass=niche.connectors.groups.filter(g=>g.members.includes('RP1'))
+  assert.deepEqual([onPass.length,onPass.every(g=>g.key==='kv')],[4,true])
+  // Separati, i moduli restano com'erano: otto connettori per cassa.
+  assert.deepEqual(numbers(composed(readKitchen(makePattern('madia'))).m),[24,0,54,0])
+})
+test('Essenziali · fondo e cielo passanti: i fianchi e il montante in comune sono spigoli, e spezzano la luce',()=>{
+  const two=composed(shelving(box(600,700),box(600,700)))
+  assert.deepEqual(numbers(two.m).slice(0,2),[12,0])
+  assert.deepEqual(unheld(two.m),[])
+  assert.deepEqual(Object.values(two.m.connectors.clamping.refs).map(r=>r.place+'/'+r.choice),Array(6).fill('corner/two'))
+  assert.equal(A.clampWhere(two.file,two.m),'12 sugli spigoli di scocca')
+  assert.equal(A.startPreview(readKitchen({...shelving(box(600,700),box(600,700)),fastening:'domino'})).used,'12 KV')
+  // Tre casse: 2000 mm di passante, ma ogni montante in comune è già serrato e non resta luce aperta.
+  const three=composed(shelving(box(600,1400,1),box(800,1400,1),box(600,1400,1))).m
+  assert.deepEqual(unheld(three),[])
+  assert.equal(three.connectors.clamping.open,undefined)
+  assert.equal(Object.values(three.connectors.clamping.refs).filter(r=>r.place==='corner').length,8)
+})
+test('Essenziali · min, mid, max e il file senza livello sulle composizioni unite restano quelli di prima',()=>{
+  const before={madia:{'':[6,6,70,0],min:[8,0,62,0],mid:[8,6,62,0],max:[12,11,41,0]},nicchia:{'':[18,4,86,0],min:[8,0,78,0],mid:[10,4,78,0],max:[36,7,52,0]},
+    griglia:{'':[4,2,30,0],min:[8,0,22,0],mid:[8,2,22,0],max:[8,4,14,0]}}
+  for(const [id,rows] of Object.entries(before))for(const [level,row] of Object.entries(rows))
+    assert.deepEqual(numbers(composed(joined(id),level).m),row,id+' · '+(level||'senza livello'))
+})
+test('Essenziali · «Senza DOMINO»: due connettori per spigolo come dice la regola, e il testo dice il resto',()=>{
+  for(const [k,kv] of [[0,22],[1,18],[2,10]]){
+    const {file,m}=make({...newProject(k),method:'none'}),refs=m.connectors.clamping.refs
+    assert.equal(m.tenons.length,0)
+    const corners=jointChoices(file,m).filter(q=>refs[q.ref]?.place==='corner')
+    assert.equal(corners.length,4)
+    assert.ok(corners.every(q=>q.kits.length===2&&refs[q.ref].choice==='two'),newProject(k).name)
+    assert.equal(count(m,'kv'),kv,newProject(k).name)
+    // Gli stessi due per spigolo che dà la soluzione a mano «Due connettori agli estremi».
+    const t=trialMany(file,m,jointItems(file,m).filter(q=>q.place==='corner'),'two')
+    assert.equal(t.text,'nessun tassello + 8 KV → nessun tassello + 8 KV')
+    assert.match(R.clampHelp('ess',file),/Dove mancano i tasselli in legno ogni giunto interno e lo zoccolo prendono un connettore: se non entra resta l’avviso\.$/)
+    assert.ok(clampNotes(m).includes('Senza tasselli in legno nulla allinea i pannelli: ogni giunto interno prende un connettore.'))
+  }
+  // Sotto i 200 mm di contatto resta un connettore solo, come con i tasselli.
+  const low=make({...newProject(2),d:180,method:'none'}).m
+  assert.ok(Object.values(low.connectors.clamping.refs).filter(r=>r.place==='corner').every(r=>r.choice==='one'))
+  // Con i tasselli il testo e i numeri non cambiano.
+  assert.doesNotMatch(R.clampHelp('ess',make(newProject(0)).file),/Dove mancano/)
+  assert.deepEqual([0,1,2].map(k=>count(make(newProject(k)).m,'kv')),[8,10,8])
+  assert.deepEqual(clampNotes(make(newProject(0)).m),[])
+})
+test('Essenziali · spigoli a 45° o a denti: contati, detti, e la luce del pannello valutata lo stesso',()=>{
+  // Cielo a 45° sui due fianchi: lì un connettore non ha sede.
+  const mitre=make({...newProject(0),mitres:['C1:F1','C1:F2']})
+  assert.deepEqual(mitre.m.connectors.clamping.bare,[{edge:'C1',face:'F1',mitre:true},{edge:'C1',face:'F2',mitre:true}])
+  assert.equal(count(mitre.m,'kv'),4)
+  assert.ok(clampNotes(mitre.m).includes('C1 ↔ F1, C1 ↔ F2 · spigoli a 45° non serrabili: vanno incollati.'),clampNotes(mitre.m).join(' | '))
+  const row=A.levelPreview(mitre.file,mitre.m,'ess')
+  assert.deepEqual([row.kits,mitre.m.connectors.missing.length,row.missing],[4,0,2],'i due spigoli contano fra gli avvisi della riga')
+  assert.equal(A.startPreview(readProject({...newProject(0),mitres:['C1:F1','C1:F2'],fastening:'domino'})).missing,2)
+  assert.match(U.assemblyEditor(mitre.file,mitre.m,{manual:null,picked:new Set(),solution:'two'}),/<span class="puWarn">2 avvisi<\/span>.*spigoli a 45° non serrabili: vanno incollati\./s)
+  // Cielo a denti su una madia larga 1600: il divisorio spezza la luce del cielo come quella del fondo.
+  const finger=make({...newProject(1),details:[{id:'finger',target:'C1|F1',teeth:7},{id:'finger',target:'C1|F2',teeth:7}]})
+  assert.deepEqual(finger.m.connectors.clamping.bare.map(o=>[o.edge,o.face,o.mitre]),[['C1','F1',false],['C1','F2',false]])
+  const refs=finger.m.connectors.clamping.refs,spans=Object.keys(refs).filter(ref=>refs[ref].place==='span').sort()
+  assert.equal(spans.length,2)
+  assert.deepEqual(spans.map(ref=>ref.split('|')[1]).sort(),['B1','C1'],'lo stesso divisorio serrato a fondo e a cielo')
+  assert.equal(count(finger.m,'kv'),6)
+  assert.ok(clampNotes(finger.m).includes('C1 ↔ F1, C1 ↔ F2 · spigoli a denti o a vista non serrabili: vanno incollati.'))
+  // Un mobile con tutti gli spigoli serrabili non ha né nota né avvisi in più.
+  const plain=make(bench())
+  assert.equal(plain.m.connectors.clamping.bare,undefined)
+  assert.deepEqual([A.levelPreview(plain.file,plain.m,'ess').missing,clampNotes(plain.m)],[0,[]])
+})
+test('Essenziali · lo spigolo rimasto con un connettore solo e il pannello senza connettori si dicono nel passo',()=>{
+  // Madia bassa con i fianchi a terra: sul fondo, a sinistra, due connettori non hanno accesso.
+  const q={...newProject(1),w:2400,h:400,d:560,base:80,floorSides:true,back:0,bays:[4,1,3,1].map(n=>({n,doors:0,levels:[]}))}
+  const {file,m}=make(q)
+  assert.deepEqual(Object.keys(m.connectors.patternSkipped),['B1|F1'])
+  assert.equal(jointChoices(file,m).find(o=>o.ref==='B1|F1').kits.length,1)
+  assert.equal(m.connectors.missing.length,0)
+  assert.deepEqual(A.clampGaps(m),{bare:[],reduced:['B1 ↔ F1'],loose:[]})
+  assert.ok(clampNotes(m).includes('B1 ↔ F1 · due connettori non entrano: ne resta uno al centro.'))
+  assert.equal(A.levelPreview(file,m,'ess').missing,1)
+  assert.equal(A.clampReport(file,m).missing,1)
+  // Vale per ogni base: anche «Solo spigoli» lì ne mette uno solo.
+  const min=make(q,'min')
+  assert.equal(A.levelPreview(min.file,min.m,'min').missing,1)
+  // Un pannello di scocca senza nessun connettore, non spiegato da un avviso o da una scelta, si nomina.
+  const b=make(bench()),bare={...b.m,connectors:{...b.m.connectors,groups:b.m.connectors.groups.filter(g=>!g.members.includes('C1'))}}
+  assert.deepEqual(A.clampGaps(bare).loose,['C1'])
+  assert.ok(clampNotes(bare).includes('C1 · nessun connettore: resta sui soli tasselli.'))
+  assert.equal(A.clampReport(b.file,bare).missing,1)
+  const chosen={...bare,connectors:{...bare.connectors,fastenerOverrides:{'C1|F1':'domino'}}}
+  assert.deepEqual(A.clampGaps(chosen).loose,[],'una scelta a mano non è una mancanza della regola')
 })
