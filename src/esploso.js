@@ -18,6 +18,7 @@ export function explodedOffsets(m,p){
       door:[0,0,3.6],drawerFace:[0,0,5.5],drawerInner:[0,0,4.2],drawerBack:[0,0,2.5],drawerBottom:[0,-.65,3.3],
       drawerSide:[id.startsWith('CS')?-.85:.85,0,3.3],back:[0,0,-1.45],base:[0,-2,o.kind==='P'?id==='Z1'?1:-1:0],
       lid:[0,1.8,0],wall:[0,0,sz],apron:[0,.12,sz],foot:[sx,-1,0],
+      rearDivider:[0,.32,-2.6],rearShelf:[0,(y/height-.5)*spread/(height*.003+1)/120,-3.8],
       leg:[sx*(o.kind==='V'?1:.56),-.45,o.kind==='F'?sz:0],
       tabletop:[0,1.6,0]
     }[o.role]||[0,0,0]

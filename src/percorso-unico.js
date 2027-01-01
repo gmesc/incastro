@@ -41,6 +41,7 @@ import {plinthDefaults,plinthDimensions,railCount} from './rinforzi.js'
 import {moduleCode} from './cucina.js'
 export {supportOf,changeSupport}
 import {conflictItems,groupConflicts} from './conflitti-giunti.js'
+import {rearRow,rearTag,rearBays,rearShelves,rearBaysValue,rearShelvesValue,rearCommand,settleRearFile,rearWords} from './retro-ui.js'
 
 const copy=structuredClone
 const mm=v=>fmt(v)+' mm'
@@ -91,6 +92,7 @@ export function phaseOfPart(o,q){
   if(!o||q.family||q.builtin)return null
   return {side:['scocca','material'],top:['scocca','case'],bottom:['scocca','case'],back:['scocca','smart'],base:['scocca','plinth'],
     divider:['interni',q.rows?'columns':'bays'],shelf:['interni',q.rows?'bands':'shelves'],partition:['interni','separatori'],
+    rearDivider:['interni','retroVani'],rearShelf:['interni','retroRipiani'],
     door:['frontali',q.sliding?'sliding':'hardware']}[o.drawer?'door':o.role]||null
 }
 const materialName=q=>mats[q.mat][0]
@@ -130,7 +132,7 @@ export const phases=[
     step('case','Cielo e fondo',{when:box,value:q=>'Cielo '+fitName(q.topFit,'sopra')+' · fondo '+fitName(q.floorSides?'between':q.bottomFit,'sotto')}),
     step('fondo','Fondo',{when:q=>isCradle(q.builtin),value:q=>fitName(q.floorSides?'between':q.bottomFit,'sotto'),
       html:({q})=>grid(select('bottomFit','Fondo',q.floorSides?'between':q.bottomFit,[['between','Tra i fianchi'],['cover','Sotto i fianchi']],q.floorSides),1)}),
-    step('smart','Schiena',{when:box,value:q=>backCaption(q),html:s=>renderDecision({...s,step:'smart'})+(s.q.smartBack?'<div class="puMap">'+backMap(s.q,s.groupIndex)+'</div>'+(s.pending?'':backResult(s.q,s.m)):'')}),
+    step('smart','Schiena',{when:box,value:q=>backCaption(q)+rearTag(q),html:s=>renderDecision({...s,step:'smart'})+(s.q.smartBack?'<div class="puMap">'+backMap(s.q,s.groupIndex)+'</div>'+(s.pending?'':backResult(s.q,s.m)):'')+rearRow(s.q)}),
     step('plinth',q=>q.floorSides?'Traverse tra i fianchi':'Telaio dello zoccolo',{when:plinthStep,value:q=>railCount(q)+' · '+(q.floorSides?'':'altezza ')+mm(q.base)}),
     step('cover','Coprizoccolo',{whole:true,when:coverStep,
       value:(q,m,s)=>coverNames[s.file.cover?.mode||'none'],
@@ -149,6 +151,8 @@ export const phases=[
     step('columns','Vani per fila',{when:q=>inner(q)&&!!q.rows,value:q=>q.rows.bands.map(b=>b.count).join(' / ')+' dal basso'}),
     step('separatori','Separatori dentro il vano',{when:inner,value:(q,m)=>(n=>n?formatCount(n,'separatore','separatori'):'Nessun separatore')(m.parts.filter(o=>o.role==='partition').length),
       html:({q,m,bay})=>(q.bays.length>1?grid(select('pickBay','Vano',bay,q.bays.map((_,i)=>[i,bayTitle(q,i)]))):'')+insideList(q,m,bay)}),
+    step('retroVani','Vani sul retro',{when:q=>inner(q)&&!!q.rearSide,value:rearBaysValue,html:({q})=>rearBays(q)}),
+    step('retroRipiani','Ripiani sul retro',{when:q=>inner(q)&&!!q.rearSide,value:rearShelvesValue,html:({q})=>rearShelves(q)}),
     step('carichi','Portata dei ripiani',{when:q=>!q.family,value:q=>fmt(q.load.kg)+' kg per ripiano',html:({q,combined})=>loadEditor(q,combined)}),
   ]},
   {id:'frontali',name:'Frontali',symbol:'doors',aim:'vani',steps:[
@@ -187,6 +191,7 @@ export const phases=[
 const words={controlli:'da risolvere da verificare avvisi problemi conflitti',fronte:'tinta colore fuga ante',moduli:'aggiungi duplica elimina riordina modulo base pensile colonna',tipoModulo:'base pensile colonna forno lavello',posizione:'spostare alzare sovrapporre quota posa terra fila retro',cover:'fascia zoccolo comune coprizoccolo scasso fianchi a terra',tops:'PT1 top isola penisola sbalzo',cutouts:'lavello piano cottura rubinetto passacavi',unione:'fianco in comune una cassa sola fondere fusione condividere pannelli integra sospensione separare',sizes:'dimensioni ingombro esterne',appoggio:'zoccolo base ruote piedini sospeso pensile fianchi a terra traverse coprizoccolo',case:'cielo fondo coperchio montaggio',smart:'schiena retro cava scanalatura',plinth:'zoccolo traverse traversi di rinforzo rientro fianchi a terra fissaggio',
   bays:'divisorio colonne larghezza',shelves:'mensola quota',bands:'mensola quota fila',separatori:'separatore verticale interni',carichi:'peso flessione carico',faces:'ante cassetti fuga posa scorrevoli',
   hardware:'anta cassetti cerniere guide ferramenta frontali',handles:'maniglia pomolo presa fresata gola',apertura:'push tip-on',joints:'domino tasselli serraggio',coste:'coste 45 gradi',accessori:'passacavi asta code di rondine denti',material:'legno essenza vena colore spessore scocca listino multistrato betulla'}
+Object.assign(words,rearWords)
 const homes=Object.fromEntries(phases.flatMap(p=>p.steps.map(s=>[s.id,p.id])))
 // Modo di puntamento: che cosa risponde al puntatore sul modello.
 //   misure  superfici con la loro quota          vani   vani e spazi, nessuna superficie
@@ -495,6 +500,8 @@ export function percorsoUnico(api){
     const missing=checkBackDraft(q)||(backPass(q)?.excess&&!q.backEnd?'Scegli come finire le estremità dei DOMINO sul retro.':'')
     if(missing){pending=file;base=api.state().file;error=missing;errorStep='smart';open.get('scocca').add('smart');if(phase!=='scocca')phase='scocca';render();return false}
     let done
+    // Una schiena spostata o cambiata può togliere lo spazio ai vani sul retro: escono in questa stessa conferma.
+    const lost=settleRearFile(api.state().file,file)
     try{
       if(!file.modules)validate(file)
       own=true
@@ -502,8 +509,14 @@ export function percorsoUnico(api){
     }catch(e){error=e.message;errorStep=id;render();return false}
     finally{own=false}
     pending=null;error='';arrived=null
+    if(lost&&done!==false)arrived={step:id||'smart',text:lost}
     if(done===false){error='Modifica non applicata.';errorStep=id}
     render()
+    // La frase dei vani tolti resta in vista in testa alla sezione ed è annunciata come stato.
+    if(arrived){
+      const box=body.querySelector('#pu-alert-'+arrived.step)
+      if(box&&!box.hidden){box.setAttribute('role','status');box.scrollIntoView({block:'nearest'})}
+    }
     return done!==false
   }
   const options=()=>{const {ctx,bay}=api.state();return {ctx,cut,articles:api.articles,bay,space:Math.max(0,api.space()),mode:modeOf()}}
@@ -650,6 +663,11 @@ export function percorsoUnico(api){
         return
       }
       case 'revertFix':fix='';return api.undo()
+      // Vani sul retro: ogni comando è una decisione; la scelta del vano da mostrare non tocca il progetto.
+      case 'rear':{
+        const o=rearCommand(v)
+        return o?commit(draftOf(o.key,o.value),o.step):render()
+      }
       case 'cancelDraft':pending=null;error='';return render()
     }
   }

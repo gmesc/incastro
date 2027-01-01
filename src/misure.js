@@ -8,6 +8,8 @@ export const reaction=(piece,load)=>(load.kg+massOf(piece,load))*gravity/2
 // Una voce assente (o null) eredita il carico generale. Un carico zero
 // è esplicito e lascia solo il peso proprio. Gli indici seguono il vano.
 export function shelfLoad(p,id){
+  // I ripiani sul retro (RT…) non hanno un carico proprio: vale quello generale.
+  if(id.startsWith('RT'))return p.load
   const [bay,index]=id.slice(1).split('.').map(v=>Number(v)-1)
   const kg=(p.rows||p.bays[bay]).loads?.[index]
   return kg==null?p.load:{...p.load,kg}

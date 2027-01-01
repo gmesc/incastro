@@ -6,7 +6,7 @@ import {fmt,round} from './misure.js'
 export function edging(part,f){
   if(!f?.ka)return
   const face=['door','drawerFace','front'].includes(part.role)
-  if(!face&&!['side','divider','shelf','top','bottom','apron','tabletop','wall','lid'].includes(part.role))return
+  if(!face&&!['side','divider','shelf','rearDivider','rearShelf','top','bottom','apron','tabletop','wall','lid'].includes(part.role))return
   const front=f.band==='front'
   if(f.band==='fronts'&&!face||front&&face)return
   if(front&&part.kind&&!['H','V','T'].includes(part.kind))return
@@ -18,7 +18,8 @@ export function edging(part,f){
   if(!(a>0&&b>0))return {error:'Spessore del bordo eccessivo per la misura del pezzo.'}
   // Sul perimetro si applicano prima i lati di lunghezza B, poi i due di lunghezza A.
   const length=round(front?(alongA?b:a):2*(part.a+b))
-  const name=front?'Costa anteriore':'Perimetro'
+  // Dietro la schiena la costa a vista è quella posteriore.
+  const name=front?(['rearDivider','rearShelf'].includes(part.role)?'Costa sul retro':'Costa anteriore'):'Perimetro'
   return {a,b,length,edges:front?1:4,thickness:s,name,label:name+' · '+fmt(length/1000)+' m · bordo '+fmt(f.bandHeight)+' × '+fmt(s)+' mm'}
 }
 export function applyBands(parts,f){

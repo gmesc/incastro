@@ -22,6 +22,10 @@ export function stateText(list){
 }
 export const pairName=c=>c.kind==='stack'?moduleCode(c.b)+' sopra '+moduleCode(c.a):moduleCode(c.a)+' | '+moduleCode(c.b)
 const listed=codes=>codes.length>1?codes.slice(0,-1).join(', ')+' e '+codes.at(-1):codes[0]
+// Primo giro dei vani sul retro: i pezzi dietro la schiena non passano per
+// l'unione. Il modulo resta separato finché il suo retro non torna vuoto.
+const rearHurdle=(units,c)=>[c.a,c.b].some(i=>units[i]?.q.rearSide)?
+  [hurdle('rearSide','no','un modulo ha vani sul retro (tornano vuoti da Scocca › Schiena)')]:[]
 
 // Una riga per ogni coppia a contatto, con lo stato delle due unioni.
 // Dove la diagnosi non trova ostacoli una prova a secco dell'unione dice se
@@ -33,10 +37,10 @@ export function pairs(file){
   if(known.has(key))return known.get(key)
   const units=modulePositions(file,isWall)
   const list=contacts(file).map(c=>{
-    const upper=units[c.b]
-    let fuse=c.kind==='side'?reasons(units[c.a],units[c.b]):[hurdle('stack','no','sono uno sopra l’altro')]
+    const upper=units[c.b],rear=rearHurdle(units,c)
+    let fuse=rear.length?rear:c.kind==='side'?reasons(units[c.a],units[c.b]):[hurdle('stack','no','sono uno sopra l’altro')]
     if(!fuse.length)try{fuseModules(file,c.a,c.b)}catch(e){fuse=[hurdle('build','manual',said(e))]}
-    return {...c,share:c.obstacles,fuse,integrate:c.kind==='stack'&&upper.wall?supportedWall(units,upper):null}
+    return {...c,share:[...rear,...c.obstacles],fuse,integrate:c.kind==='stack'&&upper.wall?supportedWall(units,upper):null}
   })
   if(list.length&&list.every(c=>!c.share.length))try{joinStructure(file)}catch(e){
     // L'ostacolo va alle coppie che il motivo nomina; se non ne nomina, a tutte.
@@ -170,7 +174,8 @@ export function sharePlan(file,ctx,{adjust=true,ref=-1}={}){
     used.push(from)
   }
   const refs=listed(used.map(moduleCode))
-  const left=contacts(start).filter(c=>c.obstacles.length)
+  const placed=modulePositions(start,isWall)
+  const left=contacts(start).map(c=>({...c,obstacles:[...rearHurdle(placed,c),...c.obstacles]})).filter(c=>c.obstacles.length)
   if(left.length)throw Error(left.map(c=>pairName(c)+' '+stateText(c.obstacles)).join('. ')+'. Il fianco in comune vale per tutti i contatti insieme.')
   let plan
   try{plan=joinStructure(start,adjust)}
@@ -185,7 +190,7 @@ export function sharePlan(file,ctx,{adjust=true,ref=-1}={}){
 // prima ciò che lo distingue dal riferimento.
 export function fusePlan(file,ctx,i,j,{ref=-1}={}){
   const a=Math.min(i,j),b=Math.max(i,j),pair={a,b,kind:'side'}
-  const check=f=>{const units=modulePositions(f,isWall);return units[a]&&units[b]&&a!==b?reasons(units[a],units[b]):[hurdle('contact','no','scegli due moduli')]}
+  const check=f=>{const units=modulePositions(f,isWall);return units[a]&&units[b]&&a!==b?[...rearHurdle(units,pair),...reasons(units[a],units[b])]:[hurdle('contact','no','scegli due moduli')]}
   const first=check(file),keys=fixKeys(first)
   let start=file
   if(ref>=0&&keys.length)start=uniformed(file,ref,[ref===a?b:a],keys,ctx)

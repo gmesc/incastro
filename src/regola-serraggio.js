@@ -39,12 +39,16 @@ export function pickFastening(file,value){
 }
 export const plinthPair=({a,b})=>a.role==='base'||b.role==='base'
 const shell=new Set(['top','bottom']),upright=new Set(['divider','partition'])
+// Il divisorio dei vani sul retro va dal fondo al cielo come quello frontale.
+upright.add('rearDivider')
 function placeOf({a,b},tie){
   if(plinthPair({a,b}))return 'plinth'
   const is=(one,other)=>one(a.role)&&other(b.role)||one(b.role)&&other(a.role)
   if(is(r=>shell.has(r),r=>r==='side'))return 'corner'
   if(is(r=>shell.has(r),r=>upright.has(r)))return 'divider'
   if(a.role==='shelf'||b.role==='shelf')return tie?'tie':'shelf'
+  // Un ripiano sul retro non fa da tirante: quello resta scelto fra i frontali.
+  if(a.role==='rearShelf'||b.role==='rearShelf')return 'shelf'
   return 'other'
 }
 // Il ripiano più vicino a metà della luce fra fondo e cielo, uno per fianco.
@@ -95,7 +99,7 @@ export function clampLayouts(file,m,base,across,loose=null){
     // Sullo zoccolo un solo serraggio: se il contatto non lo ospita restano i tasselli.
     if(place==='plinth'&&choice==='one'&&!kit&&j)choice='wood'
     // Al posto dei due tasselli estremi, mai meno di quelli chiesti dal carico.
-    const between=j&&Math.max(1,j.marks.length-2,pair.a.role==='shelf'?j.byLoad:0)
+    const between=j&&Math.max(1,j.marks.length-2,['shelf','rearShelf'].includes(pair.a.role)?j.byLoad:0)
     const span=j&&(j.marks.length>1?j.marks.at(-1)-j.marks[0]:pair.c.length-2*Math.min(50,pair.c.length/4))
     // Senza fila di tasselli («Senza DOMINO») non c'è un estremo da sostituire.
     if(choice==='two'&&(!kit||!j||pair.c.length<clampRule.twoFrom||span/(between+1)<j.pitchMin||

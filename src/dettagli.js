@@ -123,7 +123,7 @@ export function readDetails(list){
 }
 export function targets(m,s){
   const type=entries[s.id].target
-  const list=m.parts.filter(o=>!o.detailPart&&!o.bevel)
+  const list=m.parts.filter(o=>!o.detailPart&&!o.bevel&&o.role!=='rearDivider'&&o.role!=='rearShelf')
   const faces=list.filter(o=>['door','drawerFace'].includes(o.role)&&!o.drive)
   if(type==='pair'||type==='corner'&&['both','low'].includes(s.angle)){
     return faces.flatMap(a=>faces.filter(b=>a.role==='door'&&b.role==='door'&&!a.slide&&!b.slide&&b.xyz[0]>a.xyz[0]&&

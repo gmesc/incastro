@@ -134,7 +134,7 @@ export function assemblyView(p,m,parts,links=[],kits=[]){
   const panels=m.parts.filter(o=>{
     if(base)return o.role==='base'||o.role==='side'&&floorSides(p)
     if(o.drawer)return o.role==='drawerFace'&&parts.includes(o.id)
-    if(['cleat','door','back'].includes(o.role))return parts.includes(o.id)
+    if(['cleat','door','back','rearDivider','rearShelf'].includes(o.role))return parts.includes(o.id)
     return o.role!=='base'||o.id==='Z1'
   })
   const priority=q=>q.role==='back'?-1:q.role==='door'?2:parts.includes(q.id)?1:0

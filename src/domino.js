@@ -136,7 +136,7 @@ function proposal(p,parts,connections,groove,D,auto){
   if(!auto&&!selected)return empty('Il '+sizesFor(cfg).find(o=>o.key===cfg.size).label+' non rispetta i limiti di spessore e affondo su '+fmt(p.t)+' mm. Prova il dimensionamento automatico.')
   const relief=playOf(cfg)
   const rows=connections.map(c=>{
-    const a=parts.get(c.edge),face=parts.get(c.face),shelf=a.role==='shelf'
+    const a=parts.get(c.edge),face=parts.get(c.face),shelf=a.role==='shelf'||a.role==='rearShelf'
     const local=a.t===p.t&&face.t===p.t?possible:availableProfiles(p,a.t,face.t)
     const load=shelf?shelfLoad(p,a.id):null,kg=load?.kg??null
     const mass=shelf?massOf(a,load):null

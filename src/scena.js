@@ -25,6 +25,7 @@ import {movement,travelBox,fittingFrame} from './movimento3d.js'
 import {putConnectors,kitDetail} from './kit3d.js'
 import {explodedOffsets,betweenPanels} from './esploso.js'
 import {mountMeshes,wallMarkers} from './sospensione3d.js'
+import {rearHit,rearCorners} from './retro.js'
 
 const V=T.Vector3,clamp=(a,l,h)=>Math.max(l,Math.min(h,a))
 // Cursore a secchiello del modo «colore»; `copy` dove l'immagine non è ammessa.
@@ -531,6 +532,8 @@ export function scene3D(host,pick,onOrbit,onMove,handles){
   }
   // Contorno sullo schermo del vano indicato da `bayHit`.
   function bayCorners(at){
+    // Un vano del retro: la sua bocca sul piano posteriore della cassa.
+    if(at?.rear!=null)return rearCorners(m,at.rear).map(v=>project(new V(...v)).join(',')).join(' ')
     if(!at||typeof at!=='object'||at.space==null)return ''
     const o=at.front&&m.parts.find(a=>a.id===at.front)
     const matrix=o&&flags.aperture?animation?.transforms.get(o.id):null
@@ -565,7 +568,8 @@ export function scene3D(host,pick,onOrbit,onMove,handles){
       const paint=faceOf(results[0])
       return paint?{paint}:''
     }
-    if(mode==='vani')return bayHit(results,space,face)
+    // Negli Interni, a modello ruotato, risponde anche il vano del retro.
+    if(mode==='vani')return aimKeep==='interni'&&rearHit(m,ray.ray)||bayHit(results,space,face)
     // Solo vista: in composizione il pezzo dice quale modulo scegliere.
     if(mode==='vista')return m.combined&&results.find(a=>a.object.userData.part)?.object.name||''
     if(mode==='misure')return partHit(results,space,face)

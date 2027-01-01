@@ -71,6 +71,8 @@ import {chooseBack} from './configuratore.js'
 import {landscapeTools} from './finestre-percorso.js'
 import {measureList,depthBudget} from './ingombri.js'
 import {setBackMode,dominoMode} from './schiena.js'
+import {settleRear,rearGroups,isRear} from './retro.js'
+import {chooseRearBay} from './retro-ui.js'
 import {frontLinks} from './riferimenti-pezzi.js'
 import {mixedExample,changeHand} from './scelta-spazi.js'
 import {handText,hinged,zoneAt} from './spazi.js'
@@ -195,6 +197,9 @@ function autosave(){
   storeOK=keepProject(key,p)
 }
 function update(next,reset=false){
+  // Fuori dal percorso (che lo fa prima di arrivare qui e lo dice nella sua sezione): se la schiena
+  // non lascia più spazio, i vani sul retro escono in questo stesso passaggio.
+  const lost=reset||!next?.rearSide?'':settleRear(p,next)
   try{next=validate(next)}catch(e){notify(e.message);fields();return false}
   $('toast').hidden=true
   if(reset){kitchenSelected=!!next.builtin;setSpace(0,-1)}
@@ -213,6 +218,7 @@ function update(next,reset=false){
   recalc()
   if(reset){percorso?.start();cam('iso')}
   if(changed)notify('Giunti e cave ricalcolati senza le precedenti correzioni locali.')
+  if(lost)notify(lost)
   return true
 }
 function undo(redo){
@@ -360,6 +366,8 @@ function pickModel(hit,key){
   if(direct?.items?.pick(hit))return
   if(hit?.accessory)return direct?.items.accessory(measureContext(),hit)
   if(hit?.space!=null)return aimMode()==='vani'?pickVano(hit.bay,hit.space):pickBay(hit.bay,hit.space)
+  // Un vano del retro, toccato a modello ruotato: si apre nella sua sezione.
+  if(hit?.rear!=null){chooseRearBay(hit.rear);return percorso?.go('interni','retroRipiani')}
   if(hit?.kit)return p.family?actions.kitView({dataset:{kit:hit.kit,component:hit.id}}):actions.editJoints({dataset:hit})
   if(hit?.article)return inspectMount(hit.article,hit.group)
   if(flags.install)return
@@ -679,6 +687,8 @@ function change(field,value,preview=false){
   if(!update(next)&&field==='backMode'&&value==='groove'&&tab==='model')navigate('groove')
 }
 const groups={track:'Piste scorrevoli',side:'Fianchi',cap:'Cielo e fondo',divider:'Divisori',partition:'Separatori interni',shelf:'Ripiani',door:'Ante',drawer:'Cassetti',back:'Schiena',base:'Zoccolo',cleat:'Sospensione',wall:'Fronte e retro',lid:'Coperchio',leg:'Gambe',foot:'Pattini',apron:'Fasce',tabletop:'Piano del tavolo'}
+// I pezzi dei vani sul retro hanno i loro due gruppi, in coda all'elenco.
+Object.assign(groups,rearGroups)
 const roleOf=o=>o.drawer?'drawer':['top','bottom'].includes(o.role)?'cap':o.role
 function thumb(k){
   const box=(x,y,w,h,q)=>'<g transform="translate('+x+' '+y+')" stroke="#333" stroke-width=".8" stroke-linejoin="round"><path d="M0 0l'+q+' '+(-q*.55)+'h'+w+'l-'+q+' '+(q*.55)+'z" fill="#fff"/><path d="M0 0v'+h+'h'+w+'v-'+h+'Z" fill="#eee"/><path d="M'+w+' 0l'+q+' '+(-q*.55)+'v'+h+'l-'+q+' '+(q*.55)+'Z" fill="#ccc"/></g>'
@@ -703,6 +713,8 @@ function components(){
   el.querySelector('.tree').scrollTop=top
 }
 function phaseOf(o){
+  // Un pezzo dei vani sul retro porta alla sua sezione di Interni.
+  if(tab==='model'&&isRear(o))return 'data-fase="interni" data-passo="'+(o.role==='rearShelf'?'retroRipiani':'retroVani')+'"'
   const [phase,step]=tab!=='model'?[]:({side:['scocca','material'],top:['scocca','case'],bottom:['scocca','case'],back:['scocca','smart'],base:['scocca','plinth'],
     divider:['interni',p.rows?'columns':'bays'],shelf:['interni',p.rows?'bands':'shelves'],partition:['interni','separatori'],door:['frontali',p.sliding?'sliding':'hardware']})[o.drawer?'door':o.role]||[]
   return phase&&!p.family&&!p.builtin?'data-fase="'+phase+'" data-passo="'+step+'"':''

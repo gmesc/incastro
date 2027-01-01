@@ -33,7 +33,7 @@ function projection(o,axis,c,draw){
 }
 function front(p,m,s,bay,part,mode,doors){
   const W=p.w*s,H=p.h*s
-  const panels=m.parts.filter(q=>!q.drawer&&!['door','back','cleat'].includes(q.role)&&(q.role!=='base'||q.id==='Z1')&&
+  const panels=m.parts.filter(q=>!q.drawer&&!['door','back','cleat','rearDivider','rearShelf'].includes(q.role)&&(q.role!=='base'||q.id==='Z1')&&
       (p.family!=='volume'||intersects(q,2,-p.d/2)))
     .sort((a,b)=>a.xyz[2]-b.xyz[2])
     .map(o=>projection(o,2,o.xyz[2]+o.size[2]/2,([x,y])=>[x*s,H-y*s])).join('')
