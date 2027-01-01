@@ -2,7 +2,8 @@ import {catalog,sequences,savePattern,validPattern,patternWords} from './catalog
 import {patternLabel} from './catalogo-schemi-ui.js'
 import {round,fmt} from './misure.js'
 import {references} from './giunti-pannelli.js'
-import {asRow,fixingTypes,maxFixings,chooseFastener,jointChoices,woodOf} from './giunti-locali.js'
+import {asRow,fixingTypes,maxFixings,chooseFastener,jointChoices,woodOf,swapLayout,countText} from './giunti-locali.js'
+import {wayOf,woodBase,wayGroup,effect,loadOf,jointCount,sumCounts} from './sostituzione-giunti.js'
 import {solid,woodQuotas,woodRange,conflictItems,proposals,tints} from './conflitti-giunti.js'
 import {evidenceText} from './avvisi-giunti.js'
 import {button,join,row} from './strumenti-ui.js'
@@ -31,8 +32,21 @@ export function positionEditor(form,api,ctx,q,view,fittings,finish){
   let saved=[]
   try{saved=catalog()}catch{}
   const savedOptions=()=>join(saved,(s,i)=>'<option value="saved-'+i+'">'+esc(patternLabel(s))+'</option>')
-  let layout=stored[0]?.layout||''
-  const standard=()=>!layout||['near','replace'].includes(layout)||presets.includes(layout)
+  // way · il connettore prende il posto di un tassello («swap») o gli sta accanto («add»).
+  // seq · la sequenza D/S, che ridisegna tutta la fila. near · accanto, ma vicino a un tassello.
+  // kept · una sostituzione già salvata resta com'è finché non la si tocca.
+  const first=stored[0]?.layout||''
+  let seq=first&&!['near','replace'].includes(first)?first:'',near=first==='near',kept=first==='replace'
+  // I tasselli che ogni giunto ha senza connettori: da lì si sostituisce.
+  const bases=new Map()
+  const baseOf=t=>(bases.has(t.ref)||bases.set(t.ref,woodBase(api.preview,ctx.file,t)),bases.get(t.ref))
+  const canSwap=baseOf(q)>0||first==='replace'||!!seq
+  let way=wayOf(q)||(list.length||!canSwap?'add':'swap')
+  const auto=()=>list.every(o=>o.at===null)
+  // Due connettori senza quota prendono il posto dei tasselli agli estremi,
+  // come nella regola di serraggio: il numero dei tasselli dipende dal giunto.
+  const layoutFor=t=>way==='add'?near?'near':'':seq||(kept&&t===q?'replace':swapLayout(list.length,list.length===2&&auto()?baseOf(t):0))
+  const standard=()=>!seq||presets.includes(seq)
   const defaultKey=()=>list[selected]?.key||failed||(types.includes(general)?general:'')||types.find(k=>!panel.parentElement.querySelector('[data-kind="'+k+'"]')?.disabled)||'cam34'
   let selected=0,coords=[],projection,drag,ready
   const get=s=>panel.querySelector(s)
@@ -47,66 +61,76 @@ export function positionEditor(form,api,ctx,q,view,fittings,finish){
   hint.textContent='Trascina numeri e tasselli (D) lungo la linea. Trascina lo sfondo per ruotare.'
   form.classList.add('spacing-mode')
   panel.hidden=false
+  // Si apre dall'inizio e con il giunto in vista: la scelta a due voci è la prima cosa da leggere.
+  panel.parentElement.scrollTop=0
+  form.querySelector('.ix-stage')?.scrollIntoView({block:'nearest'})
   // Stesso nome della riga in Avvisi: il pezzo per esteso, poi la sigla.
   const named=id=>((ctx.model.parts.find(o=>o.id===id)?.name||'')+' '+id).trim()
   panel.innerHTML='<h3>'+esc(named(q.edge)+' ↔ '+named(q.face))+'</h3><p>Tratto di contatto · '+fmt(length)+' mm · quote '+origin+'</p>'+
     row(button('frame','Inquadra giunto'))+'<div data-proposals aria-live="polite"></div>'+
-    '<label>Disposizione<select name="layout"><option value="">Automatico · mantieni i DOMINO</option><option value="near">Aggiungi accanto ai DOMINO</option>'+
-    '<option value="replace">Sostituisci i DOMINO più vicini</option>'+
+    wayGroup('fixWay',way,canSwap,'<label class="ix-check" data-near><input type="checkbox" name="fixNear"><span>Vicino a un tassello</span></label>')+
+    '<label>Sequenza lungo il giunto<select name="layout"><option value="">Nessuna</option>'+
     join(presets,s=>'<option value="'+s+'">'+patternWords(s)+'</option>')+
     '<optgroup label="Le mie sequenze">'+savedOptions()+'</optgroup><option value="custom">Sequenza personalizzata…</option></select></label>'+
     '<label data-custom-row>Sequenza · D per un tassello, S per un serraggio<input name="sequence" maxlength="63" placeholder="D / S / D / S / D"></label>'+
     '<details data-store-pattern><summary>Salva la sequenza con nome</summary><label>Nome<input name="patternName" maxlength="48" placeholder="Es. Ripiani lunghi"></label>'+
     row(button('save-layout','Salva sequenza'))+'<p role="status">Salva la sequenza senza quote fisse. La ritrovi anche in Sequenza personalizzata.</p></details>'+
-    '<div class="spacing-head"><b data-count></b>'+button('add-fix','+ Aggiungi','primary')+'</div>'+
+    '<div class="spacing-head"><b data-count></b>'+button('add-fix','+ Connettore','primary')+'</div>'+
+    '<p data-effect role="status"></p><div data-effect-notes></div>'+
     '<div data-lines></div>'+row(button('spread-fix','Quote automatiche'))+
     '<p data-pair></p>'+
     '<div class="spacing-head"><b>Tasselli in legno</b>'+button('wood-auto','Usa regola del progetto')+'</div>'+
     '<div data-wood-lines></div><p data-wood role="status"></p>'+
     (targets.length?'<details data-batch><summary>Applica anche ad altri giunti <span></span></summary>'+
-    '<p>Stessi tipi e quote manuali, comprese quelle dei tasselli. Le quote automatiche si adattano a ogni giunto. Le scelte precedenti verranno sostituite.</p><div>'+
+    '<p>Stessi tipi e quote manuali, comprese quelle dei tasselli. Le quote automatiche si adattano a ogni giunto, e con «Sostituisci» ognuno cede i suoi tasselli. Le scelte precedenti verranno sostituite.</p><p data-batch-effect role="status"></p><div>'+
     join(targets,(t,i)=>'<label><input type="checkbox" name="copyTo" value="'+i+'">'+esc(t.edge+' ↔ '+t.face+' · '+fmt(t.c.length)+' mm'+(t.custom?' · personalizzato':''))+'</label>')+'</div></details>':'')+
     '<p data-warning role="alert"></p>'+
     row(button('cancel-row','Annulla')+button('apply-row','Applica','primary'))+
-    '<p>La quota indica il centro del foro o del tassello. Lascia vuoto un fissaggio per il calcolo automatico. Le modifiche vengono salvate con Applica.</p>'
+    '<p>La quota indica il centro del foro o del tassello. Lascia vuota la quota di un connettore per il calcolo automatico. Le modifiche vengono salvate con Applica.</p>'
   const mode=get('[name=layout]'),sequence=get('[name=sequence]')
-  mode.value=standard()?layout:'custom'
-  sequence.value=mode.value==='custom'?layout:'DSD'
+  mode.value=standard()?seq:'custom'
+  sequence.value=mode.value==='custom'?seq:'DSD'
   function arrange(){
-    layout=mode.value==='custom'?sequence.value.toUpperCase().replace(/[\s/]+/g,''):mode.value
+    seq=mode.value==='custom'?sequence.value.toUpperCase().replace(/[\s/]+/g,''):mode.value
+    kept=false
     get('[data-custom-row]').hidden=mode.value!=='custom'
-    if(mode.value==='custom'&&!/^(?=.*S)(?=.*D)[DS]{2,32}$/.test(layout)){
+    if(mode.value==='custom'&&!/^(?=.*S)(?=.*D)[DS]{2,32}$/.test(seq)){
       ready=null
       status('Inserisci da 2 a 32 elementi con almeno un D e una S.')
       return
     }
+    // Una sequenza ridisegna la fila: non è più «accanto ai tasselli».
+    if(seq){way='swap';near=false}
     const key=defaultKey()
-    const n=layout&&!['near','replace'].includes(layout)?layout.split('S').length-1:Math.max(1,list.length)
+    const n=seq?seq.split('S').length-1:Math.max(1,list.length)
     list=Array.from({length:n},(_,i)=>({key:list[i]?.key||key,at:null}))
     render()
   }
   function render(){
     get('[data-custom-row]').hidden=mode.value!=='custom'
-    if(mode.value!=='custom')mode.value=layout
-    get('[data-count]').textContent=list.length+(list.length===1?' fissaggio':' fissaggi')
-    get('[data-ix=add-fix]').disabled=list.length>=maxFixings||layout.length>=32
+    if(mode.value!=='custom')mode.value=seq
+    for(const el of panel.querySelectorAll('[name=fixWay]'))el.checked=el.value===way
+    get('[data-near]').hidden=way!=='add'
+    get('[name=fixNear]').checked=near
+    get('[data-count]').textContent=list.length+(list.length===1?' connettore':' connettori')
+    get('[data-ix=add-fix]').disabled=list.length>=maxFixings||seq.length>=32
     get('[data-ix=spread-fix]').disabled=!list.length
     get('[data-lines]').innerHTML=join(list,(o,i)=>'<div data-line="'+i+'">'+
-      button('focus-fix',String(i+1),'outline','aria-label="Seleziona fissaggio '+(i+1)+'"')+
-      '<select name="fixKind" aria-label="Tipo fissaggio '+(i+1)+'">'+join(types,k=>'<option value="'+k+'" '+(o.key===k?'selected':'')+'>'+fittings[k][1]+'</option>')+'</select>'+
-      button('remove-fix','×','outline','aria-label="Rimuovi fissaggio '+(i+1)+'"')+
-      '<label>Quota (mm)<input type="text" inputmode="decimal" autocomplete="off" name="fixMM" aria-label="Quota fissaggio '+(i+1)+' in mm" placeholder="Auto" value="'+(o.at===null?'':fmt(o.at))+'"></label><small></small></div>')
+      button('focus-fix',String(i+1),'outline','aria-label="Seleziona connettore '+(i+1)+'"')+
+      '<select name="fixKind" aria-label="Tipo connettore '+(i+1)+'">'+join(types,k=>'<option value="'+k+'" '+(o.key===k?'selected':'')+'>'+fittings[k][1]+'</option>')+'</select>'+
+      button('remove-fix','×','outline','aria-label="Rimuovi connettore '+(i+1)+'"')+
+      '<label>Quota (mm)<input type="text" inputmode="decimal" autocomplete="off" name="fixMM" aria-label="Quota connettore '+(i+1)+' in mm" placeholder="Auto" value="'+(o.at===null?'':fmt(o.at))+'"></label><small></small></div>')
     layer.innerHTML='<svg aria-hidden="true"><path/><path/></svg><span data-zero>0</span><span data-end>'+fmt(length)+' mm</span>'+
-      join(list,(o,i)=>'<button type="button" class="joint-pin" data-handle="'+i+'" title="Trascina il fissaggio '+(i+1)+'">'+(i+1)+'</button>')
+      join(list,(o,i)=>'<button type="button" class="joint-pin" data-handle="'+i+'" title="Trascina il connettore '+(i+1)+'">'+(i+1)+'</button>')
     select(Math.min(selected,list.length-1))
     preview()
   }
-  // I tasselli si spostano solo dove non li ridistribuisce già una sequenza.
+  // I tasselli si spostano solo dove i connettori non ne prendono il posto.
   // Su un pannello in comune fra due moduli la quota manuale non vale
   // (woodMarks la scarta): campo e maniglia restano spenti, e lo si dice.
   const common=q.ref.includes('+')
-  const commonNote='Sul pannello in comune fra due moduli i tasselli seguono la regola del progetto. Per far posto al connettore usa una proposta o sposta il fissaggio.'
-  const movable=()=>!!pegs&&!common&&(!layout||layout==='near')
+  const commonNote='Sul pannello in comune fra due moduli i tasselli seguono la regola del progetto. Per far posto al connettore usa una proposta o sposta il connettore.'
+  const movable=()=>!!pegs&&!common&&(way==='add'||!list.length)
   function woodLines(values){
     const box=get('[data-wood-lines]'),free=movable()
     if(box.childElementCount!==values.length||box.dataset.free!==String(free)){
@@ -175,7 +199,7 @@ export function positionEditor(form,api,ctx,q,view,fittings,finish){
       place(el,t,off)
       leaders+='M'+(x+dx*t)+' '+(y+dy*t)+'l'+(-dy/size*off)+' '+dx/size*off
       el.dataset.type=fittings[list[i].key][0]
-      el.setAttribute('aria-label','Fissaggio '+(i+1)+' · '+fmt(at)+' mm')
+      el.setAttribute('aria-label','Connettore '+(i+1)+' · '+fmt(at)+' mm')
     }
     svg.firstElementChild.setAttribute('d',leaders)
   }
@@ -201,9 +225,16 @@ export function positionEditor(form,api,ctx,q,view,fittings,finish){
     view?.update(ctx.view,local,{preview:true,open:true,positioning:true,drawPins,dominoOnly,...(tint.size?{tint}:{})},ctx.articles)
     view?.select(ids)
   }
+  // Prima e dopo in parole, accanto al conteggio: si legge prima di applicare.
+  const saved0=jointCount(q),load=loadOf(ctx.model,q)
+  function outcome(after,lost){
+    const e=after?effect(saved0,after,{load,lost}):{notes:[]}
+    get('[data-effect]').textContent='Prima: '+countText(saved0)+' · Dopo: '+(after?countText(after):'da correggere')
+    get('[data-effect-notes]').innerHTML=join(e.notes,n=>'<p class="ix-note ix-warn">'+esc(n)+'</p>')
+  }
   function status(msg){
     get('[data-warning]').textContent=msg
-    if(msg)get('[data-wood]').textContent='Anteprima dell’ultima disposizione valida.'
+    if(msg){get('[data-wood]').textContent='Anteprima dell’ultima disposizione valida.';outcome()}
     get('[data-ix=apply-row]').disabled=!!msg
   }
   function preview(){
@@ -221,18 +252,24 @@ export function positionEditor(form,api,ctx,q,view,fittings,finish){
       return o.at??length/2
     })
     get('[data-pair]').textContent=list.some(o=>o.key==='msv')?'MSV condiviso con '+q.opposite.edge+' ↔ '+q.face+'.':
-      !list.length?(q.glued?'Restano i DOMINO incollati.':'Nessun fissaggio. Rimangono solo i DOMINO in legno.') :''
+      !list.length?(q.glued?'Restano i tasselli in legno incollati.':'Nessun connettore. Restano i soli tasselli in legno.') :''
     try{
       if(invalid)throw Error('Inserisci una quota fra 0 e '+fmt(length)+' mm, con al massimo tre decimali.')
-      if(mode.value==='custom'&&!/^(?=.*S)(?=.*D)[DS]{2,32}$/.test(layout))throw Error('Schema non valido. Usa D e S.')
-      const entries=list.map(({key,at},i)=>({key,at,...(!i&&layout?{layout}:{})}))
+      if(mode.value==='custom'&&!/^(?=.*S)(?=.*D)[DS]{2,32}$/.test(seq))throw Error('Schema non valido. Usa D e S.')
+      const series=t=>{
+        const layout=layoutFor(t)
+        return list.map(({key,at},i)=>({key,at,...(!i&&layout?{layout}:{})}))
+      }
+      const entries=series(q)
       const placed=wood&&movable()?wood:null
       if(placed){
         const fault=woodFault(placed)
         if(fault)throw Error(fault)
         if(list.length)entries[0].wood=placed.map(flip).sort((a,b)=>a-b)
       }
-      const choice=list.length?entries:placed?{mode:'wood',wood:placed.map(flip).sort((a,b)=>a-b),...(q.glued?{glued:true}:{})}:q.custom?.mode==='wood'?'auto':q.glued?'glued':'domino'
+      // Un solo connettore accanto ai tasselli, salvato con il nome del tipo, resta scritto così.
+      const same=typeof q.custom==='string'&&entries.length===1&&entries[0].key===q.custom&&Object.keys(entries[0]).length===2&&entries[0].at===null
+      const choice=same?q.custom:list.length?entries:placed?{mode:'wood',wood:placed.map(flip).sort((a,b)=>a-b),...(q.glued?{glued:true}:{})}:q.custom?.mode==='wood'?'auto':q.glued?'glued':'domino'
       const selected=[q,...[...panel.querySelectorAll('[name=copyTo]:checked')].map(el=>targets[+el.value])]
       if(targets.length)get('[data-batch] span').textContent=selected.length>1?'(+'+(selected.length-1)+')':''
       const shared=list.some(o=>o.key==='msv')
@@ -240,7 +277,8 @@ export function positionEditor(form,api,ctx,q,view,fittings,finish){
       for(const t of selected){
         if(t.opposite&&selected.some(s=>s.ref===t.opposite.ref)&&(shared||t.kits.some(k=>k.key==='msv')))
           throw Error('Seleziona un solo lato per ogni giunto MSV condiviso.')
-        try{file=chooseFastener(file,t,choice)}
+        // Chi sostituisce cede i propri tasselli: la serie si ricalcola giunto per giunto.
+        try{file=chooseFastener(file,t,t!==q&&list.length&&way==='swap'&&!seq?series(t):choice)}
         catch(e){throw Error(t.edge+' ↔ '+t.face+' · '+e.message)}
       }
       const trial=api.preview(file),next=trial.model
@@ -260,14 +298,21 @@ export function positionEditor(form,api,ctx,q,view,fittings,finish){
       woodLines(woodNow)
       woodNotes(shown)
       const left=conflictItems(trial),solved=before.some(o=>o.ref===q.ref)&&!left.some(o=>o.ref===q.ref)
-      get('[data-wood]').textContent=(!woodNow.length?'Nessun tassello su questo lato.':common?commonNote:!movable()?'La sequenza scelta decide le quote dei tasselli.':
+      get('[data-wood]').textContent=(!woodNow.length?'Nessun tassello su questo lato.':common?commonNote:!movable()?(seq?'La sequenza scelta decide le quote dei tasselli.':
+        wood?'Con «Sostituisci» le quote a mano dei tasselli non valgono: restano quelli della regola del progetto.':'Restano i tasselli non sostituiti, alle quote della regola del progetto.'):
         placed?'Quote scelte a mano.':'Quote della regola del progetto. Scrivi una quota o trascina un tassello per spostarlo.')+
         (solved?' Conflitto risolto'+(left.length?' · nel progetto ne restano '+left.length:'')+'.':'')
-      if(shared&&actual.opposite)get('[data-pair]').textContent+=' DOMINO sul lato opposto · '+(actual.opposite.domino?.count||0)+'.'
+      if(shared&&actual.opposite)get('[data-pair]').textContent+=' Tasselli in legno sul lato opposto · '+(actual.opposite.domino?.count||0)+'.'
+      outcome(jointCount(actual),!!woodOf(q.custom)&&!placed)
+      if(targets.length){
+        const others=selected.slice(1),now=jointChoices(file,shown)
+        get('[data-batch-effect]').textContent=others.length?(others.length===1?'Nell’altro giunto':'Negli altri '+others.length+' giunti')+' · '+countText(sumCounts(others.map(jointCount)),true)+
+          ' → '+countText(sumCounts(others.map(t=>jointCount(now.find(o=>o.ref===t.ref)||t))),true):''
+      }
       const free=actual.positions.slice()
       for(const [i,o] of list.entries()){
         const index=free.findIndex(v=>o.key===v.key&&(o.at===null?!list.some(u=>u.at===v.at):v.at===o.at))
-        if(index<0){if(held)continue;throw Error('Quota non disponibile. Controlla la posizione dei fissaggi.')}
+        if(index<0){if(held)continue;throw Error('Quota non disponibile. Controlla la posizione dei connettori.')}
         const v=free.splice(index,1)[0]
         coords[i]=v.at
         fields[i].querySelector('small').textContent=v.id+' · '+(o.at===null?'Auto ':'')+fmt(v.at)+' mm'
@@ -354,8 +399,8 @@ export function positionEditor(form,api,ctx,q,view,fittings,finish){
     if(cmd==='wood-auto'){wood=null;return preview()}
     if(cmd==='proposal')return close(offers[+el.dataset.proposal].file)
     if(cmd==='save-layout'){
-      if(!validPattern(layout))throw Error('Scegli una sequenza o creane una personalizzata.')
-      const p=savePattern(get('[name=patternName]').value,layout)
+      if(!validPattern(seq))throw Error('Scegli una sequenza o creane una personalizzata.')
+      const p=savePattern(get('[name=patternName]').value,seq)
       saved=catalog()
       mode.querySelector('optgroup').innerHTML=savedOptions()
       get('[data-store-pattern] p').textContent='Salvato · '+p.name+'. Disponibile anche per gli altri mobili.'
@@ -371,15 +416,25 @@ export function positionEditor(form,api,ctx,q,view,fittings,finish){
     }
     if(cmd==='change'&&el.name==='sequence')return
     if(cmd==='change'&&el.name==='woodMM')return
+    // La scelta a due voci cambia solo la prova: si scrive con Applica.
+    if(cmd==='change'&&el.name==='fixWay'){
+      way=el.value
+      kept=false
+      if(way==='add'){seq='';mode.value=''}
+      else near=false
+      return render()
+    }
+    if(cmd==='change'&&el.name==='fixNear'){near=el.checked;return preview()}
     if(cmd==='change'||cmd==='save')return preview()
     if(cmd==='add-fix'||cmd==='remove-fix'){
-      if(cmd==='remove-fix'&&list.length===1)layout=''
-      else if(layout&&!['near','replace'].includes(layout)){
+      kept=false
+      if(cmd==='remove-fix'&&list.length===1)seq=''
+      else if(seq){
         let i=0
-        layout=cmd==='add-fix'?layout+'S':[...layout].filter(k=>k!=='S'||i++!==selected).join('')
-        sequence.value=layout
+        seq=cmd==='add-fix'?seq+'S':[...seq].filter(k=>k!=='S'||i++!==selected).join('')
+        sequence.value=seq
       }
-      mode.value=standard()?layout:'custom'
+      mode.value=standard()?seq:'custom'
     }
     if(cmd==='focus-fix')return frame()
     if(cmd==='add-fix'&&list.length<maxFixings){

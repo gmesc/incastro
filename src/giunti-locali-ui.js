@@ -11,16 +11,17 @@ import {camFields,camSetting,camProfile,camDescription,camName,setCam} from './e
 import {fasteningChoices,fasteningText,setFastening,dominoBase,connectorShort} from './serraggio.js'
 import {clampLevels,clampPlaces} from './regola-serraggio.js'
 import {patternWords} from './catalogo-schemi.js'
-import {jointChoices,chooseFastener,localTypes,woodOnly,fixingTypes} from './giunti-locali.js'
+import {jointChoices,chooseFastener,localTypes,woodOnly,fixingTypes,asRow,woodOf} from './giunti-locali.js'
 import {solid} from './conflitti-giunti.js'
+import {wayOf,woodBase,typeChoice,typeOnly,loadOf,effect,wayGroup,generalEffect,fixings,jointCount,countText} from './sostituzione-giunti.js'
 
 const fittings={
   m6:['M','Vite a barilotto M6','Vite M6 × 50 e barilotto Ø10'],
   cam34:['E','Tirante a eccentrico','Eccentrico del progetto'],
   kv:['K','KV D8','DOMINO DF 500 · un solo lato'],
   msv:['S','MSV D8','DOMINO DF 500 · due lati passanti'],
-  domino:['D','Solo DOMINO · a secco','Allineamento senza blocco'],
-  glued:['C','DOMINO incollati · permanente','Tasselli in legno con adesivo']
+  domino:['D','Soli tasselli in legno · a secco','Allineano senza serrare'],
+  glued:['C','Tasselli in legno incollati · permanente','Con adesivo: il giunto non si smonta']
 }
 const code=q=>q.edge+' ↔ '+q.face
 // Che cosa ha deciso la regola su questo giunto, e perché.
@@ -32,11 +33,11 @@ export function ruleText(file,q){
   const what=q.rule.choice==='wood'||!n?'soli tasselli':n+' '+connectorShort[q.kits[0].key]+(n>1?' agli estremi':' al centro')
   return [level,clampPlaces[q.rule.place],what].join(' · ')
 }
-// Il giunto ha già questo tipo, con una serie che entra: non è un errore da mostrare.
-const placed=(q,kind)=>fixingTypes.includes(kind)&&Array.isArray(q.custom)&&!q.problem&&q.kits.length>0&&q.kits.every(g=>g.key===kind)
+// Il giunto ha già questo tipo, per scelta o per regola: sceglierlo di nuovo non cambia nulla.
+const placed=(q,kind)=>fixingTypes.includes(kind)&&!q.problem&&q.kits.length>0&&q.kits.every(g=>g.key===kind)
 const fitting=q=>fittings[q.glued?'glued':q.dominoOnly?'domino':q.kit?.key||q.custom]
 const diameter=q=>q.kits.find(k=>k.cam)?.cam.diameter
-const name=q=>q.problem?'Da verificare':q.custom?.mode==='assembly'?'Da fare in montaggio':q.kits.length>1?q.kits.length+' fissaggi':diameter(q)?'Eccentrico Ø'+diameter(q):fitting(q)?.[1]||q.kit?.key.toUpperCase()||(q.back&&q.domino?'Schiena · solo DOMINO':'Senza connettore')
+const name=q=>q.problem?'Da verificare':q.custom?.mode==='assembly'?'Da fare in montaggio':q.kits.length>1?q.kits.length+' connettori':diameter(q)?'Eccentrico Ø'+diameter(q):fitting(q)?.[1]||q.kit?.key.toUpperCase()||(q.back&&q.domino?'Schiena · soli tasselli in legno':'Senza connettore')
 const symbol=q=>q.problem||q.skipped?'!':q.custom?.mode==='assembly'?'A':fitting(q)?.[0]||(q.kit?'•':'+')
 const caption=q=>code(q)+' · '+name(q)+(q.custom?' · personalizzato':'')+
   (q.problem?' · '+(evidenceText(q.problem.diagnosis)||q.problem.detail||q.problem.reason):'')
@@ -45,6 +46,9 @@ export function jointDialog(api,initial,{kit,part,edge,face,id,problem,resolve}=
   if(kit&&!jointChoices(initial.file,initial.model,kit).some(q=>q.kits.some(k=>k.id===kit)))
     return api.inspectKit(kit,id)
   let ctx=initial,items=[],active,view,changes=0,orphans=[],trials,editor,camTrial,localTrial
+  // way · come entra il prossimo connettore: è stato della finestra, non del file.
+  // wood · i tasselli che il giunto scelto ha senza connettori.
+  let way='swap',wood=0
   const html='<div class="ix-view"><div><div class="ix-stage"><div data-model><svg data-dims aria-hidden="true"></svg><svg data-axes viewBox="0 0 72 72" aria-hidden="true"></svg></div>'+
     '<div class="joint-pins" role="group" aria-label="Punti di giunzione"></div></div>'+
     row(button('iso','3D')+button('front','Fronte')+button('rear','Retro')+
@@ -119,6 +123,7 @@ export function jointDialog(api,initial,{kit,part,edge,face,id,problem,resolve}=
       return
     }
     if(cmd==='change'&&el.name==='position')return select(items[+el.value])
+    if(cmd==='change'&&el.name==='jointWay'){way=el.value;return rows()}
     if(cmd==='change'&&camSetting(el.name))return commit(setCam(structuredClone(ctx.file),el.name,el.value))
     if(cmd==='change'&&el.name==='fastening'){
       try{commit(setFastening(structuredClone(ctx.file),el.value))}
@@ -186,8 +191,13 @@ export function jointDialog(api,initial,{kit,part,edge,face,id,problem,resolve}=
     const current=localTrial?.cam||camProfile(ctx.file,active.ref)
     const field=el.name==='jointHousing'?'camHousing':'camBolt'
     const c=camProfile(setCam({eccentric:current},field,el.value))
-    localTrial=tryJointCam(ctx,active,c,api.preview)
+    // Senza eccentrico sul giunto, quello nuovo entra come dice la scelta a due voci.
+    let fresh
+    try{fresh=asRow(typeChoice(active,'cam34',way,wood))}catch{}
+    localTrial=tryJointCam(ctx,active,c,api.preview,fresh?.length?fresh:undefined)
     find('[data-local-cam]').innerHTML=jointCamFields(ctx.file,active,localTrial)
+    const after=jointChoices(localTrial.file,solid(localTrial.model)).find(q=>q.ref===active.ref)
+    if(after)find('[data-local-cam] .joint-test b')?.insertAdjacentHTML('afterend','<p class="joint-effect">'+esc(effect(jointCount(active),jointCount(after)).text)+'</p>')
     find('[name="'+el.name+'"]')?.focus({preventScroll:true})
     drawScene(localTrial)
   }
@@ -212,7 +222,7 @@ export function jointDialog(api,initial,{kit,part,edge,face,id,problem,resolve}=
     const model=proposal?.model||ctx.model,label=find('[data-cam-preview]')
     label.hidden=false
     const marker=proposal?proposal.kind==='glued'?'C':fittings[proposal.kind][0]:'A'
-    label.textContent=proposal?'Anteprima · '+ctx.model.connectors.missing.length+' → '+model.connectors.missing.length+' avvisi · '+marker+' = '+(proposal.kind==='glued'?'DOMINO incollati':fittings[proposal.kind][1]):
+    label.textContent=proposal?'Anteprima · '+ctx.model.connectors.missing.length+' → '+model.connectors.missing.length+' avvisi · '+marker+' = '+(proposal.kind==='glued'?'Tasselli in legno incollati':fittings[proposal.kind][1]):
       'Da affidare al montaggio · '+rows.length+(rows.length===1?' giunto':' giunti')
     layer.classList.remove('filtered')
     layer.innerHTML=pinLines+join(rows,q=>'<span class="joint-pin" data-type="'+marker+'" title="'+esc(code(q))+'">'+marker+'</span>')
@@ -283,35 +293,45 @@ export function jointDialog(api,initial,{kit,part,edge,face,id,problem,resolve}=
     stale.innerHTML=orphans.length?notice('Scelte senza giunto dopo una modifica dei pannelli · '+orphans.length,true)+button('discard','Rimuovi scelte senza giunto'):''
     find('[data-ix="undo"]').disabled=!changes
     const pending=plan.missing.reduce((count,row)=>count+row.n,0)
-    find('[data-totals]').textContent=(fasteningText(plan)||'Nessun connettore montato')+
-      (pending?' · '+pending+(pending===1?' fissaggio da verificare':' fissaggi da verificare'):'')
+    // Il totale dei tasselli sta accanto ai connettori: ogni scelta mostra subito che cosa ha tolto o lasciato.
+    const pegs=solid(model).tenons?.length||0
+    find('[data-totals]').textContent=pegs+(pegs===1?' tassello in legno':' tasselli in legno')+' · '+(fasteningText(plan)||'nessun connettore')+
+      (pending?' · '+pending+(pending===1?' connettore da verificare':' connettori da verificare'):'')
     const total=items.filter(o=>o.custom).length
     library.refresh()
     const cams=file.fastening==='cam34'||file.fastening==='mixed'||plan.groups.some(g=>g.key==='cam34')||plan.missing.some(g=>g.key==='cam34')
     const expanded=find('[data-fastening] details')?.open
     const fields='<div data-cam-options>'+camFields(file,pick,true)+'<p>Vale per i giunti senza coppia locale. '+esc(camDescription(camProfile(file)))+'</p><div data-cam-section></div>'+
       (cams?camOptions(file):'')+'</div>'
-    find('[data-fastening]').innerHTML='<div class="joint-scope">Intero progetto'+(items.length?button('local','Vai al giunto','link'):'')+'</div>'+pick('fastening','Serraggio generale',file.fastening||'manual',fasteningChoices(file))+
+    find('[data-fastening]').innerHTML='<div class="joint-scope">Intero progetto'+(items.length?button('local','Vai al giunto','link'):'')+'</div>'+pick('fastening','Serraggio generale',file.fastening||'manual',fasteningChoices(file))+'<p class="joint-general">'+esc(generalEffect(file,pegs))+'</p>'+
       (cams?fields:'<details'+(expanded?' open':'')+'><summary>Catalogo eccentrici e tiranti</summary>'+fields+'</details>')
     find('[data-summary]').textContent=total+' su '+items.length+' punti personalizzati. '+
-      (dominoBase(file)?'Ferramenta solo nei punti scelti in 3D. ':'')+'Conferma le prove per salvarle.'
+      (dominoBase(file)?'Connettori solo nei giunti scelti qui. ':'')+'Conferma le prove per salvarle.'
     find('[data-locations]').innerHTML=items.length?'<div class="joint-scope">Giunto selezionato'+button('standard','Regola generale','link')+'</div>'+pick('position','Coppia di pannelli',0,items.map((q,i)=>[i,(i+1)+' · '+caption(q)])):notice('Non ci sono contatti strutturali modificabili.')
     drawScene()
     const current=ref?items.find(q=>q.ref===ref):edge?items.find(q=>q.edge===edge&&q.face===face):kit&&locate(items,kit,part)
     select(current||items.find(o=>o.problem)||items[0])
     if(problem||!find('[data-repair]').hidden)revealProblem()
   }
+  // Ogni riga porta la sua prova sul progetto intero: il file pronto, ciò che
+  // resterà sul giunto e, con un MSV, anche sul giunto opposto.
   function trial(kind){
-    if(woodOnly(kind)&&active.dominoOnly&&active.glued===(kind==='glued')&&!active.problem||kind===active.custom&&!active.problem||kind==='auto'&&!active.custom||placed(active,kind))return {}
+    const fixing=fixingTypes.includes(kind),same=!fixing||way===(wayOf(active)||way)
+    if(woodOnly(kind)&&active.dominoOnly&&active.glued===(kind==='glued')&&!active.problem||kind==='auto'&&!active.custom||
+      same&&(kind===active.custom&&!active.problem||placed(active,kind)))return {}
     try{
-      const file=chooseFastener(ctx.file,active,kind)
-      const next=api.preview(file).model.connectors
+      const choice=fixing?typeChoice(active,kind,way,wood):kind
+      const file=chooseFastener(ctx.file,active,choice)
+      const draft=api.preview(file).model,next=draft.connectors
       const previous=ctx.model.connectors.missing
-      const failed=next?.missing.find(q=>q.ref===active.ref||kind==='msv'&&q.ref===active.opposite.ref)
+      const through=asRow(choice).some(o=>o.key==='msv')
+      const failed=next?.missing.find(q=>q.ref===active.ref||through&&q.ref===active.opposite.ref)
       if(kind!=='auto'&&failed)return {error:failed.detail||failed.reason}
       const blocked=next?.missing.find(q=>!previous.some(old=>old.ref===q.ref&&old.key===q.key&&old.n>=q.n))
       if(kind!=='auto'&&!woodOnly(kind)&&blocked)return {error:'Conflitto con un altro giunto. '+blocked.reason}
-      return {file}
+      const after=jointChoices(file,solid(draft)).find(q=>q.ref===active.ref)
+      return {file,after:after&&jointCount(after),mate:through&&after?.opposite?jointCount(after.opposite):null,
+        only:fixing&&typeOnly(active,kind,way),lost:!!woodOf(active.custom)&&!woodOf(choice)}
     }catch(e){return {error:e.message}}
   }
   function select(q){
@@ -342,38 +362,59 @@ export function jointDialog(api,initial,{kit,part,edge,face,id,problem,resolve}=
     const mate=paired?q.opposite:null
     form.elements.position.value=items.indexOf(q)
     markSelection(items,q)
-    trials=new Map([...localTypes,'auto'].map(k=>[k,trial(k)]))
+    // Il giunto già serrato apre sul modo che ha; quello con i soli tasselli
+    // su «Sostituisci». Senza tasselli resta solo «Aggiungi».
+    wood=woodBase(api.preview,ctx.file,q)
+    way=wayOf(q)||(wood?'swap':'add')
     const labels=new Map(ctx.model.parts.map(o=>[o.id,o.name]))
-    const other=q.opposite
-    const pairNote=other?'Collega anche '+code(other)+(other.custom&&other.custom!=='msv'?' e sostituisce la sua scelta':'')+'.':''
-    const pegs=q.domino
-    const woodNote=pegs?pegs.count+(pegs.count===1?' tassello':' tasselli')+' da '+pegs.label+' mm · senza ferramenta':''
     const unplaced=ctx.model.connectors.missing.filter(t=>!t.ref).reduce((n,t)=>n+t.n,0)
-    const add=ctx.file.fastening==='cam34'||ctx.file.fastening==='m6'?ctx.file.fastening:'kv'
-    const quick=(kind,label,done)=>{
-      const error=trials.get(kind).error
-      return '<button type="button" class="outline" data-ix="choose" data-kind="'+kind+'" data-quick '+(done||error?'disabled':'')+(error?' title="'+esc(error)+'"':'')+'>'+label+'</button>'
-    }
-    const rows=join(localTypes,k=>{
-      const [letter,title,info]=fittings[k],{error}=trials.get(k)
-      const line=error||(k==='cam34'?camName(camProfile(ctx.file,q.ref))+' mm':woodOnly(k)?woodNote||info:k==='msv'&&other?pairNote:info)
-      const selected=k===q.custom||placed(q,k)||woodOnly(k)&&q.dominoOnly&&q.glued===(k==='glued')&&!q.problem||k==='cam34'&&!!q.custom?.[0]?.eccentric
-      return '<button type="button" class="outline joint-choice" data-ix="choose" data-kind="'+k+'" aria-pressed="'+selected+'" '+
-        (error||selected?'disabled':'')+'><span class="joint-code" data-type="'+letter+'">'+letter+'</span><span>'+title+'<small>'+esc(line)+'</small></span></button>'
-    })
+    const layout=q.custom?.[0]?.layout
     find('[data-options]').innerHTML='<p>'+esc([labels.get(q.edge),labels.get(q.face)].join(' ↔ '))+'</p>'+
-      '<div class="joint-current"><h3>'+esc((q.kit?q.kit.id+' · ':'')+name(q))+'</h3>'+(q.kit?button('inspect','Vedi kit','link'):'')+'</div>'+
+      '<div class="joint-current"><h3>'+esc((q.kit?q.kit.id+' · ':'')+name(q))+'</h3>'+(q.kit?button('inspect','Vedi il connettore','link'):'')+'</div>'+
+      '<p class="joint-now">Ora: '+esc(jointCount(q).text)+'</p>'+
       '<p class="joint-rule">'+esc(ruleText(ctx.file,q))+(q.back?' · Schiena da '+q.back.t+' mm':'')+'</p>'+
       (q.problem?cause(q):q.skipped?notice('Qui due serraggi non entrano: ne resta uno al centro. '+q.skipped,true):'')+
-      row(quick(add,'Aggiungi un serraggio qui',!!q.kits.length)+quick('domino','Soli tasselli qui',q.dominoOnly&&!q.glued&&!q.problem))+
-      '<div data-local-cam data-direct-edit>'+jointCamFields(ctx.file,q)+'</div>'+
+      wayGroup('jointWay',way,wood>0)+
+      '<div class="joint-list" data-rows></div>'+
       button('positions','Numero e posizione','primary')+
-      '<p>'+esc(q.custom?.[0]?.layout==='near'?'Accanto ai DOMINO':q.custom?.[0]?.layout==='replace'?'Sostituzione dei DOMINO':q.custom?.[0]?.layout?'Sequenza · '+patternWords(q.custom[0].layout):'Sequenze di tasselli e serraggi disponibili nel dettaglio.')+'</p>'+
-      (Array.isArray(q.custom)?'<p>La scelta rapida sostituisce la serie di fissaggi.</p>':'')+
-      '<div class="joint-list">'+rows+'</div>'+
+      '<p>'+esc(layout==='near'?'Connettori vicino a un tassello.':layout&&layout!=='replace'?'Sequenza · '+patternWords(layout):'Più connettori, quote a mano e sequenze di tasselli e serraggi.')+'</p>'+
+      '<div data-local-cam data-direct-edit>'+jointCamFields(ctx.file,q)+'</div>'+
       (paired&&mate?notice('MSV condiviso con '+code(mate)+'. Cambiando questo lato, l’altro segue la regola del progetto.'):'')+
-      (q.custom?.[0]?.eccentric||q.custom?.mode==='assembly'&&!q.problem?'':button('choose','Usa regola del progetto','outline','data-kind="auto" '+(q.custom?'':'disabled')))+
-      (unplaced?notice('Kit manuali senza posizione · '+unplaced+'. Controlla le quantità in Ottimizza per macchina.',true):'')
+      '<div data-auto></div>'+
+      (unplaced?notice('Connettori a quantità senza posizione · '+unplaced+'. Controlla le quantità in Ottimizza per macchina.',true):'')
+    rows()
+  }
+  // Le righe dei tipi si ricalcolano quando cambia il giunto o la scelta a due
+  // voci. Il gruppo resta com'è, con il fuoco dov'era.
+  function rows(){
+    const q=active,other=q.opposite,pegs=q.domino
+    trials=new Map([...localTypes,'auto'].map(k=>[k,trial(k)]))
+    const before=jointCount(q),load=loadOf(ctx.model,q),same=way===(wayOf(q)||way)
+    const lines=(t,info)=>{
+      if(t.error)return '<small class="joint-warn">'+esc(t.error)+'</small>'
+      if(!t.after)return '<small>'+esc(info)+'</small>'
+      const e=effect(before,t.after,{load,lost:t.lost})
+      // Dove i numeri non cambiano, come fra tasselli a secco e incollati, non c'è un prima e un dopo da dire.
+      return (t.only||countText(before,true)!==countText(t.after,true)?'<small class="joint-effect">'+esc((t.only?'Cambia solo il tipo · ':'')+e.text)+'</small>':'')+
+        join(e.notes,n=>'<small class="joint-warn">'+esc(n)+'</small>')+
+        (t.mate?'<small>'+esc('Anche '+code(other)+' · '+countText(t.mate,true)+(other.custom&&other.custom!=='msv'?' · sostituisce la sua scelta':''))+'</small>':'')+
+        (info?'<small>'+esc(info)+'</small>':'')
+    }
+    find('[data-rows]').innerHTML=join(localTypes,k=>{
+      const [letter,title,info]=fittings[k],t=trials.get(k)
+      const text=k==='cam34'?camName(camProfile(ctx.file,q.ref))+' mm':woodOnly(k)&&pegs?info+' · '+pegs.label+' mm':
+        k==='msv'&&other&&!t.mate?'Collega anche '+code(other)+(other.custom&&other.custom!=='msv'?' e sostituisce la sua scelta':'')+'.':info
+      const selected=(k===q.custom||placed(q,k))&&(same||!fixingTypes.includes(k))||woodOnly(k)&&q.dominoOnly&&q.glued===(k==='glued')&&!q.problem||
+        k==='cam34'&&!!q.custom?.[0]?.eccentric&&same
+      return '<button type="button" class="outline joint-choice" data-ix="choose" data-kind="'+k+'" aria-pressed="'+selected+'" '+
+        (t.error||selected?'disabled':'')+'><span class="joint-code" data-type="'+letter+'">'+letter+'</span><span>'+
+        (k==='domino'&&fixings(q)&&!selected?'Togli i connettori · soli tasselli in legno':title)+lines(selected?{}:t,text)+'</span></button>'
+    })
+    // Anche il ritorno alla regola dice che cosa lascia sul giunto.
+    const auto=trials.get('auto')
+    find('[data-auto]').innerHTML=q.custom?.[0]?.eccentric||q.custom?.mode==='assembly'&&!q.problem?'':
+      '<button type="button" class="outline joint-auto" data-ix="choose" data-kind="auto" '+(q.custom?'':'disabled')+'><span>Usa regola del progetto'+
+      (auto.after?lines(auto,''):'')+'</span></button>'
   }
   refresh(problem)
   // «Risolvi» porta subito alle quote del giunto, già inquadrato.

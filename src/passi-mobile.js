@@ -253,7 +253,7 @@ function clampEditor(file,model){
     '<button type="button" class="puLevel" data-do="clamping" data-value="'+key+'" aria-pressed="'+(on===key)+'"><b>'+name+'</b>'+
     '<small>'+esc(rows[i]?rows[i].text:'Non calcolabile con le quote attuali')+(rows[i]?.missing?' · <span class="puWarn">'+formatCount(rows[i].missing,'avviso','avvisi')+'</span>':'')+'</small></button>').join('')+'</div>'+
     note(on?clampHelp(on,file):file.jointPattern?'Sequenza personalizzata attiva · '+esc(patternWords(file.jointPattern.layout))+'. Scegli un livello per tornare alla regola.':
-      'Oggi un serraggio al centro di ogni giunto. Scegli un livello per serrare solo dove serve.')
+      'Oggi un connettore al centro di ogni giunto'+(model.tenons?.length?', accanto ai tasselli in legno: restano tutti':'')+'. Scegli un livello per serrare solo dove serve.')
 }
 function jointSummary(file,model){
   const s=clampSummary(file,model),list=model.inventory||[]

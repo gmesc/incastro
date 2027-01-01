@@ -201,9 +201,9 @@ function keepPair(row,previous){
   const pair=previous?.[0]?.eccentric
   if(pair&&!row[0]?.eccentric&&row.some(o=>o.key==='cam34'))row[0].eccentric={...pair}
 }
-export function chooseJointCam(file,item,{housing,bolt}){
+export function chooseJointCam(file,item,{housing,bolt},fresh=[{key:'cam34',at:null}]){
   const current=asRow(item.custom||item.inherited)
-  const row=current.some(o=>o.key==='cam34')?structuredClone(current):[{key:'cam34',at:null}]
+  const row=structuredClone(current.some(o=>o.key==='cam34')?current:fresh)
   row[0].eccentric={housing,bolt}
   return chooseFastener(file,item,row)
 }
@@ -246,4 +246,49 @@ export function chooseFastener(file,item,kind){
     next.modules?.forEach((entry,i)=>{entry.joinId??=i+1})
   }else delete next.fastenerOverrides
   return next
+}
+
+// Sostituire e aggiungere sono due gesti distinti, scritti con le serie che
+// readFasteners legge da sempre: nessun campo nuovo nei file.
+// wood · i tasselli che il giunto ha senza connettori: è la fila da cui si toglie.
+export const swapLayout=(n,wood)=>n===2&&wood>2?'S'+'D'.repeat(wood-2)+'S':'replace'
+// n connettori al posto di n tasselli: numero di posizioni e passo restano.
+// Uno cade al centro, due agli estremi come nella regola di serraggio.
+export function swapRow(q,key,n=1,wood=q.domino?.count||0){
+  if(!wood||!fixingTypes.includes(key))return null
+  const layout=swapLayout(n,wood)
+  return Array.from({length:n},(_,i)=>({key,at:null,...(!i?{layout}:{})}))
+}
+// Un solo connettore senza quota né schema si salva come sempre: con il nome del tipo.
+const plain=row=>row.length===1&&row[0].at===null&&Object.keys(row[0]).length===2?row[0].key:row
+// Accanto ai tasselli, che restano tutti.
+export const addRow=(key,n=1)=>plain(Array.from({length:n},()=>({key,at:null})))
+// Cambia solo il tipo: numero, quote, schema e tasselli spostati a mano restano.
+// La coppia dell'eccentrico vale solo finché sul giunto c'è un eccentrico.
+export function retype(q,key){
+  const row=asRow(q.custom||q.inherited)
+  const list=row.length?row:q.positions.map(()=>({at:null}))
+  return plain(list.map(({eccentric,...o})=>({...o,key,...(eccentric&&key==='cam34'?{eccentric}:{})})))
+}
+// Che cosa c'è su un giunto: tasselli in legno e connettori per tipo.
+const kitWords={m6:['M6','M6'],cam34:['eccentrico','eccentrici'],kv:['KV','KV'],msv:['MSV','MSV'],
+  kv32:['KV-LR32','KV-LR32'],msv32:['MSV-LR32','MSV-LR32'],ev:['SV D14','SV D14'],fv:['SV D14','SV D14']}
+export function tally(wood,keys){
+  const kits=[]
+  for(const key of keys){
+    const same=kits.find(o=>o.key===key)
+    if(same)same.n++
+    else kits.push({key,n:1})
+  }
+  return {wood,kits}
+}
+// short · «3 tasselli + 2 KV» per il prima/dopo di una riga; per esteso nelle righe di stato.
+export function countText({wood,kits},short=false){
+  const pegs=(wood?wood+(wood===1?' tassello':' tasselli'):'nessun tassello')+(short?'':' in legno')
+  return [pegs,...kits.map(({key,n})=>n+' '+(kitWords[key]||[key,key])[n===1?0:1])].join(' + ')
+}
+// Lo stato di un giunto dice anche quando di connettori non ce n'è.
+export function jointCount(q){
+  const count=tally(q.domino?.count||0,q.kits.map(k=>k.key))
+  return {...count,text:countText(count)+(count.kits.length?'':' · nessun connettore')}
 }

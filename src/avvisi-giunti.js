@@ -96,8 +96,8 @@ export function compareCams(ctx,key,active,preview){
   const a=figures(ctx.model,active.ref),b=figures(draft.model,active.ref)
   const added=[...b.ids].filter(k=>!a.ids.has(k)).length
   const captions=[c.housing+' / '+c.bolt,
-    'Fissaggi da verificare · '+a.pending+' → '+b.pending,
-    'Lavorazioni dei kit · '+a.cuts+' → '+b.cuts]
+    'Connettori da verificare · '+a.pending+' → '+b.pending,
+    'Lavorazioni dei connettori · '+a.cuts+' → '+b.cuts]
   if(added)captions.push('Nuovi giunti da verificare · '+added)
   const title=active.edge+' ↔ '+active.face
   if(a.active||b.active)captions.push(title+(b.active?' · da verificare':' · segnalazione risolta'))
@@ -127,13 +127,14 @@ export function jointCamFields(file,q,trial){
     [b.bolt,'B '+b.center+' · filetto '+b.thread+' mm · '+b.bolt]):[]
   const controls=pick('jointHousing','Inserto per questo giunto',selected,options)+
     (screws.length?pick('jointBolt','Tirante per questo giunto',c.bolt,screws):'')
-  const warning=!used&&Array.isArray(q.custom)?'<p>La coppia sostituirà la serie di fissaggi sul giunto.</p>':''
+  const warning=!used&&Array.isArray(q.custom)?'<p>I connettori di questo giunto diventeranno eccentrici, con la coppia scelta.</p>':''
   return '<div class="joint-scope">Solo questo giunto'+(local?button('choose','Usa regola del progetto','link','data-kind="auto"'):'')+'</div>'+
     controls+warning+(trial?trial.html:local?'<p>'+esc(camDescription(c))+'</p>':'')
 }
 
-export function tryJointCam(ctx,q,cam,preview){
-  const file=chooseJointCam(ctx.file,q,cam)
+// fresh · la serie da usare se sul giunto non c'è ancora un eccentrico.
+export function tryJointCam(ctx,q,cam,preview,fresh){
+  const file=chooseJointCam(ctx.file,q,cam,fresh)
   const {model}=preview(file),plan=model.connectors
   const issue=plan.missing.find(o=>o.ref===q.ref)
   const extra=plan.missing.find(o=>o.ref!==q.ref&&!ctx.model.connectors.missing.some(old=>

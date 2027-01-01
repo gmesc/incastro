@@ -26,14 +26,14 @@ function section(trial){
     '<text x="146" y="90">Traversa · '+fmt(h)+' mm</text><text x="146" y="107" fill="#006691">Sede '+fmt(edgeDepth)+' mm</text></g></svg>'
 }
 
-const systems=[['glued','DOMINO in legno · incollati'],['kv','DOMINO KV D8 · smontabili'],['cam34','Eccentrico e tirante'],['m6','M6 e barilotto']]
+const systems=[['glued','Tasselli in legno · incollati'],['kv','KV D8 · smontabili'],['cam34','Eccentrico e tirante'],['m6','M6 e barilotto']]
 const chooseType=value=>pick('bottomKind','Tipo di giunto',value,systems)
 function previewText(t){
   const sizes=[...new Set(t.rails.map(o=>o.domino.label))].join(' / ')
   return title(t.count+' contatti laterali → '+t.rails.length+' giunti sotto i fondi')+
     chooseType(t.kind)+section(t)+
-    (t.kind==='glued'?line(t.pegs+' DOMINO da '+sizes+' mm. Prova a secco prima di incollare. Le traverse resteranno solidali ai fondi.'):
-      line(t.rails.length+' kit oltre a '+t.pegs+' DOMINO da '+sizes+' mm a secco. '+(t.kind==='kv'?
+    (t.kind==='glued'?line(t.pegs+' tasselli in legno da '+sizes+' mm. Prova a secco prima di incollare. Le traverse resteranno solidali ai fondi.'):
+      line(t.rails.length+' connettori oltre a '+t.pegs+' tasselli in legno da '+sizes+' mm a secco. '+(t.kind==='kv'?
         'Legno residuo minimo sulla traversa dopo la fresata da '+fmt(t.rails[0].kit.holes[0].depth)+' mm · '+fmt(Math.min(...t.rails.map(o=>t.model.parts.find(v=>v.id===o.edge).size[1]-o.kit.holes[0].depth)))+' mm. Verifica battuta, accesso e tenuta su provino.':
         'Verifica l’accesso per serrare prima di lavorare.')))+
     join(t.changes,o=>line(o.id+' · rientro dal retro da '+fmt(o.from)+' a '+fmt(o.to)+' mm per liberare la cava della schiena.'))+
@@ -58,10 +58,10 @@ export function repairPanel(form,preview,showTrial,commit){
     if(!q)return render()
     if(!q.problem){
       if(q.custom?.mode==='assembly')return render(title('Da fare in montaggio')+line(code(q))+
-        line(q.custom.note||'Verifica il fissaggio prima della chiusura.')+
+        line(q.custom.note||'Decidi e verifica il serraggio prima della chiusura.')+
         row(button('choose','Torna alla regola generale','outline','data-kind="auto"')+(changed?button('undo-repair','Annulla','link'):'')))
       if((q.dominoOnly||q.kit)&&q.domino&&ctx.model.parts.some(o=>o.id===q.edge&&o.bottomRail))
-        return render(title(q.glued?'Traversa incollata al fondo':q.kit?'Traversa con fissaggio meccanico':'Traversa con DOMINO a secco')+line(code(q)+' · '+q.domino.count+' DOMINO da '+q.domino.label+' mm.'+(q.glued?' Prova a secco prima di incollare.':q.kit?' Verifica il serraggio del kit '+q.kit.id+'.':' Definisci il bloccaggio.'))+
+        return render(title(q.glued?'Traversa incollata al fondo':q.kit?'Traversa con connettore':'Traversa con tasselli in legno a secco')+line(code(q)+' · '+q.domino.count+(q.domino.count===1?' tassello':' tasselli')+' in legno da '+q.domino.label+' mm.'+(q.glued?' Prova a secco prima di incollare.':q.kit?' Verifica il serraggio del connettore '+q.kit.id+'.':' Definisci il serraggio.'))+
           row((changed?button('undo-repair','Annulla modifica'):'')+button('done','Fine','primary')))
       return render()
     }
@@ -71,7 +71,7 @@ export function repairPanel(form,preview,showTrial,commit){
     }
     const bottom=trial?.refs.includes(q.ref)
     const reason=evidenceText(q.problem.diagnosis)||q.problem.detail||q.problem.reason
-    const fix=bottom?line('Sposta i fissaggi sotto i fondi senza cambiare l’altezza dello zoccolo.')+
+    const fix=bottom?line('Sposta i giunti delle traverse sotto i fondi senza cambiare l’altezza dello zoccolo.')+
       button('preview-base','Prova sui '+trial.count+' contatti','primary'):rail&&error?line(error):''
     render(title(bottom?'Traverse dello zoccolo':code(q))+
       (bottom?line((q.problem.system||'Contatto')+' · '+(q.problem.detail||reason)):line(reason))+fix+button('positions','Risolvi con quote e proposte',bottom?'':'primary')+(canDefer(q)?button('manual-repair','Gestisci in montaggio…'):'')+
@@ -93,11 +93,11 @@ export function repairPanel(form,preview,showTrial,commit){
       form.elements.bottomKind.focus({preventScroll:true})
     }else if(cmd==='manual-repair'){
       similar=similarJoints(ctx.model,items,active)
-      render(title('Fissaggio in montaggio')+
+      render(title('Serraggio da fare in montaggio')+
         (similar.length>1?pick('repairScope','Applica a','one',[['one','Solo '+code(active)],['all','Tutti i '+similar.length+' giunti simili']]):line(code(active)))+
         '<label>Nota per il montaggio (facoltativa)<input maxlength="160" name="repairNote" placeholder="Indica come fissare i pezzi" value="'+esc(active.custom?.note||'')+'"></label>'+
-        line('Nessun kit automatico su questi punti. Le lavorazioni del legno previste restano. Troverai il promemoria nella guida e in distinta.')+
-        (active.custom?line('Sostituisce la scelta locale di ferramenta.'):'')+
+        line('Nessun connettore automatico su questi giunti. Le lavorazioni del legno previste restano. Troverai il promemoria nella guida e in distinta.')+
+        (active.custom?line('Sostituisce la scelta già fatta su questo giunto.'):'')+
         (similar.length>1?details(similar):'')+actions('Conferma rinvio'),'manual')
       showTrial(null,[active])
     }else if(cmd==='change'&&mode==='manual'&&el.name==='repairScope'){
@@ -113,7 +113,7 @@ export function repairPanel(form,preview,showTrial,commit){
         const plan=preview(file).model.connectors
         if(!chosen.every(q=>plan.assembly?.some(o=>o.ref===q.ref))||
           plan.missing.some(q=>!ctx.model.connectors.missing.some(o=>o.ref===q.ref&&o.key===q.key&&o.n>=q.n)))
-          throw Error('Il rinvio modifica altri fissaggi. Controlla prima lo schema dei giunti.')
+          throw Error('Il rinvio modifica altri connettori. Controlla prima lo schema dei giunti.')
       }
       const ref=mode==='bottom'?trial.rails[0].ref:active.ref
       commit(file,ref)

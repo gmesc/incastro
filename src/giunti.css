@@ -177,3 +177,31 @@
   #app .km-view:has(.k-view[data-conflict]){grid-template-rows:minmax(0,1fr)}
   #app .km-view:has(.k-view[data-conflict]) :is(.km-tools,.km-foot){display:none}
 }
+/* Come entra il connettore: due scelte in chiaro, con il bersaglio da 44 px. */
+#ixFasteners .joint-mode{display:grid;min-inline-size:0;margin:10px 0;padding:2px 10px 6px;border:1px solid var(--line);border-radius:8px}
+#ixFasteners .joint-mode legend{padding:0 5px;font-size:13px;font-weight:600;color:var(--ink)}
+#dialog #ixFasteners .joint-mode label{flex-direction:row;align-items:center;gap:10px;min-block-size:44px;padding-block:4px;font-weight:400;cursor:pointer;border-radius:6px}
+#dialog #ixFasteners .joint-mode input{appearance:auto;flex:none;inline-size:18px;block-size:18px;margin:0;padding:0;accent-color:var(--ink)}
+#ixFasteners .joint-mode span{min-inline-size:0}
+#ixFasteners .joint-mode b{display:block;font-size:14px;font-weight:600;color:var(--ink)}
+#ixFasteners .joint-mode small{display:block}
+#ixFasteners .joint-mode label:has(:disabled){cursor:default}
+#ixFasteners .joint-mode label:has(:disabled) b{color:#5e6667}
+#ixFasteners .joint-mode label:has(:focus-visible){outline:2px solid var(--accento);outline-offset:1px}
+#ixFasteners .joint-mode input:focus-visible{outline:none}
+#dialog #ixFasteners .joint-mode [data-near]{margin-inline-start:28px}
+#dialog #ixFasteners .joint-mode [data-near][hidden]{display:none}
+/* Prima e dopo: i numeri del giunto, letti prima di confermare. */
+#dialog #ixFasteners :is(.joint-now,[data-effect]){font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+#dialog #ixFasteners :is(.joint-choice,.joint-auto,.joint-test) .joint-effect{font-weight:600;font-variant-numeric:tabular-nums}
+#dialog #ixFasteners .joint-choice .joint-warn{color:#8e3017}
+#dialog #ixFasteners .joint-auto{display:block;text-align:left;padding:8px 12px;line-height:1.35}
+#dialog #ixFasteners .joint-auto small{display:block;margin-top:2px;color:inherit;font-weight:400;font-size:12.5px}
+#ixFasteners [data-auto]:empty,#ixFasteners [data-effect-notes]:empty,#ixFasteners [data-batch-effect]:empty{display:none}
+#ixFasteners [data-effect-notes]{display:grid;gap:6px}
+#dialog #ixFasteners.cam-preview [data-options]>.joint-now{display:none}
+#dialog #ixFasteners [data-batch-effect]{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+/* La casella sta a sinistra della sua coppia di pannelli, non sopra. */
+#dialog #ixFasteners [data-batch] label{flex-direction:row;align-items:center}
+/* Su schermo stretto l'istruzione del modello va a capo intera, sotto i comandi della vista. */
+@media(max-width:760px){#dialog #ixFasteners:not(.has-repair) .ix-stage+.ix-row p{flex:1 1 100%}}
