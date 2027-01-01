@@ -4,7 +4,7 @@ import {chromium} from 'playwright'
 import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
 import assert from 'node:assert/strict'
-import {newProject} from '../src/mobile.js'
+import {newProject,hardwareExample} from '../src/mobile.js'
 import {setFinish} from '../src/finiture.js'
 import {makePattern} from '../src/modelli-modulari.js'
 const browser=await chromium.launch({channel:'chrome',headless:true})
@@ -267,6 +267,133 @@ await test('telefono: la sezione sta nel pannello, senza elementi che sporgono',
   })
   await page.setViewportSize({width:1440,height:900})
   assert.deepEqual(wide,[])
+})
+
+await test('senza toccare il modello: pezzo dall’elenco e faccia dal pannello, a tastiera, in un solo passaggio',async()=>{
+  await load({...madia,name:'Madia tastiera'})
+  await section('scocca','colore')
+  await paint('colour',dark)
+  const keys=$(root+'.pcKeys'),list=keys.locator('select[data-paint=piece]')
+  await keys.locator('summary').focus()
+  await page.keyboard.press('Space')
+  assert.equal(await keys.getAttribute('open'),'')
+  assert.equal(await keys.locator('label:has(select) span').innerText(),'Pezzo')
+  assert.equal(await keys.locator('[role=group]').getAttribute('aria-label'),'Colora il pezzo scelto')
+  // Scelto il pezzo, i comandi prendono i nomi delle sue facce e l'elenco tiene il fuoco.
+  await list.focus()
+  await list.selectOption('C1')
+  assert.deepEqual(await keys.locator('[data-paint=stroke]').allInnerTexts(),['Faccia: interno','Faccia: sopra','Coste','Tutto il pezzo'])
+  assert.equal(await page.evaluate(()=>document.activeElement.dataset.paint),'piece')
+  const before=await project()
+  await keys.locator('[data-paint=stroke][data-value=lo]').focus()
+  await page.keyboard.press('Space');await frames()
+  assert.match(await draft(),/^Bozza · 1 faccia su 1 pezzo, non ancora nel progetto\.\s*Ultima: C1 · Cielo · interno · Antracite\.$/)
+  assert.deepEqual(await project(),before)
+  // Il ridisegno non sposta il fuoco e non cambia il pezzo scelto.
+  assert.equal(await page.evaluate(()=>document.activeElement.dataset.paint+'/'+document.activeElement.dataset.value),'stroke/lo')
+  assert.equal(await list.inputValue(),'C1')
+  await keys.locator('[data-paint=stroke][data-value=edge]').focus()
+  await page.keyboard.press('Space');await frames()
+  await $(root+'[data-paint=apply]').focus()
+  await page.keyboard.press('Space');await frames()
+  const after=await project()
+  assert.deepEqual(after.paint,{C1:{lo:dark,edge:dark}})
+  assert.deepEqual({...after,paint:undefined},{...before,paint:undefined})
+  await $('#undo').click()
+  assert.deepEqual(await project(),before,'più passaggi in cronologia')
+  await $('#redo').click()
+  assert.deepEqual(await project(),after)
+})
+await test('bozza tornata al progetto: si chiude da sola, senza «Applica»',async()=>{
+  const before=await project(),keys=$(root+'.pcKeys')
+  await keys.locator('select[data-paint=piece]').selectOption('F1')
+  await keys.locator('[data-paint=stroke][data-value=hi]').click()
+  assert.match(await draft(),/^Bozza · 1 faccia su 1 pezzo/)
+  await paint('eraser')
+  await keys.locator('[data-paint=stroke][data-value=hi]').click()
+  assert.equal(await draft(),'Nessuna pennellata in bozza.')
+  assert.equal(await $(root+'[data-paint=apply]').isDisabled(),true)
+  assert.match(await toast(),/colore tolto · la bozza è tornata al progetto$/)
+  assert.deepEqual(await project(),before)
+  await paint('eraser')
+})
+await test('vani e materiale: il colore dei pezzi tolti e quello del foglio escono nello stesso passaggio',async()=>{
+  await load({...madia,name:'Madia orfani',sheetTint:'#2d5578',paint:{D2:{lo:dark,hi:dark},F1:{hi:dark}}})
+  await section('scocca','colore')
+  assert.equal(await $(root+'[data-fold=colore] small').textContent(),'Dal foglio: 1 voce · A mano: 2 pezzi')
+  // Il materiale: la sezione lo dice prima, e il colore del foglio esce con il materiale.
+  await section('scocca','material')
+  assert.match(await $(root+'[data-step-id=material]').innerText(),/Il foglio del mobile è Blu\. Cambiando materiale il colore non segue/)
+  const start=await project()
+  await $(root+'[data-step-id=material] select[data-decision=mat]').selectOption('rovere')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('incastro.progetto.v1')).mat==='rovere')
+  const oak=await project()
+  assert.equal(oak.sheetTint,undefined);assert.deepEqual(oak.paint,start.paint)
+  assert.doesNotMatch(await $(root+'[data-step-id=material]').innerText(),/Cambiando materiale/)
+  assert.equal(await $(root+'[data-fold=colore] small').textContent(),'A mano: 2 pezzi')
+  await $('#undo').click()
+  assert.deepEqual(await project(),start,'più passaggi in cronologia')
+  await $('#redo').click()
+  assert.deepEqual(await project(),oak)
+  // Da tre vani a due: il divisorio tolto porta via il suo colore, e non lo ritrova chi ne prende il codice.
+  await section('interni','bays')
+  await $(root+'[data-step-id=bays] select[data-decision=bays]').selectOption('2')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('incastro.progetto.v1')).bays.length===2)
+  const two=await project()
+  assert.deepEqual(two.paint,{F1:{hi:dark}})
+  await $(root+'[data-step-id=bays] select[data-decision=bays]').selectOption('3')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('incastro.progetto.v1')).bays.length===3)
+  assert.deepEqual((await project()).paint,{F1:{hi:dark}})
+  await $('#undo').click();await $('#undo').click()
+  assert.deepEqual(await project(),oak,'Annulla non rimette il colore del divisorio')
+})
+await test('maniglie: trascinandone una con la bozza aperta il frontale resta del suo colore',async()=>{
+  await load({...hardwareExample(),handle:'knob',name:'Maniglie in bozza'})
+  await section('scocca','colore')
+  await paint('colour','#d2a637')
+  await $('#cam [data-view=front]').click();await frames();await frames()
+  const pixel=at=>page.evaluate(([x,y])=>{
+    const el=document.querySelector('#host canvas'),b=el.getBoundingClientRect(),gl=el.getContext('webgl2')||el.getContext('webgl'),rgb=new Uint8Array(4)
+    gl.readPixels(Math.floor((x-b.x)*el.width/b.width),el.height-1-Math.floor((y-b.y)*el.height/b.height),1,1,gl.RGBA,gl.UNSIGNED_BYTE,rgb)
+    return Array.from(rgb).slice(0,3)
+  },at)
+  // Ogni frontale toccato entra nella bozza; i punti toccati fanno da sonde sul suo colore.
+  const fronts=new Map()
+  for(const at of await points('#host',90)){
+    await tap(at)
+    const id=/^((?:A|CF)\d\.\d) · .+ · esterno · Giallo · in bozza$/.exec(await toast())?.[1]
+    if(id)fronts.set(id,[...(fronts.get(id)||[]),at])
+  }
+  assert.ok(fronts.size>=2,'frontali dipinti: '+fronts.size)
+  const yellow=([r,g,b])=>r>150&&g>110&&b<130
+  await section('frontali','handles');await frames();await frames()
+  // La maniglia risponde con il cursore dello spostamento: la cerco dentro l'area dei frontali dipinti.
+  const all=[...fronts.values()].flat(),xs=all.map(a=>a[0]),ys=all.map(a=>a[1])
+  const grip=await page.evaluate(async([l,t,r,b])=>{
+    const canvas=document.querySelector('#host canvas'),wait=()=>new Promise(done=>requestAnimationFrame(done))
+    for(let y=t;y<=b;y+=6)for(let x=l;x<=r;x+=6){
+      canvas.style.cursor=''
+      canvas.dispatchEvent(new PointerEvent('pointermove',{clientX:x,clientY:y,bubbles:true,pointerType:'mouse',pointerId:1,isPrimary:true}))
+      await wait()
+      if(canvas.style.cursor==='move')return [x,y]
+    }
+    return null
+  },[Math.min(...xs)-24,Math.min(...ys)-24,Math.max(...xs)+24,Math.max(...ys)+24])
+  assert.ok(grip,'nessuna maniglia trovata')
+  await page.mouse.move(...grip);await page.mouse.down()
+  try{
+    for(let i=1;i<=6;i++){await page.mouse.move(grip[0]+3*i,grip[1]+2*i);await frames()}
+    const label=await page.evaluate(()=>{const h=document.querySelector('#host .hp-drag-label');return h&&!h.hidden?h.textContent:''})
+    const id=/^((?:A|CF)\d\.\d) · /.exec(label)?.[1]
+    assert.ok(fronts.has(id),'maniglia di un frontale non dipinto: '+label)
+    const probes=fronts.get(id).filter(at=>Math.hypot(at[0]-grip[0],at[1]-grip[1])>24)
+    assert.ok(probes.length,'nessuna sonda lontana dalla maniglia su '+id)
+    for(const at of probes)assert.ok(yellow(await pixel(at)),id+' durante il gesto: '+await pixel(at))
+  }finally{
+    await page.keyboard.press('Escape');await page.mouse.up();await frames()
+  }
+  await section('scocca','colore')
+  await paint('cancel')
 })
 
 // Composizione: un modello dei «Design modulari» che nasce con frontali tinti e fascia antracite.

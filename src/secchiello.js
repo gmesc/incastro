@@ -116,7 +116,7 @@ const count=(n,one,many)=>n+' '+(n===1?one:many)
 
 let tool=null
 export function secchiello(api){
-  let colour='',scope='face',erasing=false,draft=null,aimed=false,last=''
+  let colour='',scope='face',erasing=false,draft=null,aimed=false,last='',picked=''
   // Facce e pezzi della bozza come li mostra il modello: un pannello in comune conta una volta.
   const shown=paints=>Object.fromEntries(coatsOf(draft.ctx,paints))
   const drafted=()=>paintDiff(shown(draft.base),shown(draft.paints))
@@ -167,7 +167,11 @@ export function secchiello(api){
       faces=own.flatMap(o=>keys.map(k=>({...o,face:k})))
       said=face.id+' · '+face.part.name+' · '+(scope==='piece'?'tutto il pezzo':faceLabel(face.part,keys[0]))
     }
-    const next={...now}
+    lay(ctx,faces,said)
+  }
+  // Una pennellata nella bozza, dal modello o dai comandi del pannello.
+  function lay(ctx,faces,said){
+    const now=draft?.paints||paintsOf(ctx),next={...now}
     for(const k of new Set(faces.map(f=>f.unit)))next[k]=brush(now[k],faces.filter(f=>f.unit===k),erasing?'':colour)
     if(!Object.keys(next).some(k=>paintDiff(now[k],next[k]).faces))
       return api.notify(erasing?said+' · nessun colore a mano da togliere':said+' · è già '+tone())
@@ -184,6 +188,16 @@ export function secchiello(api){
       return api.tell(done+' · la bozza è tornata al progetto')
     }
     stroke(done)
+  }
+  // Senza puntatore: il pezzo si sceglie dall'elenco e la faccia dal suo nome.
+  const paintable=ctx=>ctx.model.parts.filter(o=>owners(ctx,o.id).length)
+  const strokeName=(o,key)=>key==='all'?'Tutto il pezzo':key==='edge'?'Coste':'Faccia: '+faceLabel(o,key)
+  function keyStroke(key){
+    const ctx=sync(),part=paintable(ctx).find(o=>o.id===picked)
+    if(!part)return
+    if(!erasing&&!colour)colour=first(ctx)
+    const keys=key==='all'?faceKeys:[key]
+    lay(ctx,owners(ctx,part.id).flatMap(o=>keys.map(k=>({...o,face:k}))),part.id+' · '+part.name+' · '+(key==='all'?'tutto il pezzo':faceLabel(part,key)))
   }
   function apply(){
     const ctx=sync()
@@ -235,6 +249,7 @@ export function secchiello(api){
       case 'apply':return apply()
       case 'cancel':return cancel()
       case 'back':return back()
+      case 'stroke':return keyStroke(value)
       case 'sheet':return direct(ctx=>inUnit(ctx,api.index(),q=>setSheet(q,value)),
         value?'Foglio in '+colourName(value)+': i pezzi che seguono il materiale del mobile si tagliano da quel foglio.':'Foglio senza colore.')
       case 'drop':return direct(ctx=>{
@@ -270,12 +285,22 @@ export function secchiello(api){
     const bays=ctx.units.some(u=>!u.q.family&&!u.q.builtin&&u.model.openings?.length)
     if(scope==='vano'&&!bays)scope='face'
     const d=draft&&drafted().faces?drafted():null
+    // La stessa bozza, senza toccare il modello: un elenco dei pezzi e un comando per faccia.
+    const pieces=paintable(ctx)
+    if(!pieces.some(o=>o.id===picked))picked=pieces[0]?.id||''
+    const chosen=pieces.find(o=>o.id===picked)
+    const keys=chosen?'<details class="decisionExtra pcKeys"><summary>Colorare senza toccare il modello</summary>'+
+      '<p class="decisionNote">Scegli il pezzo dall’elenco, poi la faccia: la pennellata va nella bozza qui sotto, con il colore scelto'+(erasing?' (ora è attiva la gomma)':'')+'.</p>'+
+      '<div class="decisionGrid" style="--cols:1"><label class="decisionField"><span>Pezzo</span><select data-paint="piece">'+
+        pieces.map(o=>'<option value="'+esc(o.id)+'"'+(o.id===picked?' selected':'')+'>'+esc(o.id+' · '+o.name)+'</option>').join('')+'</select></label></div>'+
+      '<div class="puActions" role="group" aria-label="'+(erasing?'Togli il colore dal pezzo scelto':'Colora il pezzo scelto')+'">'+[...faceKeys,'all'].map(k=>
+        '<button type="button" class="decisionCmd puQuiet" data-paint="stroke" data-value="'+k+'">'+esc(strokeName(chosen,k))+'</button>').join('')+'</div></details>':''
     const byHand='<section class="decisionGroup pcWay"><h3>'+icon('bucket',16)+'A mano · secchiello</h3>'+
       '<p class="decisionNote">Il pezzo si taglia dal foglio grezzo e si dipinge dopo: in distinta resta la nota «Da dipingere».</p>'+
       '<div class="pcScopes" role="group" aria-label="Il secchiello colora">'+scopes.filter(([k])=>k!=='vano'||bays).map(([k,name])=>
         '<button type="button" class="decisionCmd" data-paint="scope" data-value="'+k+'" aria-pressed="'+(k===scope)+'">'+name+'</button>').join('')+
       '<button type="button" class="decisionCmd pcEraser" data-paint="eraser" aria-pressed="'+erasing+'">'+icon('eraser',16)+'Gomma</button></div>'+
-      '<p class="decisionNote pcHow">'+(erasing?erases:hows)[scope]+'</p>'+
+      '<p class="decisionNote pcHow">'+(erasing?erases:hows)[scope]+'</p>'+keys+
       '<div class="pcDraft"'+(d?' data-open':'')+'><p role="status">'+(d?'<b>Bozza</b> · '+count(d.faces,'faccia','facce')+' su '+count(d.pieces,'pezzo','pezzi')+', non ancora nel progetto.'+(last?'<br>Ultima: '+esc(last)+'.':''):'Nessuna pennellata in bozza.')+'</p>'+
       '<div class="puActions"><button type="button" class="decisionCmd puQuiet" data-paint="back"'+(d?'':' disabled')+'>'+icon('undo',16)+'Togli l’ultima</button>'+
       '<button type="button" class="decisionCmd" data-paint="cancel"'+(d?'':' disabled')+'>Annulla bozza</button>'+
@@ -304,12 +329,21 @@ export function secchiello(api){
       if(b&&!b.disabled)run(b.dataset.paint,b.dataset.value)
     })
     api.root.addEventListener('change',e=>{
-      if(e.target.dataset?.paint!=='custom')return
+      const key=e.target.dataset?.paint
+      if(key==='piece'){
+        // Le etichette delle facce seguono il pezzo; ridisegnare il pannello toglierebbe il fuoco all'elenco.
+        e.stopPropagation()
+        picked=e.target.value
+        const part=paintable(api.context()).find(o=>o.id===picked)
+        if(part)for(const b of api.root.querySelectorAll('button[data-paint=stroke]'))b.textContent=strokeName(part,b.dataset.value)
+        return
+      }
+      if(key!=='custom')return
       e.stopPropagation()
       run('colour',e.target.value)
     })
   }
-  return tool={paint,html,value,run,sync:()=>{sync()},
+  return tool={paint,html,value,run,sync:()=>{sync()},pick(id){picked=id},
     // Il modo «colore» è attivo o no: l'interno del vano si colora a frontali nascosti.
     aim(on){aimed=on;api.fronts(on&&scope==='vano')},
     state:()=>({colour,scope,erasing,draft:draft?drafted():null})}
