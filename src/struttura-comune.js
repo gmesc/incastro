@@ -2,7 +2,7 @@ import {readKitchen,assemble,isWall} from './cucina.js'
 import {modulePositions} from './composizione.js'
 import {readProject,design,round,fmt} from './mobile.js'
 import {projection,frontDefaults} from './posa.js'
-import {mats} from './finiture.js'
+import {mats,sheetColour,colourName} from './finiture.js'
 
 const overlap=(a,b)=>Math.min(a.end,b.end)>Math.max(a.x,b.x)
 const bearing=(a,b)=>a!==b&&!a.wall&&a.top===b.y&&overlap(a,b)&&a.z===b.z&&a.q.d===b.q.d
@@ -63,6 +63,7 @@ export const hurdle=(key,kind,label,left,right)=>({key,kind,label,...(left===und
 const special=q=>q.builtin?hurdle('builtin','no','incasso'):q.family?hurdle('family','no',q.family==='table'?'tavolo':'volume speciale'):
   q.sliding?hurdle('sliding','no','ante scorrevoli'):q.mitres?.length?hurdle('mitres','manual','spigoli a 45° da togliere'):null
 export const grainName=q=>q.grain?'su A':'libera'
+const tintsOf=q=>(q.mdfTint||'')+'/'+(q.sheetTint||''),sheetName=q=>colourName(sheetColour(q))||'nessuno'
 // Diagnosi per coppia di «Fianco in comune»: i controlli di joinStructure
 // sulle coppie, raccolti tutti invece di fermarsi al primo. Ciò che si vede
 // solo a pannelli uniti lo aggiunge pairs() di unione.js con una prova a secco.
@@ -79,6 +80,10 @@ export function contacts(file){
     if(a.q.d!==b.q.d)obstacles.push(hurdle('d','fix','profondità',a.q.d,b.q.d))
     if(a.q.t!==b.q.t)obstacles.push(hurdle('t','fix','spessore',a.q.t,b.q.t))
     if(a.q.mat!==b.q.mat)obstacles.push(hurdle('mat','fix','materiale',mats[a.q.mat][0],mats[b.q.mat][0]))
+    // Un pannello in comune si taglia da un foglio solo: anche il colore del foglio va uniformato, dopo il materiale.
+    // Con lo stesso materiale conta il colore in uso; se anche il materiale va uniformato, ogni tinta annotata.
+    if(a.q.mat===b.q.mat?sheetColour(a.q)!==sheetColour(b.q):tintsOf(a.q)!==tintsOf(b.q))obstacles.push(sheetColour(a.q)===sheetColour(b.q)?hurdle('tint','fix','colore del foglio da uniformare'):
+      hurdle('tint','fix','colore del foglio',sheetName(a.q),sheetName(b.q)))
     // Il pannello comune ha una vena sola; due zoccoli affiancati di altezza diversa si sovrappongono.
     if(a.q.grain!==b.q.grain)obstacles.push(hurdle('grain','fix','vena',grainName(a.q),grainName(b.q)))
     if(!vertical&&a.q.base&&b.q.base&&a.q.base!==b.q.base)obstacles.push(hurdle('base','fix','zoccolo',a.q.base,b.q.base))

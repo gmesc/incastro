@@ -9,7 +9,11 @@ import {materialFor,setFinish,faceLabel,paintNote,sheetColour} from '../src/fini
 import {faceKey,facesOfBay,brush,withPaint,setSheet,colouredRows,dropColour,clearColours,hasColours,paintedArea} from '../src/colore.js'
 import {secchiello,owners,vanoAt,vanoFaces,coatsOf} from '../src/secchiello.js'
 import {finishValue,tintFor} from '../src/materiali.js'
-import {readKitchen,assemble,kitchenRows} from '../src/cucina.js'
+import {readKitchen,assemble,kitchenRows,configure,isWall} from '../src/cucina.js'
+import {modulePositions} from '../src/composizione.js'
+import {reasons} from '../src/fusione.js'
+import {fusePlan,sharePlan} from '../src/unione.js'
+import {contacts} from '../src/struttura-comune.js'
 import {makePattern,patterns} from '../src/modelli-modulari.js'
 import {partLinks} from '../src/riferimenti-pezzi.js'
 import {convertLayout} from '../src/scelta-mobile.js'
@@ -450,4 +454,76 @@ test('Fila posteriore · «Interno del vano» colora le stesse facce di un modul
   const paint=log.commits[0].modules[u.index].q.paint
   assert.deepEqual(paint.F1,{hi:dark});assert.deepEqual(paint.F2,{lo:dark});assert.deepEqual(paint.S1,{hi:dark})
   assert.equal(assemble(readKitchen(log.commits[0])).model.parts.find(o=>o.id===u.id+'-F2').finishNote,'Da dipingere · interno · Antracite')
+})
+
+// Tre basi affiancate senza tinte né ferramenta: la prima a un vano, la seconda a due.
+function threeBases(){
+  const file=structuredClone(makePattern('tavola'))
+  for(const a of file.modules){delete a.q.finishes;delete a.q.fittings}
+  file.modules[0]=configure(file.modules[0],{doors:0})
+  file.modules[1]=configure(file.modules[1],{bays:2,doors:0})
+  return file
+}
+const blue='#2d5578'
+test('Una cassa sola · la vernice segue il pezzo vero e le facce che spariscono sono dichiarate',()=>{
+  const start=threeBases()
+  start.modules[0].q=withPaint(start.modules[0].q,{F2:{lo:green,hi:dark,edge:green},C1:{lo:green}})
+  start.modules[1].q=withPaint(start.modules[1].q,{F1:{lo:dark,hi:dark,edge:dark},D1:{lo:dark,hi:dark},F2:{lo:dark}})
+  const file=readKitchen(start),plan=fusePlan(file,combined(file),0,1,{}),q=plan.file.modules[0].q
+  assert.equal(q.bays.length,3)
+  // I due fianchi a contatto sono il divisorio di giunzione D1: restano le facce rivolte ai vani.
+  assert.deepEqual(q.paint,{C1:{lo:green},D1:{lo:green,hi:dark},D2:{lo:dark,hi:dark},F2:{lo:dark}})
+  const m=design(q),at=id=>m.parts.find(o=>o.id===id).xyz[0]
+  assert.ok(at('D1')<at('D2')&&at('D2')<at('F2'))
+  // Il fianco sinistro della cassa unita era del primo modulo, mai dipinto.
+  assert.equal(m.parts.find(o=>o.id==='F1').paint,undefined)
+  assert.equal(m.parts.find(o=>o.id==='F2').finishNote,'Da dipingere · interno · Antracite')
+  // «Che cosa cambia» dice ciò che l'unione toglie o estende.
+  const lines=plan.changes.find(c=>c.id==='Colore a mano').lines
+  assert.deepEqual(lines,[
+    'tolto da M01-F2, faccia esterna · Antracite: i due fianchi a contatto diventano un divisorio',
+    'tolto da M02-F1, faccia esterna · Antracite: i due fianchi a contatto diventano un divisorio',
+    'tolto dalle coste di M01-F2 e M02-F1: avevano colori diversi e diventano un divisorio solo',
+    'C1 · interno · Verde bosco: vale ora per tutta la faccia del pezzo unito'])
+  // Senza vernice nulla da dichiarare, e nessun campo nuovo.
+  const plain=readKitchen(threeBases()),bare=fusePlan(plain,combined(plain),0,1,{})
+  assert.ok(!bare.changes.some(c=>c.id==='Colore a mano'));assert.ok(!('paint' in bare.file.modules[0].q))
+})
+test('Una cassa sola · due colori diversi sulla stessa faccia di un pezzo che diventa uno: unione rifiutata con il motivo',()=>{
+  const start=threeBases()
+  start.modules[0].q=withPaint(start.modules[0].q,{C1:{lo:green}})
+  start.modules[1].q=withPaint(start.modules[1].q,{C1:{lo:dark},B1:{hi:dark}})
+  const file=readKitchen(start),units=modulePositions(file,isWall)
+  const list=reasons(units[0],units[1])
+  assert.deepEqual(list.map(o=>[o.key,o.kind,o.text]),[['paint','manual','colore a mano diverso su C1']])
+  assert.throws(()=>fusePlan(file,combined(file),0,1,{}),/colore a mano diverso su C1/)
+  // Lo stesso colore sulla stessa faccia non è un ostacolo.
+  start.modules[1].q=withPaint(start.modules[1].q,{C1:{lo:green},B1:{hi:dark}})
+  const same=readKitchen(start),plan=fusePlan(same,combined(same),0,1,{})
+  assert.deepEqual(plan.file.modules[0].q.paint,{B1:{hi:dark},C1:{lo:green}})
+  assert.deepEqual(plan.changes.find(c=>c.id==='Colore a mano').lines,['B1 · interno · Antracite: vale ora per tutta la faccia del pezzo unito'])
+})
+test('Unire i moduli · il colore del foglio è un ostacolo dichiarato, e «Uniforma» lo copia',()=>{
+  const start=threeBases()
+  start.modules[0].q=setSheet(start.modules[0].q,blue)
+  const file=readKitchen(start),units=modulePositions(file,isWall)
+  // Una cassa sola: come per la tinta dell'MDF.
+  assert.deepEqual(reasons(units[0],units[1]).map(o=>[o.key,o.kind,o.text]),[['shell','fix','colore del foglio da uniformare']])
+  assert.throws(()=>fusePlan(file,combined(file),0,1,{}),/colore del foglio da uniformare/)
+  const fused=fusePlan(file,combined(file),0,1,{ref:0}).file.modules[0].q
+  assert.equal(fused.sheetTint,blue)
+  assert.ok(design(fused).parts.filter(o=>!o.mat).every(o=>o.tint===blue))
+  assert.equal(fusePlan(file,combined(file),0,1,{ref:1}).file.modules[0].q.sheetTint,undefined)
+  // Fianco in comune: il pannello condiviso si taglia da un foglio solo.
+  const pair=contacts(file).find(c=>c.a===0&&c.b===1)
+  assert.deepEqual(pair.obstacles.map(o=>[o.key,o.kind,o.text]),[['tint','fix','colore del foglio Blu contro nessuno']])
+  assert.throws(()=>sharePlan(file,combined(file),{}),/colore del foglio Blu contro nessuno/)
+  const shared=sharePlan(file,combined(file),{ref:0})
+  assert.ok(shared.file.modules.every(a=>a.q.sheetTint===blue))
+  assert.ok(shared.result.model.parts.filter(o=>/^MP\d/.test(o.id)).every(o=>o.tint===blue))
+  assert.ok(shared.changes.some(c=>c.lines.includes('colore del foglio: come l’altro modulo')))
+  // Senza colori del foglio nessun ostacolo nuovo.
+  const plain=readKitchen(threeBases())
+  assert.ok(contacts(plain).every(c=>!c.obstacles.length))
+  assert.deepEqual(reasons(...modulePositions(plain,isWall).slice(0,2)),[])
 })

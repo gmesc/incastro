@@ -2,7 +2,7 @@ import {readKitchen,assemble,isWall,moduleCode,shellOf} from './cucina.js'
 import {modulePositions} from './composizione.js'
 import {plinthDefaults} from './rinforzi.js'
 import {widthsOf,readProject,round} from './mobile.js'
-import {mats,partMaps} from './finiture.js'
+import {mats,faceKeys,faceLabel,colourName} from './finiture.js'
 import {hurdle} from './struttura-comune.js'
 import {dropUnitChoices} from './giunti-locali.js'
 
@@ -16,15 +16,52 @@ const stable=x=>JSON.stringify(x,(_k,v)=>v&&!Array.isArray(v)&&typeof v==='objec
 const partsByBay=/^(A|R|SV|CF|CB|CS|CD|CI|CR)(\d+)(\.\d+)$/
 const partAfter=(id,n)=>id.replace(partsByBay,(_,prefix,bay,suffix)=>prefix+(+bay+n)+suffix)
 const mismatch=msg=>{throw Error('Fusione · '+msg)}
-const words={t:'spessore',mat:'materiale',grain:'vena',mdfTint:'tinta',method:'giunzione',count:'numero di tasselli',margin:'margine dei tasselli',domino:'tasselli DOMINO',
+const words={t:'spessore',mat:'materiale',grain:'vena',mdfTint:'tinta',sheetTint:'colore del foglio',method:'giunzione',count:'numero di tasselli',margin:'margine dei tasselli',domino:'tasselli DOMINO',
   fixed:'ripiani fissi',topFit:'cielo',bottomFit:'fondo',back:'spessore della schiena',backMode:'posa della schiena',backInset:'rientro della schiena',backEnd:'estremità della schiena',groove:'cava',gap:'fuga dei frontali'}
 const names={shell:'spessore e materiale',back:'schiena e cava',load:'portata dei ripiani',plinth:'telaio dello zoccolo'}
 // I gruppi di chiavi che «Uniforma» copia dal modulo di riferimento.
 export const fuseGroups={
-  shell:['spessore e finitura',['t','mat','grain','mdfTint']],joints:['giunzioni',['method','count','margin','domino','fixed','topFit','bottomFit']],
+  shell:['spessore e finitura',['t','mat','grain','mdfTint','sheetTint']],tint:['colore del foglio',['mdfTint','sheetTint']],joints:['giunzioni',['method','count','margin','domino','fixed','topFit','bottomFit']],
   back:['schiena e scanalature',['back','backMode','backInset','backEnd','groove']],gap:['fuga dei frontali',['gap']],load:['carichi generali',['load']],
   plinth:['assetto dello zoccolo',['floorSides','baseDomino','baseToBottom','plinth']],fronts:['maniglie e spessore dei frontali',['handle','recess','frontT','drawerFrontT']],
   matching:['abbinamento della vena',['matching']]}
+// Vernice a mano nella cassa unita. I due fianchi a contatto diventano il divisorio
+// di giunzione, che ne tiene le facce rivolte ai vani; quelle che si toccavano
+// spariscono. Cielo, fondo, schiena e zoccolo diventano un pezzo solo.
+const ownPiece=id=>/^(F[12]|D\d+)$/.test(id)||partsByBay.test(id)
+// Primo pezzo che diventa uno solo e porta sulla stessa faccia due colori diversi.
+function paintClash(p,q){
+  for(const [id,a] of Object.entries(q.paint||{})){
+    const b=!ownPiece(id)&&p.paint?.[id]
+    if(b&&faceKeys.some(k=>a[k]&&b[k]&&a[k]!==b[k]))return id
+  }
+  return ''
+}
+// `n` vani nella cassa di sinistra `p`; `names` sono i codici dei due moduli.
+function fusePaint(p,q,n,[first,second]){
+  const paint=structuredClone(p.paint||{}),right=paint.F2,left=q.paint?.F1,join='D'+n,spread=[],notes=[]
+  const gone=(code,tone)=>notes.push('tolto da '+code+', faccia esterna · '+colourName(tone)+': i due fianchi a contatto diventano un divisorio')
+  delete paint.F2
+  if(right?.hi)gone(first+'-F2',right.hi)
+  if(left?.lo)gone(second+'-F1',left.lo)
+  const edges=[...new Set([right?.edge,left?.edge].filter(Boolean))],centre={}
+  if(right?.lo)centre.lo=right.lo
+  if(left?.hi)centre.hi=left.hi
+  if(edges.length===1)centre.edge=edges[0]
+  else if(edges.length)notes.push('tolto dalle coste di '+first+'-F2 e '+second+'-F1: avevano colori diversi e diventano un divisorio solo')
+  if(Object.keys(centre).length)paint[join]=centre
+  for(const id of Object.keys(paint))if(!ownPiece(id))for(const k of faceKeys)if(paint[id][k]&&!q.paint?.[id]?.[k])spread.push([id,k])
+  for(const [id,a] of Object.entries(q.paint||{})){
+    if(id==='F1')continue
+    const divider=/^D(\d+)$/.exec(id)
+    if(divider||ownPiece(id)){paint[divider?'D'+(+divider[1]+n):partAfter(id,n)]=a;continue}
+    for(const k of faceKeys)if(a[k]){
+      if(!p.paint?.[id]?.[k])spread.push([id,k])
+      ;(paint[id]??={})[k]=a[k]
+    }
+  }
+  return {paint,spread,notes}
+}
 // Diagnosi di «Una cassa sola» per due moduli (posizioni da modulePositions,
 // a sinistra e b a destra): tutti gli ostacoli, nell'ordine dei controlli.
 export function reasons(a,b){
@@ -48,6 +85,8 @@ export function reasons(a,b){
       add('Sono presenti finiture individuali della struttura. Uniformale prima di eliminare un fianco.','finishes','manual','finiture diverse su singoli pannelli della scocca')
     if(z.matching?.scope==='selection')add('Sciogli il gruppo locale di venatura selettiva prima della fusione.','selection','manual','gruppo di vena su pezzi scelti da sciogliere')
   }
+  const clash=paintClash(p,q)
+  if(clash)add('Il colore a mano di '+clash+' è diverso nei due moduli: nella cassa unita è un pezzo solo. Uniformalo o toglilo prima di unire.','paint','manual','colore a mano diverso su '+clash)
   const same=(id,x,y)=>{
     if(stable(x)===stable(y))return
     const [label,keys]=fuseGroups[id],off=keys.filter((k,i)=>stable([x[i]])!==stable([y[i]]))
@@ -97,7 +136,12 @@ export function fuseModules(file,i,j){
       else delete combined[k]
     }
   }
-  for(const key of partMaps)if(q[key])combined[key]={...p[key],...Object.fromEntries(Object.entries(q[key]).map(([id,v])=>[partAfter(id,n),v]))}
+  if(q.finishes)combined.finishes={...p.finishes,...Object.fromEntries(Object.entries(q.finishes).map(([id,v])=>[partAfter(id,n),v]))}
+  const rear=a.side==='rear',coats=p.paint||q.paint?fusePaint(p,q,n,(rear?[right,left]:[left,right]).map(moduleCode)):null
+  if(coats){
+    if(Object.keys(coats.paint).length)combined.paint=coats.paint
+    else delete combined.paint
+  }
   if(!p.matching&&q.matching)combined.matching=structuredClone(q.matching)
   if(p.base)combined.supports={mode:'dividers',count:combined.bays.length-1,centers:[]}
   const next=structuredClone(file)
@@ -116,5 +160,13 @@ export function fuseModules(file,i,j){
   if(joined.model.recessIssues?.length)mismatch(joined.model.recessIssues[0])
   if(joined.model.hardwareIssues.length)mismatch(joined.model.hardwareIssues[0])
   if(joined.model.issues.length)mismatch(joined.model.issues[0])
-  return {file:clean,index:left,result,unit:joined}
+  return {file:clean,index:left,result,unit:joined,notes:coats?paintNotes(coats,joined):[]}
+}
+// Ciò che l'unione fa alla vernice, detto a chi conferma: facce tolte, pezzi
+// che non esistono più e colori che ora valgono per tutto il pezzo unito.
+function paintNotes({paint,spread,notes},joined){
+  const kept=joined.q.paint||{},part=id=>joined.model.parts.find(o=>o.id===id)
+  const lost=Object.keys(paint).filter(id=>!kept[id])
+  return [...notes,...lost.map(id=>'tolto da '+id+': il pezzo non esiste nella cassa unita'),
+    ...spread.filter(([id])=>kept[id]&&part(id)).map(([id,k])=>id+' · '+faceLabel(part(id),k)+' · '+colourName(kept[id][k])+': vale ora per tutta la faccia del pezzo unito')]
 }
