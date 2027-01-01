@@ -14,6 +14,7 @@ import {makePattern,patterns} from '../src/modelli-modulari.js'
 import {partLinks} from '../src/riferimenti-pezzi.js'
 import {convertLayout} from '../src/scelta-mobile.js'
 import {panelCache} from '../src/engine/panels.js'
+import {editFile} from '../src/percorso-composizione.js'
 
 const green='#35675f',dark='#363737'
 const madia=()=>({...newProject(1),name:'Madia'})
@@ -356,4 +357,97 @@ test('Modello 3D · il colore a mano è un attributo per vertice, solo sulle fac
   // Nella bozza un pezzo senza voce è senza vernice, anche se nel progetto l'aveva.
   assert.equal(cache.panel(q,m,m.parts[i],i,false,null,false,null).geo.hasAttribute('coat'),false)
   cache.finish()
+})
+
+// Fila posteriore: i moduli sono girati di mezzo giro. `lo` e `hi` restano quelli
+// del pezzo nel suo mobile, per il clic, per il 3D e per la nota di finitura.
+const rearUnits=ctx=>ctx.units.filter(u=>u.side==='rear'&&u.model.openings?.length&&!u.q.family&&!u.q.builtin)
+// Verso, nel modello mostrato, della faccia di un fianco che guarda dentro il suo modulo.
+const inwardOf=(u,part)=>part.xyz[0]+part.size[0]/2<u.x+u.q.w/2?1:-1
+// Dove il 3D stende la vernice del pezzo: asse e verso della normale, per faccia.
+function coatedSide(ctx,part,paint=part.paint){
+  const cache=panelCache()
+  cache.begin()
+  const {normal,coat}=cache.panel(ctx.view,ctx.model,part,ctx.model.parts.indexOf(part),false,null,false,paint).geo.attributes
+  const sides=new Set()
+  for(let i=0;i<normal.count;i++)if(coat.getX(i)>=0){
+    const a=[normal.getX(i),normal.getY(i),normal.getZ(i)],size=a.map(Math.abs),k=size.indexOf(Math.max(...size))
+    sides.add('xyz'[k]+(a[k]<0?'-':'+'))
+  }
+  cache.finish()
+  return [...sides].sort().join(' ')
+}
+const xSide=n=>'x'+(n<0?'-':'+'),zSide=n=>'z'+(n<0?'-':'+')
+test('Fila posteriore · clic, 3D e nota di finitura dicono la stessa faccia del pezzo girato',()=>{
+  const file=readKitchen(makePattern('bifronte')),ctx=combined(file),u=rearUnits(ctx)[0]
+  const part=id=>ctx.model.parts.find(o=>o.id===u.id+'-'+id)
+  const f1=part('F1'),inward=inwardOf(u,f1)
+  // Il fianco «sinistro» del modulo girato sta a destra: la sua faccia interna guarda verso −x.
+  assert.equal(f1.turned,true);assert.equal(inward,-1)
+  assert.equal(faceLabel(f1,faceKey(f1,0,inward)),'interno')
+  assert.equal(faceLabel(f1,faceKey(f1,0,-inward)),'esterno')
+  assert.equal(faceKey(f1,1,1),'edge');assert.equal(faceKey(f1,2,-1),'edge')
+  // Il frontale del modulo girato si vede dal retro: la faccia a vista guarda verso −z.
+  const front=ctx.model.parts.find(o=>o.id.startsWith(u.id+'-')&&['door','drawerFace'].includes(o.role)),back=part('S1')
+  const outward=front.xyz[2]<back.xyz[2]?-1:1
+  assert.equal(outward,-1)
+  assert.equal(faceLabel(front,faceKey(front,2,outward)),'esterno')
+  assert.equal(faceLabel(back,faceKey(back,2,outward)),'interno')
+  // Il cielo non si ribalta: sotto resta sotto.
+  assert.equal(faceLabel(part('C1'),faceKey(part('C1'),1,-1)),'interno')
+  // Nel 3D la vernice «interno» sta sulla faccia che guarda dentro.
+  assert.equal(coatedSide(ctx,f1,{hi:green}),xSide(inward))
+  assert.equal(coatedSide(ctx,front,{hi:green}),zSide(outward))
+  // La pennellata sulla faccia interna scrive l'interno, e la distinta lo dice.
+  const {tool,log}=bench(file,combined)
+  tool.run('colour',dark)
+  tool.paint(touch(ctx,f1.id,0,inward))
+  tool.paint(touch(ctx,front.id,2,outward))
+  tool.run('apply')
+  const next=log.commits[0],local=front.id.slice(u.id.length+1)
+  assert.deepEqual(next.modules[u.index].q.paint,{[local]:{hi:dark},F1:{hi:dark}})
+  const done=assemble(readKitchen(next)),note=id=>done.model.parts.find(o=>o.id===id).finishNote
+  assert.equal(note(f1.id),'Da dipingere · interno · Antracite')
+  assert.equal(note(front.id),'Da dipingere · esterno · Antracite')
+})
+test('Fila posteriore · un modulo dipinto che cambia fila tiene il colore sulla stessa faccia del pezzo',()=>{
+  const start=makePattern('bifronte'),i=start.modules.findIndex(a=>a.side!=='rear'&&!a.q.builtin&&!a.q.family)
+  start.modules[i].q=withPaint(start.modules[i].q,{F1:{hi:dark}})
+  const file=readKitchen(start)
+  const look=file=>{
+    const ctx=combined(file),u=ctx.units[i],part=ctx.model.parts.find(o=>o.id===u.id+'-F1')
+    return {side:u.side||'front',note:part.finishNote,inside:coatedSide(ctx,part)===xSide(inwardOf(u,part))}
+  }
+  assert.deepEqual(look(file),{side:'front',note:'Da dipingere · interno · Antracite',inside:true})
+  const moved=readKitchen(editFile(structuredClone(file),i,'module.side','rear',{ctx:combined(file)}))
+  assert.deepEqual(look(moved),{side:'rear',note:'Da dipingere · interno · Antracite',inside:true})
+})
+test('Fila posteriore · «Interno del vano» colora le stesse facce di un modulo anteriore',()=>{
+  let seen=0
+  for(const id of ['bifronte','atlante','testa','letto']){
+    const file=readKitchen(makePattern(id)),ctx=combined(file)
+    for(const u of rearUnits(ctx)){
+      seen++
+      const want=names(facesOfBay(u.q,u.model,0)),spot={unit:u.index,bay:0}
+      assert.ok(want.length>=5,id+' '+u.id)
+      assert.deepEqual(names(vanoFaces(ctx,spot)),want,id+' '+u.id)
+      // Dal frontale, da una faccia interna del fianco e dalla schiena si arriva allo stesso vano.
+      const part=s=>ctx.model.parts.find(o=>o.id===u.id+'-'+s),f1=part('F1'),inward=inwardOf(u,f1)
+      const front=ctx.model.parts.find(o=>o.id.startsWith(u.id+'-')&&o.bay===0&&(o.role==='door'||o.drawer))
+      if(front)assert.deepEqual(vanoAt(ctx,touch(ctx,front.id,2,-1)),spot,id+' '+u.id)
+      assert.deepEqual(vanoAt(ctx,touch(ctx,f1.id,0,inward)),spot,id+' '+u.id)
+      assert.deepEqual(vanoAt(ctx,touch(ctx,part('S1').id,2,-1)),spot,id+' '+u.id)
+    }
+  }
+  assert.ok(seen>=4,'moduli girati provati: '+seen)
+  // Lo strumento: una pennellata dentro il vano di un modulo girato, un solo progetto.
+  const file=readKitchen(makePattern('bifronte')),ctx=combined(file),u=rearUnits(ctx)[0]
+  const {tool,log}=bench(file,combined),f1=ctx.model.parts.find(o=>o.id===u.id+'-F1')
+  tool.run('colour',dark);tool.run('scope','vano')
+  tool.paint(touch(ctx,f1.id,0,inwardOf(u,f1)))
+  assert.match(log.said.at(-1),new RegExp('^'+u.id+' · Interno del vano 1 · \\d+ facce · Antracite'))
+  tool.run('apply')
+  const paint=log.commits[0].modules[u.index].q.paint
+  assert.deepEqual(paint.F1,{hi:dark});assert.deepEqual(paint.F2,{lo:dark});assert.deepEqual(paint.S1,{hi:dark})
+  assert.equal(assemble(readKitchen(log.commits[0])).model.parts.find(o=>o.id===u.id+'-F2').finishNote,'Da dipingere · interno · Antracite')
 })

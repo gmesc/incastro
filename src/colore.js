@@ -7,7 +7,10 @@ import {faceKeys,thicknessAxis,sheetColour,paintFaces,mats,validPart} from './fi
 // solo quando chi le raccoglie le conferma.
 
 // Faccia toccata nel modello: `axis` è la normale, `side` il suo verso.
-export const faceKey=(o,axis,side)=>axis>=0&&axis===thicknessAxis(o)?(side<0?'lo':'hi'):'edge'
+// `lo` e `hi` sono del pezzo nel suo mobile: un modulo della fila posteriore è
+// girato di mezzo giro, e il verso letto nel modello si ribalta su x e su z.
+export const turnedSide=(o,axis,side)=>o.turned&&axis!==1?-side:side
+export const faceKey=(o,axis,side)=>axis>=0&&axis===thicknessAxis(o)?(turnedSide(o,axis,side)<0?'lo':'hi'):'edge'
 
 // Scatola del vano nelle coordinate del suo mobile: dalla faccia a vista
 // della schiena al filo anteriore della cassa.

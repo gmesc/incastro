@@ -35,12 +35,21 @@ export function owners(ctx,id){
   if(u)return [{unit:u.index,id:id.slice(u.id.length+1)}]
   return ctx.units.flatMap(u=>Object.entries(u.shared||{}).filter(([,name])=>name===id).map(([local])=>({unit:u.index,id:local})))
 }
-// Scostamento di un modulo nella composizione, letto da un suo pezzo.
-function shiftOf(ctx,u){
-  if(!ctx.combined)return [0,0,0]
+// Posa di un modulo nella composizione, letta da un suo pezzo: lo scostamento e,
+// nella fila posteriore, il mezzo giro. `local` porta un punto del modello mostrato
+// nelle coordinate del modulo, dove `lo` e `hi` sono quelli dei suoi pezzi.
+function poseOf(ctx,u){
+  if(!ctx.combined)return {turned:false,shift:[0,0,0],local:v=>[...v]}
   for(const o of u.model.parts){
     const twin=ctx.model.parts.find(a=>a.id===u.id+'-'+o.id)
-    if(twin)return twin.xyz.map((v,k)=>v-o.xyz[k])
+    if(!twin)continue
+    if(!twin.turned){
+      const shift=twin.xyz.map((v,k)=>v-o.xyz[k])
+      return {turned:false,shift,local:v=>v.map((n,k)=>n-shift[k])}
+    }
+    // Il mezzo giro è la propria inversa: x e z si specchiano attorno al centro del modulo.
+    const px=twin.xyz[0]+o.xyz[0]+o.size[0],pz=twin.xyz[2]+o.xyz[2]+o.size[2],dy=twin.xyz[1]-o.xyz[1]
+    return {turned:true,local:v=>[px-v[0],v[1]-dy,pz-v[2]]}
   }
   return null
 }
@@ -49,21 +58,23 @@ export function vanoAt(ctx,face){
   const {part}=face,own=owners(ctx,face.id)
   if(part.bay!=null&&(part.role==='door'||part.drawer)&&own.length===1)return {unit:own[0].unit,bay:part.bay}
   for(const u of ctx.units){
-    const shift=u.q.family||u.q.builtin||!u.model.openings?.length?null:shiftOf(ctx,u)
-    if(!shift)continue
-    const at=face.point.map((v,k)=>v-shift[k])
+    const pose=u.q.family||u.q.builtin||!u.model.openings?.length?null:poseOf(ctx,u)
+    if(!pose)continue
+    const at=pose.local(face.point)
     if(at[2]<-u.model.D-1||at[2]>1)continue
     // Un passo dentro l'aria su cui la faccia si affaccia.
-    if(face.axis===0||face.axis===1)at[face.axis]+=face.side*5
+    if(face.axis===0||face.axis===1)at[face.axis]+=(pose.turned&&face.axis===0?-face.side:face.side)*5
     const bay=bayAt(u.q,u.model,at)
     if(bay>=0)return {unit:u.index,bay}
   }
   return null
 }
 export function vanoFaces(ctx,{unit,bay}){
-  const u=ctx.units[unit],shift=shiftOf(ctx,u),box=bayBox(u.q,u.model,bay)
-  if(!shift||!box)return []
-  const world={min:box.min.map((v,k)=>v+shift[k]),max:box.max.map((v,k)=>v+shift[k])}
+  const u=ctx.units[unit],pose=poseOf(ctx,u),box=bayBox(u.q,u.model,bay)
+  if(!pose||!box)return []
+  // Un modulo girato non ha pannelli in comune: le facce si leggono nel suo modello.
+  if(pose.turned)return facesInside(box,u.model.parts).map(({id,face})=>({unit,id,face}))
+  const world={min:box.min.map((v,k)=>v+pose.shift[k]),max:box.max.map((v,k)=>v+pose.shift[k])}
   return facesInside(world,ctx.model.parts).flatMap(({id,face})=>owners(ctx,id).filter(o=>o.unit===unit).map(o=>({...o,face})))
 }
 const paintsOf=ctx=>Object.fromEntries(ctx.units.map(u=>[u.index,structuredClone(u.q.paint||{})]))
