@@ -10,7 +10,7 @@ import {insideIds} from './battuta.js'
 import {meetingDialog} from './battuta-ui.js'
 import {partitionSpace} from './interni-ui.js'
 import {frontInspector,previewSide} from './frontali-composizione-ui.js'
-import {changeFront,doorCount,withoutDoors,frontTargets,finishFronts,editableFronts} from './frontali-composizione.js'
+import {changeFront,doorCount,withoutDoors,frontTargets,bayTarget,finishFronts,editableFronts} from './frontali-composizione.js'
 import {zoneAt} from './spazi.js'
 import {bayTitle} from './struttura.js'
 import {discardCorrections} from './cave.js'
@@ -48,6 +48,7 @@ import {editHardware} from './frontali.js'
 import {projection,frontDefaults} from './posa.js'
 import {hasFront,frontPart,hardwareRows,ensureHinge} from './ferramenta.js'
 import {scene3D} from './scena.js'
+import {aimPill} from './modo-puntamento.js'
 import {conflictView} from './vista-conflitto.js'
 import {drawing} from './tavola.js'
 import {standaloneDrawings} from './tavole.js'
@@ -85,6 +86,29 @@ export function kitchenController(ui,app){
   let selection=null
   let viewer,host,direct,frontViewer,spotView,failed=false,cache=null,cacheOpen,editedIndex=-1
   let aperture=0,hideDevices=false,viewerFlags,movePart=''
+  // Modo di puntamento del percorso (null fuori dal percorso) e strumento che tinge.
+  let aim=null,staleAim=false,pill,paintTool=null
+  const admits=o=>!aim||aim.mode==='misure'||aim.mode==='vani'&&aim.keep==='interni'&&['shelf','divider','partition'].includes(o.role)
+  // Al cambio di modo il pezzo scelto che non gli appartiene si lascia; nel modo
+  // «vani» resta il suo vano. Una quota non confermata tiene aperta la scheda.
+  function tidyAim(redraw=true){
+    staleAim=false
+    const part=aim&&selection?.part&&result?.model.parts.find(o=>o.id===selection.part)
+    if(!part||admits(part))return false
+    if(direct?.pending()){staleAim=true;return false}
+    selection=aim.mode==='vani'?{bay:true}:null
+    document.querySelector('.km-selected')?.remove()
+    if(redraw)render()
+    return true
+  }
+  function setAim(next){
+    const keep=aim?.keep
+    aim=next
+    viewer?.aim(next?.mode,next?.keep)
+    pill?.show(next)
+    // Il contorno del vano scelto segue il modo: intero negli Interni, lo spazio altrove.
+    if(result&&(tidyAim(false)||keep!==next?.keep))render()
+  }
   const past=[],future=[]
   const snapshot=()=>({file,active,mode,editedIndex})
   function ensure(){
@@ -452,7 +476,7 @@ export function kitchenController(ui,app){
   function measureContext(){
     return editContext({...result,file},active,mode)
   }
-  const frontVisibility={file:()=>file,opening,resume:()=>selectQuote(),expand:()=>app.hideInspector(),
+  const frontVisibility={file:()=>file,opening,resume:()=>selectQuote(),settled:()=>{if(staleAim)tidyAim()},expand:()=>app.hideInspector(),
     profile:(u,o)=>{
       if(active!==u.index)selectVano(u.index,o.bay,o.space)
       hardware({dataset:{bay:o.bay,space:o.space,focusField:o.field}},u.q)
@@ -480,6 +504,7 @@ export function kitchenController(ui,app){
   }}
   function selectQuote(){
     if(!direct)return
+    if(staleAim&&!direct.pending())tidyAim()
     if(viewer?.selectingHandles())return direct.hide()
     const u=result.units[active]
     const part=focused&&selection?.part&&u.model.parts.find(o=>worldId(u,o.id)===selection.part)
@@ -544,23 +569,35 @@ export function kitchenController(ui,app){
     const context=measureContext()
     direct.focus(context,key,selectedBay,title,value,number===undefined?null:()=>previewField(key,number,context))
   }
+  // Il vano scelto sul modello è quello del pannello: nel modo «vani» il percorso ne apre la sezione.
+  function pickVano({module,bay,space}){
+    selectVano(module,bay,space,{inspect:true,editStructure:false})
+    if(aim?.mode==='vani')app.showVano()
+  }
   function pickModelPart(hit,key){
     if(direct?.items?.pick(hit))return
     direct?.cancelPreview()
     if(hit?.accessory)return direct?.items.accessory(measureContext(),hit)
     if(hit?.kit)return app.editJoint(hit)
     if(focused){
-      if(Number.isInteger(hit?.module))return selectVano(hit.module,hit.bay,hit.space,{inspect:true,editStructure:false})
+      if(Number.isInteger(hit?.module))return pickVano(hit)
       const {units,model}=result
       const part=model.parts.find(o=>o.id===hit)
       if(part){
         const ownsShared=u=>Object.values(u.shared||{}).includes(part.id)
         const module=part.module??(ownsShared(units[active])?active:units.find(ownsShared)?.index)
+        if(!admits(part)){
+          // Fuori dalle misure il pezzo non si sceglie: nel modo «vani» vale il suo vano, in «solo vista» il suo modulo.
+          if(module===undefined)return
+          if(aim.mode==='vani'&&part.bay!=null&&editableFronts(units[module].q))return pickVano({module,bay:part.bay,space:part.space??0})
+          if(aim.mode==='vista')pick(module)
+          return
+        }
         if(module!==undefined)return selectVano(module,part.bay,part.space,{inspect:true,editStructure:!frontPart(part)&&!part.drawer,part:part.id,key})
       }
       if(!hit&&selection){selection=null;app.paint();return}
     }
-    if(typeof hit!=='string')return
+    if(typeof hit!=='string'||aim&&aim.mode!=='misure')return
     if(/^M\d\d-/.test(hit))pick(+hit.slice(1,3)-1)
     else if(focused&&/^(CZ|RL|PT)\d+$/.test(hit))app.path('scocca',hit.startsWith('CZ')?'cover':'tops')
     else if(/^CZ\d+$/.test(hit))actions.kCovers()
@@ -580,7 +617,9 @@ export function kitchenController(ui,app){
     const {units,model,view}=result
     const targets=focused?frontTargets(result):[]
     const selected=new Set(marked?model.parts.filter(o=>marked.includes(o.module)).map(o=>o.id):focused?selectedParts(model.parts):model.parts.filter(o=>highlight&&units.length>1&&o.module===active).map(o=>o.id))
-    const target=selection?.bay&&!selected.size?targets.find(o=>o.module===active&&o.bay===selectedBay&&o.space===selectedSpace):null
+    // Negli Interni il contorno è del vano intero; altrove dello spazio scelto.
+    const target=!selection?.bay||selected.size?null:aim?.keep==='interni'?bayTarget(targets,active,selectedBay):
+      targets.find(o=>o.module===active&&o.bay===selectedBay&&o.space===selectedSpace)
     if(!failed&&app.webgl()){
       try{
         if(!viewer){
@@ -595,12 +634,21 @@ export function kitchenController(ui,app){
             edit:selection=>apply(()=>positionHandles({selection})),
             commit:updated=>commit(withHandles(updated))
           })
+          viewer.aim(aim?.mode,aim?.keep)
+          viewer.paint(paintTool)
           spotView=conflictView(host,{viewer:()=>viewer,context:()=>({...result,file}),resolve:app.solveConflict,back:'Torna alla composizione'})
           direct=directEditor(host,viewer,{
             ...frontVisibility,commit:next=>commit(next),notify:app.notify,dismiss:()=>{selection=null;viewer.select(new Set());document.querySelector('.km-selected')?.remove()}
           })
         }
         mount.append(host)
+        // La pillola del modo sta accanto ai comandi delle viste, rifatti a ogni disegno della pagina.
+        const views=focused&&document.querySelector('.km-view .km-tools>div')
+        if(views){
+          pill??=aimPill(app.forceAim)
+          if(pill.el.previousElementSibling!==views)views.after(pill.el)
+          pill.show(aim)
+        }
         viewer.resize()
         if(cache!==model||cacheOpen!==open){
           const mounted=new Map(units.flatMap(u=>Array.from(app.mounts(u.q,u.model,u.id))))
@@ -992,6 +1040,9 @@ export function kitchenController(ui,app){
     },
     context:()=>({...ensure(),file,combined:true,articles:new Map(result.units.flatMap(u=>Array.from(app.mounts(u.q,u.model,u.id))))}),
     commit:next=>commit(next),
+    // Modo di puntamento del percorso e gestore del clic nel modo «colore».
+    aim:setAim,paint:fn=>{paintTool=fn;viewer?.paint(fn)},
+    keepDraft:run=>direct?direct.keeping(run):run(),
     // Agganci del percorso: stesso modulo, stesso vano e stessa cronologia del 3D.
     setMeasure:value=>{measure=mode=value;app.fields();selectQuote()},
     spot:()=>({index:active,mode,bay:selectedBay,space:selection?selectedSpace:-1}),

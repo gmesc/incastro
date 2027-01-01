@@ -6,6 +6,10 @@ import {setHanging} from '../src/sospensioni.js'
 import {patterns,makePattern} from '../src/modelli-modulari.js'
 import {joinStructure} from '../src/struttura-comune.js'
 import {editFile,arrangeModules,placeUnit,hangUnit} from '../src/percorso-composizione.js'
+import {phases,aimOf,aimModes,hasBays} from '../src/percorso-unico.js'
+import {newProject,design,tableProject,volumeProject} from '../src/mobile.js'
+import {convertLayout} from '../src/scelta-mobile.js'
+import {frontTargets,bayTarget} from '../src/frontali-composizione.js'
 const open=file=>{const clean=readKitchen(structuredClone(file));return {file:clean,ctx:{...assemble(clean),file:clean}}}
 const write=({file,ctx},i,key,value,extra={})=>readKitchen(editFile(structuredClone(file),i,key,value,{ctx,mode:'shell',...extra}))
 
@@ -77,4 +81,82 @@ test('Percorso · nicchia unita: altezza, spessore, larghezza e materiale si cam
 })
 test('Percorso · il piano si scollega anche con i pannelli in comune',()=>{
   for(const id of ['tavola','bar']){const s=joinedOf(id),k=write(s,0,'linkTop',false);assert.ok(!k.island);assert.doesNotThrow(()=>assemble(k))}
+})
+
+// Modo di puntamento: che cosa risponde al clic sul modello, per fase e sezione.
+const single=q=>({q,m:design(q),combined:false})
+const combinedState=(file,index=0)=>{const ctx={...assemble(readKitchen(structuredClone(file)))};return {q:ctx.units[index].q,m:ctx.units[index].model,combined:true,ctx}}
+const modeOf=(...a)=>aimOf(...a).mode
+const makeRows=()=>convertLayout(newProject(),true)
+test('Puntamento · ogni fase e sezione del mobile singolo ha il modo della tabella',()=>{
+  const s=single(newProject())
+  const table={tipo:['misure',''],ingombro:['misure',''],scocca:['misure',''],interni:['vani','interni'],frontali:['vani',''],giunti:['giunti',''],verifica:['vista','']}
+  const own={handles:['vani','maniglie'],accessori:['giunti','accessori']}
+  for(const p of phases){
+    assert.deepEqual(aimOf(p.id,[],'',s),{mode:table[p.id][0],keep:table[p.id][1]},p.id)
+    for(const o of p.steps){
+      const [mode,keep]=own[o.id]||table[p.id]
+      assert.deepEqual(aimOf(p.id,[o.id],o.id,s),{mode,keep},p.id+'/'+o.id)
+    }
+  }
+})
+test('Puntamento · in composizione la Tipologia sceglie il modulo, il resto segue la tabella',()=>{
+  const s=combinedState(kitchenExample())
+  assert.deepEqual(Object.fromEntries(phases.map(p=>[p.id,modeOf(p.id,[],'',s)])),
+    {tipo:'vista',ingombro:'misure',scocca:'misure',interni:'vani',frontali:'vani',giunti:'giunti',verifica:'vista'})
+  for(const id of ['moduli','unione','tipoModulo'])assert.equal(modeOf('tipo',[id],id,s),'vista',id)
+  for(const id of ['tops','cutouts','cover'])assert.equal(modeOf('scocca',[id],id,s),'misure',id)
+  assert.deepEqual(aimOf('frontali',['fronte','handles'],'handles',s),{mode:'vani',keep:'maniglie'})
+})
+test('Puntamento · con più sezioni aperte vale l’ultima usata; senza, il modo della fase',()=>{
+  const s=single(newProject())
+  assert.equal(aimOf('frontali',['faces','handles'],'handles',s).keep,'maniglie')
+  assert.equal(aimOf('frontali',['faces','handles'],'faces',s).keep,'')
+  // Una sezione ripiegata non decide più, anche se è stata l’ultima.
+  assert.equal(aimOf('frontali',['faces'],'handles',s).keep,'')
+  assert.equal(aimOf('giunti',new Set(['joints','accessori']),'accessori',s).keep,'accessori')
+  assert.equal(aimOf('giunti',new Set(['joints','accessori']),'joints',s).keep,'')
+  assert.deepEqual(aimOf('nessuna',[],'',s),{mode:'misure',keep:''})
+})
+test('Puntamento · i modi dichiarati sono fra i cinque ammessi',()=>{
+  assert.deepEqual(aimModes,['misure','vani','giunti','colore','vista'])
+  const s=single(newProject()),k=combinedState(kitchenExample())
+  for(const p of phases){
+    for(const state of [s,k])assert.ok(aimModes.includes(typeof p.aim==='function'?p.aim(state):p.aim),p.id)
+    for(const o of p.steps)if('aim' in o){
+      assert.ok(aimModes.includes(o.aim),o.id)
+      assert.ok(['','interni','maniglie','accessori'].includes(o.keep),o.id)
+    }
+  }
+  // Il colore è previsto ma nessuna sezione lo chiede finché manca lo strumento.
+  assert.ok(!phases.some(p=>p.aim==='colore'||p.steps.some(o=>o.aim==='colore')))
+})
+test('Puntamento · senza vani il clic torna alle misure: famiglie, incassi, sole scorrevoli',()=>{
+  for(const q of [tableProject(newProject()),volumeProject(newProject())]){
+    const s=single(q)
+    assert.equal(hasBays(s),false,q.family)
+    for(const id of ['interni','frontali'])assert.deepEqual(aimOf(id,[],'',s),{mode:'misure',keep:''},q.family+' '+id)
+  }
+  const oven={q:{...newProject(),builtin:{kind:'oven'}},m:design(newProject()),combined:false}
+  assert.deepEqual(aimOf('frontali',['handles'],'handles',oven),{mode:'misure',keep:''})
+  // Mobile a ripiani passanti: i vani ci sono, fila per fila.
+  const rows=single(makeRows())
+  assert.ok(rows.q.rows&&hasBays(rows));assert.equal(modeOf('interni',['bands'],'bands',rows),'vani')
+  // In composizione basta un modulo con frontali per spazio, anche se quello attivo è un incasso.
+  const k=combinedState(kitchenExample()),units=k.ctx.units
+  const mixed={...k,q:{...units[0].q,builtin:{kind:'oven'}},ctx:{units:[{...units[0],q:{...units[0].q,builtin:{kind:'oven'}}},units[1]]}}
+  assert.equal(modeOf('frontali',[],'',mixed),'vani')
+  const sliding={...k,ctx:{units:units.map(u=>({...u,q:{...u.q,sliding:{count:2}}}))}}
+  assert.equal(modeOf('frontali',[],'',sliding),'misure')
+  const rear={...k,ctx:{units:units.map(u=>({...u,side:'rear'}))}}
+  assert.equal(modeOf('interni',[],'',rear),'misure')
+})
+test('Puntamento · il vano intero unisce i suoi spazi, per gli Interni',()=>{
+  const {ctx}=combinedState(kitchenExample()),targets=frontTargets(ctx)
+  const {module,bay}=targets.find(t=>targets.filter(o=>o.module===t.module&&o.bay===t.bay).length>1)||targets[0]
+  const spaces=targets.filter(t=>t.module===module&&t.bay===bay),whole=bayTarget(targets,module,bay)
+  assert.equal(whole.y,Math.min(...spaces.map(t=>t.y)))
+  assert.equal(whole.y+whole.h,Math.max(...spaces.map(t=>t.y+t.h)))
+  assert.deepEqual([whole.x,whole.w,whole.z,whole.module,whole.bay],[spaces[0].x,spaces[0].w,spaces[0].z,module,bay])
+  assert.equal(bayTarget(targets,99,0),undefined)
 })

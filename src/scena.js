@@ -1,6 +1,6 @@
 import {handleDrag3D} from './maniglie-drag3d.js'
 import {jointAlerts} from './segnali-giunti.js'
-import {frontAt} from './frontali-composizione.js'
+import {frontAt,bayTarget} from './frontali-composizione.js'
 import {rowLevels,shelfT} from './struttura.js'
 import {attachHandle} from './maniglie3d.js'
 import {studioCamera} from './render/camera.js'
@@ -18,7 +18,7 @@ import {tenonGeometry} from './incastri.js'
 import {faceCamera} from './sezione.js'
 import {views,coordinate,onCap,sliceModel} from './viste.js'
 import {sectionRenderer} from './sezione3d.js'
-import {allPockets,panelFeatures} from './ferramenta.js'
+import {allPockets,panelFeatures,frontPart} from './ferramenta.js'
 import {applianceMeshes,movingDoors} from './cucina3d.js'
 import {openings,hardwareMeshes,finish} from './ferramenta3d.js'
 import {movement,travelBox,fittingFrame} from './movimento3d.js'
@@ -27,6 +27,9 @@ import {explodedOffsets,betweenPanels} from './esploso.js'
 import {mountMeshes,wallMarkers} from './sospensione3d.js'
 
 const V=T.Vector3,clamp=(a,l,h)=>Math.max(l,Math.min(h,a))
+// Cursore a secchiello del modo «colore»; `copy` dove l'immagine non è ammessa.
+const bucket='url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" stroke="#113d59" stroke-width="1.6" stroke-linejoin="round">'+
+  '<path fill="#fff" d="M10.5 3.5 19 12l-6.5 6.5a2 2 0 0 1-2.8 0L4.5 13.3a2 2 0 0 1 0-2.8z"/><path fill="#0ba4e8" d="M20.5 15.5s1.5 2 1.5 3.2a1.5 1.5 0 0 1-3 0c0-1.2 1.5-3.2 1.5-3.2z"/></svg>')+'") 4 20,copy'
 
 // Campione di legno procedurale, venatura parallela all'asse U. L'onda
 // principale viene curvata localmente per simulare il taglio tangenziale.
@@ -101,6 +104,14 @@ export function scene3D(host,pick,onOrbit,onMove,handles){
   const sh=shadow(),cut=sectionRenderer(scene)
   let piece=null,animation,labels,closedBox,travelKey='',followFitting=false
   let p,m,sel='',width,height,center,span,flags={},box,down,auto=true,front=false,drag=null
+  // Modo di puntamento deciso dal percorso: misure, vani, giunti, colore, vista.
+  // Vive fuori da `flags`, che `update` sostituisce a ogni ridisegno. Sezione,
+  // esploso, trasparenza, montaggio e pezzo isolato prevalgono come sempre;
+  // con l'elenco dei componenti aperto i clic sono suoi.
+  let aimMode='misure',aimKeep='',onPaint=null
+  const aiming=()=>flags.install||flags.section||flags.explode||flags.xray||flags.assembly||flags.drawPins||piece||kitGroup||
+    host.hasAttribute('data-components')?'misure':aimMode
+  const gripsOn=()=>aiming()==='misure'||aiming()==='vani'&&aimKeep==='maniglie'
   const guide=document.createElement('div')
   if(onMove)guide.id='guide';guide.hidden=true;host.append(guide)
   const project=pos=>{
@@ -109,7 +120,7 @@ export function scene3D(host,pick,onOrbit,onMove,handles){
   }
   // Dimensioni, inquadratura e selezione possono cambiare nello stesso evento.
   // Disegna una sola volta, con lo stato definitivo.
-  const overlay=host.id==='host'?proiezione(host,cam,project,()=>({width,height,p,m,sel,flags,drag,piece})):null
+  const overlay=host.id==='host'?proiezione(host,cam,project,()=>({width,height,p,m,sel,flags,drag,piece,aim:aiming()})):null
   const alerts=handles?jointAlerts(host):null
   const panels=panelCache()
   const coat=superfici(r,draw)
@@ -473,34 +484,105 @@ export function scene3D(host,pick,onOrbit,onMove,handles){
   controls.addEventListener('change',draw)
   // La normale della faccia toccata orienta la prima quota. Sul fronte
   // restano disponibili anche i gesti storici per ripiani e divisori.
-  function hit(e,face){
+  function cast(e){
     const rect=canvas.getBoundingClientRect()
     ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/width*2-1,1-(e.clientY-rect.top)/height*2),cam)
+    return ray.intersectObjects(root.children,false).filter(a=>!flags.section||cut.plane.distanceToPoint(a.point)>=-.001)
+  }
+  // Pezzo e faccia del primo pannello incontrato dal raggio: `axis` è la
+  // normale della faccia (-1 se obliqua), `side` il suo verso.
+  function faceOf(first){
+    const part=first?.object.userData.part&&first.face&&m.parts.find(o=>o.id===first.object.name)
+    if(!part)return null
+    const normal=first.face.normal.toArray(),axis=normal.findIndex(v=>Math.abs(v)>.98)
+    return {id:part.id,part,axis,side:axis<0?0:Math.sign(normal[axis])}
+  }
+  function quoteFace(first,part,face){
+    const {axis,side}=faceOf(first)
+    const key=part.role==='shelf'?(axis===1?'level':'depth'):
+      ['partition','divider'].includes(part.role)?(axis===0?'left':'depth'):
+      part.drawer?(axis===2&&part.role==='drawerSide'?'boxDepth':'side'):
+      part.role==='base'?'base':part.role==='door'?'frontT':
+      ['side','top','bottom','tabletop','wall','lid','leg'].includes(part.role)?['w','h','d'][axis]:''
+    if(key)Object.assign(face,{part,key,axis,side})
+  }
+  // Modo «vani»: risponde il vano. Un frontale vale lo spazio che chiude; ripiani,
+  // divisori e separatori restano pezzi solo dove il percorso li tiene vivi.
+  function bayHit(results,space,face){
+    const first=results.find(a=>a.object.userData.part)
+    const part=first&&m.parts.find(o=>o.id===first.object.name)
+    if(aimKeep==='interni'&&part&&first===results[0]&&['shelf','partition','divider'].includes(part.role)){
+      if(face&&first.face)quoteFace(first,part,face)
+      return part.id
+    }
+    const shut=part&&(part.role==='door'||part.drawer)&&part.bay!=null
+    let at
+    if(!flags.targets)at=space||(overlay&&shut&&first===results[0]&&!p.builtin?{bay:part.bay,space:part.space??-1,front:part.id}:null)
+    // Composizione: la bocca di un vano non risponde attraverso un altro modulo.
+    else if(!part||!Number.isInteger(part.module))at=frontAt(flags.targets,ray.ray,first?.distance)
+    else{
+      const own=flags.targets.filter(t=>t.module===part.module)
+      at=shut&&own.some(t=>t.bay===part.bay)?{module:part.module,bay:part.bay,space:part.space??0,front:part.id}:frontAt(own,ray.ray)
+    }
+    if(!at)return ''
+    // Negli Interni si sceglie il vano intero: gli spazi appartengono ai frontali.
+    if(aimKeep!=='interni')return at
+    return flags.targets?{module:at.module,bay:at.bay,space:0,whole:true}:{bay:at.bay,space:-1}
+  }
+  // Contorno sullo schermo del vano indicato da `bayHit`.
+  function bayCorners(at){
+    if(!at||typeof at!=='object'||at.space==null)return ''
+    const o=at.front&&m.parts.find(a=>a.id===at.front)
+    const matrix=o&&flags.aperture?animation?.transforms.get(o.id):null
+    // Un frontale chiuso vale con i suoi compagni: le due ante, tutta la pila dei cassetti.
+    const shut=o&&!matrix?m.parts.filter(a=>a.module===o.module&&a.bay===o.bay&&a.space===o.space&&frontPart(a)):[]
+    const mates=shut.length?shut:[o]
+    const lo=k=>Math.min(...mates.map(a=>a.xyz[k])),hi=k=>Math.max(...mates.map(a=>a.xyz[k]+a.size[k]))
+    const t=o?{x:lo(0),y:lo(1),z:hi(2),w:hi(0)-lo(0),h:hi(1)-lo(1)}:
+      !flags.targets?null:at.whole?bayTarget(flags.targets,at.module,at.bay):
+      at.w===undefined?flags.targets.find(a=>a.module===at.module&&a.bay===at.bay&&a.space===at.space):at
+    if(!t)return overlay?.spaceCorners(at.bay,at.space)?.map(a=>a.join(',')).join(' ')||''
+    return [[t.x,t.y+t.h],[t.x+t.w,t.y+t.h],[t.x+t.w,t.y],[t.x,t.y]].map(([u,v])=>{
+      const at=new V(u,v,t.z)
+      return project(matrix?at.applyMatrix4(matrix):at).join(',')
+    }).join(' ')
+  }
+  function hit(e,face){
+    const results=cast(e),mode=aiming()
     const space=overlay?.spaceAt(ray.ray)
     if(kitGroup){
       const hit=ray.intersectObjects(kitGroup.children,false)[0]
       return hit?.object.userData.kitPart||{kit:activeKit.id,id:''}
     }
-    const results=ray.intersectObjects(root.children,false).filter(a=>!flags.section||cut.plane.distanceToPoint(a.point)>=-.001)
     if(!flags.install&&!piece&&!flags.section&&!flags.explode&&!flags.xray&&!flags.assembly&&!pulls?.group?.active()&&(onMove||handles)){
       const accessories=root.children.flatMap(o=>o.userData.part?o.children.filter(v=>v.userData.accessory):[])
       const hit=accessories.length?ray.intersectObjects(accessories,false)[0]:null
-      if(hit&&hit.distance<=(results[0]?.distance??Infinity)+.01)
+      // Fuori dalle misure gli accessori rispondono nella loro sezione, oppure finché hanno un avviso.
+      if(hit&&hit.distance<=(results[0]?.distance??Infinity)+.01&&(mode==='misure'||mode==='giunti'&&aimKeep==='accessori'||m.detailIssue))
         return {id:hit.object.name,accessory:hit.object.userData.accessory}
     }
+    if(mode==='colore'){
+      const paint=faceOf(results[0])
+      return paint?{paint}:''
+    }
+    if(mode==='vani')return bayHit(results,space,face)
+    // Solo vista: in composizione il pezzo dice quale modulo scegliere.
+    if(mode==='vista')return m.combined&&results.find(a=>a.object.userData.part)?.object.name||''
+    if(mode==='misure')return partHit(results,space,face)
+    return jointHit(results)
+  }
+  function jointHit(results){
+    const kit=results.find(a=>a.object.userData.kits)
+    if(kit&&(flags.drawPins||flags.xray||kit===results[0]))return kit.object.userData.kits[kit.instanceId]
+    const peg=results.find(a=>a.object.userData.tenons)
+    if(peg&&(flags.drawPins||flags.xray||peg===results[0]))return peg.object.userData.tenons[peg.instanceId]
+    return ''
+  }
+  function partHit(results,space,face){
     if(face||space){
       const first=results[0],part=first?.object.userData.part&&m.parts.find(o=>o.id===first.object.name)
       if(space&&(!part||!['shelf','partition','divider','drawerSide'].includes(part.role)))return space
-      if(face&&part&&first.face){
-        const normal=first.face.normal.toArray()
-        const axis=normal.findIndex(v=>Math.abs(v)>.98)
-        const key=part.role==='shelf'?(axis===1?'level':'depth'):
-          ['partition','divider'].includes(part.role)?(axis===0?'left':'depth'):
-          part.drawer?(axis===2&&part.role==='drawerSide'?'boxDepth':'side'):
-          part.role==='base'?'base':part.role==='door'?'frontT':
-          ['side','top','bottom','tabletop','wall','lid','leg'].includes(part.role)?['w','h','d'][axis]:''
-        if(key)Object.assign(face,{part,key,axis,side:Math.sign(normal[axis])})
-      }
+      if(face&&part&&first.face)quoteFace(first,part,face)
     }
     if(flags.targets){
       const hit=results.find(a=>a.object.userData.part)
@@ -535,11 +617,7 @@ export function scene3D(host,pick,onOrbit,onMove,handles){
       }
       if(flags.install)return ''
     }
-    const kit=results.find(a=>a.object.userData.kits)
-    if(kit&&(flags.drawPins||flags.xray||kit===results[0]))return kit.object.userData.kits[kit.instanceId]
-    const peg=results.find(a=>a.object.userData.tenons)
-    if(peg&&(flags.drawPins||flags.xray||peg===results[0]))return peg.object.userData.tenons[peg.instanceId]
-    return results.find(a=>a.object.userData.part)?.object.name||''
+    return jointHit(results)||results.find(a=>a.object.userData.part)?.object.name||''
   }
   // In proiezione frontale il mouse si converte in millimetri direttamente.
   // Mantieni una sagoma temporanea fino al rilascio per registrare un solo annullamento.
@@ -551,7 +629,7 @@ export function scene3D(host,pick,onOrbit,onMove,handles){
   const pulls=handles?handleDrag3D({
     canvas,host,root,camera:activeCamera,controls,draw,pick,api:handles,
     redraw:()=>{leave();select(sel)},retire:material=>retired.add(material),
-    context:()=>({p,m,flags,busy:!!(original||piece||kitGroup||drag||animation?.running)})
+    context:()=>({p,m,flags,busy:!!(original||piece||kitGroup||drag||animation?.running),grips:gripsOn()})
   }):null
   const preselect=document.createElementNS('http://www.w3.org/2000/svg','svg')
   preselect.setAttribute('class','dq-preselect')
@@ -566,8 +644,15 @@ export function scene3D(host,pick,onOrbit,onMove,handles){
   function hover(e){
     hoverFrame=0
     if(!m||down||e.buttons||flags.section||flags.explode||flags.install||flags.xray||piece||!onMove&&!flags.targets||animation?.running)return leave()
-    const face={},id=hit(e,face),board=editable(e,id)
+    const face={},id=hit(e,face),board=editable(e,id),mode=aiming()
     if(id?.accessory){leave();canvas.style.cursor='pointer';return}
+    if(mode!=='misure'&&!face.part){
+      // Il vano sotto il puntatore prende il contorno; giunti, colore e moduli solo il cursore.
+      const corners=mode==='vani'?bayCorners(id):''
+      preselect.innerHTML=corners?'<polygon class="dq-prevano" points="'+corners+'"/>':''
+      canvas.style.cursor=corners?'cell':id?.paint?bucket:id&&mode!=='vani'?'pointer':''
+      return
+    }
     if(!face.part||face.part.id!==id)return leave()
     const {part:o,axis,side}=face,bit=1<<axis,k=side>0?bit:0,[a,b]=[1,2,4].filter(z=>z!==bit)
     const matrix=animation?.transforms.get(o.id)
@@ -584,7 +669,7 @@ export function scene3D(host,pick,onOrbit,onMove,handles){
     if(drag){e.stopImmediatePropagation();return}
     down=e.button===0?[e.clientX,e.clientY]:null
     if(!down)return
-    if(pulls?.group?.active()||e.shiftKey&&pulls?.group)return
+    if(pulls?.group?.active()||e.shiftKey&&pulls?.group&&gripsOn())return
     const o=editable(e)
     if(!o)return
     e.stopImmediatePropagation()
@@ -625,6 +710,8 @@ export function scene3D(host,pick,onOrbit,onMove,handles){
     else if(!piece){
       if(!move&&pulls?.click(e))return
       const face={},id=hit(e,face)
+      // Nel modo «colore» il clic va allo strumento che tinge, se ce n'è uno.
+      if(aiming()==='colore'&&!move){if(id?.paint)onPaint?.(id.paint,e);return}
       pick(move?.o.id||id,face.part?.id===id?face.key:undefined)
     }
     else if(m.connectors?.byPart[piece.id]){
@@ -715,6 +802,20 @@ export function scene3D(host,pick,onOrbit,onMove,handles){
       this.frameJoint(...spot.frame)
     },
     refreshOutline(){if(m)overlay?.projectBays(true)},
+    // Modo di puntamento: che cosa risponde al puntatore. `keep` tiene vivi
+    // in più interni, maniglie o accessori.
+    aim(mode='misure',keep=''){
+      if(mode===aimMode&&keep===aimKeep)return
+      aimMode=mode;aimKeep=keep
+      host.dataset.aim=mode
+      leave()
+      if(!gripsOn()&&!pulls?.group?.active())pulls?.cancel()
+      if(m){overlay?.projectBays(true);draw()}
+    },
+    // Per gli strumenti che tingono: pezzo e faccia sotto il puntatore in
+    // qualunque modo, e il gestore del clic nel modo «colore».
+    faceAt:e=>m?faceOf(cast(e)[0]):null,
+    paint(fn){onPaint=fn},
     lighting(preset){studio?.set(preset,closedBox,root,flags.wall);draw()},
     snapshot(){
       cam.updateMatrixWorld(true);root.updateMatrixWorld(true)

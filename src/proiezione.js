@@ -9,7 +9,11 @@ export function proiezione(host,cam,project,state){
   const pins=document.getElementById('pins'), keys=document.getElementById('bayKeys')
   const quotes=document.getElementById('measurements'), outline=pins.querySelector('svg')
   const workspace=document.getElementById('workspace')
-  const selecting=()=>workspace.dataset.tool==='shelves'&&!workspace.classList.contains('expanded')
+  // Il vano risponde al puntatore nel modo «vani» del percorso; fuori dal percorso, con lo strumento Ripiani.
+  const selecting=()=>{
+    const {aim}=state()
+    return (aim==='vani'||aim==='misure'&&workspace.dataset.tool==='shelves')&&!workspace.classList.contains('expanded')
+  }
   function frontZ(p,i,j,flags){
     const b=p.bays[i],z=zoneAt(b,j)
     return z&&!flags.open&&!inset(b,z.doors?'door':'drawer')?frontThickness(p,z.doors?'door':'drawer'):0
@@ -18,8 +22,9 @@ export function proiezione(host,cam,project,state){
   // a filo o sporgenti anche nello stesso vano. Le coste restano trascinabili.
   function spaceAt(ray){
     if(!selecting()||ray.direction.z>-.4)return
-    const {m,p,flags,piece}=state()
-    if(piece||p.builtin||flags.open||flags.aperture||flags.install||flags.section||flags.explode||flags.xray)return
+    const {m,p,flags,piece,aim}=state()
+    // Nel modo «vani» il vano si sceglie anche a frontali nascosti, come negli Interni.
+    if(piece||p.builtin||flags.open&&aim!=='vani'||flags.aperture||flags.install||flags.section||flags.explode||flags.xray)return
     for(const [bay,{x,width,ys}] of m.openings.entries()){
       for(let j=0;j<=ys.length;j++){
         const z=frontZ(p,bay,j,flags)
@@ -29,6 +34,15 @@ export function proiezione(host,cam,project,state){
         if(low<=point.y&&point.y<=high)return {bay,space:j}
       }
     }
+  }
+  // Contorno sullo schermo di uno spazio, o del vano intero con `space` negativo.
+  function spaceCorners(bay,space){
+    const {m,p,flags}=state(),o=m.openings[bay]
+    if(!o)return null
+    const {x,width:w,ys,y=p.base+p.t,height=m.H}=o,part=space>=0&&space<=ys.length
+    const {low,high}=part?spaceBounds(p,ys,space,space,bay):{low:y,high:y+height}
+    const z=part?frontZ(p,bay,space,flags):p.bays[bay].doors&&!flags.open?p.frontT||p.t:0
+    return [[x,high],[x+w,high],[x+w,low],[x,low]].map(([u,v])=>project(new V(u,v,z)))
   }
   host.append(pins,quotes)
   function labelQuote(k,x,y,deg){
@@ -117,5 +131,5 @@ export function proiezione(host,cam,project,state){
     return fitZoom
   }
 
-  return {projectBays,spaceAt,labelQuote,frameModel,gapMM,get right(){return quoteRight}}
+  return {projectBays,spaceAt,spaceCorners,labelQuote,frameModel,gapMM,get right(){return quoteRight}}
 }

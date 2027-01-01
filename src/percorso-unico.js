@@ -1,5 +1,5 @@
 import {frontDefaults} from './posa.js'
-import {finishFronts} from './frontali-composizione.js'
+import {finishFronts,editableFronts} from './frontali-composizione.js'
 import {systems} from './sospensioni.js'
 import {validate,mats} from './mobile.js'
 import {fmt,round} from './misure.js'
@@ -78,7 +78,8 @@ function supportStep({q,m,file,index,ctx,combined,adjust}){
 
 // I passi con `whole` valgono per tutta la composizione, gli altri per il modulo scelto.
 // Il titolo può seguire il progetto: lo stesso passo cambia nome con i fianchi a terra.
-const step=(id,title,{when=()=>true,value=()=>'',html=s=>renderDecision({...s,step:id}),whole=false}={})=>({id,title:typeof title==='function'?title:()=>title,when,value,html,whole})
+// `aim` è il modo di puntamento sul modello quando la sezione è in uso; `keep` ciò che resta vivo in più.
+const step=(id,title,{when=()=>true,value=()=>'',html=s=>renderDecision({...s,step:id}),whole=false,aim,keep=''}={})=>({id,title:typeof title==='function'?title:()=>title,when,value,html,whole,...(aim?{aim,keep}:{})})
 const many=(q,m,s)=>s.combined
 const underBase=a=>a.q.base>=0&&!a.rise&&!a.q.family&&!isHanging(a.q)&&a.q.h<1350
 const oneCase=q=>!q.family&&!q.builtin
@@ -102,7 +103,7 @@ const interior=(q,m)=>q.rows?formatCount(q.rows.bands.length-1,'ripiano','ripian
   formatCount(m.parts.filter(o=>o.role==='shelf').length,'ripiano','ripiani')
 
 export const phases=[
-  {id:'tipo',name:'Tipologia',symbol:'layers',steps:[
+  {id:'tipo',name:'Tipologia',symbol:'layers',aim:s=>s.combined?'vista':'misure',steps:[
     step('moduli','Moduli della composizione',{whole:true,when:many,value:(q,m,s)=>formatCount(s.file.modules.length,'modulo','moduli')+' · '+[s.ctx.view.w,s.ctx.view.h,s.ctx.view.d].map(fmt).join(' × ')+' mm',
       html:s=>moduleList(s)+row(act('file','Scegli un’altra composizione','folder'))}),
     step('unione','Unire i moduli',{whole:true,when:(q,m,s)=>s.combined&&s.file.modules.length>1,value:(q,m,s)=>sharingValue(s.file,s.ctx),html:sharing}),
@@ -111,7 +112,7 @@ export const phases=[
       row(act('file','Cambia tipo di mobile','layers'))}),
     step('concept','Schema',{when:canChooseConcept,value:q=>q.rows?'Ripiani passanti':'Divisori passanti'}),
   ]},
-  {id:'ingombro',name:'Ingombro',symbol:'ruler',steps:[
+  {id:'ingombro',name:'Ingombro',symbol:'ruler',aim:'misure',steps:[
     step('sizes','Misure esterne',{value:q=>[q.w,q.h,q.d].map(fmt).join(' × ')+' mm',html:s=>s.combined?unitSizes(s):renderDecision({...s,step:'sizes'})}),
     step('posizione','Posizione nella composizione',{when:many,value:(q,m,s)=>placeValue(s.ctx.units[s.index]),html:unitPosition}),
     step('appoggio','Appoggio a terra',{when:(q,m,s)=>!q.family&&q.builtin?.kind!=='dishwasher'&&!isWallUnit(s.file,s.index)&&!raised(s.file,s.index),value:q=>supportNames[supportOf(q)]+(q.base?' · '+mm(q.base):''),
@@ -120,7 +121,7 @@ export const phases=[
     step('cappa','Fissaggio a parete',{when:(q,m,s)=>s.combined&&!!q.builtin&&(isHanging(q)||!q.base&&!raised(s.file,s.index))&&q.builtin.kind!=='dishwasher'&&!isCradle(q.builtin),value:q=>isHanging(q)?names(q.hanging.mode,systems):'Nessuno',html:hoodWall}),
     step('listelli','Listelli e centri a muro',{when:q=>q.hanging?.mode==='cleat',value:q=>'Altezza '+mm(q.hanging.height),html:cleatFields}),
   ]},
-  {id:'scocca',name:'Scocca',symbol:'box',steps:[
+  {id:'scocca',name:'Scocca',symbol:'box',aim:'misure',steps:[
     step('material','Materiale e spessore',{value:q=>materialName(q)+' · '+mm(q.t)}),
     step('volume','Facce e apertura',{when:q=>q.family==='volume'}),
     step('table','Gambe e telaio',{when:q=>q.family==='table'}),
@@ -141,7 +142,7 @@ export const phases=[
       value:(q,m,s)=>formatCount(s.file.tops.reduce((n,t)=>n+t.cuts.length,0),'apertura','aperture'),
       html:s=>cutoutEditor(s)+'<div class="puPlan">'+cutPlan(s.ctx,s.cut)+'</div>'+cutStatus(s.ctx,s.cut)+row(act('kWorktop','Posiziona trascinando sul disegno','move','data-top="'+s.cut.top+'"'))}),
   ]},
-  {id:'interni',name:'Interni',symbol:'list',steps:[
+  {id:'interni',name:'Interni',symbol:'list',aim:'vani',keep:'interni',steps:[
     step('bays','Vani e divisori',{when:q=>inner(q)&&!q.rows,value:q=>formatCount(q.bays.length,'vano','vani')}),
     step('shelves','Ripiani',{when:q=>inner(q)&&!q.rows,value:interior,html:s=>fixedEditor(s.q)+renderDecision({...s,step:'shelves'})}),
     step('bands','Ripiani passanti',{when:q=>inner(q)&&!!q.rows,value:interior}),
@@ -150,7 +151,7 @@ export const phases=[
       html:({q,m,bay})=>(q.bays.length>1?grid(select('pickBay','Vano',bay,q.bays.map((_,i)=>[i,bayTitle(q,i)]))):'')+insideList(q,m,bay)}),
     step('carichi','Portata dei ripiani',{when:q=>!q.family,value:q=>fmt(q.load.kg)+' kg per ripiano',html:({q,combined})=>loadEditor(q,combined)}),
   ]},
-  {id:'frontali',name:'Frontali',symbol:'doors',steps:[
+  {id:'frontali',name:'Frontali',symbol:'doors',aim:'vani',steps:[
     step('faces','Tipo, spessore e fuga dei frontali',{when:inner,value:q=>(q.sliding?'Scorrevoli':'Ante e cassetti')+' · '+mm(q.frontT||q.t)}),
     step('sliding','Ante scorrevoli',{when:q=>inner(q)&&!!q.sliding}),
     step('hardware','Frontale per spazio',{when:q=>inner(q)&&!q.sliding,value:frontCount}),
@@ -160,19 +161,19 @@ export const phases=[
         row(act('hardware','Posa, cerniere e spessore delle ante','edit','data-bay="'+bay+'"')))}),
     step('drawers','Costruzione dei cassetti',{when:q=>inner(q)&&drawerBays(q).length>0,value:(q,m)=>formatCount(m.drawers.length,'cassetto','cassetti'),
       html:s=>renderDecision({...s,step:'drawers',bay:drawerBays(s.q).includes(s.bay)?s.bay:drawerBays(s.q)[0]})}),
-    step('handles','Maniglie e prese',{when:q=>hasFaces(q)&&!isCradle(q.builtin),value:q=>names(gripChoice(q),gripOptions(q)),
+    step('handles','Maniglie e prese',{aim:'vani',keep:'maniglie',when:q=>hasFaces(q)&&!isCradle(q.builtin),value:q=>names(gripChoice(q),gripOptions(q)),
       html:s=>renderDecision({...s,step:'handles'})+row(act('selectHandles','Sposta le maniglie','move'),act('handles','Personalizza su alcune ante','edit'))}),
     step('apertura','Apertura a pressione',{when:q=>!q.sliding&&q.bays.some(b=>b.doors),value:(q,m)=>m.openers?.length?formatCount(m.openers.length,'inserto','inserti'):'Nessuna',
       html:()=>'<p class="decisionNote">Per ante senza maniglia: scegli l’inserto e l’anta. Foro e riscontro seguono il codice.</p>'+row(act('opening','Scegli inserto e anta','doors'))}),
   ]},
-  {id:'giunti',name:'Giunti e accessori',short:'Giunti',symbol:'joint',steps:[
+  {id:'giunti',name:'Giunti e accessori',short:'Giunti',symbol:'joint',aim:'giunti',steps:[
     step('joints','Tasselli DOMINO e serraggio',{value:(q,m,s)=>q.family?(q.method==='none'?'Senza DOMINO':names(q.fastening||'manual',fasteningChoices(q))):jointTitle(s.file,s.combined?s.ctx.model:m),
       html:s=>renderDecision({...s,step:'joints'})+(!s.q.family&&s.combined&&s.file.modules.some(a=>a.q.method!=='domino')?row(act('kAllDomino','DOMINO su tutti i moduli','joint')):'')}),
     step('coste','Spigoli a 45°',{when:q=>mitreOptions(q).length>0,value:q=>q.mitres?.length?formatCount(q.mitres.length,'giunzione','giunzioni'):'Nessuna',html:({q})=>edgeEditor(q,true)}),
-    step('accessori','Giunti a vista e accessori',{value:q=>String(q.details?.filter(d=>d.id!=='casters').length||'Nessuno'),
+    step('accessori','Giunti a vista e accessori',{aim:'giunti',keep:'accessori',value:q=>String(q.details?.filter(d=>d.id!=='casters').length||'Nessuno'),
       html:()=>'<p class="decisionNote">Lavorazioni decorative, aste, piani estraibili e altri componenti applicati a un pezzo.</p>'+row(act('details','Aggiungi o modifica','edit'))}),
   ]},
-  {id:'verifica',name:'Riepilogo',symbol:'check',steps:[
+  {id:'verifica',name:'Riepilogo',symbol:'check',aim:'vista',steps:[
     step('controlli','Avvisi',{value:(q,m,s)=>levelCount(s.problems)||'Nessun avviso',whole:true,html:s=>problemList(s)}),
     step('clearance','Interferenze',{when:(q,m)=>!!(m.issues?.length||m.clashes?.length||q.corrections)}),
     step('riepilogo','Sintesi',{whole:true,value:(q,m,s)=>formatCount(s.ctx.model.parts.length,'pezzo','pezzi')+' · '+formatCount(s.ctx.layout.sheets.length,'foglio','fogli'),
@@ -187,6 +188,26 @@ const words={controlli:'da risolvere da verificare avvisi problemi conflitti',fr
   bays:'divisorio colonne larghezza',shelves:'mensola quota',bands:'mensola quota fila',separatori:'separatore verticale interni',carichi:'peso flessione carico',faces:'ante cassetti fuga posa scorrevoli',
   hardware:'anta cassetti cerniere guide ferramenta frontali',handles:'maniglia pomolo presa fresata gola',apertura:'push tip-on',joints:'domino tasselli serraggio',coste:'coste 45 gradi',accessori:'passacavi asta code di rondine denti',material:'legno essenza vena colore spessore scocca listino multistrato betulla'}
 const homes=Object.fromEntries(phases.flatMap(p=>p.steps.map(s=>[s.id,p.id])))
+// Modo di puntamento: che cosa risponde al puntatore sul modello.
+//   misure  superfici con la loro quota          vani   vani e spazi, nessuna superficie
+//   giunti  bollini, tasselli e connettori       colore pezzo e faccia da tingere
+//   vista   solo orbita
+// `keep` nomina ciò che resta vivo in più: interni (ripiani, divisori e separatori),
+// maniglie (il loro trascinamento), accessori (i componenti applicati).
+export const aimModes=['misure','vani','giunti','colore','vista']
+// Vani da scegliere: un mobile a cassa sul banco, oppure almeno un modulo con frontali per spazio.
+export const hasBays=s=>s.combined?!!s.ctx?.units?.some(u=>editableFronts(u.q)&&u.side!=='rear'):
+  !!s.q&&!s.q.family&&!s.q.builtin&&!!s.m?.openings?.length
+// Decide la sezione in uso (`last`, se è fra le aperte); senza, la fase.
+export function aimOf(id,open=[],last='',s={}){
+  const p=phases.find(a=>a.id===id)
+  if(!p)return {mode:'misure',keep:''}
+  const o=last&&[...open].includes(last)?p.steps.find(a=>a.id===last&&a.aim):null
+  let mode=o?o.aim:typeof p.aim==='function'?p.aim(s):p.aim,keep=o?o.keep:p.keep||''
+  // Senza vani il clic torna alle misure: famiglie, incassi, composizioni di sole ante scorrevoli.
+  if(mode==='vani'&&!hasBays(s)){mode='misure';keep=''}
+  return {mode,keep}
+}
 const places={sizes:['ingombro','sizes'],material:['scocca','material'],build:['scocca','case'],bays:['interni','bays'],shelves:['interni','shelves'],inside:['interni','separatori'],parts:['verifica','riepilogo'],structure:['ingombro','sizes'],front:['frontali','hardware'],kPosition:['ingombro','posizione'],kWorktop:['scocca','tops'],kIsland:['scocca','tops'],kCovers:['scocca','cover']}
 
 // Una voce per conflitto di giunti. Un modello incompleto non ferma il pannello.
@@ -302,6 +323,29 @@ export function percorsoUnico(api){
   let base,lastSource,kind,phase='tipo',row=0,groupIndex=0,addType='base',unit=0,cut=newCutSelection(),pending=null,error='',errorStep='',arrived=null,fix='',adjust=null,shown='',hiddenFronts=false,fittingKey='',fittingSource,own=false
   const open=new Map(phases.map(p=>[p.id,new Set()]))
   const bad=new Map(),layouts=new Map(),sliders=new Map(),visited=new Set()
+  // Sezioni in uso, la più recente in fondo: aperte, raggiunte con un rinvio o toccate.
+  // `forced` è il modo scelto a mano dalla pillola: vale finché non cambia fase o sezione.
+  const used=[]
+  let forced=''
+  const touch=id=>{const i=used.indexOf(id);if(i>=0)used.splice(i,1);used.push(id)}
+  const lastUsed=()=>used.findLast(id=>open.get(phase).has(id))||''
+  function aimNow(s){
+    if(!s){
+      const src=api.state()
+      s={q:projectUnit(pending||src.file,src.index),m:src.m,combined:src.combined,ctx:src.ctx}
+    }
+    const auto=aimOf(phase,open.get(phase),lastUsed(),s)
+    const can=k=>k==='vani'?hasBays(s):k!=='colore'||!!api.canPaint?.()
+    if(forced&&(forced===auto.mode||!can(forced)))forced=''
+    return {...(forced?{mode:forced,keep:''}:auto),auto:auto.mode,forced:!!forced,choices:aimModes.filter(can)}
+  }
+  // L'ultimo modo comunicato: un progetto che cambia (Annulla, un altro modulo) può cambiarlo senza cambiare fase.
+  let told=null
+  function tell(s){
+    const aim=aimNow(s)
+    told={phase,key:JSON.stringify(aim)}
+    api.phase(phase,jointsOpen(),aim)
+  }
   root.innerHTML='<nav class="puRail" aria-label="Fasi del progetto"><ol>'+phases.map((p,i)=>'<li><button type="button" data-phase="'+p.id+'">'+
     '<i aria-hidden="true">'+(i+1)+'</i><span>'+(p.short||p.name)+'</span><em hidden></em></button></li>').join('')+'</ol></nav>'+
     '<div class="puPanel"><header><h2 tabindex="-1"></h2>'+act('modelComponents','Elenco pezzi','list')+'<div class="puUnit" hidden></div><p role="status" aria-live="polite"></p></header>'+
@@ -333,7 +377,10 @@ export function percorsoUnico(api){
     const s=state(),list=usable(s)
     if(!list.some(p=>p.id===phase))phase=list[0].id
     const p=current(),steps=stepsOf(p,s),pos=list.indexOf(p),opened=open.get(phase)
-    if(!steps.some(o=>opened.has(o.id))&&!visited.has(phase))opened.add((steps.find(o=>s.problems.some(x=>x.step===o.id&&levelOf(x)==='fix'))||steps[phase==='tipo'&&steps.length>1&&!s.combined?1:0]).id)
+    if(!steps.some(o=>opened.has(o.id))&&!visited.has(phase)){
+      const first=(steps.find(o=>s.problems.some(x=>x.step===o.id&&levelOf(x)==='fix'))||steps[phase==='tipo'&&steps.length>1&&!s.combined?1:0]).id
+      opened.add(first);touch(first)
+    }
     visited.add(phase)
     deck.dataset.fase=phase
     root.querySelectorAll('[data-phase]').forEach(b=>{
@@ -408,6 +455,7 @@ export function percorsoUnico(api){
     turn[1].hidden=!next;turn[1].querySelector('span').textContent=next?.short||next?.name||'';turn[1].title=next?'Avanti: '+next.name:''
     if(!same)body.scrollTop=0
     shown=phase
+    if(told?.phase===phase&&told.key!==JSON.stringify(aimNow(s)))tell(s)
   }
   // La scelta di ante e cassetti è una prova sul prospetto. Applica la porta
   // nel progetto con un unico passaggio nella cronologia.
@@ -613,11 +661,16 @@ export function percorsoUnico(api){
     arrived=said&&stepId?{step:stepId,text:said}:null
     const changed=phase!==id
     phase=id
-    if(stepId){open.get(id).add(stepId);visited.add(id)}
+    if(changed)forced=''
+    if(stepId){
+      open.get(id).add(stepId);visited.add(id)
+      if(lastUsed()!==stepId)forced=''
+      touch(stepId)
+    }
     const inside=id==='interni'&&!root.hidden
     if(inside!==hiddenFronts&&(inside?api.canHide():true)){hiddenFronts=inside;api.hideFronts(inside,kind)}
     render(!changed)
-    api.phase(id,jointsOpen())
+    tell()
     const landed=stepId&&body.querySelector('[data-step-id="'+stepId+'"]')
     if(landed){
       // Da un avviso o da un rinvio si arriva al primo campo della sezione.
@@ -659,6 +712,15 @@ export function percorsoUnico(api){
   root.addEventListener('focusin',e=>{if(pairOf(e.target))mark(e)})
   root.addEventListener('pointerout',unmark)
   root.addEventListener('focusout',unmark)
+  // Lavorare dentro una sezione la mette in uso: il modo di puntamento la segue.
+  const inUse=e=>{
+    const id=e.target.closest?.('[data-step-id]')?.dataset.stepId
+    if(!id||e.target.closest('[data-fold]')||!open.get(phase).has(id)||lastUsed()===id)return
+    touch(id);forced=''
+    tell()
+  }
+  root.addEventListener('focusin',inUse)
+  root.addEventListener('pointerdown',inUse)
   root.addEventListener('click',e=>{
     const b=e.target.closest('button,[data-do]')
     if(!b||b.disabled)return
@@ -672,16 +734,22 @@ export function percorsoUnico(api){
       }
       if(d.turn){const list=usable(state());return go(list[list.findIndex(p=>p.id===phase)+ +d.turn].id,undefined,true)}
       if(d.fold){
-        const set=open.get(phase)
-        if(set.has(d.fold))set.delete(d.fold);else set.add(d.fold)
+        const set=open.get(phase),before=lastUsed()
+        if(set.has(d.fold))set.delete(d.fold);else{set.add(d.fold);touch(d.fold)}
+        if(lastUsed()!==before)forced=''
         render()
-        return api.phase(phase,jointsOpen())
+        return tell()
       }
       if(d.do){e.preventDefault();command(d.do,d.value)}
     }catch(err){error=err.message;errorStep=b.closest('[data-step-id]')?.dataset.stepId||'';render()}
   })
   return {render,go,
     current:()=>phase,
+    // Scelta a mano del modo di puntamento dalla pillola; vuota, torna al modo della fase.
+    force(mode){
+      forced=aimModes.includes(mode)?mode:''
+      tell()
+    },
     show(on,next=kind){
       const changed=on&&next!==kind
       if(root.hidden===!on&&!changed)return
@@ -695,11 +763,11 @@ export function percorsoUnico(api){
       root.hidden=!on
       deck.toggleAttribute('data-percorso',on)
       if(on)go(phase)
-      else{release();layouts.clear();sliders.clear();api.phase('')}
+      else{release();layouts.clear();sliders.clear();told=null;api.phase('')}
     },
     start(paint=true){
       if(!paint&&hiddenFronts){hiddenFronts=false;api.hideFronts(false,kind)}
-      phase='tipo';pending=null;cut=newCutSelection();sliders.clear();error='';fix='';row=groupIndex=0;shown=''
+      phase='tipo';pending=null;cut=newCutSelection();sliders.clear();error='';fix='';row=groupIndex=0;shown='';forced='';used.length=0
       visited.clear();layouts.clear()
       for(const set of open.values())set.clear()
       if(paint&&!root.hidden)go('tipo')
@@ -739,9 +807,21 @@ export function percorsoUnico(api){
       }
       return false
     },
-    route(name){
+    // `soft`: se una sezione aperta mostra già il vano, basta aggiornarla.
+    route(name,soft=false){
       if(root.hidden)return false
       if(kind&&['shelves','bays'].includes(name)&&!oneCase(state().q))return false
+      if(soft){
+        const s=state(),{rows}=s.q
+        // Nei ripiani passanti il vano toccato porta con sé la sua fila.
+        if(rows){
+          let n=s.bay
+          const at=rows.bands.findIndex(b=>(n-=b.count)<0)
+          if(at>=0)row=at
+        }
+        // Se una sezione aperta mostra già il vano basta aggiornarla. Fuori da Interni e Frontali il pannello resta dov'è.
+        if(body.querySelector('[data-decision=pickBay]')||!['interni','frontali'].includes(phase)||rows&&phase==='interni'&&open.get(phase).has('columns')){render();return true}
+      }
       const [id,stepId]=places[name]||[]
       if(!id)return false
       if(name==='shelves'&&phase==='frontali'){fittingKey='';go('frontali','hardware')}

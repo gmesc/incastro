@@ -149,11 +149,13 @@ export function handleDrag3D({canvas,host,root,camera,context,controls,draw,api,
     const a=project(point),b=project(point.clone().add(new V(0,1,0)))
     return clamp(1/(Math.hypot(b[0]-a[0],b[1]-a[1])||.01),.05,12)
   }
-  function enabled(){
+  function ready(){
     const {flags,busy}=context()
     return items.length&&!busy&&!flags.install&&!flags.explode&&!flags.assembly&&!flags.section&&!flags.drawPins&&!flags.single&&
       !flags.open&&!flags.aperture&&!flags.xray&&!flags.positioning
   }
+  // Il modo di puntamento può spegnere le maniglie. La selezione avviata dal comando resta attiva.
+  const enabled=()=>ready()&&(context().grips!==false||!!group?.active())
   function find(e,click=false){
     if(!enabled()||e.buttons>1||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey&&!click)return
     const ray=rayAt(e),pt=new V()
@@ -307,7 +309,7 @@ export function handleDrag3D({canvas,host,root,camera,context,controls,draw,api,
     hover,cancel,click,group,
     toggle(){
       if(group.active())group.change(false)
-      else if(enabled())group.change(true)
+      else if(ready())group.change(true)
       else api.error('Chiudi i frontali e torna alla vista del mobile per selezionare le ante.')
     },
     refresh(m){

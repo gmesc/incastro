@@ -119,6 +119,14 @@ export function frontTargets({units,view}){
   return targets
 }
 
+// Il vano intero, dal primo all'ultimo spazio: negli Interni gli spazi non si distinguono.
+export function bayTarget(targets,module,bay){
+  const list=targets.filter(t=>t.module===module&&t.bay===bay)
+  if(!list.length)return
+  const y=Math.min(...list.map(t=>t.y)),top=Math.max(...list.map(t=>t.y+t.h))
+  return {...list[0],space:0,y,h:top-y}
+}
+
 export function frontAt(targets,{origin,direction},limit=Infinity){
   if(direction.z>=-.01)return
   let nearest

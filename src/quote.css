@@ -1,6 +1,8 @@
 /* Le quote seguono la proiezione della camera. Solo la scheda e le due
    maniglie intercettano il puntatore. Il resto della scena resta orbitabile. */
 .dq-preselect{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:#03a8ff2b;stroke:#007bbd;stroke-width:1.55;stroke-linejoin:round}
+/* Modo «vani»: il vano sotto il puntatore prende un contorno, non una superficie. */
+.dq-preselect .dq-prevano{fill:#03a8ff14;stroke:#0684ba;stroke-width:2;stroke-dasharray:6 4}
 .direct-quote,.dq-guide{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .direct-quote{--dq:#007bbd;--dq-ink:#113d59;--dq-tint:#e7f6ff;z-index:2;isolation:isolate;text-align:left;color:var(--dq-ink)}
 .direct-quote[hidden],.direct-quote [hidden]{display:none!important}

@@ -298,6 +298,15 @@ export function directEditor(host,viewer,api){
   }
   function rollback(){
     stop();restore();input.value=fmt(active.value);refreshNote();viewer.refresh()
+    api.settled?.()
+  }
+  // Un ridisegno del modello non fa perdere la quota scritta e non ancora
+  // confermata: la bozza si toglie prima e si riprova sul modello nuovo.
+  function keeping(run){
+    const pending=hasSelection()&&!!(dirty||scheduled),raw=input.value,resetValue=automatic&&!scheduled
+    if(pending)restore()
+    run()
+    if(pending&&active&&!field){input.value=raw;trial(raw,resetValue)}
   }
   function dismiss(){
     hide();api.dismiss()
@@ -351,7 +360,7 @@ export function directEditor(host,viewer,api){
     const avoid=[{x:ax-34,y:ay-32,w:68,h:64},{x:cx-min,y:cy-20,w:min*2,h:40}]
     if(section)avoid.push(section)
     if(pin)avoid.push({x:pin[0]-34,y:pin[1]-31,w:68,h:62})
-    const widgets=single?['toolbox','selected','retry3D'].map(id=>document.getElementById(id)):
+    const widgets=single?['toolbox','selected','retry3D','aim'].map(id=>document.getElementById(id)):
       [...(host.closest('.k-stage,#kStage')?.parentElement?.querySelectorAll('.k-tools')||[])]
     for(const widget of widgets){
       if(!shown(widget))continue
@@ -559,10 +568,13 @@ export function directEditor(host,viewer,api){
     if(api.diagram&&e.target.closest('[data-tq-part],[data-tq-mode]'))return
     // Controlla la stessa misura da più inquadrature. Sarà l'effettiva
     // selezione di un altro pezzo a chiudere la bozza, al rilascio.
+    // Fasi del percorso e modo di puntamento cambiano contesto, non annullano: la bozza aspetta conferma o Esc.
     if(!drag&&(host.contains(e.target)&&e.target.closest('canvas,.simple-view')||
-      e.target.closest('#cam,#zoom,[data-act=kFront],[data-act=kRear],[data-act=kFit]')))return
+      e.target.closest('#cam,#zoom,[data-act=kFront],[data-act=kRear],[data-act=kFit],.aimPill,.puRail,[data-turn]')))return
     cancelPreview()
   },capture)
   function dispose(){hide();items?.dispose();notices?.dispose();listeners.abort();layer.remove()}
-  return {select,focus,hide,items,problem,dispose,cancelPreview,syncMotion,mode:()=>active?.key,fieldActive:()=>!!field,editing:()=>hasSelection()}
+  return {select,focus,hide,items,problem,dispose,cancelPreview,syncMotion,mode:()=>active?.key,fieldActive:()=>!!field,editing:()=>hasSelection(),
+    // Una quota scritta o trascinata e non ancora confermata.
+    pending:()=>hasSelection()&&!!(dirty||scheduled||drag),keeping}
 }

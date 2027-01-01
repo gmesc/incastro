@@ -285,11 +285,12 @@ export function spazio({$, $$,ui,state,setBay,fields,components,closed,hardwareL
     b.onblur=()=>b.removeAttribute('data-returned')
     b.onclick=()=>showInspector(b.dataset.tool)
   }
-  function pickBay(index,j=-1){
+  // `quiet` sceglie il vano senza cambiare sezione: la decide chi chiama.
+  function pickBay(index,j=-1,quiet=false){
     setSpace(index,j)
     setBay(index)
     const {sel,scene}=state()
-    if(deck.dataset.tool!=='shelves')showInspector('shelves')
+    if(deck.dataset.tool!=='shelves'&&!quiet)showInspector('shelves')
     else fields()
     if(sel)highlight('')
     else {syncBench();scene?.select('')}

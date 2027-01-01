@@ -682,6 +682,145 @@ await test('telefono 390, composizione: la barra del conflitto lascia vedere il 
   assert.equal(await page.evaluate(()=>document.activeElement.dataset.act),'showConflict')
   await page.setViewportSize({width:1440,height:900})
 })
+// Selezione nel modello per fase, in composizione: il modo di puntamento decide che cosa risponde al clic.
+// I punti si cercano con il puntatore su una griglia intorno al centro della vista.
+const frames=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
+const points=(kind,max=1)=>page.evaluate(async([kind,max])=>{
+  const host=document.querySelector('.k-view'),canvas=host.querySelector('canvas'),b=canvas.getBoundingClientRect(),list=[]
+  const wait=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
+  scan:for(let dx=-300;dx<=300;dx+=30)for(const dy of [0,-45,45,-90,90,-135,135,-180,180]){
+    const x=Math.round(b.left+b.width/2+dx),y=Math.round(b.top+b.height/2+dy)
+    if(document.elementFromPoint(x,y)!==canvas)continue
+    canvas.dispatchEvent(new PointerEvent('pointermove',{clientX:x,clientY:y,bubbles:true,pointerType:'mouse',pointerId:1,isPrimary:true}))
+    await wait()
+    const face=host.querySelectorAll('.dq-preselect polygon:not(.dq-prevano)').length,vano=host.querySelectorAll('.dq-prevano').length
+    if(kind==='face'?face&&canvas.style.cursor==='pointer':vano&&canvas.style.cursor==='cell')list.push([x,y])
+    if(list.length>=max)break scan
+  }
+  canvas.dispatchEvent(new PointerEvent('pointerleave'))
+  return list
+},[kind,max])
+const over=async at=>{
+  await page.mouse.move(...at);await frames()
+  return page.evaluate(()=>[document.querySelectorAll('.k-view .dq-preselect polygon:not(.dq-prevano)').length,document.querySelectorAll('.k-view .dq-prevano').length,document.querySelector('.k-view canvas').style.cursor])
+}
+const tap=async at=>{await page.mouse.move(...at);await frames();await page.mouse.click(...at);await frames()}
+const kCard=()=>$('.k-view .dq-card').isVisible(),kPiece=()=>$('.km-selected').count()
+const kPill=()=>$('.km-tools .aimPill .aimText').textContent(),unit=()=>field('pickModule').inputValue()
+let anta
+await load({...kitchenExample(),name:'Selezione in composizione'})
+await test('puntamento, frontali: il clic su un frontale sceglie modulo e vano, senza scheda né barra del pezzo',async()=>{
+  await section('frontali','fronte')
+  assert.equal(await kPill(),'Clic sul modello: vani')
+  assert.equal(await $('#hint').innerText(),'Tocca un vano per sceglierlo nel pannello')
+  const start=await file(),undoable=await $('#undo').isEnabled(),seen=new Map()
+  const all=await points('vano',40)
+  assert.ok(all.length>6,'pochi vani rispondono: '+all.length)
+  for(const at of all.filter((_,i)=>i%3===0)){
+    assert.deepEqual(await over(at),[0,1,'cell'])
+    await tap(at)
+    assert.equal(await kCard(),false);assert.equal(await kPiece(),0)
+    const m=await unit()
+    if(!seen.has(m))seen.set(m,at)
+  }
+  assert.ok(seen.size>=3,'moduli scelti dal modello: '+[...seen.keys()])
+  anta=[...seen].find(([m])=>m!=='0')[1]
+  assert.deepEqual(await file(),start);assert.equal(await $('#undo').isEnabled(),undoable)
+})
+await test('puntamento, ingombro: sullo stesso punto la quota del pezzo si apre come prima',async()=>{
+  await phase('ingombro')
+  assert.equal(await kPill(),'Clic sul modello: misure')
+  assert.deepEqual(await over(anta),[1,0,'pointer'])
+  await tap(anta)
+  assert.equal(await kCard(),true);assert.match(await $('.km-selected').innerText(),/Anta|Frontale/)
+  // Entrando nei Frontali il pezzo si lascia: resta scelto il suo vano.
+  await phase('frontali')
+  assert.equal(await kCard(),false);assert.equal(await kPiece(),0)
+})
+await test('puntamento, tipologia e riepilogo: il clic sceglie solo il modulo',async()=>{
+  for(const p of ['tipo','verifica']){
+    await phase(p);await pick(0)
+    assert.equal(await kPill(),'Clic sul modello: solo vista',p)
+    const start=await file()
+    assert.deepEqual(await over(anta),[0,0,'pointer'],p)
+    await tap(anta)
+    assert.notEqual(await unit(),'0',p);assert.equal(await kCard(),false,p);assert.equal(await kPiece(),0,p)
+    assert.deepEqual(await file(),start)
+  }
+})
+await test('puntamento, giunti: le superfici sono inerti',async()=>{
+  await phase('giunti');await pick(0)
+  assert.equal(await kPill(),'Clic sul modello: giunti')
+  assert.deepEqual(await over(anta),[0,0,''])
+  await tap(anta)
+  assert.equal(await unit(),'0');assert.equal(await kCard(),false);assert.equal(await kPiece(),0)
+})
+await test('puntamento, interni: il vano si sceglie intero, ripiani e divisori restano con la loro quota',async()=>{
+  await section('interni','shelves')
+  assert.equal(await kPill(),'Clic sul modello: vani')
+  const start=await file(),all=await points('vano',12)
+  assert.ok(all.length>2,'pochi vani rispondono: '+all.length)
+  const seen=new Set()
+  for(const at of all){await tap(at);seen.add(await unit());assert.equal(await kCard(),false);assert.equal(await kPiece(),0)}
+  assert.ok(seen.size>1,'moduli scelti dal modello: '+[...seen])
+  const [shelf]=await points('face')
+  assert.ok(shelf,'nessun ripiano risponde')
+  await tap(shelf)
+  assert.match(await $('.km-selected').innerText(),/Ripiano|Divisorio/)
+  assert.deepEqual(await file(),start)
+  await page.keyboard.press('Escape');await frames()
+})
+await test('puntamento, pillola: scelta a mano, ritorno all’automatico e decadenza al cambio di fase',async()=>{
+  await section('frontali','fronte')
+  assert.deepEqual(await $('.km-tools .aimPill select option').allInnerTexts(),['Misure dei pezzi','Vani','Giunti','Solo vista'])
+  await $('.km-tools .aimPill select').selectOption('misure')
+  assert.equal(await kPill(),'Clic sul modello: misure');assert.equal(await $('.km-tools .aimAuto').isVisible(),true)
+  await tap(anta)
+  assert.equal(await kCard(),true);assert.equal(await kPiece(),1)
+  await $('.km-tools .aimAuto').click()
+  assert.equal(await kPill(),'Clic sul modello: vani');assert.equal(await $('.km-tools .aimAuto').isVisible(),false)
+  assert.equal(await kCard(),false);assert.equal(await kPiece(),0)
+  await $('.km-tools .aimPill select').selectOption('vista')
+  assert.equal(await $('.k-view').getAttribute('data-aim'),'vista')
+  await phase('ingombro')
+  assert.equal(await kPill(),'Clic sul modello: misure');assert.equal(await $('.km-tools .aimAuto').isVisible(),false)
+  // Su telefono la pillola resta nella riga dei comandi delle viste.
+  await page.setViewportSize({width:390,height:844});await frames()
+  const box=await $('.km-tools .aimPill').boundingBox()
+  await page.setViewportSize({width:1440,height:900})
+  assert.ok(box&&box.x>=0&&box.x+box.width<=390&&box.height>=30,JSON.stringify(box))
+})
+await test('puntamento, prospetto senza WebGL: gli stessi esiti',async()=>{
+  const plain=await context.newPage()
+  plain.on('pageerror',e=>errors.push(e.stack))
+  plain.setDefaultTimeout(6000)
+  await plain.addInitScript(()=>{
+    const original=HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext=function(type,...rest){return type==='webgl2'?null:original.call(this,type,...rest)}
+  })
+  try{
+    await plain.goto(pathToFileURL(resolve(process.argv[2]||'Demo - Percorso unico.html')).href)
+    await plain.waitForSelector('html[data-ready=true]',{state:'attached'})
+    const at=s=>plain.locator(s)
+    if(await at('#chooseMobile').isVisible())await at('#chooseMobile [data-start=exit]').first().click()
+    await at('input[type=file]').first().setInputFiles({name:'prova.cucina.incastro.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...kitchenExample(),name:'Prospetto'}))})
+    await plain.waitForFunction(()=>document.querySelector('#projectName').textContent==='Prospetto')
+    await at('.k-fallback').waitFor()
+    const door=at('.k-fallback [data-part^="M02-A"]').first(),chosen=()=>at('#percorso [data-decision=pickModule]').inputValue()
+    await at('#percorso [data-phase=frontali]').click()
+    await door.click()
+    assert.equal(await chosen(),'1');assert.equal(await at('.km-selected').count(),0)
+    await at('#percorso [data-phase=giunti]').click()
+    await at('.k-fallback [data-part^="M03-A"]').first().click()
+    assert.equal(await chosen(),'1');assert.equal(await at('.km-selected').count(),0)
+    await at('#percorso [data-phase=tipo]').click()
+    await at('.k-fallback [data-part^="M03-A"]').first().click()
+    assert.equal(await chosen(),'2');assert.equal(await at('.km-selected').count(),0)
+    await at('#percorso [data-phase=ingombro]').click()
+    await door.click()
+    assert.equal(await chosen(),'1');assert.equal(await at('.km-selected').count(),1)
+  }finally{await plain.close()}
+})
 }
 if(all)console.log('moduli percorsi',walked)
 console.log(passed.length+' riuscite');if(failed.length)console.log(failed.length+' fallite\n- '+failed.join('\n- '))
