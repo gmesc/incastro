@@ -246,4 +246,5 @@
 #dialog #ixFasteners .joint-proposal{display:grid;gap:5px;margin:8px 0;padding:10px 12px;border-radius:10px;background:#e6f4fb;color:#0b4d70}
 #dialog #ixFasteners .joint-proposal b{font-weight:650}
 #dialog #ixFasteners .joint-proposal p{margin:0;color:inherit;font-variant-numeric:tabular-nums}
+#dialog #ixFasteners .joint-proposal p.joint-warn{color:#8e3017}
 #dialog #ixFasteners .joint-proposal .ix-row{margin-top:4px;justify-content:flex-start}

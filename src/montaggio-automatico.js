@@ -254,7 +254,7 @@ export function trialMany(file,model,items,solution,preview=modelOf){
     skipped:skipped.map(o=>({...o,name:names.get(o.ref)})),
     // Un avviso nuovo su un giunto non scelto: la soluzione gli toglie il posto.
     blocked:done&&others.length?'La soluzione toglie il posto a un altro giunto · '+others[0].reason:'',
-    summary:done?clampSummary(result.file,draft):null}
+    summary:done?clampReport(result.file,draft):null}
 }
 // Le scelte che «Riporta alla regola» toglie: connettori e tasselli. Un rinvio
 // al montaggio è la risposta a un avviso, non una scelta fuori regola: resta.
