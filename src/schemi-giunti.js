@@ -11,7 +11,7 @@ function distribute(row,original,length,span){
   if(layout==='replace'){
     const free=original.slice(),ordered=row.map((o,i)=>({o,i})).sort((a,b)=>Number(a.o.at===null)-Number(b.o.at===null))
     for(const {o,i} of ordered){
-      if(!free.length)throw Error('Servono più DOMINO di quelli presenti. Scegli uno schema o aggiungi i fissaggi a fianco.')
+      if(!free.length)throw Error('I connettori sono più dei tasselli in legno. Riduci i connettori o scegli «Aggiungi accanto ai tasselli».')
       const target=o.at??length*(i+1)/(row.length+1)
       const near=free.reduce((a,b)=>Math.abs(a-target)<=Math.abs(b-target)?a:b)
       free.splice(free.indexOf(near),1)
@@ -44,7 +44,7 @@ export function rebuildWood(m,changes){
     const run=t.run??2,sign=run===2?-1:1
     const base=m.joints[index].marks[0]
     for(const [k,at] of marks.entries()){
-      if(k&&round(at-marks[k-1])<j.pitchMin)throw Error('DOMINO troppo vicini. Riduci il numero di elementi.')
+      if(k&&round(at-marks[k-1])<j.pitchMin)throw Error('Tasselli in legno troppo vicini. Riduci il numero di elementi.')
       const move=p=>p.map((x,n)=>n===run?round(x+sign*(at-base)):x)
       const fields={id:t.id.replace(/_\d+$/,'_'+(k+1)),index:k,point:move(t.point)}
       tenons.push({...t,...fields,center:move(t.center)})
@@ -100,12 +100,12 @@ export function applyLayouts(file,m,plan,valid,across){
   }
   const resolve=(ref,row)=>{
     const i=rows.get(ref),j=m.joints[i],t=m.tenons.find(o=>o.joint===i)
-    if(!j||!t)throw Error('Nessuna fila DOMINO disponibile su questo giunto.')
+    if(!j||!t)throw Error('Su questo giunto non c’è una fila di tasselli in legno da sostituire.')
     const {run,anchor,length}=contact(parts.get(j.edge),parts.get(j.face))
     const offset=round((t.point[run]-anchor[run])*(run===2?-1:1)-j.marks[0])
     const marks=distribute(row,j.marks.map(v=>round(v+offset)),length,spans.get(ref))
     if(marks.some((v,k)=>k&&round(v-marks[k-1])<j.pitchMin))
-      throw Error('DOMINO troppo vicini. Riduci il numero di elementi.')
+      throw Error('Tasselli in legno troppo vicini. Riduci il numero di elementi.')
     changes.set(i,marks.map(v=>round(v-offset)))
     return {j,run,anchor}
   }

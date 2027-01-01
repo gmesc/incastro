@@ -30,8 +30,8 @@ export const connectorOrder=file=>readOrder(dominoBase(file)?{}:file?.order||{})
 export const festool=p=>p.fastening==='d8'||p.fastening==='mixedD8'
 const bolts=p=>p.fastening==='mixed'||p.fastening==='mixedD8'
 export const fasteningHelp=p=>p?.fastening==='glued'?
-  'Fissaggio permanente con tasselli in legno incollati. Prova gli innesti a secco. Le scelte locali in Serraggio per singolo giunto hanno precedenza.':dominoBase(p)?
-  'Tasselli in legno a secco. Aggiungi i fissaggi in Serraggio per singolo giunto. Le scelte locali restano attive e le quantità manuali sono sospese.':
+  'Giunti permanenti con tasselli in legno incollati. Prova gli innesti a secco. Le scelte locali in Serraggio per singolo giunto hanno precedenza.':dominoBase(p)?
+  'Tasselli in legno a secco. I connettori si mettono giunto per giunto, in Serraggio per singolo giunto. Le scelte locali restano attive e le quantità manuali sono sospese.':
   (hasLocal(p)?'Le scelte nel 3D hanno precedenza. ':'')+(!automatic(p)?'Scegli i singoli punti in Serraggio per singolo giunto o le quantità in Ottimizza per macchina.':
   p.fastening==='m6'?'Vite M6 × 50 e barilotto Ø10. I punti senza accesso restano da verificare.':
   (bolts(p)?'M6 con barilotto dove c’è accesso. Negli altri punti usa ':'')+
@@ -217,7 +217,7 @@ export function fastenerPlanner(file,m,across,groups,missing,pocket,candidate,va
         const j=m.joints[t.joint]
         return j.face===b.id&&(j.edge===a.id||j.edge===other?.id)
       }).map(t=>(t.point[c.run]-c.anchor[c.run])*(c.run===2?-1:1))
-      if(!pegs.length)return 'Nessun DOMINO da affiancare su questo giunto.'
+      if(!pegs.length)return 'Nessun tassello in legno da affiancare su questo giunto.'
       const score=x=>Math.abs(x-c.length*fraction)*.15+Math.min(...pegs.map(p=>Math.abs(x-p)))
       positions=[...positions].sort((a,b)=>score(a)-score(b))
     }
@@ -309,7 +309,7 @@ export function fastenerPlanner(file,m,across,groups,missing,pocket,candidate,va
   jobs.sort((a,b)=>Number(a.at===null)-Number(b.at===null))
   for(const {pair,key,at,index,fraction,through,near} of jobs){
     const note={},reason=place(through||pair,key,at,fraction,near,note)
-    if(reason)fail(pair,key,'Fissaggio '+(index+1)+' · '+reason,note)
+    if(reason)fail(pair,key,'Connettore '+(index+1)+' · '+reason,note)
   }
   // Le quantità manuali sono supplementari e non devono aggiungere una
   // seconda ferramenta a un giunto scelto esplicitamente nel modello.

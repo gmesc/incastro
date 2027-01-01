@@ -167,7 +167,7 @@ try{
   await click('#ixAssembly [data-ix=change-fastener]')
   await click(editor+'[data-kind=domino]')
   assert.equal(await get(editor+'[data-pin="0"]').getAttribute('data-type'),'D')
-  assert.match(await txt(editor+'[data-options] h3'),/Solo DOMINO/)
+  assert.match(await txt(editor+'[data-options] h3'),/Soli tasselli in legno/)
   assert.equal(await p.locator(editor+'[data-ix=inspect]').count(),0)
   await click(editor+'[data-kind=auto]')
   assert.equal(await get(editor+'[data-pin="0"]').getAttribute('data-custom'),'false')

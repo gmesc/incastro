@@ -266,7 +266,7 @@ function problems(ctx,items=[]){
   }
   // Scelte rimaste senza giunto e quantità manuali non hanno un punto da mostrare.
   const loose=model.connectors?.missing.filter(o=>!o.ref||o.orphan).length
-  if(loose)add('giunti','joints',formatCount(loose,'fissaggio senza posizione','fissaggi senza posizione'),jointLink(model)||act('editJoints','Serraggio per singolo giunto','joint'))
+  if(loose)add('giunti','joints',formatCount(loose,'connettore senza posizione','connettori senza posizione'),jointLink(model)||act('editJoints','Serraggio per singolo giunto','joint'))
   if(layout.unplaced.length)add('verifica','produzione',formatCount(layout.unplaced.length,'pezzo non entra','pezzi non entrano')+' nel foglio: '+layout.unplaced.join(', '))
   // Gli stessi promemoria della Sintesi, nello stesso elenco e con la loro gravità.
   let checks=[]

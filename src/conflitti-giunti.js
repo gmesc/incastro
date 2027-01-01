@@ -21,7 +21,7 @@ export function woodRange(model,q){
   const [low,high]=markRange(row,length,offset)
   return back?[round(length-high),round(length-low)]:[low,high]
 }
-const kitName=key=>key==='cam34'?'l’eccentrico':key==='m6'?'la vite M6':fixingTypes.includes(key)?'il '+connectorShort[key]:'il fissaggio'
+const kitName=key=>key==='cam34'?'l’eccentrico':key==='m6'?'la vite M6':fixingTypes.includes(key)?'il '+connectorShort[key]:'il connettore'
 
 function why(q){
   const t=q.problem,d=t.diagnosis
