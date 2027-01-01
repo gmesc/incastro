@@ -8,7 +8,7 @@ import {whenClosed} from './runtime/dialog.js'
 import {esc} from './shop-dati.js'
 import {button,join,notice,pick,row,toolDialog} from './strumenti-ui.js'
 import {camFields,camSetting,camProfile,camDescription,camName,setCam} from './eccentrici.js'
-import {fasteningChoices,fasteningText,dominoBase,connectorShort,clampSummary} from './serraggio.js'
+import {fasteningChoices,fasteningText,dominoBase,connectorCount,clampSummary} from './serraggio.js'
 import {clampLevels,clampPlaces,clampHelp,pickFastening,proposesLevel} from './regola-serraggio.js'
 import {clampWhere} from './montaggio-automatico.js'
 import {patternWords} from './catalogo-schemi.js'
@@ -31,7 +31,7 @@ export function ruleText(file,q){
   if(q.inherited&&file.jointPattern)return 'Sequenza personalizzata · '+patternWords(file.jointPattern.layout)
   if(!q.rule)return 'Regola del progetto'
   const level=clampLevels.find(([key])=>key===file.clamping)[1],n=q.kits.length
-  const what=q.rule.choice==='wood'||!n?'soli tasselli':n+' '+connectorShort[q.kits[0].key]+(n>1?' agli estremi':' al centro')
+  const what=q.rule.choice==='wood'||!n?'soli tasselli':connectorCount(n,q.kits[0].key)+(n>1?' agli estremi':' al centro')
   return [level,clampPlaces[q.rule.place],what].join(' · ')
 }
 // Il giunto ha già questo tipo, per scelta o per regola: sceglierlo di nuovo non cambia nulla.

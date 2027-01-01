@@ -20,7 +20,7 @@ const help={
 // A «Due per giunto» lo zoccolo segue il sistema: con gli eccentrici si serrava già.
 export const clampHelp=(level,file)=>help[level]+(level!=='max'?'':file?.fastening==='cam34'?
   ' Sullo zoccolo un eccentrico dove c’è posto, altrimenti i tasselli.':' Lo zoccolo resta sui tasselli.')
-export const clampPlaces={corner:'spigolo di scocca',divider:'divisorio',span:'divisorio che spezza la luce',tie:'ripiano a metà fianco',shelf:'ripiano fisso',plinth:'zoccolo',other:'giunto interno'}
+export const clampPlaces={corner:'spigolo di scocca',divider:'divisorio',span:'divisorio che spezza la luce',tie:'ripiano che trattiene il fianco',shelf:'ripiano fisso',plinth:'zoccolo',other:'giunto interno'}
 export function readClamping(value){
   if(!clampLevels.some(([key])=>key===value))throw Error('Scegli un livello di serraggio valido.')
   return value

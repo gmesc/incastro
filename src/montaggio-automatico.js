@@ -69,7 +69,8 @@ export function clampWhere(file,model){
 // Ciò che la regola non può fare da sola, detto accanto all'anteprima.
 export function clampNotes(model){
   const notes=[],open=model.connectors?.clamping?.open
-  if(open?.length)notes.push(open.map(o=>o.part+' · '+o.span+' mm').join(', ')+' di luce senza un pannello fisso da serrare.')
+  // Due tratti uguali dello stesso fianco si dicono una volta sola.
+  if(open?.length)notes.push([...new Set(open.map(o=>o.part+' · '+o.span+' mm'))].join(', ')+' di luce senza un pannello fisso da serrare.')
   if(!model.combined&&!model.parts.some(o=>o.role==='back'))notes.push('Senza schiena i connettori non controventano la cassa.')
   return notes
 }
@@ -187,7 +188,8 @@ export function trialMany(file,model,items,solution,preview=modelOf){
   const notes=[],plural=(n,one,many)=>n===1?one:n+' '+many
   const bare=list.filter(q=>q.domino?.count&&!after.get(q.ref)?.domino?.count).length
   if(bare)notes.push(plural(bare,'Un giunto resta','giunti restano')+' senza tasselli in legno: lì si perde l’allineamento.')
-  const light=list.filter(q=>{const load=loadOf(model,q),n=after.get(q.ref)?.domino?.count||0;return load&&n&&n<load&&n<(q.domino?.count||0)}).length
+  // Un ripiano ha due giunti: si contano i ripiani, non i giunti.
+  const light=new Set(list.filter(q=>{const load=loadOf(model,q),n=after.get(q.ref)?.domino?.count||0;return load&&n&&n<load&&n<(q.domino?.count||0)}).map(q=>q.edge)).size
   if(light)notes.push('Su '+plural(light,'un ripiano','ripiani')+' restano meno tasselli di quelli chiesti dal carico.')
   const lost=auto?0:list.filter(q=>woodOf(q.custom)).length
   if(lost)notes.push('Le quote a mano dei tasselli tornano alla regola su '+plural(lost,'un giunto','giunti')+'.')

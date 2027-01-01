@@ -69,6 +69,8 @@ function alertItems(model){
   const clashes=model.conflictPins||(model.dominoConflicts||[]).map(o=>({kind:o.kind,part:o.part,point:(o.b||o.a).point}))
   return [...kits,...clashes.map((o,nth)=>({nth,point:o.point,pin:o.point.map((v,k)=>k===1?v+40:v),problem:{},kits:[],clash:clashNames[o.kind]+' su '+o.part}))]
 }
+// Che cosa c'è sul giunto, nelle parole del passo: connettori e tasselli.
+export const pinCounts=(q,n=q.kits.length)=>[n?n+(n===1?' connettore':' connettori'):'',q.domino?q.domino.count+(q.domino.count===1?' tassello':' tasselli'):'']
 // Scelta di più giunti: finché c'è un `picker` i bollini dei giunti sono
 // interruttori. Il clic aggiunge o toglie il giunto dalla scelta, senza aprirlo.
 //   picker · {has(ref), toggle(ref)}
@@ -127,7 +129,7 @@ export function jointAlerts(host){
           else Object.assign(button.dataset,{edge:q.edge,face:q.face,kind:n?'clamp':'wood',joint:q.ref})
           button.textContent=q.problem?'!':n||q.domino.count
           button.title=q.clash||[q.edge+' ↔ '+q.face,...(q.problem?[q.problem.system,evidenceText(q.problem.diagnosis)||q.problem.detail||q.problem.reason]:
-            [n?n+(n===1?' serraggio':' serraggi'):'',q.domino?q.domino.count+(q.domino.count===1?' tassello':' tasselli'):''])].filter(Boolean).join(' · ')
+            pinCounts(q))].filter(Boolean).join(' · ')
           button.setAttribute('aria-label',(q.problem?'Mostra il conflitto · ':'Giunto ')+button.title)
           layer.append(button)
         }
