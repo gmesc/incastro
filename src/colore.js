@@ -101,15 +101,21 @@ export function colouredRows(q,m,find=id=>m.parts.find(o=>o.id===id)){
     if(o)rows.push({via:'sheet',key:'tint:'+id,id,title:id+' · '+o.name,detail:f.offer?f.offer.name+' · articolo dello Shop':mats[f.mat][0],colours:[f.tint],fixed:!!f.offer})
   }
   for(const [id,a] of Object.entries(q.paint||{})){
-    const o=find(id)
-    if(o)rows.push({via:'hand',key:'paint:'+id,id,title:id+' · '+o.name,detail:paintFaces(o,a),colours:[...new Set(faceKeys.map(k=>a[k]).filter(Boolean))]})
+    const o=find(id),colours=[...new Set(faceKeys.map(k=>a[k]).filter(Boolean))]
+    rows.push(o?{via:'hand',key:'paint:'+id,id,title:id+' · '+o.name,detail:paintFaces(o,a),colours}:
+      {via:'idle',key:'paint:'+id,id,title:id+' · pezzo non presente',detail:'colore a mano rimasto nel progetto',colours})
   }
+  // Una tinta annotata che il materiale di adesso non usa resta in vista, e si può togliere.
+  const spare=q.mat==='mdf'?q.sheetTint:q.mdfTint
+  if(spare)rows.push({via:'idle',key:'spare',title:q.mat==='mdf'?'Colore del foglio non in uso':'Colore MDF ricordato',
+    detail:q.mat==='mdf'?'con l’MDF vale la tinta dell’MDF':'in uso solo se il mobile torna in MDF',colours:[spare]})
   return rows
 }
 // Toglie una voce dell'elenco. Il materiale del pezzo resta quello che era.
 export function dropColour(q,key){
   const next=structuredClone(q),[kind,id]=key.split(':')
   if(kind==='sheet')delete next[q.mat==='mdf'?'mdfTint':'sheetTint']
+  else if(kind==='spare')delete next[q.mat==='mdf'?'sheetTint':'mdfTint']
   else if(kind==='tint'&&next.finishes?.[id])delete next.finishes[id].tint
   else if(kind==='paint'&&next.paint){
     delete next.paint[id]

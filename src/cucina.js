@@ -165,6 +165,8 @@ export function configure(entry,patch,mode='shell'){
   }
   if('handle' in patch&&patch.handle!=='none')delete next.recess
   const keys=['mat','handle','t','base','floorSides','baseDomino','baseToBottom','plinth','supports','hanging','fixed','bottomFit','topFit','gap','method','w']
+  // Il colore del foglio non segue il cambio di materiale: è un altro foglio.
+  if('mat' in patch&&patch.mat!==q.mat)delete next.sheetTint
   for(const key of keys)if(key in patch)next[key]=patch[key]
   if('mitresEnabled' in patch)next.mitres=patch.mitresEnabled?mitreOptions(next).map(o=>o.key):[]
   if(next.mitres?.length&&('base' in patch||'floorSides' in patch)){

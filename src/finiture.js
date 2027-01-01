@@ -49,6 +49,17 @@ export const thicknessAxis=o=>({V:0,T:0,H:1,F:2,P:2})[o.kind]
 // Mappe con chiave il codice del pezzo: seguono insieme ogni rinumerazione.
 export const partMaps=['finishes','paint']
 export const sheetColour=p=>(p.mat==='mdf'?p.mdfTint:p.sheetTint)||''
+// La vernice a mano vale solo per i pezzi che esistono: tolto il pezzo, la voce
+// esce dal progetto e non torna su un pezzo nuovo con lo stesso codice. `ids`
+// sono i codici del modello; se non c'è nulla da togliere torna lo stesso progetto.
+export function livePaint(p,ids){
+  const rows=Object.entries(p.paint||{})
+  if(rows.every(([id])=>ids.has(id)))return p
+  const keep=rows.filter(([id])=>ids.has(id)),next={...p}
+  if(keep.length)next.paint=Object.fromEntries(keep)
+  else delete next.paint
+  return next
+}
 const sides=[['sinistra','destra'],['sotto','sopra'],['dietro','davanti']]
 // Nome della faccia per chi legge la distinta: interno ed esterno dove il ruolo lo dice, altrimenti il lato.
 export function faceLabel(o,key){
@@ -209,11 +220,14 @@ export function finishPart(p,o){
   }
   const key=o.mat||p.mat
   // Senza finitura propria il pezzo segue il foglio del mobile, colore compreso.
-  const tint=f?f.tint:key==='mdf'?p.mdfTint:key===p.mat?p.sheetTint:null
+  // Il massello non si taglia da un foglio: non ne prende il colore. I listelli
+  // della sospensione nello stesso materiale del mobile vengono dallo stesso foglio.
+  const tint=f?f.tint:key==='mdf'?p.mdfTint:key===p.mat&&!o.solid?p.sheetTint:null
   if(tint)o.tint=tint
   if(f||tint){
     const base=f?.offer?.name||(tint&&key==='mdf'?'MDF':mats[key][0])
-    o.material=base+(tint?' · '+toneName(tint):'')
+    // Lo stesso nome del colore che portano l'elenco e la nota di finitura.
+    o.material=base+(tint?' · '+colourName(tint):'')
   }
   // Dipinto a mano: il foglio resta quello grezzo, in distinta va la nota per faccia.
   const paint=p.paint?.[o.id]

@@ -171,7 +171,8 @@ export function decide(q,field,value,locked=false){
       break
     }
     case 'box':q.bays[+a].drawers[b]=value;if(b==='height')delete q.bays[+a].sideHeights;break
-    case 'mat':q.mat=value;q.grain=mats[value][2];break
+    // Il colore del foglio appartiene al materiale di prima: un altro materiale è un altro foglio.
+    case 'mat':if(value!==q.mat)delete q.sheetTint;q.mat=value;q.grain=mats[value][2];break
     case 'backMode':editBack(q,value);break
     case 'back':q.back=value;delete q.backEnd;break
     case 'smart':changeGroup(q,+a,sub.slice(a.length+1),value);break

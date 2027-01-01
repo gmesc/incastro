@@ -1,6 +1,6 @@
 import {icon} from './icons.js'
 import {esc} from './shop-dati.js'
-import {tones,mats,colourName,sheetColour,faceKeys,faceLabel} from './finiture.js'
+import {tones,mats,colourName,sheetColour,faceKeys,faceLabel,paintFaces} from './finiture.js'
 import {faceKey,bayBox,bayAt,facesInside,brush,paintDiff,withPaint,setSheet,colouredRows,dropColour,clearColours} from './colore.js'
 
 // Secchiello: colora a mano facce e pezzi toccati nel modello. Le pennellate
@@ -89,12 +89,24 @@ export function coatsOf(ctx,paints){
 }
 const known=u=>new Set([...u.model.parts.map(o=>o.id),...Object.keys(u.shared||{})])
 // Le voci colorate di tutto il progetto, con il modulo davanti nelle composizioni.
+// Un pannello in comune è un pezzo solo: una voce, con la vernice di tutti i moduli che lo condividono.
 function rowsOf(ctx){
-  const byId=new Map(ctx.model.parts.map(o=>[o.id,o])),rows=[]
+  const byId=new Map(ctx.model.parts.map(o=>[o.id,o])),rows=[],common=new Map()
   for(const u of ctx.units){
     const lead=ctx.combined?u.id+' · ':''
-    for(const r of colouredRows(u.q,u.model,id=>byId.get(label(ctx,u,id))))
-      rows.push({...r,key:u.index+'|'+r.key,title:r.key==='sheet'?(ctx.combined?'Foglio di '+u.id:r.title):lead+r.title})
+    for(const r of colouredRows(u.q,u.model,id=>byId.get(label(ctx,u,id)))){
+      const name=r.via==='hand'&&u.shared?.[r.id]
+      if(!name)rows.push({...r,key:u.index+'|'+r.key,title:r.key==='sheet'?(ctx.combined?'Foglio di '+u.id:r.title):lead+r.title})
+      else if(!common.has(name)){
+        common.set(name,{via:'hand',key:'shared|'+name,id:name})
+        rows.push(common.get(name))
+      }
+    }
+  }
+  const coats=common.size?coatsOf(ctx,paintsOf(ctx)):null
+  for(const [name,row] of common){
+    const o=byId.get(name),a=coats.get(name)
+    Object.assign(row,{title:name+' · '+o.name,detail:paintFaces(o,a),colours:[...new Set(faceKeys.map(k=>a[k]).filter(Boolean))]})
   }
   const c=ctx.combined&&ctx.file.cover
   if(c&&c.mode!=='none'&&c.tint)rows.push({via:'sheet',key:'cover',title:'Coprizoccolo',detail:mats[c.mat][0]+' · fascia delle basi',colours:[c.tint]})
@@ -105,14 +117,9 @@ const count=(n,one,many)=>n+' '+(n===1?one:many)
 let tool=null
 export function secchiello(api){
   let colour='',scope='face',erasing=false,draft=null,aimed=false,last=''
-  const drafted=()=>{
-    let faces=0,pieces=0
-    for(const k of Object.keys(draft.paints)){
-      const d=paintDiff(draft.base[k],draft.paints[k])
-      faces+=d.faces;pieces+=d.pieces
-    }
-    return {faces,pieces}
-  }
+  // Facce e pezzi della bozza come li mostra il modello: un pannello in comune conta una volta.
+  const shown=paints=>Object.fromEntries(coatsOf(draft.ctx,paints))
+  const drafted=()=>paintDiff(shown(draft.base),shown(draft.paints))
   // Annulla, un altro file o una modifica fatta altrove prevalgono sulla bozza.
   function sync(ctx=api.context()){
     if(draft&&draft.source!==ctx.file){
@@ -164,16 +171,25 @@ export function secchiello(api){
     for(const k of new Set(faces.map(f=>f.unit)))next[k]=brush(now[k],faces.filter(f=>f.unit===k),erasing?'':colour)
     if(!Object.keys(next).some(k=>paintDiff(now[k],next[k]).faces))
       return api.notify(erasing?said+' · nessun colore a mano da togliere':said+' · è già '+tone())
-    draft??={source:ctx.file,base:now,paints:now,past:[]}
+    draft??={source:ctx.file,ctx,base:now,paints:now,past:[]}
     draft.past.push(draft.paints)
     draft.paints=next
     api.reveal()
-    stroke(said+' · '+(erasing?'colore tolto':tone()))
+    const done=said+' · '+(erasing?'colore tolto':tone())
+    // Tornata al progetto, la bozza si chiude: non resta nulla da applicare né da annullare.
+    if(!drafted().faces){
+      draft=null;last=''
+      api.coats(null)
+      api.refresh()
+      return api.tell(done+' · la bozza è tornata al progetto')
+    }
+    stroke(done)
   }
   function apply(){
     const ctx=sync()
     if(!draft)return
     const {faces,pieces}=drafted(),kept=draft
+    if(!faces)return cancel()
     let next
     if(ctx.combined){
       next=structuredClone(ctx.file)
@@ -193,7 +209,7 @@ export function secchiello(api){
   function back(){
     if(!draft)return
     draft.paints=draft.past.pop()
-    if(!draft.past.length)draft=null
+    if(!draft.past.length||!drafted().faces)draft=null
     last=''
     show('Ultima pennellata tolta.')
   }
@@ -223,6 +239,11 @@ export function secchiello(api){
         value?'Foglio in '+colourName(value)+': i pezzi che seguono il materiale del mobile si tagliano da quel foglio.':'Foglio senza colore.')
       case 'drop':return direct(ctx=>{
         if(value==='cover')return {...structuredClone(ctx.file),cover:{...ctx.file.cover,tint:''}}
+        if(value.startsWith('shared|')){
+          const next=structuredClone(ctx.file)
+          for(const o of owners(ctx,value.slice(7)))next.modules[o.unit].q=dropColour(next.modules[o.unit].q,'paint:'+o.id)
+          return next
+        }
         const at=value.indexOf('|')
         return inUnit(ctx,+value.slice(0,at),q=>dropColour(q,value.slice(at+1)))
       },'Colore tolto. Annulla lo rimette.')
@@ -248,7 +269,7 @@ export function secchiello(api){
       (ctx.combined?'':'<button type="button" class="decisionCmd" data-act="finish">'+icon('material',16)+'Un solo pannello…</button>')+'</div></section>'
     const bays=ctx.units.some(u=>!u.q.family&&!u.q.builtin&&u.model.openings?.length)
     if(scope==='vano'&&!bays)scope='face'
-    const d=draft&&drafted()
+    const d=draft&&drafted().faces?drafted():null
     const byHand='<section class="decisionGroup pcWay"><h3>'+icon('bucket',16)+'A mano · secchiello</h3>'+
       '<p class="decisionNote">Il pezzo si taglia dal foglio grezzo e si dipinge dopo: in distinta resta la nota «Da dipingere».</p>'+
       '<div class="pcScopes" role="group" aria-label="Il secchiello colora">'+scopes.filter(([k])=>k!=='vano'||bays).map(([k,name])=>
@@ -259,7 +280,7 @@ export function secchiello(api){
       '<div class="puActions"><button type="button" class="decisionCmd puQuiet" data-paint="back"'+(d?'':' disabled')+'>'+icon('undo',16)+'Togli l’ultima</button>'+
       '<button type="button" class="decisionCmd" data-paint="cancel"'+(d?'':' disabled')+'>Annulla bozza</button>'+
       '<button type="button" class="decisionCmd pcApply" data-paint="apply"'+(d?'':' disabled')+'>'+icon('check',16)+'Applica colore</button></div></div></section>'
-    const line=r=>'<li>'+r.colours.map(swatch).join('')+'<span><b>'+esc(r.title)+'</b><small>'+esc(r.detail+(r.via==='sheet'?' · '+colourName(r.colours[0]):''))+'</small></span>'+
+    const line=r=>'<li>'+r.colours.map(swatch).join('')+'<span><b>'+esc(r.title)+'</b><small>'+esc(r.detail+(r.via==='hand'?'':' · '+r.colours.map(colourName).join(', ')))+'</small></span>'+
       (r.fixed?'':'<button type="button" class="decisionCmd puQuiet" data-paint="drop" data-value="'+esc(r.key)+'" aria-label="Togli il colore: '+esc(r.title)+'"'+busy+'>'+icon('close',14)+'Togli</button>')+'</li>'
     const block=(via,name,hint)=>{
       const list=rows.filter(r=>r.via===via)
@@ -267,14 +288,14 @@ export function secchiello(api){
     }
     const list='<section class="decisionGroup pcList"><h3>'+(ctx.combined?'Colorato in questa composizione':'Colorato in questo mobile')+'</h3>'+
       (rows.length?block('sheet','Dal foglio','Sono fogli già finiti: nel piano di taglio questi pezzi stanno su un foglio a parte. Se li dipingi tu, togli il colore qui e usa il secchiello.')+
-        block('hand','A mano','')+(draft?'<p class="decisionNote">Per togliere un colore dall’elenco applica o annulla prima la bozza.</p>':'')+
+        block('hand','A mano','')+block('idle','Non in uso','Dati di colore che il progetto porta e che il modello non mostra. «Togli» li cancella.')+(draft?'<p class="decisionNote">Per togliere un colore dall’elenco applica o annulla prima la bozza.</p>':'')+
         '<div class="puActions"><button type="button" class="decisionCmd" data-paint="clear"'+busy+'>'+icon('eraser',16)+'Togli tutti i colori</button></div>':
         '<p class="decisionNote">Nessun colore: ogni pezzo ha la finitura del suo materiale.</p>')+'</section>'
     return '<div class="pcColour">'+chips+fromSheet+byHand+list+'</div>'
   }
   function value(s){
-    const rows=rowsOf(s.ctx),sheet=rows.filter(r=>r.via==='sheet').length,hand=rows.filter(r=>r.via==='hand').length
-    return ([sheet&&'Dal foglio: '+count(sheet,'voce','voci'),hand&&'A mano: '+count(hand,'pezzo','pezzi')].filter(Boolean).join(' · ')||'Nessun colore')+
+    const rows=rowsOf(s.ctx),[sheet,hand,idle]=['sheet','hand','idle'].map(via=>rows.filter(r=>r.via===via).length)
+    return ([sheet&&'Dal foglio: '+count(sheet,'voce','voci'),hand&&'A mano: '+count(hand,'pezzo','pezzi'),idle&&'Non in uso: '+count(idle,'voce','voci')].filter(Boolean).join(' · ')||'Nessun colore')+
       (draft&&draft.source===s.ctx.file?' · bozza da applicare':'')
   }
   if(api.root){

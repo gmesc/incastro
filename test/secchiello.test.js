@@ -5,7 +5,8 @@ import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
 import {newProject,design,readProject,validate,stockOf} from '../src/mobile.js'
 import {plan} from '../src/tagli.js'
-import {materialFor,setFinish,faceLabel,paintNote,sheetColour} from '../src/finiture.js'
+import {materialFor,setFinish,faceLabel,paintNote,sheetColour,colourName} from '../src/finiture.js'
+import {createFamily} from '../src/progetti-ui.js'
 import {faceKey,facesOfBay,brush,withPaint,setSheet,colouredRows,dropColour,clearColours,hasColours,paintedArea} from '../src/colore.js'
 import {secchiello,owners,vanoAt,vanoFaces,coatsOf} from '../src/secchiello.js'
 import {finishValue,tintFor} from '../src/materiali.js'
@@ -19,6 +20,8 @@ import {partLinks} from '../src/riferimenti-pezzi.js'
 import {convertLayout} from '../src/scelta-mobile.js'
 import {panelCache} from '../src/engine/panels.js'
 import {editFile} from '../src/percorso-composizione.js'
+import {renderDecision} from '../src/passi-mobile.js'
+import {review} from '../src/riepilogo.js'
 
 const green='#35675f',dark='#363737'
 const madia=()=>({...newProject(1),name:'Madia'})
@@ -162,13 +165,13 @@ test('Piano di taglio · il colore a mano lascia il pezzo sul foglio grezzo, il 
   const sheet=cut(setFinish(q,['F1'],{mat:'betulla',grain:true,tint:green}))
   const own=sheet.layout.sheets[sheetOf(sheet.layout,'F1')]
   assert.equal(sheet.m.parts.find(o=>o.id==='F1').tint,green)
-  assert.deepEqual(own.items.map(a=>a.id),['F1']);assert.match(own.material,/Multistrato di betulla · #35675F/)
+  assert.deepEqual(own.items.map(a=>a.id),['F1']);assert.equal(own.material,'Multistrato di betulla · Verde bosco')
   assert.equal(sheet.layout.sheets.length,plain.layout.sheets.length+1)
 })
 test('Foglio del mobile · il colore vale per i pezzi che seguono il materiale del mobile',()=>{
   const q=setSheet(madia(),green),m=design(q)
   assert.equal(q.sheetTint,green);assert.equal(sheetColour(q),green)
-  assert.ok(m.parts.filter(o=>!o.mat).every(o=>o.tint===green&&o.material==='Multistrato di betulla · #35675F'))
+  assert.ok(m.parts.filter(o=>!o.mat).every(o=>o.tint===green&&o.material==='Multistrato di betulla · Verde bosco'))
   // Un pezzo con il suo materiale non lo eredita; «Nessun colore» toglie il campo.
   const mixed=design(setFinish(q,['F1'],{mat:'rovere',grain:true}))
   assert.equal(mixed.parts.find(o=>o.id==='F1').tint,undefined)
@@ -238,7 +241,7 @@ test('File salvati · le tinte esistenti restano «dal foglio»: stesso material
   const fronts=ctx.model.parts.filter(o=>o.tint===green)
   assert.equal(fronts.length,5)
   for(const o of fronts){
-    assert.equal(o.material,'Multistrato di betulla · #35675F');assert.equal(o.paint,undefined)
+    assert.equal(o.material,'Multistrato di betulla · Verde bosco');assert.equal(o.paint,undefined)
     assert.ok(ctx.layout.sheets[sheetOf(ctx.layout,o.id)].items.every(a=>fronts.some(f=>f.id===a.id)),o.id)
   }
   assert.ok(patterns.some(o=>makePattern(o.id).cover?.tint==='#363737'))
@@ -526,4 +529,157 @@ test('Unire i moduli · il colore del foglio è un ostacolo dichiarato, e «Unif
   const plain=readKitchen(threeBases())
   assert.ok(contacts(plain).every(c=>!c.obstacles.length))
   assert.deepEqual(reasons(...modulePositions(plain,isWall).slice(0,2)),[])
+})
+
+// Il pannello «Colore e finitura» come lo vede chi lo apre: valore in testata, elenco e comandi.
+function panelOf(q){
+  const {tool}=bench(q),s={ctx:single(q),index:0},html=tool.html(s)
+  return {value:tool.value(s),none:/Nessun colore: ogni pezzo/.test(html),clear:/data-paint="clear"/.test(html),
+    rows:[...html.matchAll(/<li>.*?<b>(.*?)<\/b><small>(.*?)<\/small>/g)].map(m=>m[1]+' — '+m[2])}
+}
+test('Colori orfani · tolto il pezzo la vernice esce dal progetto, e non torna su un pezzo nuovo con lo stesso codice',()=>{
+  const start=validate(withPaint(madia(),{D2:{lo:dark,hi:dark},'R3.1':{hi:dark},'A3.1':{hi:dark},F1:{hi:dark}}))
+  assert.deepEqual(Object.keys(start.paint),['A3.1','D2','F1','R3.1'])
+  // Scocca › Vani da tre a due, per la via del percorso: nello stesso passaggio escono i colori dei pezzi tolti.
+  const two=validate(editFile(structuredClone(start),0,'bays',2))
+  assert.deepEqual(two.paint,{F1:{hi:dark}})
+  assert.deepEqual(readProject(JSON.parse(JSON.stringify(two))).paint,{F1:{hi:dark}})
+  const three=validate(editFile(structuredClone(two),0,'bays',3))
+  three.bays[2].doors=1;three.bays[2].n=1
+  assert.deepEqual(design(validate(three)).parts.filter(o=>o.paint).map(o=>o.id),['F1'])
+  // Ripiani: tolto il secondo, il suo colore non aspetta il prossimo.
+  const shelves=validate(withPaint({...newProject(0),name:'Libreria'},{'R1.2':{lo:dark},'R1.1':{hi:dark}}))
+  const one=validate(editFile(structuredClone(shelves),0,'shelves.0',1))
+  assert.deepEqual(one.paint,{'R1.1':{hi:dark}})
+  assert.equal(design(validate(editFile(structuredClone(one),0,'shelves.0',2))).parts.find(o=>o.id==='R1.2').paint,undefined)
+  // Un file con codici che non esistono si legge pulito.
+  assert.deepEqual(readProject({...madia(),paint:{Z99:{hi:dark},'R9.9':{edge:dark},F2:{lo:dark}}}).paint,{F2:{lo:dark}})
+  assert.ok(!('paint' in readProject({...madia(),paint:{Z99:{hi:dark}}})))
+  // Nulla da togliere: lo stesso progetto, senza copie.
+  assert.equal(validate(two),two)
+  // Nella composizione vale per ogni modulo.
+  const kitchen=structuredClone(makePattern('bar'))
+  kitchen.modules[0].q={...kitchen.modules[0].q,paint:{F1:{hi:dark},'R7.7':{hi:dark}}}
+  assert.deepEqual(readKitchen(kitchen).modules[0].q.paint,{F1:{hi:dark}})
+  // Le finiture dei singoli pezzi restano come prima.
+  const tinted=validate(setFinish(madia(),['A3.1'],{mat:'betulla',grain:true,tint:green}))
+  assert.ok(validate(editFile(structuredClone(tinted),0,'bays',2)).finishes['A3.1'])
+})
+test('Colore e finitura · il pannello non dice «Nessun colore» se il progetto porta dati di colore',()=>{
+  assert.deepEqual(panelOf(madia()),{value:'Nessun colore',none:true,clear:false,rows:[]})
+  // Una tinta dell'MDF rimasta annotata su un mobile che non è più in MDF.
+  const kept={...madia(),mdfTint:dark}
+  assert.equal(hasColours(kept),true)
+  assert.deepEqual(panelOf(kept),{value:'Non in uso: 1 voce',none:false,clear:true,rows:['Colore MDF ricordato — in uso solo se il mobile torna in MDF · Antracite']})
+  assert.deepEqual(colouredRows(kept,design(kept)).map(r=>r.via+' '+r.key),['idle spare'])
+  assert.ok(!('mdfTint' in dropColour(kept,'spare')))
+  // Il colore di un foglio su un mobile in MDF, dove vale la tinta dell'MDF.
+  const mdf={...madia(),mat:'mdf',grain:false,sheetTint:blue}
+  assert.deepEqual(panelOf(mdf).rows,['Colore del foglio non in uso — con l’MDF vale la tinta dell’MDF · Blu'])
+  assert.ok(!('sheetTint' in dropColour(mdf,'spare')))
+  // Vernice di un pezzo che il modello non ha: resta in vista finché non si toglie.
+  const ghost={...madia(),paint:{Z99:{hi:dark}}}
+  assert.deepEqual(panelOf(ghost),{value:'Non in uso: 1 voce',none:false,clear:true,rows:['Z99 · pezzo non presente — colore a mano rimasto nel progetto · Antracite']})
+  assert.ok(!('paint' in dropColour(ghost,'paint:Z99')))
+  assert.equal(hasColours(clearColours(kept)),false)
+})
+
+test('Materiale del mobile · cambiando materiale il colore del foglio non segue, nello stesso passaggio',()=>{
+  const start=validate(setSheet(madia(),blue))
+  const step=q=>renderDecision({file:q,q,m:design(q),index:0,step:'material',percorso:true})
+  // Prima di cambiare, la sezione lo dice; senza colore del foglio non dice nulla.
+  assert.match(step(start),/Il foglio del mobile è Blu\. Cambiando materiale il colore non segue/)
+  assert.doesNotMatch(step(madia()),/Cambiando materiale/)
+  // Da betulla a MDF e poi a rovere: il colore non resta nascosto e non ritorna.
+  const mdf=validate(editFile(structuredClone(start),0,'mat','mdf'))
+  assert.ok(!('sheetTint' in mdf));assert.equal(hasColours(mdf),false)
+  assert.deepEqual(panelOf(mdf),{value:'Nessun colore',none:true,clear:false,rows:[]})
+  const oak=validate(editFile(structuredClone(mdf),0,'mat','rovere'))
+  assert.ok(design(oak).parts.every(o=>!o.tint&&o.material==='Rovere naturale'))
+  assert.ok(design(validate(editFile(structuredClone(start),0,'mat','noce'))).parts.every(o=>!o.tint))
+  // Lo stesso materiale, o un'altra scelta della scocca, lasciano il colore dov'è.
+  assert.equal(validate(editFile(structuredClone(start),0,'mat','betulla')).sheetTint,blue)
+  assert.equal(validate(editFile(structuredClone(start),0,'grain',false)).sheetTint,blue)
+  // La vernice a mano non è del foglio: resta.
+  const painted=validate(withPaint(start,{F1:{hi:dark}}))
+  assert.deepEqual(validate(editFile(structuredClone(painted),0,'mat','rovere')).paint,{F1:{hi:dark}})
+  // In composizione: dal percorso e dalla scheda del modulo.
+  const three=threeBases()
+  three.modules[0].q=setSheet(three.modules[0].q,blue)
+  const file=readKitchen(three)
+  const next=readKitchen(editFile(structuredClone(file),0,'mat','rovere',{ctx:combined(file)}))
+  assert.equal(next.modules[0].q.mat,'rovere');assert.ok(!('sheetTint' in next.modules[0].q))
+  assert.ok(!('sheetTint' in configure(file.modules[0],{mat:'noce'}).q))
+  assert.equal(configure(file.modules[0],{w:700}).q.sheetTint,blue)
+})
+
+test('Pannello in comune · una voce e un conteggio per pezzo; «Togli» toglie davvero; la superficie è nel riepilogo',()=>{
+  const plain=readKitchen(threeBases()),start=sharePlan(plain,combined(plain),{}).file
+  const {tool,log}=bench(start,combined),ctx=combined(start)
+  assert.deepEqual(owners(ctx,'MP1'),[{unit:0,id:'F2'},{unit:1,id:'F1'}])
+  tool.run('colour',dark)
+  tool.paint(touch(ctx,'MP1',0,1))
+  // Una faccia di un pezzo, anche se sta scritta nei due moduli che lo condividono.
+  assert.deepEqual(tool.state().draft,{faces:1,pieces:1})
+  tool.run('apply')
+  assert.match(log.said.at(-1),/^Colore applicato · 1 faccia su 1 pezzo\./)
+  const painted=log.commits[0]
+  assert.deepEqual(painted.modules.map(a=>a.q.paint||null),[{F2:{hi:dark}},{F1:{hi:dark}},null])
+  const s={ctx:combined(painted),index:0},hand=[...tool.html(s).matchAll(/<li>.*?<b>(.*?)<\/b><small>(.*?)<\/small>.*?data-value="([^"]*)"/g)].filter(m=>!m[3].endsWith('cover')).map(m=>m.slice(1,4).join(' | '))
+  assert.deepEqual(hand,['MP1 · Montante condiviso 1 | destra · Antracite | shared|MP1'])
+  assert.match(tool.value(s),/A mano: 1 pezzo$/)
+  // Il riepilogo porta la superficie del pannello in comune, che non è di un modulo.
+  assert.match(review(combined(readKitchen(painted))),/<dt>Pannelli in comune da dipingere a mano<\/dt><dd>[\d,]+ m² Antracite<\/dd>/)
+  assert.doesNotMatch(review(combined(start)),/Pannelli in comune da dipingere/)
+  // «Togli» sulla voce: un solo progetto, il pannello torna grezzo.
+  tool.run('drop','shared|MP1')
+  assert.equal(log.commits.length,2)
+  assert.ok(log.commits[1].modules.every(a=>!a.q.paint))
+  const bare=combined(readKitchen(log.commits[1])).model.parts.find(o=>o.id==='MP1')
+  assert.equal(bare.paint,undefined);assert.equal(bare.finishNote,undefined)
+})
+test('Secchiello · una bozza tornata al progetto si chiude: niente «Applica», niente Annulla promesso',()=>{
+  const q=madia(),{tool,log}=bench(q),ctx=single(q)
+  tool.run('colour',dark)
+  tool.paint(touch(ctx,'F1',0,1))
+  tool.run('eraser')
+  tool.paint(touch(ctx,'F1',0,1))
+  assert.equal(tool.state().draft,null)
+  assert.match(log.said.at(-1),/colore tolto · la bozza è tornata al progetto$/)
+  assert.equal(log.coats.at(-1),null)
+  const html=tool.html({ctx,index:0})
+  assert.match(html,/Nessuna pennellata in bozza\./);assert.match(html,/data-paint="apply" disabled/)
+  tool.run('apply')
+  assert.equal(log.commits.length,0)
+  assert.ok(!log.said.some(t=>/Colore applicato|Annulla lo toglie/.test(t)))
+  // Su un pezzo già dipinto: tolto e rimesso lo stesso colore, la bozza si chiude allo stesso modo.
+  const painted=withPaint(madia(),{F1:{hi:dark}}),again=bench(painted),face=touch(single(painted),'F1',0,1)
+  again.tool.run('colour',dark);again.tool.run('eraser')
+  again.tool.paint(face)
+  assert.deepEqual(again.tool.state().draft,{faces:1,pieces:1})
+  again.tool.run('eraser')
+  again.tool.paint(face)
+  assert.equal(again.tool.state().draft,null);assert.equal(again.log.commits.length,0)
+})
+
+test('Distinta · un solo nome per colore nella riga, e il massello non prende il colore del foglio',()=>{
+  // Foglio e vernice nello stesso colore dei modelli: materiale, nota ed elenco lo chiamano allo stesso modo.
+  const q=validate(withPaint(setSheet(madia(),green),{F1:{hi:green}})),m=design(q),f1=m.parts.find(o=>o.id==='F1')
+  assert.equal(f1.material,'Multistrato di betulla · Verde bosco')
+  assert.equal(f1.finishNote,'Da dipingere · interno · Verde bosco')
+  assert.match(colouredRows(q,m)[0].detail+' · '+colourName(colouredRows(q,m)[0].colours[0]),/Verde bosco$/)
+  assert.equal(plan(m.parts,stockOf(q)).sheets.find(s=>s.items.some(a=>a.id==='F1')).material,'Multistrato di betulla · Verde bosco')
+  // I colori della gamma e quelli senza nome restano com'erano.
+  assert.equal(design(setSheet(madia(),dark)).parts[0].material,'Multistrato di betulla · Antracite')
+  assert.equal(design(setSheet(madia(),'#123456')).parts[0].material,'Multistrato di betulla · #123456')
+  // Tavolo in rovere con il piano in massello di rovere: il foglio colorato vale per gambe e fasce, non per le tavole.
+  const table=createFamily(newProject(),'table','elle')
+  const oak=validate(setSheet({...table,mat:'rovere',grain:true,table:{...table.table,top:'solid',wood:'rovere'}},blue)),parts=design(oak).parts
+  const boards=parts.filter(o=>o.solid)
+  assert.ok(boards.length>=2)
+  assert.ok(boards.every(o=>!o.tint&&o.material==='Rovere naturale · massello'))
+  assert.ok(parts.filter(o=>!o.solid).every(o=>o.tint===blue&&o.material==='Rovere naturale · Blu'))
+  assert.match(colouredRows(oak,design(oak))[0].detail,new RegExp('Rovere naturale · '+(parts.length-boards.length)+' pezzi'))
+  const layout=plan(parts,stockOf(oak))
+  assert.ok(layout.sheets.filter(s=>s.items.some(a=>boards.some(b=>b.id===a.id))).every(s=>s.material==='Rovere naturale · massello'))
 })
