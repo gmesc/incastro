@@ -85,8 +85,22 @@ Stesso pannello e stesse sette fasi. In testa si sceglie il modulo; le sezioni c
 | Tavole dei pannelli | Tavole dei singoli pezzi |
 | Assistente | Confronta varianti |
 
+## Unione dei moduli, zoccolo, conflitti e serraggio
+
+- **Unire i moduli** sta in Tipologia. Una riga per coppia a contatto dice se «Fianco in comune» e «Una cassa sola» sono pronte, da uniformare o non ammesse, con il motivo e i valori. «Uniforma a M0x» adegua e unisce in un solo passaggio, con l'elenco «Che cosa cambia» prima della conferma. Per separare si usa Annulla.
+- **Appoggio a terra.** Il passaggio fra Zoccolo e Fianchi a terra adegua da solo spigoli a 45°, traversi di rinforzo e traversa posteriore, e dice che cosa ha cambiato. Al ritorno ripristina ciò che aveva tolto, se vale ancora. Con il coprizoccolo il cambio vale per tutte le basi collegate. I nomi sono uno per cosa: «Fianchi a terra», «traverse», «traversi di rinforzo», «Coprizoccolo».
+- **Conflitti dei tasselli.** In Riepilogo › Avvisi c'è una riga per conflitto, scritta senza sigle interne. «Mostra nel modello» isola i pezzi del nodo con la distanza che manca. «Risolvi» apre l'editor sul giunto con le proposte già provate sul progetto. Un tassello in legno si sposta a mano, con quota o trascinamento, entro i limiti del tratto utile.
+- **Serraggio su tre livelli** con KV/MSV D8 ed eccentrici: Minimo, Equilibrato, Massimo, ciascuno con numero di connettori, tasselli e costo prima della scelta. I serraggi stanno agli estremi, i tasselli in mezzo allineano. Lo zoccolo resta sui tasselli in legno dove il connettore non ha posto.
+
+Scelte di progetto da confermare in laboratorio, non dati del costruttore: due serraggi dai 200 mm di contatto, serraggio a metà fianco oltre 1200 mm di luce, limiti dello spostamento manuale del tassello, scasso del coprizoccolo alto quanto la fascia solo da 10 mm di luce da terra.
+
 ## Limiti della demo
 
+- «Fianco in comune» vale per tutti i contatti insieme: non esclude il solo modulo incompatibile. Dopo un'unione i moduli non si separano, se non con Annulla.
+- «Uniforma a» può essere offerto su forme a gradino dove poi l'anteprima rifiuta l'unione, con il motivo e la conferma spenta.
+- I livelli di serraggio non valgono con le viti M6 e le modalità miste. Il prezzo dell'MSV manca in catalogo: il costo di Equilibrato e Massimo è dichiarato incompleto.
+- I bollini dei giunti nel 3D ci sono solo sul mobile singolo. Sui montanti in comune i tasselli restano automatici.
+- I frontali non scendono a coprire lo zoccolo.
 - Isola con posti a sedere, posizionamento dei fori trascinando, adattamento della cassa all'incasso e quote fini della ferramenta aprono le finestre esistenti, con parte dei vecchi nomi.
 - Con i pannelli in comune il tipo di un modulo si cambia solo se il nuovo ha le stesse misure di contatto. Altrimenti il cambio è rifiutato, con il motivo.
 - I fori del piano non seguono il modulo lavello quando si sposta: vanno ricentrati con «Centra su».

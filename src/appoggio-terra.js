@@ -60,7 +60,7 @@ export function changeSupport(q,value,locked=false){
   if(value==='sides'&&s?.modeBefore){
     if(s.mode!=='none')delete s.modeBefore
     else if(restoreSupports(q))notes.push('Traversi di rinforzo ripristinati')
-    else notes.push('Traversi di rinforzo ancora tolti: i centri di prima non entrano più tra i fianchi')
+    else notes.push(q.plinth?.rails===1?'Traversi di rinforzo ancora tolti: con una sola traversa non si usano':'Traversi di rinforzo ancora tolti: i centri di prima non entrano più tra i fianchi')
   }
   const moved=fitSupports(q)
   // La rimozione scatta solo verso lo zoccolo: il suo telaio è più stretto del campo tra i fianchi.

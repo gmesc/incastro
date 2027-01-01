@@ -344,18 +344,17 @@ export function previewAssembly(kitchen){
     // serraggio cade sulla sede di un dettaglio (ruote, piedini), quel giunto
     // torna alle quote automatiche. Se non basta, l'interferenza si dice.
     const seats=parts.filter(o=>o.operations?.length),loose=[]
-    for(;;){
-      model.connectors=planConnectors(kitchen,model,loose)
-      try{checkOperations({connectors:model.connectors},seats);break}
+    let stuck=''
+    if(seats.length)for(;;){
+      try{checkOperations({connectors:planConnectors(kitchen,structuredClone(model),loose)},seats);break}
       catch(e){
         const pair=clampActive(kitchen)&&!kitchen.jointPattern&&e.fixing
-        if(!pair||loose.length>7||loose.some(o=>o.join()===pair.join())){
-          conflicts.push(e.message)
-          break
-        }
+        if(!pair||loose.length>7||loose.some(o=>o.join()===pair.join())){stuck=e.message;break}
         loose.push(pair)
       }
     }
+    if(stuck)conflicts.push(stuck)
+    model.connectors=planConnectors(kitchen,model,loose)
     for(const unit of units){
       if(kitchen.sharedPanels){
         unit.sharedTenons=model.joints.reduce((n,j)=>n+(j.sourceUnit===unit.id?j.marks.length:0),0)

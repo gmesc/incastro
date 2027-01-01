@@ -169,6 +169,9 @@ test('Eccentrici e ruote in composizione · il ripiego «giunto libero» vale an
     assert.ok(loose(c.clamping.refs).length>0,level)
     assert.deepEqual(loose(c.clamping.refs),loose(m.connectors.clamping.refs),level)
     assert.deepEqual(spots(r.units[0].model.connectors.groups,'B1'),spots(m.connectors.groups,'B1'),level)
+    // Il piano si calcola una volta sola sul modello intatto: stesso numero di eccentrici del mobile singolo.
+    const kits=g=>g.filter(o=>o.holes.some(h=>h.kit)).length
+    assert.equal(kits(r.units[0].model.connectors.groups),kits(m.connectors.groups),level)
   }
   // Senza sedi di dettagli sotto i connettori nulla cambia.
   const plain=setFastening(kitchenExample(),'cam34')
