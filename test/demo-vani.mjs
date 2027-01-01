@@ -291,6 +291,17 @@ await test('in composizione: «Una cassa sola» dice perché no, «Fianco in com
   assert.equal(await $(root+'[data-step-id=unione] [data-act=kJoin]').count(),0)
   assert.equal(await $(root+'[data-step-id=unione] [data-act=kUnify]').count(),1)
 })
+await test('in composizione: spostare di posto il modulo con i vani sul retro non annuncia vani tolti',async()=>{
+  await pick(1)
+  await section('tipo','moduli')
+  const before=await file()
+  await $(root+'[data-step-id=moduli] [data-do=moveModule][data-value="-1"]:not([disabled])').first().click()
+  const k=await file()
+  assert.ok(!k.modules[0].q.rearSide&&k.modules[1].q.rearSide,'il modulo con il retro doveva passare al secondo posto')
+  assert.equal(await $(root+'[data-step-id=moduli] .puStepAlert').evaluate(e=>e.hidden?'':e.textContent),'')
+  await undo()
+  assert.deepEqual(await file(),before)
+})
 await onceFile('in composizione: il fianco in comune conserva i vani sul retro, in un passaggio',async()=>{
   await section('tipo','unione')
   await $(root+'[data-step-id=unione] [data-act=kUnify]').click()
@@ -305,6 +316,9 @@ await onceFile('in composizione: il fianco in comune conserva i vani sul retro, 
   await section('interni','retroRipiani')
   assert.equal(await field('rear.shelves.0').inputValue(),'1')
   assert.match(await $(root+'[data-fold=retroVani]').innerText(),/Vani sul retro\s+2 vani/)
+  // Nella composizione la vista è quella dei moduli: il retro si vede ruotando, senza il comando del mobile singolo.
+  assert.equal(await $(root+'[data-act=seeRear]').count(),0)
+  assert.match(await stepText('retroRipiani'),/Nella composizione il retro si vede ruotando il modello\./)
 })
 await test('in composizione: la schiena spostata toglie i vani sul retro in un passaggio e nomina il modulo',async()=>{
   await pick(0)

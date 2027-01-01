@@ -240,6 +240,16 @@ test('Vani sul retro · schiena spostata o cambiata: i vani escono nella stessa 
   assert.match(settleRearFile(file,draft),/^M02 · Vani sul retro rimossi: 1 divisorio e 3 ripiani/)
   assert.equal(draft.modules[1].q.rearSide,undefined)
   assert.equal(settleRearFile(file,structuredClone(file)),'')
+  // Due moduli scambiati di posto: nessun vano tolto, nessuna frase.
+  const swapped=structuredClone(file)
+  swapped.modules.reverse()
+  assert.equal(settleRearFile(file,swapped),'')
+  assert.ok(swapped.modules[0].q.rearSide)
+  // Un modulo sostituito da uno senza retro non è un vano tolto dalla schiena.
+  const other=structuredClone(file),plain=structuredClone(bancone())
+  decide(plain,'backMode','groove')
+  other.modules[1].q=plain
+  assert.equal(settleRearFile(file,other),'')
 })
 
 test('Vani sul retro · numero di vani e di ripiani, luci e quote passano da una sola decisione ciascuno',()=>{
@@ -536,6 +546,13 @@ test('Vani sul retro · testi dell’interfaccia e comandi del percorso',()=>{
   // Il retro si porta davanti con un comando, nelle due sezioni di Interni.
   for(const html of [bays,shelves])assert.match(html,/data-act="seeRear">.*Guarda il retro</)
   assert.doesNotMatch(on,/seeRear/)
+  // In una composizione la vista è quella dei moduli: niente comando, una riga dice come vederlo.
+  for(const html of [rearBays(q,design(q),true),rearShelves(q,design(q),true)]){
+    assert.doesNotMatch(html,/seeRear/)
+    assert.match(html,/Nella composizione il retro si vede ruotando il modello\./)
+  }
+  // Il gruppo dei vani contiene solo i pulsanti dei vani.
+  assert.match(shelves,/role="group" aria-label="Vano retro">(<button[^>]*data-value="pick\.\d"[^>]*>[^<]*<\/button>){2}<\/div>/)
   assert.equal(rearBayOf(q),0)
   assert.deepEqual(fields(shelves),['rear.shelves.0','rear.board.RT1.1'])
   assert.match(shelves,/RT1\.1 · Quota dal fondo/)

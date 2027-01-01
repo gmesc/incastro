@@ -14,7 +14,9 @@ const actions=(...list)=>'<div class="puActions">'+list.join('')+'</div>'
 // Ciò che per ora resta fuori, detto una volta sola e senza enfasi.
 export const rearLimits='Per ora sul retro ci sono solo divisori e ripiani fissi: cassetti, ante e accessori restano sul fronte. Con la schiena in scanalatura o divisa per vani lo spazio resta vuoto.'
 // Il retro sta dietro il modello: un comando lo porta davanti a chi guarda.
-const seeRear='<button type="button" class="decisionCmd" data-act="seeRear">'+icon('box',16)+'Guarda il retro</button>'
+// In una composizione la vista è quella dei moduli: lì il retro si vede ruotando.
+const seeRear=combined=>combined?note('Nella composizione il retro si vede ruotando il modello.'):
+  actions('<button type="button" class="decisionCmd" data-act="seeRear">'+icon('box',16)+'Guarda il retro</button>')
 // Un giunto del retro che non trova posto ferma i tasselli di tutto il mobile:
 // si dice qui, dove nasce, con la strada per le correzioni.
 const trouble=m=>{
@@ -53,20 +55,20 @@ export function rearRow(q,m){
 export const rearBaysValue=q=>formatCount(rearCount(q).bays,'vano','vani')
 export const rearShelvesValue=q=>(n=>n?formatCount(n,'ripiano','ripiani'):'Nessun ripiano')(rearCount(q).shelves)
 // Interni › Vani sul retro.
-export function rearBays(q,m){
+export function rearBays(q,m,combined=false){
   const R=q.rearSide,widths=rearWidths(q),n=widths.length
   return trouble(m)+grid(select('rear.bays','Numero di vani sul retro',n,list(1,6)))+
     group('Luce netta',grid(widths.map((w,i)=>number('rear.width.'+i,'Vano retro '+(i+1)+(i===n-1?' · residua':''),w,'mm','',i===n-1)).join('')))+
     (R.widths.length?actions(cmd('rear','Larghezze uniformi','data-value="uniformWidth" aria-label="Larghezze uniformi dei vani sul retro"','reset')):'')+
     note('Da sinistra a destra guardando il retro: il vano retro 1 tocca F2.'+(n>1?' I divisori DT vanno dal fondo al cielo. L’ultima luce si aggiorna da sola.':' Un solo vano lascia tutta la larghezza libera.'))+
-    actions(seeRear)+note(rearLimits)
+    seeRear(combined)+note(rearLimits)
 }
 // Interni › Ripiani sul retro.
-export function rearShelves(q,m){
+export function rearShelves(q,m,combined=false){
   const R=q.rearSide,i=rearBayOf(q),b=R.bays[i],levels=rearLevels(q,i)
-  const picker='<div class="puActions" role="group" aria-label="Vano retro">'+(R.bays.length>1?R.bays.map((_,k)=>
-    cmd('rear','Vano retro '+(k+1),'data-value="pick.'+k+'" aria-pressed="'+(k===i)+'"')).join(''):'')+seeRear+'</div>'
-  return trouble(m)+picker+grid(select('rear.shelves.'+i,'Numero di ripiani · vano retro '+(i+1),b.n,list(0,12)))+
+  const picker=R.bays.length>1?'<div class="puActions" role="group" aria-label="Vano retro">'+R.bays.map((_,k)=>
+    cmd('rear','Vano retro '+(k+1),'data-value="pick.'+k+'" aria-pressed="'+(k===i)+'"')).join('')+'</div>':''
+  return trouble(m)+picker+seeRear(combined)+grid(select('rear.shelves.'+i,'Numero di ripiani · vano retro '+(i+1),b.n,list(0,12)))+
     (b.n?grid(levels.map((h,j)=>number('rear.board.'+rearShelfId(i,j),rearShelfId(i,j)+' · Quota dal fondo',h)).join(''))+
       (b.levels.length?actions(cmd('rear','Distribuisci in modo uniforme','data-value="uniformHeight.'+i+'" aria-label="Distribuisci in modo uniforme i ripiani del vano retro '+(i+1)+'"','reset')):'')+
       note('Le quote vanno dalla faccia superiore del fondo al bordo inferiore del ripiano. Profondità '+mm(rearSpace(q))+', come lo spazio dietro la schiena. Spessore e carico sono quelli generali.'):

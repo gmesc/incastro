@@ -167,10 +167,12 @@ const removed=c=>{
 // vani sul retro escono nella stessa conferma. `before` è il progetto di
 // partenza. Restituisce la frase da mostrare, vuota se non è cambiato nulla.
 // «Torna vuoto» non passa di qui: lì lo spazio resta valido e non c'è nulla da dire.
+// Parla solo di ciò che toglie davvero: una bozza già senza vani sul retro (un
+// modulo rigenerato, due moduli scambiati di posto) non ha nulla da annunciare.
 export function settleRear(before,after){
-  const why=after&&(after.rearSide||before?.rearSide)?rearBlock(after):''
+  const why=after?.rearSide?rearBlock(after):''
   if(!why)return ''
-  const count=rearCount(before?.rearSide?before:after)
+  const count=rearCount(after)
   dropRear(after)
   return before?.rearSide?removed(count)+' '+why:''
 }

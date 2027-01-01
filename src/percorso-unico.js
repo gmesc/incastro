@@ -151,8 +151,8 @@ export const phases=[
     step('columns','Vani per fila',{when:q=>inner(q)&&!!q.rows,value:q=>q.rows.bands.map(b=>b.count).join(' / ')+' dal basso'}),
     step('separatori','Separatori dentro il vano',{when:inner,value:(q,m)=>(n=>n?formatCount(n,'separatore','separatori'):'Nessun separatore')(m.parts.filter(o=>o.role==='partition').length),
       html:({q,m,bay})=>(q.bays.length>1?grid(select('pickBay','Vano',bay,q.bays.map((_,i)=>[i,bayTitle(q,i)]))):'')+insideList(q,m,bay)}),
-    step('retroVani','Vani sul retro',{when:q=>inner(q)&&!!q.rearSide,value:rearBaysValue,html:({q,m})=>rearBays(q,m)}),
-    step('retroRipiani','Ripiani sul retro',{when:q=>inner(q)&&!!q.rearSide,value:rearShelvesValue,html:({q,m})=>rearShelves(q,m)}),
+    step('retroVani','Vani sul retro',{when:q=>inner(q)&&!!q.rearSide,value:rearBaysValue,html:({q,m,combined})=>rearBays(q,m,combined)}),
+    step('retroRipiani','Ripiani sul retro',{when:q=>inner(q)&&!!q.rearSide,value:rearShelvesValue,html:({q,m,combined})=>rearShelves(q,m,combined)}),
     step('carichi','Portata dei ripiani',{when:q=>!q.family,value:q=>fmt(q.load.kg)+' kg per ripiano',html:({q,combined})=>loadEditor(q,combined)}),
   ]},
   {id:'frontali',name:'Frontali',symbol:'doors',aim:'vani',steps:[
