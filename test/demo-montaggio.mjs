@@ -160,6 +160,9 @@ await test('quattro spigoli scelti dai bollini e «Applica a 4 giunti»: un solo
   assert.equal(await $(here+'[data-do=pickGroup][data-value=all]').getAttribute('aria-pressed'),'false')
   assert.deepEqual(await $(here+'[data-assembly=solution] option').allInnerTexts(),['Due connettori agli estremi, tasselli in mezzo','Un connettore al posto del tassello centrale',
     'Un connettore accanto ai tasselli','Soli tasselli in legno · a secco','Tasselli in legno incollati'])
+  // Gli spigoli hanno già due connettori agli estremi: la soluzione pronta non cambia i numeri, e lo dice.
+  assert.equal(await effect(),'8 tasselli + 8 KV → 8 tasselli + 8 KV')
+  assert.match(await $(here+'.puPick').innerText(),/Stessi numeri di oggi: i giunti scelti smettono solo di seguire la regola\./)
   await $(here+'[data-assembly=solution]').selectOption('domino')
   // Prima della conferma: che cosa cambia sui giunti scelti e su tutto il mobile.
   assert.equal(await effect(),'8 tasselli + 8 KV → 16 tasselli')

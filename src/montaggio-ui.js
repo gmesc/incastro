@@ -8,7 +8,7 @@ import {clampHelp,clampLevels,clampPlaces,setClamping} from './regola-serraggio.
 import {catalog,presets,patternText,patternWords} from './catalogo-schemi.js'
 import {jointCount} from './giunti-locali.js'
 import {pickJoints} from './segnali-giunti.js'
-import {assemblyChoice,chooseAssembly,levelPreview,startPreview,ruleName,jointItems,jointGroups,jointCode,solutions,trialMany,clearChoices} from './montaggio-automatico.js'
+import {assemblyChoice,chooseAssembly,levelPreview,startPreview,jointItems,jointGroups,jointCode,solutions,trialMany,clearChoices} from './montaggio-automatico.js'
 
 // Montaggio automatico nel passo «Tasselli DOMINO e serraggio»: tre domande
 // una sotto l'altra, ognuna visibile quando ha senso. Le risposte si leggono
@@ -51,7 +51,13 @@ const trials=new WeakMap()
 function trial(file,model,items,solution){
   const key=solution+'/'+items.map(q=>q.ref).join()
   const rows=trials.get(file)||trials.set(file,new Map()).get(file)
-  if(!rows.has(key))rows.set(key,trialMany(file,model,items,solution))
+  if(!rows.has(key)){
+    let row
+    // Una prova che il calcolo rifiuta non ferma il pannello: lo si dice al posto del prima e dopo.
+    try{row=trialMany(file,model,items,solution)}
+    catch(e){row={file:null,refs:[],count:0,text:'',notes:[],skipped:[],blocked:'',summary:null,error:e.message}}
+    rows.set(key,row)
+  }
   return rows.get(key)
 }
 const same=(a,b)=>JSON.stringify(a.fastenerOverrides||{})===JSON.stringify(b.fastenerOverrides||{})
@@ -68,8 +74,10 @@ function picker(file,model,ui,whole){
   const back=custom.length?trial(file,model,custom,'auto'):null
   const skipped=t?.skipped.length?'<ul class="puSkipped">'+t.skipped.slice(0,4).map(o=>'<li><b>'+esc(o.name)+'</b> resta com’è · '+esc(o.reason)+'</li>').join('')+
     (t.skipped.length>4?'<li>e altri '+(t.skipped.length-4)+'</li>':'')+'</ul>':''
-  const effect=!t?'':!t.file?alertText('Sui giunti scelti questa soluzione non entra.'):!done?note('I giunti scelti hanno già questa soluzione.'):
+  const [was,then]=t?.text.split(' → ')||[]
+  const effect=!t?'':!t.file?alertText(t.error?'Prova non riuscita · '+t.error:'Sui giunti scelti questa soluzione non entra.'):!done?note('I giunti scelti hanno già questa soluzione.'):
     '<dl class="puEffect"><div><dt>Prima → dopo</dt><dd>'+esc(t.text)+'</dd></div><div><dt>'+(whole?'Tutta la composizione':'Tutto il mobile')+'</dt><dd>'+esc(t.summary.text)+warned(t.summary)+'</dd></div></dl>'+
+    (was===then?note('Stessi numeri di oggi: i giunti scelti smettono solo di seguire la regola.'):'')+
     t.notes.map(text=>alertText(text)).join('')+(t.blocked?alertText(t.blocked):'')
   return ask('Cambia più giunti insieme',
     note(whole?'Scegli un gruppo o i giunti dall’elenco.':'Tocca i bollini sul modello per aggiungere o togliere un giunto, oppure scegli un gruppo.')+

@@ -189,7 +189,7 @@ export function jointDialog(api,initial,{kit,part,edge,face,id,problem,resolve}=
     find('.joint-general').hidden=true
     find('[data-general]').innerHTML='<div class="joint-proposal"><b>'+esc(fasteningChoices(file).find(([key])=>key===value)[1]+' · parte dai meccanici essenziali')+'</b>'+
       '<p>'+esc(s.text)+(s.missing?' · '+s.missing+(s.missing===1?' avviso':' avvisi'):'')+'</p>'+(where?'<p>'+esc(where)+'</p>':'')+
-      '<p>'+esc(clampHelp('ess',file))+'</p>'+row(button('apply-general','Applica a tutto il mobile','primary')+button('cancel-general','Annulla'))+'</div>'
+      '<p>'+esc(clampHelp('ess',file))+'</p>'+row(button('apply-general',file.modules?'Applica a tutta la composizione':'Applica a tutto il mobile','primary')+button('cancel-general','Annulla'))+'</div>'
     find('[data-ix=apply-general]').focus({preventScroll:true})
   }
   let filtered=!!problem

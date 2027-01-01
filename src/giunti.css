@@ -240,7 +240,6 @@
 /* Scelta di più giunti nel modello: il bollino scelto ha l'anello scuro e la sua linea. */
 #app .joint-alerts.joint-picking button[data-joint]{cursor:pointer}
 #app .joint-alerts.joint-picking button[aria-pressed=true]{width:29px;height:29px;box-shadow:0 0 0 3px #142f3a,0 0 0 5px #fff}
-#app .joint-alerts.joint-picking button[aria-pressed=false]{opacity:.82}
 .joint-alerts.joint-picking svg path:nth-child(2){stroke:#142f3a;stroke-width:2}
 /* Serraggio generale dalla finestra del giunto: la regola proposta si legge prima di applicarla. */
 #ixFasteners [data-general]:empty{display:none}
