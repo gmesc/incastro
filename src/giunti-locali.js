@@ -292,3 +292,21 @@ export function jointCount(q){
   const count=tally(q.domino?.count||0,q.kits.map(k=>k.key))
   return {...count,text:countText(count)+(count.kits.length?'':' · nessun connettore')}
 }
+// Una scelta su più giunti in un file solo: chi conferma scrive un solo
+// passaggio in cronologia. `rowOf(q)` dà la scelta per quel giunto e può
+// rifiutarla con un errore: il giunto resta com'è e finisce in `skipped`.
+// A ogni giro il giunto e il suo opposto rileggono la scelta dal file in
+// costruzione: un MSV tolto da un lato non riscrive l'altro con dati vecchi.
+export function applyToJoints(file,items,rowOf){
+  let next=file
+  const done=[],skipped=[]
+  for(const q of items){
+    const now=ref=>next.fastenerOverrides?.[ref]
+    const item={...q,custom:now(q.ref),opposite:q.opposite&&{...q.opposite,custom:now(q.opposite.ref)}}
+    try{
+      next=chooseFastener(next,item,rowOf(item))
+      done.push(q.ref)
+    }catch(e){skipped.push({ref:q.ref,reason:e.message})}
+  }
+  return {file:next,done,skipped}
+}

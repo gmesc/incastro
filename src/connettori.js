@@ -205,7 +205,7 @@ export function planConnectors(file,m,loose=null){
     }
     // Solo le serie di fissaggi: i giunti lasciati ai tasselli stanno in clamping.
     result.inherited=Object.fromEntries(Object.entries(inherited).filter(([,row])=>Array.isArray(row)))
-    if(clamping)result.clamping={level:clamping.level,refs:clamping.refs}
+    if(clamping)result.clamping={level:clamping.level,refs:clamping.refs,...(clamping.open?{open:clamping.open}:{})}
     result.fastenerOverrides=file.fastenerOverrides
     return result
   }

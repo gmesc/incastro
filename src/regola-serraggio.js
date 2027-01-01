@@ -3,18 +3,24 @@ import {fastenerPairs,festool,setFastening} from './serraggio.js'
 
 // Scelte di progetto da confermare in laboratorio: non sono dati Festool.
 // twoFrom · sotto questa lunghezza basta un serraggio al centro.
-// sideSpan · oltre questa luce un ripiano a metà trattiene il fianco.
-export const clampRule={twoFrom:200,sideSpan:1200}
-export const clampLevels=[['min','Minimo'],['mid','Equilibrato'],['max','Massimo']]
+// sideSpan · oltre questa luce un ripiano trattiene il fianco.
+// flatSpan · oltre questa luce un divisorio trattiene fondo e cielo.
+export const clampRule={twoFrom:200,sideSpan:1200,flatSpan:1200}
+// «ess» è la regola proposta a chi sceglie i connettori. Gli altri tre sono le
+// basi della sequenza manuale: nei file valgono come sempre, a video hanno il
+// nome di ciò che serrano.
+export const clampLevels=[['ess','Essenziali'],['min','Solo spigoli'],['mid','Ogni divisorio'],['max','Due per giunto']]
+const spans=[...new Set([clampRule.flatSpan,clampRule.sideSpan])].join(' o ')
 const help={
+  ess:'Due connettori su ogni spigolo della scocca. Divisori e ripiani fissi restano sui tasselli, salvo dove fondo, cielo o fianchi superano '+spans+' mm di luce. Zoccolo e schiena sui tasselli.',
   min:'Serra solo i quattro spigoli della scocca. Divisori, ripiani fissi e zoccolo restano sui tasselli a secco.',
   mid:'Spigoli della scocca, un serraggio su ogni divisorio e sui ripiani allineati ai due lati. Oltre '+clampRule.sideSpan+' mm di luce anche il ripiano a metà fianco.',
   max:'Due serraggi su ogni giunto della scocca, ripiani fissi compresi.'
 }
-// A «Massimo» lo zoccolo segue il sistema: con gli eccentrici si serrava già.
+// A «Due per giunto» lo zoccolo segue il sistema: con gli eccentrici si serrava già.
 export const clampHelp=(level,file)=>help[level]+(level!=='max'?'':file?.fastening==='cam34'?
   ' Sullo zoccolo un eccentrico dove c’è posto, altrimenti i tasselli.':' Lo zoccolo resta sui tasselli.')
-export const clampPlaces={corner:'spigolo di scocca',divider:'divisorio',tie:'ripiano a metà fianco',shelf:'ripiano fisso',plinth:'zoccolo',other:'giunto interno'}
+export const clampPlaces={corner:'spigolo di scocca',divider:'divisorio',span:'divisorio che spezza la luce',tie:'ripiano a metà fianco',shelf:'ripiano fisso',plinth:'zoccolo',other:'giunto interno'}
 export function readClamping(value){
   if(!clampLevels.some(([key])=>key===value))throw Error('Scegli un livello di serraggio valido.')
   return value
@@ -29,12 +35,15 @@ export function setClamping(file,level){
   delete file.jointPattern
   return file
 }
-// Chi sceglie KV/MSV D8 dal pannello parte dal livello equilibrato.
-// I progetti già salvati con D8 restano come sono finché non si sceglie un livello.
+// Chi sceglie i connettori, dal passo o dalla finestra del giunto, parte dai
+// meccanici essenziali. I progetti già salvati con i connettori restano come
+// sono finché non si sceglie un livello; livello e sequenza già scritti nel
+// file tornano com'erano.
+export const proposesLevel=(file,value)=>!clampable(file)&&clampable({fastening:value})&&!file.clamping&&!file.jointPattern
 export function pickFastening(file,value){
-  const before=file.fastening
+  const level=proposesLevel(file,value)
   setFastening(file,value)
-  if(value==='d8'&&before!=='d8'&&!file.clamping&&!file.jointPattern)file.clamping='mid'
+  if(level)file.clamping='ess'
   return file
 }
 export const plinthPair=({a,b})=>a.role==='base'||b.role==='base'
@@ -43,10 +52,13 @@ function placeOf({a,b},tie){
   if(plinthPair({a,b}))return 'plinth'
   const is=(one,other)=>one(a.role)&&other(b.role)||one(b.role)&&other(a.role)
   if(is(r=>shell.has(r),r=>r==='side'))return 'corner'
-  if(is(r=>shell.has(r),r=>upright.has(r)))return 'divider'
+  if(is(r=>shell.has(r),r=>upright.has(r)))return tie?'span':'divider'
   if(a.role==='shelf'||b.role==='shelf')return tie?'tie':'shelf'
   return 'other'
 }
+// Dove sta un giunto nella cassa, dai ruoli dei due pannelli: serve ai gruppi
+// della scelta di più giunti, con qualunque regola.
+export const jointPlace=(a,b)=>placeOf({a,b},false)
 // Il ripiano più vicino a metà della luce fra fondo e cielo, uno per fianco.
 function ties(pairs){
   const found=new Set(),end=o=>o.xyz[1]+o.size[1]
@@ -62,7 +74,55 @@ function ties(pairs){
   }
   return found
 }
+// Il minor numero di pannelli che riporta ogni tratto libero entro `limit`:
+// da un capo, ogni volta il più lontano ancora raggiungibile. Dove ne basta
+// uno si prende quello più vicino al centro. `open` raccoglie i tratti che
+// nessun pannello fisso può spezzare.
+function fewest(points,low,high,limit,open,part){
+  const list=points.filter(p=>p.lo>=low&&p.hi<=high).sort((a,b)=>a.lo-b.lo),out=[]
+  let from=low
+  while(high-from>limit){
+    const next=list.findLast(p=>p.lo>=from&&p.lo-from<=limit)||list.find(p=>p.lo>=from)
+    if(!next)break
+    out.push(next);from=next.hi
+  }
+  if(out.length===1){
+    const enough=list.filter(p=>p.lo-low<=limit&&high-p.hi<=limit),middle=(low+high)/2
+    const off=p=>Math.abs((p.lo+p.hi)/2-middle)
+    if(enough.length)out[0]=enough.reduce((a,b)=>off(b)<off(a)?b:a)
+  }
+  const cuts=[low,...out.flatMap(p=>[p.lo,p.hi]).sort((a,b)=>a-b),high]
+  for(let i=0;i<cuts.length;i+=2)if(cuts[i+1]-cuts[i]>limit)open.push({part:part.id,span:Math.round(cuts[i+1]-cuts[i])})
+  return out
+}
+// Essenziali: i connettori chiudono la scocca e ogni pannello interno resta
+// catturato dai tasselli. Un pannello catturato si serra solo dove quello che
+// lo trattiene ha una luce libera oltre la soglia: un ripiano fisso ai due
+// capi per il fianco, un divisorio per fondo e cielo.
+function essentials(pairs){
+  const found=new Set(),open=[],list=[...pairs.values()].filter(structuralPair)
+  const end=(o,k)=>o.xyz[k]+o.size[k],other=(p,o)=>p.a===o?p.b:p.a
+  const parts=new Set(list.flatMap(p=>[p.a,p.b]))
+  for(const side of parts)if(side.role==='side'){
+    const near=list.filter(p=>p.a===side||p.b===side).map(p=>other(p,side))
+    const low=Math.max(side.xyz[1],...near.filter(o=>o.role==='bottom').map(o=>end(o,1)))
+    const high=Math.min(end(side,1),...near.filter(o=>o.role==='top').map(o=>o.xyz[1]))
+    const shelves=list.filter(p=>p.b===side&&p.a.role==='shelf').map(p=>({lo:p.a.xyz[1],hi:end(p.a,1),o:p.a}))
+    for(const t of fewest(shelves,low,high,clampRule.sideSpan,open,side))
+      for(const p of list)if(p.a===t.o&&p.c.axis===0)found.add(p.ref)
+  }
+  for(const flat of parts)if(shell.has(flat.role)){
+    const near=list.filter(p=>p.a===flat||p.b===flat)
+    const sides=near.map(p=>other(p,flat)).filter(o=>o.role==='side')
+    if(sides.length<2)continue
+    const low=Math.min(...sides.map(o=>end(o,0))),high=Math.max(...sides.map(o=>o.xyz[0]))
+    const ups=near.filter(p=>upright.has(other(p,flat).role)).map(p=>({lo:other(p,flat).xyz[0],hi:end(other(p,flat),0),ref:p.ref}))
+    for(const t of fewest(ups,low,high,clampRule.flatSpan,open,flat))found.add(t.ref)
+  }
+  return {found,open}
+}
 function choose(level,place,kit,d8){
+  if(level==='ess')return place==='corner'?'two':place==='tie'||place==='span'?'one':'wood'
   if(place==='plinth')return d8||level!=='max'?'wood':'one'
   if(level==='max'||place==='corner')return 'two'
   if(level==='mid'&&(place==='divider'||place==='tie'||place==='shelf'&&kit?.key==='msv'))return 'one'
@@ -84,7 +144,8 @@ export function clampLayouts(file,m,base,across,loose=null){
       if(ref&&!kits.has(ref))kits.set(ref,{key,main})
     }
   }
-  const tied=ties(pairs),inherited={},refs={}
+  const needed=level==='ess'?essentials(pairs):null
+  const tied=needed?.found||ties(pairs),inherited={},refs={}
   const series=(key,layout)=>[{key,at:null,...(layout?{layout}:{})},{key,at:null}]
   for(const [ref,pair] of pairs){
     if(!structuralPair(pair))continue
@@ -111,5 +172,5 @@ export function clampLayouts(file,m,base,across,loose=null){
       if(mate)inherited[mate]=series(kit.key)
     }
   }
-  return {level,refs,inherited}
+  return {level,refs,inherited,...(needed?.open.length?{open:needed.open}:{})}
 }

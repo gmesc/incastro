@@ -87,9 +87,10 @@ test('Livello, sequenza personalizzata e M6',()=>{
   const pattern=readProject({...file,jointPattern:{name:'S / D / S',layout:'SDS'}})
   assert.equal(count(design(pattern),'kv'),36)
   assert.equal(setClamping(structuredClone(pattern),'mid').jointPattern,undefined)
-  assert.equal(pickFastening({...newProject(0)},'d8').clamping,'mid')
+  // Chi sceglie i connettori parte dagli essenziali: le prove stanno in montaggio-automatico.test.js.
+  assert.equal(pickFastening({...newProject(0)},'d8').clamping,'ess')
   assert.equal(pickFastening({...newProject(0),fastening:'d8'},'d8').clamping,undefined)
-  assert.equal(pickFastening({...newProject(0)},'cam34').clamping,undefined)
+  assert.equal(pickFastening({...newProject(0)},'cam34').clamping,'ess')
   assert.equal(count(make(0,'min','cam34').m,'cam34'),8)
   assert.equal(count(make(0,'min','m6').m,'m6'),count(make(0,'','m6').m,'m6'))
 })
@@ -115,16 +116,16 @@ test('Senza DOMINO · ogni livello dispone i connettori come senza livello, senz
   for(const mode of ['d8','cam34'])for(const k of [0,1,2,3,4]){
     const plain=make(k,'',mode,{method:'none'}).m
     assert.equal(plain.tenons.length,0)
-    for(const level of ['min','mid','max']){
+    for(const level of ['ess','min','mid','max']){
       const {m}=make(k,level,mode,{method:'none'})
       assert.deepEqual(m.connectors.groups.map(g=>[g.key,...g.members]),plain.connectors.groups.map(g=>[g.key,...g.members]),[mode,k,level].join(' · '))
       assert.deepEqual(m.connectors.missing,plain.connectors.missing)
       assert.ok(Object.values(m.connectors.clamping.refs).every(r=>r.choice==='one'))
     }
   }
-  // Dal pannello: KV/MSV D8 parte da Equilibrato anche senza tasselli.
+  // Dal pannello: KV/MSV D8 parte dagli essenziali anche senza tasselli.
   const raw=pickFastening({...newProject(0),t:19,method:'none'},'d8')
-  assert.equal(raw.clamping,'mid')
+  assert.equal(raw.clamping,'ess')
   assert.equal(count(design(readProject(raw)),'kv'),18)
 })
 test('Eccentrici e ruote · il livello non toglie il dettaglio: su quel giunto tornano le quote automatiche',()=>{

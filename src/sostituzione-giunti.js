@@ -81,7 +81,7 @@ export function generalEffect(file,wood=1){
   if(dominoBase(file))return 'Soli tasselli in legno. I connettori entrano solo nei giunti scelti qui sotto.'
   if(!automatic(file))return 'Nessun connettore automatico. Entrano solo nei giunti scelti qui sotto.'
   if(file.jointPattern)return 'Sequenza personalizzata: su ogni giunto tasselli e connettori seguono l’ordine scritto, al posto della fila di tasselli.'
-  if(clampActive(file))return 'Livello '+clampLevels.find(([key])=>key===file.clamping)[1]+(wood?': dove la regola mette due connettori, prendono il posto dei tasselli agli estremi. Dove ne mette uno, sta al centro accanto ai tasselli.':
+  if(clampActive(file))return (file.clamping==='ess'?'Meccanici essenziali':'Livello «'+clampLevels.find(([key])=>key===file.clamping)[1]+'»')+(wood?': dove la regola mette due connettori, prendono il posto dei tasselli agli estremi. Dove ne mette uno, sta al centro accanto ai tasselli.':
     ': uno o due connettori dove la regola serra.')
   return 'Un connettore al centro di ogni giunto'+(wood?', aggiunto accanto ai tasselli in legno: restano tutti.':'.')
 }
