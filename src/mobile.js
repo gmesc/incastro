@@ -164,6 +164,7 @@ export function readProject(value){
   if(src.plinth?.rearBefore)p.plinth.rearBefore=(({field,to,from})=>({field,to,...(from===undefined?{}:{from})}))(src.plinth.rearBefore)
   if(!p.base&&src.plinth?.lastHeight)p.plinth.lastHeight=src.plinth.lastHeight
   if(src.supports)p.supports={...copy(src.supports,supportDefaults()),centers:[...src.supports.centers]}
+  if(src.supports?.modeBefore!==undefined&&src.supports.mode==='none')p.supports.modeBefore=src.supports.modeBefore
   if(src.hanging)p.hanging=copyHanging(src.hanging)
   Object.assign(p,readFinishes(src),readOptions(src),familyData(src,range))
   if(src.builtin)p.builtin=readBuiltin(src)

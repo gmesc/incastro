@@ -139,6 +139,21 @@ export function shareGroups(file){
     .sort((a,b)=>a.modules[0]-b.modules[0])
 }
 
+// Le scelte per giunto rimaste senza giunto solo per effetto dell'unione (i
+// fianchi diventati montante) si tolgono nello stesso passaggio, e si dice
+// quante. Quelle già orfane prima restano segnalate, come nel cambio di appoggio.
+const orphans=m=>(m?.connectors?.missing||[]).filter(o=>o.orphan&&o.ref).map(o=>o.ref)
+function dropOrphans(plan,ctx){
+  const saved=plan.file.fastenerOverrides,old=new Set(orphans(ctx?.model))
+  const refs=saved?orphans(plan.result.model).filter(r=>!old.has(r)&&r in saved):[]
+  if(!refs.length)return plan
+  const file=copy(plan.file)
+  for(const r of refs)delete file.fastenerOverrides[r]
+  if(!Object.keys(file.fastenerOverrides).length)delete file.fastenerOverrides
+  const next=readKitchen(file)
+  return {...plan,file:next,result:assemble(next),notes:[...plan.notes,refs.length===1?'Tolta 1 scelta per singolo giunto: con il fianco in comune quel giunto non esiste più.':
+    'Tolte '+refs.length+' scelte per singolo giunto: con il fianco in comune quei giunti non esistono più.']}
+}
 // «Fianco in comune» su tutti i contatti. Con `ref` i moduli collegati a quello
 // di riferimento prendono prima le sue misure dove un contatto lo chiede. Più
 // gruppi separati da uniformare vogliono un riferimento ciascuno: `ref` è allora un elenco.
@@ -161,6 +176,7 @@ export function sharePlan(file,ctx,{adjust=true,ref=-1}={}){
   try{plan=joinStructure(start,adjust)}
   catch(e){throw Error((start===file?'Il':'Anche uniformando a '+refs+', il')+' fianco in comune non riesce: '+e.message)}
   if(start!==file)fresh(ctx,plan.result,refs)
+  plan=dropOrphans(plan,ctx)
   const codes=[...new Set(list.flatMap(c=>[c.a,c.b]))].sort((a,b)=>a-b).map(moduleCode)
   return {...plan,changes:changes(file,plan.file),
     message:'Fianco in comune fra '+listed(codes)+'. Annulla per separarli.'}

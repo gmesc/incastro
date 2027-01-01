@@ -27,6 +27,7 @@ import {drawerDefaults,hingeDefaults} from './ferramenta.js'
 import {specDefaults} from './compatibilita.js'
 import {checkOperations} from './dettagli-progetto-piano.js'
 import {withPlinth} from './zoccolo-comune.js'
+import {clampActive} from './regola-serraggio.js'
 import {readShared,sharedContact,shareFrames,checkShared,sharedJoints} from './pannelli-condivisi.js'
 
 // Dimensioni nominali della cassa (L × H × P). H non include lo zoccolo.
@@ -339,7 +340,22 @@ export function previewAssembly(kitchen){
   if(kitchen.order||kitchen.fastening||kitchen.fastenerOverrides){
     model.fastenerRefs=assemblyRefs(units)
     model.interfaces??=units.flatMap(({id,model:m})=>m.interfaces.map(pair=>pair.map(v=>id+'-'+v)))
-    model.connectors=planConnectors(kitchen,model)
+    // Come nel mobile singolo: dove la serie agli estremi del livello di
+    // serraggio cade sulla sede di un dettaglio (ruote, piedini), quel giunto
+    // torna alle quote automatiche. Se non basta, l'interferenza si dice.
+    const seats=parts.filter(o=>o.operations?.length),loose=[]
+    for(;;){
+      model.connectors=planConnectors(kitchen,model,loose)
+      try{checkOperations({connectors:model.connectors},seats);break}
+      catch(e){
+        const pair=clampActive(kitchen)&&!kitchen.jointPattern&&e.fixing
+        if(!pair||loose.length>7||loose.some(o=>o.join()===pair.join())){
+          conflicts.push(e.message)
+          break
+        }
+        loose.push(pair)
+      }
+    }
     for(const unit of units){
       if(kitchen.sharedPanels){
         unit.sharedTenons=model.joints.reduce((n,j)=>n+(j.sourceUnit===unit.id?j.marks.length:0),0)

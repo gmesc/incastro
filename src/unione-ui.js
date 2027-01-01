@@ -7,7 +7,7 @@ import {note,formatCount} from './scelte-ui.js'
 import {axon} from './viste-composizione.js'
 import {neighbours} from './fusione.js'
 import {modulePositions} from './composizione.js'
-import {supportedWall} from './struttura-comune.js'
+import {supportedWall,contacts} from './struttura-comune.js'
 import {pairs,stateOf,stateText,pairName,sharePlan,fusePlan,integratePlan,shareGroups} from './unione.js'
 import {toolDialog,button,bar,notice,table,applyButton,check} from './strumenti-ui.js'
 
@@ -51,8 +51,10 @@ export function sharing({file}){
         (c.integrate===null?'':c.integrate?row(integrate(units[c.b])):'<div class="puOp" data-state="no"><p><b>Integra senza sospensione</b> · serve un appoggio sotto tutto '+moduleCode(c.b)+', con la stessa profondità</p></div>')+'</li>'
     }).join('')+'</ul>'+undo
 }
+// Il titolo del passo si scrive a ogni disegno, anche a sezione chiusa: conta i
+// contatti senza le prove a secco di pairs(), che servono solo a sezione aperta.
 export const sharingValue=(file,ctx)=>file.sharedPanels?shareName+' · '+formatCount(ctx.shared?.length||0,'pannello comune','pannelli comuni'):
-  (n=>n?formatCount(n,'contatto','contatti'):'Nessun contatto')(pairs(file).length)
+  (n=>n?formatCount(n,'contatto','contatti'):'Nessun contatto')(contacts(file).length)
 
 const dims=(...a)=>a.map(fmt).join(' × ')+' mm'
 const cancel=()=>button('cancel','Annulla')

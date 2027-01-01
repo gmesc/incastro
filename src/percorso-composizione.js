@@ -6,7 +6,7 @@ import {moduleCode,moduleTypes,isWall,shellOf,frontOf,configure,followStack,gene
 import {modulePositions,underTop,defaultCover} from './composizione.js'
 import {pickFastening,setClamping} from './regola-serraggio.js'
 import {dropUnitChoices} from './giunti-locali.js'
-import {joinFloorRow} from './appoggio-terra.js'
+import {joinFloorRow,addIssue} from './appoggio-terra.js'
 import {camSetting,setCam} from './eccentrici.js'
 import {chooseBuiltin} from './incasso.js'
 import {decide,connectTop,changeIsland} from './decisioni.js'
@@ -257,7 +257,13 @@ export function arrangeModules(file,index,key,value){
   const list=file.modules,i=+value,order=list.map((_,n)=>n)
   if(['duplicateModule','addModule'].includes(key)&&list.length>=24)throw Error('Una composizione contiene fino a 24 moduli.')
   switch(key){
-    case 'addModule':list.push(joinFloorRow(file,generateModule(value,list[0].q)));return {index:list.length-1,order:[...order,-1]}
+    case 'addModule':{
+      const entry=joinFloorRow(file,generateModule(value,list[0].q))
+      const stuck=addIssue(file,modulePositions({...file,modules:[...list,entry]},isWall))
+      if(stuck)throw Error(stuck)
+      list.push(entry)
+      return {index:list.length-1,order:[...order,-1]}
+    }
     case 'duplicateModule':{
       const next={...copy(list[i]),space:0}
       delete next.joinId

@@ -2,7 +2,7 @@ import {readKitchen,assemble,isWall,moduleCode,followStack,configure} from './cu
 import {mats,fmt,round,widthsOf} from './mobile.js'
 import {palette} from './finiture.js'
 import {coverAlign,coverSplit,coverWide} from './zoccolo-comune.js'
-import {mitreNotes,groupNotes} from './appoggio-terra.js'
+import {mitreNotes,groupNotes,restoreRear,rearBack} from './appoggio-terra.js'
 import {plinthDefaults,plinthDimensions,railFixings} from './rinforzi.js'
 import {edgeNames,coverNames,defaultCover,defaultIsland,levelNames,modulePositions,underTop,footprint,resizeLinked,seatLabel,seatExtension,readIsland} from './composizione.js'
 import {axon,planView,sharedSummary,coverDetail} from './viste-composizione.js'
@@ -90,6 +90,21 @@ export function coverDialog(api,file,result,index,save){
   options.align??=floor()&&options.mode==='none'?'flush':'frame'
   options.split??='single'
   const locked=!!file.island?.finishedHeight
+  // Togliendo i fianchi a terra la traversa posteriore arretrata per loro torna
+  // alla quota di prima, come nel passo «Appoggio a terra»; rimettendoli, a quella arretrata.
+  let back=null
+  function turnRear(){
+    if(state.floor){
+      if(back&&state.settings.rear===back.to)state.settings.rear=back.from
+      back=null
+      return
+    }
+    const q=structuredClone(seed),from=state.settings.rear
+    if(!seed.floorSides||from!==plinthDimensions(seed).rear||!restoreRear(q))return
+    q.floorSides=false
+    back={from,to:plinthDimensions(q).rear,text:rearBack(q)}
+    state.settings.rear=back.to
+  }
   function proposed(){
     let f=structuredClone(file)
     if(options.mode==='none')delete f.cover
@@ -100,6 +115,8 @@ export function coverDialog(api,file,result,index,save){
         const plinth={...q,mode:'inset',rails:+state.settings.rails,
           ...Object.fromEntries(['front','rear','left','right'].map(k=>[k,state.settings[k]]))}
         if(state.floor)plinth.floorJoint=state.settings.floorJoint
+        // Il telaio riscritto qui non ha più una quota da far tornare.
+        else delete plinth.rearBefore
         f.modules[i]=configure(a,{plinth,base:locked?a.q.base:state.height,floorSides:state.floor},'shell')
       }
       for(const {index:i} of bases)f=followStack(f,result,i)
@@ -140,6 +157,7 @@ export function coverDialog(api,file,result,index,save){
       if(cmd!=='change')return
       patch(Object.hasOwn(state,el.name.split('.')[0])?state:options,el)
       if(el.name==='mode')delete options.wide
+      if(el.name==='floor')turnRear()
       if(['sync','mode','floor','align'].includes(el.name)){draw();return}
       live()
     },{liveNumbers:true})
@@ -155,7 +173,8 @@ export function coverDialog(api,file,result,index,save){
         const inset=first?round(-first.xyz[2]-first.t):0
         const msg=first?'<div class="im-tone"><i aria-hidden="true" style="background:'+tone+'"></i>'+esc(mats[options.mat][0])+' · '+esc(colours.find(c=>c[0]===options.tint)[1])+'</div>'+
           notice('Fronte '+fronts.map(o=>fmt(o.a)).join(' + ')+' mm · '+(flush?'telaio arretrato di '+fmt(first.t)+' mm':(inset<0?'sporgenza ':'rientro ')+fmt(Math.abs(inset))+' mm')):''
-        const html=msg+lost.map(t=>notice(t+'.')).join('')+coverDetail(r)+planView(r,true)+(first?commonRows(r.covers):'')+notes(r)+
+        const rear=state.sync&&back&&state.settings.rear===back.to?notice(back.text+'.'):''
+        const html=msg+lost.map(t=>notice(t+'.')).join('')+rear+coverDetail(r)+planView(r,true)+(first?commonRows(r.covers):'')+notes(r)+
           r.model.fitNotes.filter(s=>/CZ1|Coprizoccolo|Fascia esterna/.test(s)).map(q=>notice(q)).join('')+
           (r.model.connectors?.missing.length?notice(r.model.connectors.missing.length+' giunti da verificare. '+r.model.connectors.missing[0].reason,true):'')
         confirm.disabled=!!r.conflicts.length

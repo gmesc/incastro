@@ -580,6 +580,43 @@ await test('fila a fianchi a terra con coprizoccolo: la base aggiunta entra nell
     assert.equal(await said(),'');assert.deepEqual(floors(f),[true,true,true])
   })
 })
+await test('fila a fianchi a terra con coprizoccolo: l’aggiunta rifiutata parla del modulo da aggiungere',async()=>{
+  await load(bases('Fila che rifiuta',k=>{k.cover=defaultCover('front');for(const a of k.modules)a.q.floorSides=true}))
+  await section('tipo','moduli')
+  const before=await file()
+  for(const [type,why] of [['oven',/Il modulo da aggiungere è profondo 560 mm, la fila 578 mm\. Riporta le basi sullo zoccolo o togli il coprizoccolo, poi aggiungilo\./],
+    ['dishwasher',/Il modulo da aggiungere è un vano lavastoviglie senza fianchi.*poi aggiungilo\./]]){
+    await field('addType').selectOption(type);await cmd('addModule')
+    const text=await said()
+    assert.match(text,why);assert.doesNotMatch(text,/M03/)
+    assert.deepEqual(await file(),before)
+  }
+})
+await test('finestra «Zoccolo e coprizoccolo»: togliendo i fianchi a terra la traversa posteriore torna alla quota di prima',async()=>{
+  const k=bases('Finestra e traversa',k=>{k.cover=defaultCover('front');for(const a of k.modules)Object.assign(a.q,{backMode:'groove',plinth:{mode:'inset',front:40,rear:5,left:20,right:20,rails:2,short:'all'}})})
+  await load(k);await section('ingombro','appoggio');await cmd('support','sides')
+  const rears=f=>f.modules.map(a=>[a.q.plinth.rear,a.q.plinth.rearBefore?.from])
+  const moved=(await file()).modules[0].q.plinth.rear
+  assert.ok(moved>5);assert.deepEqual(rears(await file()),[[moved,5],[moved,5]])
+  await section('scocca','cover')
+  await once('finestra zoccolo: via i fianchi a terra, la traversa torna',async()=>{
+    await $(root+'[data-act=kCovers]').first().click();await $('#ixCover').waitFor()
+    await $('#ixCover [name=sync]').check()
+    assert.equal(await $('#ixCover [name="settings.rear"]').inputValue(),String(moved))
+    await $('#ixCover [name=floor]').uncheck()
+    assert.equal(await $('#ixCover [name="settings.rear"]').inputValue(),'5')
+    assert.match((await $('#ixCover [data-preview]').innerText()).replace(/\s+/g,' '),/Traversa posteriore riportata a 5 mm dal retro\./)
+    // Rimettendo i fianchi a terra nella stessa finestra torna la quota arretrata, senza la riga.
+    await $('#ixCover [name=floor]').check()
+    assert.equal(await $('#ixCover [name="settings.rear"]').inputValue(),String(moved))
+    assert.doesNotMatch(await $('#ixCover [data-preview]').innerText(),/Traversa posteriore riportata/)
+    await $('#ixCover [name=floor]').uncheck()
+    await $('#ixCover button[type=submit]').click()
+  },async f=>{
+    assert.deepEqual(floors(f),[false,false])
+    assert.deepEqual(f.modules.map(a=>[a.q.plinth.rear,a.q.plinth.rearBefore]),[[5,undefined],[5,undefined]])
+  })
+})
 await test('una cassa sola: la quota manuale che non vale più è detta prima della conferma',async()=>{
   const k=bases('Quota e cassa',k=>{
     k.modules[1].q.d-=100

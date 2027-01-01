@@ -702,7 +702,7 @@ export function percorsoUnico(api){
       for(const p of usable(s))for(const o of stepsOf(p,s)){
         const place='percorso',title=o.title(s.q),hint=p.name+' › '+title
         rows.push({place,phase:p.id,step:o.id,title,hint:(s.combined&&!o.whole?s.ctx.units[s.index].id+' · ':'')+p.name+' · '+o.value(s.q,s.m,s),extra:words[o.id]||'',quick:true,icon:p.symbol})
-        if(['hardware','wall','controlli','riepilogo'].includes(o.id))continue
+        if(['hardware','wall','controlli','riepilogo','unione'].includes(o.id))continue
         const draft=document.createElement('template')
         draft.innerHTML=o.html(s)
         for(const el of draft.content.querySelectorAll('[data-decision]:not(:disabled)')){
@@ -722,7 +722,7 @@ export function percorsoUnico(api){
       const key={hasBase:'appoggio',floorSides:'appoggio',keepHeight:'keepHeight',fastening:'common.fastening',n:'shelves.'+s.bay}[field]||field
       if(homes[key]&&phases.find(p=>p.id===homes[key]).steps.find(o=>o.id===key).when(s.q,s.m,s)){go(homes[key],key);return true}
       for(const p of usable(s))for(const o of stepsOf(p,s)){
-        if(['hardware','wall','riepilogo'].includes(o.id)||!o.html(s).includes('data-decision="'+key+'"'))continue
+        if(['hardware','wall','riepilogo','unione'].includes(o.id)||!o.html(s).includes('data-decision="'+key+'"'))continue
         go(p.id,o.id)
         const input=[...body.querySelectorAll('[data-decision]')].find(el=>el.dataset.decision===key)
         for(let d=input?.closest('details');d;d=d.parentElement.closest('details'))d.open=true

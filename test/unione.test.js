@@ -7,6 +7,8 @@ import {contacts,joinStructure} from '../src/struttura-comune.js'
 import {reasons,fuseModules} from '../src/fusione.js'
 import {pairs,stateOf,stateText,pairName,sharePlan,fusePlan,integratePlan,shareGroups} from '../src/unione.js'
 import {editFile} from '../src/percorso-composizione.js'
+import {sharingValue} from '../src/unione-ui.js'
+import {conflictItems,proposals} from '../src/conflitti-giunti.js'
 
 const ctxOf=file=>({...assemble(file),file})
 const row=(file,a,b)=>pairs(file).find(c=>c.a===a&&c.b===b)
@@ -212,4 +214,45 @@ test('Una cassa sola · le scelte per giunto del modulo assorbito non restano or
   // L'ultima scelta tolta porta via anche il contenitore vuoto.
   const only=readKitchen({...k,fastenerOverrides:{'U2-Z1|U2-F1':[{key:'cam34',at:null,wood:[51]}]}})
   assert.equal(fuseModules(only,0,1).file.fastenerOverrides,undefined)
+})
+
+test('Unire · il titolo del passo conta i contatti senza le prove a secco della sezione aperta',()=>{
+  const c=makePattern('tavola')
+  c.tops=[]
+  while(c.modules.length<16)c.modules.push(structuredClone(c.modules[c.modules.length%3]))
+  const f=readKitchen(c),timed=run=>{const t=performance.now(),v=run();return [v,performance.now()-t]}
+  sharingValue(f,{})
+  // Un progetto mai visto: la memoria di pairs() non può aiutare.
+  const g=structuredClone(f)
+  g.modules[0].q.name='Mai visto'
+  const [title,quick]=timed(()=>sharingValue(g,{})),[rows,full]=timed(()=>pairs(g))
+  assert.equal(title,'15 contatti')
+  assert.equal(rows.length,15)
+  assert.ok(quick*5<full,'titolo '+quick.toFixed(1)+' ms, diagnosi completa '+full.toFixed(1)+' ms')
+  assert.equal(sharingValue(makePattern('banco'),{}),'Nessun contatto')
+})
+test('Fianco in comune · le scelte per giunto rimaste senza giunto per l’unione si tolgono nello stesso passaggio',()=>{
+  let k={...makePattern('madia'),fastening:'cam34'}
+  for(const a of k.modules)if(a.q.base)Object.assign(a.q,{floorSides:true,base:80})
+  k=readKitchen(k)
+  const ctx=ctxOf(k),solved=readKitchen(proposals(ctx,raw=>ctxOf(readKitchen(structuredClone(raw))),conflictItems(ctx)[0])[0].file)
+  const orphans=r=>r.model.connectors.missing.filter(o=>o.orphan)
+  assert.equal(Object.keys(solved.fastenerOverrides).length,12)
+  assert.equal(orphans(assemble(solved)).length,0)
+  const plan=sharePlan(solved,ctxOf(solved))
+  // Restano le scelte sui fianchi esterni; quelle sui fianchi diventati montante non hanno più un giunto.
+  assert.deepEqual(Object.keys(plan.file.fastenerOverrides),['U1-Z1|U1-F1','U1-Z2|U1-F1','U3-Z1|U3-F2','U3-Z2|U3-F2'])
+  assert.deepEqual(orphans(plan.result),[])
+  assert.deepEqual(plan.notes.filter(t=>/scelt/.test(t)),['Tolte 8 scelte per singolo giunto: con il fianco in comune quei giunti non esistono più.'])
+  assert.deepEqual(orphans(assemble(readKitchen(plan.file))),[])
+  // Una scelta già orfana prima dell'unione non c'entra: resta segnalata.
+  const stale=structuredClone(solved)
+  stale.fastenerOverrides['U1-Z9|U1-F1']=stale.fastenerOverrides['U1-Z1|U1-F1']
+  const kept=sharePlan(stale,ctxOf(stale))
+  assert.ok('U1-Z9|U1-F1' in kept.file.fastenerOverrides)
+  assert.equal(orphans(kept.result).length,1)
+  // Senza scelte per giunto il piano resta quello di prima.
+  const plain=sharePlan(k,ctxOf(k))
+  assert.equal(plain.file.fastenerOverrides,undefined)
+  assert.ok(!plain.notes.some(t=>/scelt/.test(t)))
 })

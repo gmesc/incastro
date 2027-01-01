@@ -138,17 +138,27 @@ export function fitSupports(p){
   const s=p.supports
   if(!p.base||p.plinth?.rails===1||s?.mode!=='manual'||!positionsError(p,s.centers))return
   const {min,max,room}=supportRange(p),n=s.centers.length
-  if(round(room-n*p.t)<0){s.mode='none';return {removed:true}}
+  if(round(room-n*p.t)<0){s.mode='none';s.modeBefore='manual';return {removed:true}}
   const centers=[...s.centers].sort((a,b)=>a-b)
   for(let i=0;i<n;i++)centers[i]=round(Math.min(Math.max(centers[i],i?centers[i-1]+p.t:min),max-(n-1-i)*p.t))
   s.centers=centers
   return {min,max}
+}
+// I traversi tolti da fitSupports tornano se i centri conservati valgono di nuovo.
+export function restoreSupports(p){
+  const s=p.supports
+  if(s?.mode!=='none'||s.modeBefore!=='manual'||!p.base||p.plinth?.rails===1||!s.centers.length||positionsError(p,s.centers))return false
+  s.mode='manual'
+  delete s.modeBefore
+  return true
 }
 export function checkSupports(p,range){
   const s=p.supports
   if(s===undefined)return
   if(!s||typeof s!=='object'||Array.isArray(s)||!supportModes.some(([key])=>key===s.mode))
     throw Error('Modalità dei traversi di rinforzo non valida.')
+  // Facoltativo: i traversi manuali tolti al ritorno sullo zoccolo, da ripristinare con i fianchi a terra.
+  if(s.modeBefore!==undefined&&s.modeBefore!=='manual')throw Error('Modalità dei traversi di rinforzo non valida.')
   range(s.count,1,limit,'Numero di traversi di rinforzo',1)
   if(!Array.isArray(s.centers)||s.centers.length>limit||s.mode==='manual'&&!s.centers.length)
     throw Error('Inserisci da 1 a '+limit+' centri dei traversi di rinforzo separati da spazi.')
@@ -164,6 +174,8 @@ export function checkSupports(p,range){
 // controlla anche le quote dopo modifiche di larghezza, spessore e vani.
 export function setSupport(p,key,value){
   const s=p.supports??=supportDefaults()
+  // Una scelta fatta a mano sostituisce il ricordo dei traversi tolti.
+  delete s.modeBefore
   if(key==='mode'){
     if(value==='manual'&&(!s.centers.length||positionsError(p,s.centers))){
       const current=supportCenters(p)

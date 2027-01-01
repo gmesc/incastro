@@ -3,7 +3,7 @@
 import {decide} from './decisioni.js'
 import {isHanging,setHanging} from './sospensioni.js'
 import {mitreOptions} from './coste.js'
-import {fitSupports,plinthDefaults,plinthDimensions} from './rinforzi.js'
+import {fitSupports,restoreSupports,plinthDefaults,plinthDimensions} from './rinforzi.js'
 import {isWall,moduleCode} from './cucina.js'
 import {fmt} from './misure.js'
 
@@ -20,6 +20,17 @@ export function mitreNotes(had=[],kept=[]){
   }
   return notes
 }
+// La traversa posteriore arretrata per i fianchi a terra torna alla quota di
+// prima, se nel frattempo nessuno l'ha cambiata. Il ricordo si toglie comunque.
+export function restoreRear(q){
+  const z=q.plinth,kept=z?.rearBefore
+  if(!kept)return false
+  delete z.rearBefore
+  if(z[kept.field]!==kept.to)return false
+  if(kept.from===undefined)delete z[kept.field];else z[kept.field]=kept.from
+  return true
+}
+export const rearBack=q=>(rear=>'Traversa posteriore riportata '+(rear?'a '+fmt(rear)+' mm dal retro':'a filo del retro'))(plinthDimensions(q).rear)
 // Restituisce le righe da mostrare: spigoli a 45° tolti e traversi spostati.
 export function changeSupport(q,value,locked=false){
   const set=wheels(q),had=q.mitres||[]
@@ -43,17 +54,13 @@ export function changeSupport(q,value,locked=false){
     q.mitres=had.filter(k=>free.has(k))
     notes.push(...mitreNotes(had,q.mitres))
   }
-  // La traversa posteriore arretrata per i fianchi a terra torna alla quota di
-  // prima, se nel frattempo nessuno l'ha cambiata.
-  const kept=value!=='sides'&&q.plinth?.rearBefore
-  if(kept){
-    const z=q.plinth
-    delete z.rearBefore
-    if(z[kept.field]===kept.to){
-      if(kept.from===undefined)delete z[kept.field];else z[kept.field]=kept.from
-      const rear=plinthDimensions(q).rear
-      if(value==='plinth')notes.push('Traversa posteriore riportata '+(rear?'a '+fmt(rear)+' mm dal retro':'a filo del retro'))
-    }
+  if(value!=='sides'&&restoreRear(q)&&value==='plinth')notes.push(rearBack(q))
+  const s=q.supports
+  // I traversi tolti al ritorno sullo zoccolo tornano con i fianchi a terra, se i loro centri valgono ancora.
+  if(value==='sides'&&s?.modeBefore){
+    if(s.mode!=='none')delete s.modeBefore
+    else if(restoreSupports(q))notes.push('Traversi di rinforzo ripristinati')
+    else notes.push('Traversi di rinforzo ancora tolti: i centri di prima non entrano più tra i fianchi')
   }
   const moved=fitSupports(q)
   // La rimozione scatta solo verso lo zoccolo: il suo telaio è più stretto del campo tra i fianchi.
@@ -120,6 +127,21 @@ export function joinFloorRow(file,entry,skip=-1){
   if(file.cover&&file.cover.mode!=='none'&&row.length&&row.every(i=>file.modules[i].q.floorSides)&&
     !isWall(entry.type)&&!entry.rise&&q.base>0&&canReachFloor(q)&&!isHanging(q)&&!wheels(q))q.floorSides=true
   return entry
+}
+// Il modulo da aggiungere non esiste ancora: se la fila a terra non può
+// accoglierlo lo si dice prima, senza un codice che l'elenco non mostra e
+// senza adeguarne le misure di nascosto. `units` · le posizioni con il modulo in coda.
+export function addIssue(file,units){
+  const u=units.at(-1),q=u.q,row=coverBases(file).filter(i=>i<units.length-1)
+  if(!file.cover||file.cover.mode==='none'||!row.length||!row.every(i=>file.modules[i].q.floorSides)||u.wall||u.y||!(q.base>0)||isHanging(q)||wheels(q))return
+  const way=' Riporta le basi sullo zoccolo o togli il coprizoccolo, poi aggiungilo.',mm=v=>fmt(v)+' mm'
+  if(!canReachFloor(q))return 'Il modulo da aggiungere '+(q.builtin?.kind==='dishwasher'?'è un vano lavastoviglie senza fianchi':'non ha fianchi da portare a terra')+
+    ': il coprizoccolo tra i fianchi a terra non può attraversarlo.'+way
+  const first=units[row[0]],out=a=>a.out||0,gaps=[]
+  if(q.d!==first.q.d)gaps.push('è profondo '+mm(q.d)+', la fila '+mm(first.q.d))
+  if(out(u)!==out(first))gaps.push('dista dal retro '+mm(out(u))+', la fila '+mm(out(first)))
+  if(q.base!==first.q.base)gaps.push('ha l’appoggio alto '+mm(q.base)+', la fila '+mm(first.q.base))
+  if(gaps.length)return 'Il modulo da aggiungere '+gaps.join('; ')+'.'+way
 }
 // Prima di provare: il modulo che non può seguire gli altri, detto per nome.
 export function rowSupportIssue(file,targets,value){

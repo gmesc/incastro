@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {newProject,design,validate} from '../src/mobile.js'
 import {changeSupport,supportOf,freeBackGroove,dropLostChoices,rearNote,coverBases,rowSupportIssue,groupNotes} from '../src/appoggio-terra.js'
-import {plinthDefaults,plinthSummary,fitSupports,supportRange,setPlinth} from '../src/rinforzi.js'
+import {plinthDefaults,plinthSummary,fitSupports,supportRange,setPlinth,setSupport} from '../src/rinforzi.js'
 import {previewContext} from '../src/strumenti.js'
 import {readKitchen,assemble,newKitchen,generateModule} from '../src/cucina.js'
 import {defaultCover,readCover} from '../src/composizione.js'
@@ -244,8 +244,68 @@ test('Fila a fianchi a terra con coprizoccolo · la base aggiunta nasce con i fi
   const free=row(2);for(const a of free.modules)a.q.floorSides=true
   arrangeModules(free,0,'addModule','base')
   assert.equal(free.modules[2].q.floorSides,false)
-  // Chi non può arrivare a terra resta fuori, e il rifiuto dà una via percorribile.
-  const wash=copy(floorRow())
-  arrangeModules(wash,0,'addModule','dishwasher')
-  assert.throws(()=>assemble(readKitchen(wash)),/M03 è un vano lavastoviglie senza fianchi.*Togli il coprizoccolo o riporta le basi sullo zoccolo/)
+})
+
+test('Fila a fianchi a terra con coprizoccolo · il rifiuto di un’aggiunta parla del modulo da aggiungere, con le misure vere',()=>{
+  const floorRow=()=>{const k=row(2);k.cover=defaultCover('front');for(const a of k.modules)a.q.floorSides=true;return readKitchen(k)}
+  const way=' Riporta le basi sullo zoccolo o togli il coprizoccolo, poi aggiungilo.'
+  const refused=(type,f=floorRow())=>{
+    const before=copy(f)
+    let text=''
+    try{arrangeModules(f,0,'addModule',type)}catch(e){text=e.message}
+    // Nulla si adegua di nascosto e il file resta com'era.
+    assert.deepEqual(f,before,type)
+    assert.doesNotMatch(text,/M0\d/,type)
+    return text
+  }
+  const deep=generateModule('base',newProject()).q.d
+  for(const type of ['oven','fridge','tower']){
+    const d=generateModule(type,newProject()).q.d
+    assert.notEqual(d,deep)
+    assert.equal(refused(type),'Il modulo da aggiungere è profondo '+d+' mm, la fila '+deep+' mm.'+way,type)
+  }
+  for(const type of ['base80','tall200','tall220']){
+    const q=generateModule(type,newProject()).q
+    assert.equal(refused(type),'Il modulo da aggiungere è profondo '+q.d+' mm, la fila '+deep+' mm; ha l’appoggio alto '+q.base+' mm, la fila 120 mm.'+way,type)
+  }
+  assert.equal(refused('dishwasher'),'Il modulo da aggiungere è un vano lavastoviglie senza fianchi: il coprizoccolo tra i fianchi a terra non può attraversarlo.'+way)
+  // La fila staccata dal muro: conta anche la distanza dal retro.
+  const out=floorRow()
+  for(const a of out.modules)a.out=40
+  assert.equal(refused('base',readKitchen(out)),'Il modulo da aggiungere dista dal retro 0 mm, la fila 40 mm.'+way)
+  // La via indicata funziona: sullo zoccolo, o senza coprizoccolo, il modulo si aggiunge.
+  for(const free of [k=>{for(const a of k.modules)a.q.floorSides=false},k=>{delete k.cover}]){
+    const k=floorRow()
+    free(k)
+    assert.equal(arrangeModules(k,0,'addModule','oven').index,2)
+    assert.deepEqual(assemble(readKitchen(k)).conflicts,[])
+  }
+})
+
+test('Traversi di rinforzo · tolti al ritorno sullo zoccolo, tornano con i fianchi a terra se i centri valgono ancora',()=>{
+  const base={...newProject(),w:400,floorSides:true},r=supportRange(base)
+  const centers=Array.from({length:Math.floor(r.room/base.t)},(_,i)=>r.min+i*base.t)
+  const start=validate({...base,supports:{mode:'manual',count:1,centers}})
+  const q=copy(start)
+  changeSupport(q,'plinth')
+  // Il ricordo è un campo facoltativo del file: si salva e si rilegge.
+  const saved=validate(copy(q))
+  assert.deepEqual([saved.supports.mode,saved.supports.modeBefore,saved.supports.centers],['none','manual',centers])
+  assert.deepEqual(changeSupport(saved,'sides'),['Traversi di rinforzo ripristinati'])
+  assert.deepEqual(validate(saved),start)
+  // Se nel frattempo i centri non entrano più, restano tolti e il passo lo dice.
+  const narrow=validate(copy(q))
+  narrow.supports.centers[0]=1
+  assert.deepEqual(changeSupport(narrow,'sides'),['Traversi di rinforzo ancora tolti: i centri di prima non entrano più tra i fianchi'])
+  assert.equal(validate(narrow).supports.mode,'none')
+  // Una scelta fatta a mano sostituisce il ricordo: al ritorno nessuna riga.
+  const chosen=validate(copy(q))
+  setSupport(chosen,'mode','auto')
+  assert.equal(chosen.supports.modeBefore,undefined)
+  setSupport(chosen,'mode','none')
+  assert.deepEqual(changeSupport(chosen,'sides'),[])
+  assert.equal(chosen.supports.mode,'none')
+  // I file senza il ricordo restano quelli di prima; un valore sconosciuto è rifiutato.
+  assert.equal(validate(newProject()).supports?.modeBefore,undefined)
+  assert.throws(()=>validate({...newProject(),supports:{mode:'none',count:1,centers:[],modeBefore:'auto'}}),/traversi di rinforzo non valida/)
 })

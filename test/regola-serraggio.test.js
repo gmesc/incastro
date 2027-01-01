@@ -152,6 +152,29 @@ test('Eccentrici e ruote · il livello non toglie il dettaglio: su quel giunto t
   const d8=run('d8','mid')
   assert.deepEqual(d8.issues,[]);assert.ok(Object.values(d8.connectors.clamping.refs).every(r=>!r.loose))
 })
+test('Eccentrici e ruote in composizione · il ripiego «giunto libero» vale anche per il piano dei connettori della composizione',()=>{
+  const data=JSON.parse(readFileSync(new URL('../Esempi/Libreria su ruote con piano estraibile.incastro.json',import.meta.url),'utf8'))
+  const spots=(groups,part)=>groups.flatMap(g=>g.holes).filter(h=>h.part===part&&h.kit).map(h=>h.point.map(Math.round).join(',')).sort()
+  for(const level of ['min','mid','max']){
+    const one=setFastening(structuredClone(data),'cam34')
+    one.clamping=level
+    const m=design(readProject(one))
+    const k=setFastening({...kitchenExample(),name:'Su ruote',tops:[],modules:[{type:'custom',space:0,q:structuredClone(data)}]},'cam34')
+    k.clamping=level
+    const r=assemble(readKitchen(k)),c=r.model.connectors
+    assert.deepEqual([r.conflicts,r.issues,c.missing],[[],[],[]],level)
+    assert.ok(r.model.parts.some(o=>o.operations?.some(op=>/ruote/i.test(op.title))),'le ruote restano')
+    // Gli stessi giunti liberi del mobile singolo, e gli eccentrici alle stesse quote.
+    const loose=refs=>Object.entries(refs).filter(([,o])=>o.loose).map(([ref])=>ref.replace(/U1-/g,'')).sort()
+    assert.ok(loose(c.clamping.refs).length>0,level)
+    assert.deepEqual(loose(c.clamping.refs),loose(m.connectors.clamping.refs),level)
+    assert.deepEqual(spots(r.units[0].model.connectors.groups,'B1'),spots(m.connectors.groups,'B1'),level)
+  }
+  // Senza sedi di dettagli sotto i connettori nulla cambia.
+  const plain=setFastening(kitchenExample(),'cam34')
+  plain.clamping='mid'
+  assert.ok(Object.values(assemble(readKitchen(plain)).model.connectors.clamping.refs).every(o=>!o.loose))
+})
 test('Massimo con eccentrici · sullo zoccolo un eccentrico dove c’è posto; con i fianchi a terra restano i tasselli, senza avvisi',()=>{
   const plinth=o=>Object.values(o.connectors.clamping.refs).filter(r=>r.place==='plinth').map(r=>r.choice)
   const onPlinth=make(0,'max','cam34').m
