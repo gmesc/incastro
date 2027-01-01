@@ -142,5 +142,6 @@ test('Separatori · uno in ogni spazio libero, del vano o del mobile; cassetti e
   // Comandi nel pannello: compaiono con almeno due spazi liberi, e dicono quanti.
   assert.match(partSpread({q,bay:2}),/Un separatore in ogni spazio libero<\/span>.*data-value="bay">.*Di questo vano · 3<\/button>.*data-value="all">.*Di tutto il mobile · 6<\/button>/)
   assert.doesNotMatch(partSpread({q,bay:1}),/Di questo vano/)
+  assert.match(partSpread({q,bay:1,combined:true}),/Di tutto il modulo · 6</)
   assert.equal(partSpread({q:all.q,bay:0}),'')
 })

@@ -21,9 +21,9 @@ export function boxSpread({q,bay}){
   return list.length?group('Stessa cassa negli altri vani',cmd('boxesMany','Stesse quote in tutti i vani con cassetti · '+(list.length+1),'','layers')):''
 }
 // Sotto i separatori del vano: uno in ogni spazio libero, del vano o di tutto il mobile.
-export function partSpread({q,bay}){
+export function partSpread({q,bay,combined}){
   const here=freeSpaces(q,bay).length,all=freeSpaces(q).length
   if(all<2)return ''
   return group('Un separatore in ogni spazio libero',(here>1?cmd('partsMany','Di questo vano · '+here,'data-value="bay"','plus'):'')+
-    (all>here?cmd('partsMany','Di tutto il mobile · '+all,'data-value="all"','plus'):''))
+    (all>here?cmd('partsMany','Di tutto il '+(combined?'modulo':'mobile')+' · '+all,'data-value="all"','plus'):''))
 }
