@@ -102,7 +102,8 @@ function livePanels(root,context,retire){
           const o={...m.parts[i],operations:local.operations,handle:local.handle,handlePose:local.handlePose,recess:local.recess}
           const hardware=fitting(o)
           const panel=hardware?{...o,operations:o.operations.filter(op=>op.group!==0)}:o
-          const {geo,edges}=cache.panel(p,m,panel,i,true,allPockets(m,name),flags.realistic)
+          // Stessa vernice del pezzo mostrato: il materiale riusato la cerca nella geometria.
+          const {geo,edges}=cache.panel(p,m,panel,i,true,allPockets(m,name),flags.realistic,old.userData.coat)
           const mesh=new T.Mesh(geo,old.material)
           mesh.position.copy(old.position);mesh.quaternion.copy(old.quaternion)
           mesh.add(new T.LineSegments(edges,old.children[0].material))
