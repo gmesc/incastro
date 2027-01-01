@@ -34,6 +34,7 @@ import {cutoutEditor,cutPlan,cutStatus,editCut,newCutSelection} from './fori-pia
 import {editFile,settle,sharedTargets,keepShell,arrangeModules,placeUnit,moduleList,moduleType,unitSizes,unitPosition,sharing,sharingValue,placeValue,typeName,unitTitle,
   measureMode,frontDetails,hoodWall,cleatFields,hangUnit,hasFrontDetails,isWallUnit,raised,lockedHeight} from './percorso-composizione.js'
 import {review} from './riepilogo.js'
+import {conflictItems,groupConflicts} from './conflitti-giunti.js'
 
 const copy=structuredClone
 const mm=v=>fmt(v)+' mm'
@@ -180,7 +181,12 @@ const words={fronte:'tinta colore fuga ante',moduli:'aggiungi duplica elimina ri
 const homes=Object.fromEntries(phases.flatMap(p=>p.steps.map(s=>[s.id,p.id])))
 const places={sizes:['ingombro','sizes'],material:['scocca','material'],build:['scocca','case'],bays:['interni','bays'],shelves:['interni','shelves'],inside:['interni','separatori'],parts:['verifica','riepilogo'],structure:['ingombro','sizes'],front:['frontali','hardware'],kPosition:['ingombro','posizione'],kWorktop:['scocca','tops'],kIsland:['scocca','tops'],kCovers:['scocca','cover']}
 
-function problems({units,model,layout,conflicts=[],issues=[],combined}){
+// Una voce per conflitto di giunti. Un modello incompleto non ferma il pannello.
+function conflictsOf(ctx){
+  try{return conflictItems(ctx)}catch{return []}
+}
+const spotActions=i=>act('showConflict','Mostra nel modello','search','data-spot="'+i+'"')+act('solveConflict','Risolvi','edit','data-spot="'+i+'"')
+function problems({units,model,layout,conflicts=[],issues=[],combined},items=[]){
   const list=[]
   for(const u of units){
     const {q,model:m}=u,add=(phase,step,text,link='')=>text&&list.push({phase,step,text:(combined?u.id+' · ':'')+text,link,index:u.index})
@@ -189,7 +195,9 @@ function problems({units,model,layout,conflicts=[],issues=[],combined}){
     for(const t of m.recessIssues||[])add('frontali','handles',t)
     for(const t of m.fitIssues||[])add(q.builtin?'scocca':'giunti',q.builtin?'builtin':'accessori',t)
     add('giunti','accessori',m.detailIssue)
-    for(const t of m.issues||[])if(!m.smart?.issues?.includes(t))add(m.clashes?.length?'verifica':'giunti',m.clashes?.length?'clearance':'joints',t)
+    // I conflitti fra mortase hanno la loro riga, scritta senza sigle interne.
+    const shown=new Set((m.dominoConflicts||[]).map(o=>o.text.split('Rivedi')[0]))
+    for(const t of m.issues||[])if(!m.smart?.issues?.includes(t)&&!shown.has(t.split(/Rivedi|Prova/)[0]))add(m.clashes?.length?'verifica':'giunti',m.clashes?.length?'clearance':'joints',t)
   }
   const add=(phase,step,text,link='')=>text&&list.push({phase,step,text,link})
   if(combined){
@@ -198,14 +206,21 @@ function problems({units,model,layout,conflicts=[],issues=[],combined}){
     for(const t of model.fitIssues||[])if(!known.has(t))add('scocca','cutouts',t)
     for(const t of new Set([...issues,...model.issues]))if(!known.has(t)&&!units.some(u=>u.model.issues.some(v=>t===u.id+' · '+v)))add('giunti','joints',t)
   }
-  if(model.connectors?.missing.length)add('giunti','joints',formatCount(model.connectors.missing.length,'giunto senza spazio per il serraggio scelto','giunti senza spazio per il serraggio scelto'),jointLink(model)||'')
+  for(const g of groupConflicts(items)){
+    const n=g.members.length,[phase,step]=g.q?['giunti','joints']:['verifica','clearance']
+    list.push({phase,step,text:g.text+(n>1?' · '+n+(g.q?' giunti uguali':' punti uguali'):''),link:'',spot:g.index,...(g.unit===undefined?{}:{index:g.unit})})
+  }
+  // Scelte rimaste senza giunto e quantità manuali non hanno un punto da mostrare.
+  const loose=model.connectors?.missing.filter(o=>!o.ref||o.orphan).length
+  if(loose)add('giunti','joints',formatCount(loose,'fissaggio senza posizione','fissaggi senza posizione'),jointLink(model)||act('editJoints','Serraggio per singolo giunto','joint'))
   if(layout.unplaced.length)add('verifica','produzione',formatCount(layout.unplaced.length,'pezzo non entra','pezzi non entrano')+' nel foglio: '+layout.unplaced.join(', '))
   return list
 }
 function problemList({problems:list}){
   if(!list.length)return '<div class="decisionApplied">'+icon('check')+'Nessun avviso con le quote attuali.</div>'
-  return '<ul class="puProblems">'+list.map(p=>'<li><span>'+esc(p.text)+'</span><span class="puActions">'+
-    '<button type="button" class="decisionCmd" data-go="'+p.phase+'" data-step="'+p.step+'"'+(p.index===undefined?'':' data-unit="'+p.index+'"')+'>'+esc(phases.find(a=>a.id===p.phase).name)+'</button>'+p.link+'</span></li>').join('')+'</ul>'
+  return '<ul class="puProblems">'+list.map(p=>'<li><span>'+esc(p.text)+'</span><span class="puActions">'+(p.spot===undefined?
+    '<button type="button" class="decisionCmd" data-go="'+p.phase+'" data-step="'+p.step+'"'+(p.index===undefined?'':' data-unit="'+p.index+'"')+'>'+esc(phases.find(a=>a.id===p.phase).name)+'</button>'+p.link:
+    spotActions(p.spot))+'</span></li>').join('')+'</ul>'
 }
 function valueOf(el){
   if(el.type==='checkbox')return el.checked
@@ -257,11 +272,12 @@ export function percorsoUnico(api){
       if(lastSource!==source&&!own){layouts.clear();sliders.clear()}
       lastSource=source;error='';bad.clear();if(base!==source)pending=null
     }
-    const file=pending||source,q=projectUnit(file,index),tops=file.tops||[]
+    const file=pending||source,q=projectUnit(file,index),tops=file.tops||[],items=conflictsOf(ctx)
     if(!tops[cut.top])cut=newCutSelection()
     cut.slot=Math.max(0,Math.min(cut.slot,(tops[cut.top]?.cuts.length||1)-1))
     return {file,q,m:src.m,layout:ctx.layout,bay:Math.min(src.bay,q.bays.length-1),space:api.space(),row:Math.min(row,(q.rows?.bands.length||1)-1),groupIndex:Math.max(0,Math.min(groupIndex,smartGroups(q).length-1)),
-      index,ctx,combined,cut,addType,mode:q.family?'outer':src.mode||measureMode(q),articles:api.articles,percorso:true,pending:!!pending,options:[],applied:fix,problems:problems(ctx)}
+      index,ctx,combined,cut,addType,mode:q.family?'outer':src.mode||measureMode(q),articles:api.articles,percorso:true,pending:!!pending,options:[],applied:fix,problems:problems(ctx,items),
+      spots:items.flatMap((o,i)=>!o.q&&o.unit===index?[{text:o.text,spot:i,move:!combined&&o.kind==='mortise'}]:[])}
   }
   const stepsOf=(p,s)=>p.steps.filter(o=>o.when(s.q,s.m,s))
   const usable=s=>phases.filter(p=>stepsOf(p,s).length)

@@ -78,26 +78,35 @@ export function clearRearChannel(parts,byPart,joints,groove){
   }
   if(proposal)return proposal
 }
-export function jointConflicts(parts,byPart,groove=null){
-  const issues=[]
+// Quanto due lavorazioni entrano una nell'altra, in mm.
+function bite(a,b){
+  if(a.axis===b.axis)return Math.max(0,-faceGap(a,b))
+  return Math.max(0,Math.min(...a.point.map((_,k)=>Math.min(hi(a,k),hi(b,k))-Math.max(lo(a,k),lo(b,k)))))
+}
+// Tutti i conflitti, con le lavorazioni coinvolte: servono a mostrarli nel
+// modello e a provare uno spostamento. Il testo resta quello degli avvisi.
+export function conflictDetails(parts,byPart,groove=null){
+  const list=[]
   for(const [id,rows] of Object.entries(byPart)){
     const part=parts.get(id)
     for(const [i,h] of rows.entries()){
       if((h.run!=null||part.routes)&&meetsChannel(part,h,groove)){
         const r=routesOf(part,groove).find(r=>hitsRoute(part,h,r))
-        issues.push(id+' · La mortasa G'+(h.joint+1)+' incontra la '+(r.type==='track'?'pista '+r.source:'scanalatura'+(part.routes?' di '+r.source:''))+'. Rivedi posizione o profondità.')
-        break
+        list.push({kind:'route',part:id,a:h,route:r,text:id+' · La mortasa G'+(h.joint+1)+' incontra la '+(r.type==='track'?'pista '+r.source:'scanalatura'+(part.routes?' di '+r.source:''))+'. Rivedi posizione o profondità.'})
+        continue
       }
       if(meetsMitre(part,h)){
-        issues.push(id+' · La mortasa G'+(h.joint+1)+' raggiunge una costa a 45°. Rivedi asse e margine.')
-        break
+        list.push({kind:'mitre',part:id,a:h,text:id+' · La mortasa G'+(h.joint+1)+' raggiunge una costa a 45°. Rivedi asse e margine.'})
+        continue
       }
-      const previous=rows.find((g,j)=>j<i&&g.joint!==h.joint&&overlap(g,h))
-      if(previous){
-        issues.push(id+' · Possibile interferenza tra le mortase G'+(previous.joint+1)+' e G'+(h.joint+1)+'. Rivedi spessore e disposizione.')
-        break
-      }
+      for(const g of rows.slice(0,i))if(g.joint!==h.joint&&overlap(g,h))
+        list.push({kind:'mortise',part:id,a:g,b:h,overlap:Math.round(bite(g,h)*10)/10,text:id+' · Possibile interferenza tra le mortase G'+(g.joint+1)+' e G'+(h.joint+1)+'. Rivedi spessore e disposizione.'})
     }
   }
-  return issues
+  return list
+}
+// Un avviso per pezzo, come prima: chi stampa legge solo queste frasi.
+export function jointConflicts(parts,byPart,groove=null){
+  const seen=new Set()
+  return conflictDetails(parts,byPart,groove).filter(o=>!seen.has(o.part)&&seen.add(o.part)).map(o=>o.text)
 }

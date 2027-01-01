@@ -74,7 +74,7 @@ export function repairPanel(form,preview,showTrial,commit){
     const fix=bottom?line('Sposta i fissaggi sotto i fondi senza cambiare l’altezza dello zoccolo.')+
       button('preview-base','Prova sui '+trial.count+' contatti','primary'):rail&&error?line(error):''
     render(title(bottom?'Traverse dello zoccolo':code(q))+
-      (bottom?line((q.problem.system||'Contatto')+' · '+(q.problem.detail||reason)):line(reason))+fix+(canDefer(q)?button('manual-repair','Gestisci in montaggio…'):'')+
+      (bottom?line((q.problem.system||'Contatto')+' · '+(q.problem.detail||reason)):line(reason))+fix+button('positions','Risolvi con quote e proposte',bottom?'':'primary')+(canDefer(q)?button('manual-repair','Gestisci in montaggio…'):'')+
       button('local','Vedi altre soluzioni per questo giunto','link'))
   }
   function handle(cmd,el){

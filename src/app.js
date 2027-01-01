@@ -1,6 +1,8 @@
 import {isWall} from './cucina.js'
 import './demo-isolata.js'
 import {percorsoUnico} from './percorso-unico.js'
+import {conflictView} from './vista-conflitto.js'
+import {conflictItems} from './conflitti-giunti.js'
 import {decide} from './decisioni.js'
 import {pathFields} from './percorso-officina.js'
 import {spotLink} from './avvisi-modello.js'
@@ -157,7 +159,7 @@ watchProjects(notify)
 const ui={act,iconAct,printTools,count,field,select,toggle,section,heading,table,cell,multi,dims,warn}
 const drawings=drawingController(ui,saveFile)
 const kitchen=kitchenController(ui,{current:()=>p,articles:()=>store.articles(),mounts:(p,m,id)=>installedMap(store.mounts(p,m),id+'-'),webgl:()=>!!scene,notify,modal,fields,paint,saveFile,hint,
-  editJoint:hit=>actions.editJoints({dataset:hit}),
+  editJoint:hit=>actions.editJoints({dataset:hit}),solveConflict:i=>actions.solveConflict({dataset:{spot:i}}),
   inspect:()=>{if(smallScreen.matches&&!inPath())showPanel('settings')},
   path:(phase,step)=>{toPath();percorso.go(phase,step,true)},fresh:()=>percorso?.start(false),
   hideInspector:()=>{if(smallScreen.matches)closeSide()},
@@ -884,6 +886,7 @@ function modelView(){
     $('measurements').hidden=true
   }
   highlight(sel,true)
+  spot?.refresh()
 }
 function printTools(csv='',action='print',label='Stampa progetto'){
   const blocked=action==='print'&&layout.unplaced.length>0
@@ -1376,7 +1379,24 @@ function openProjectPath(options={}){
   percorso.go(options.step==='smart'?'scocca':'tipo',options.step,true)
 }
 
+// Il conflitto si guarda nel modello accanto al percorso, non in una finestra.
+let spot
+const spotView=()=>inKitchen()?kitchen.conflicts():scene&&(spot??=conflictView($('host'),{viewer:()=>scene,context:projectContext,resolve:i=>actions.solveConflict({dataset:{spot:i}})}))
 const actions={
+  showConflict:b=>{
+    if($('dialog').open)$('dialog').close()
+    if(!spotView()?.open(b.dataset))notify('Apri il modello 3D per vedere il conflitto.')
+  },
+  // I conflitti di un giunto si correggono sulle sue quote. Cava e mortase di
+  // un modulo hanno le modifiche verificate del passo Interferenze.
+  solveConflict:b=>{
+    const ctx=projectContext(),item=conflictItems(ctx)[+b.dataset.spot]
+    if(!item)return
+    if(item.q||!ctx.combined&&item.kind==='mortise')return actions.editJoints({dataset:{problem:item.ref,resolve:'1'}})
+    spotView()?.close()
+    if(ctx.combined)kitchen.select(item.unit)
+    toPath();percorso.go('verifica','clearance',true)
+  },
   pathStep:b=>{if($('dialog').open)$('dialog').close();toPath();percorso.go(b.dataset.fase,b.dataset.passo,true)},
   goSetting:b=>findSelect({place:b.dataset.place,field:b.dataset.setting}),
   find:()=>finder({modal,entries:findEntries,select:findSelect}),

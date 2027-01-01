@@ -128,7 +128,7 @@ export function scene3D(host,pick,onOrbit,onMove,handles){
     if(p)draw()
   })
   let fitZoom=1,lastDimensions,lastDetail,scheduled=false
-  let measureDraw,original,activeArticles
+  let measureDraw,original,activeArticles,spotted=false
   // Mantieni vivi i programmi WebGL finché i materiali della nuova scena
   // non li hanno acquisiti. Smaltire prima l'ultimo riferimento costringe
   // il driver a ricompilare anche gli shader invariati a ogni movimento.
@@ -431,7 +431,7 @@ export function scene3D(host,pick,onOrbit,onMove,handles){
           }
           mesh.setMatrixAt(index,new T.Matrix4().makeTranslation(center))
           const article=articles.get(o.id)
-          mesh.setColorAt(index,new T.Color(flags.dominoOnly||flags.focus===o.id?'#e87419':article&&!flags.section?finish(article).peg:'#04755c'))
+          mesh.setColorAt(index,new T.Color(flags.tint?flags.tint.get(o.id)||'#a08d74':flags.dominoOnly||flags.focus===o.id?'#e87419':article&&!flags.section?finish(article).peg:'#04755c'))
         }
         mesh.instanceMatrix.needsUpdate=true
         root.add(mesh)
@@ -695,6 +695,24 @@ export function scene3D(host,pick,onOrbit,onMove,handles){
       cam.zoom=clamp(.72*(run===1?height:Math.min(width,height*3))/length,.02,24)
       cam.updateProjectionMatrix()
       controls.update();auto=false;draw()
+    },
+    // Il nodo di un conflitto da vicino: restano i pezzi coinvolti e le loro
+    // file di tasselli. Come le bozze, non entra nella cronologia.
+    spotlight(spot){
+      if(!spot){
+        if(!spotted)return
+        spotted=false
+        if(original)preview()
+        return fit('iso')
+      }
+      original??={p,m,flags,sel,articles:activeArticles}
+      spotted=true
+      const ids=new Set(spot.ids),plan=spot.model.connectors
+      update(spot.view,{...spot.model,parts:spot.model.parts.filter(o=>ids.has(o.id)),devices:[],
+        ...(plan?{connectors:{...plan,groups:plan.groups.filter(g=>g.members.every(id=>ids.has(id)))}}:{})},
+        {preview:true,open:true,positioning:true,dominoOnly:new Set(spot.rows),tint:spot.tint,drawPins:spot.draw},activeArticles,true)
+      select(ids)
+      this.frameJoint(...spot.frame)
     },
     refreshOutline(){if(m)overlay?.projectBays(true)},
     lighting(preset){studio?.set(preset,closedBox,root,flags.wall);draw()},

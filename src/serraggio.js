@@ -12,7 +12,7 @@ export const fasteningChoices=file=>fasteningModes.filter(([k])=>!k.startsWith('
 export const dominoBase=p=>woodOnly(p?.fastening)
 export const automatic=p=>!!p?.fastening&&p.fastening!=='manual'&&!dominoBase(p)
 export const hasFastening=p=>dominoBase(p)||automatic(p)||hasLocal(p)
-export const dryFit=p=>hasFastening(p)&&p?.fastening!=='glued'&&!Object.values(p?.fastenerOverrides||{}).includes('glued')
+export const dryFit=p=>hasFastening(p)&&p?.fastening!=='glued'&&!Object.values(p?.fastenerOverrides||{}).some(v=>v==='glued'||v?.glued)
 
 // Solo su scelta esplicita, senza riscrivere i progetti alla lettura.
 // Le quantità manuali restano salvate per le altre modalità.
@@ -221,7 +221,7 @@ export function fastenerPlanner(file,m,across,groups,missing,pocket,candidate,va
       const score=x=>Math.abs(x-c.length*fraction)*.15+Math.min(...pegs.map(p=>Math.abs(x-p)))
       positions=[...positions].sort((a,b)=>score(a)-score(b))
     }
-    for(const pos of positions){
+    const seat=(pos,log)=>{
       for(const access of [preferred,-preferred]){
         const holes=kv?candidate(pair,key,pos,0,access):candidates(pair,m.parts,key,pos,access,pocket,cam)
         if(!holes?.length)continue
@@ -232,18 +232,22 @@ export function fastenerPlanner(file,m,across,groups,missing,pocket,candidate,va
         }))continue
         room=true
         const blockedHole=holes.find(h=>!valid(h))
-        if(blockedHole){
-          if(note&&!rejected)rejected={hole:blockedHole,pos}
-          continue
-        }
-        add(key,holes,cam)
-        return ''
+        if(!blockedHole)return holes
+        if(log&&!rejected)rejected={hole:blockedHole,pos}
       }
+    }
+    for(const pos of positions){
+      const holes=seat(pos,note)
+      if(!holes)continue
+      add(key,holes,cam)
+      return ''
     }
     if(!room)return key==='m6'?'Accesso insufficiente per la testa della vite o per il barilotto.':'Accesso insufficiente per il serraggio.'
     if(rejected){
       valid(rejected.hole,note)
       note.at=rejected.pos
+      // Una quota imposta e respinta: si indica la prima libera, se esiste.
+      if(at!==null)for(const pos of centers(c.length,margin,fraction))if(seat(pos)){note.free=pos;break}
     }
     return 'Spazio insufficiente fra le sedi, i bordi o le altre lavorazioni.'
   }
@@ -276,8 +280,9 @@ export function fastenerPlanner(file,m,across,groups,missing,pocket,candidate,va
       else assembly.push({ref,edge:a.id,face:b.id,note:value.note})
       continue
     }
-    if(woodOnly(key)){
-      keepDomino(pair,key)
+    if(key==='wood'&&blocked)continue
+    if(woodOnly(key)||key==='wood'){
+      keepDomino(pair,key==='wood'?value.glued?'glued':'domino':key)
       continue
     }
     const mate=opposites[ref],shared=twins.get(ref)

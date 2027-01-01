@@ -21,7 +21,27 @@ function assemblyChoice(value){
     throw Error('Quote del giunto manuale non valide.')
   return {mode:'assembly',length,edgeT,faceT,note:note.trim()}
 }
-export const canDefer=q=>!!q.problem&&!q.kits.length&&!q.problem.orphan&&!hasThrough(q.custom)&&!hasThrough(q.opposite?.custom)
+// Quote manuali dei tasselli in legno, dall'inizio del contatto. Stanno sulla
+// prima voce della serie oppure, senza ferramenta, in una scelta di soli tasselli.
+export const woodOf=v=>Array.isArray(v)?v[0]?.wood:v?.mode==='wood'?v.wood:undefined
+function woodQuotes(list){
+  if(!Array.isArray(list)||!list.length||list.length>maxFixings||
+      list.some((v,k)=>!Number.isFinite(v)||v<0||v>100000||round(v)!==v||k&&v<=list[k-1]))
+    throw Error('Quote dei tasselli non valide.')
+  return [...list]
+}
+// Le quote di un modulo, con i nomi dei suoi pezzi. Un pannello in comune
+// fra due moduli non ha una quota manuale.
+export function woodMarks(overrides,prefix=''){
+  const marks={}
+  for(const [ref,value] of Object.entries(overrides||{})){
+    const wood=woodOf(value),pair=ref.split('|')
+    if(wood&&pair.every(id=>id.startsWith(prefix)&&!id.includes('+')&&(prefix||!/^U\d+-/.test(id))))
+      marks[pair.map(id=>id.slice(prefix.length)).join('|')]=wood
+  }
+  return marks
+}
+export const canDefer=q=>!!q.problem&&!q.kits.length&&!q.problem.orphan&&!q.problem.stale&&!hasThrough(q.custom)&&!hasThrough(q.opposite?.custom)
 
 export function deferJoints(file,items,note=''){
   const next=structuredClone(file)
@@ -41,9 +61,10 @@ export function readFasteners(data){
   const result={}
   for(const [key,value] of Object.entries(data)){
     const pair=key.split('|')
-    if(key.length>1024||pair.length!==2||pair[0]===pair[1]||!pair.every(valid)||!(localTypes.includes(value)||Array.isArray(value)||value?.mode==='assembly'))
+    if(key.length>1024||pair.length!==2||pair[0]===pair[1]||!pair.every(valid)||!(localTypes.includes(value)||Array.isArray(value)||value?.mode==='assembly'||value?.mode==='wood'))
       throw Error('Riferimento o ferramenta per giunto non validi.')
     if(value?.mode==='assembly')result[key]=assemblyChoice(value)
+    else if(value?.mode==='wood')result[key]={mode:'wood',wood:woodQuotes(value.wood),...(value.glued===true?{glued:true}:{})}
     else if(Array.isArray(value)){
       if(!value.length||value.length>maxFixings)throw Error('Numero di fissaggi per giunto non valido.')
       const layout=value[0]?.layout
@@ -55,6 +76,11 @@ export function readFasteners(data){
         if(i&&o.eccentric!==undefined)throw Error('Indica una sola coppia per giunto.')
         return {key:o.key,at:o.at,...(!i&&layout?{layout}:{})}
       })
+      if(value[0].wood!==undefined){
+        // Uno schema che ridistribuisce i tasselli decide già le loro quote.
+        if(layout&&layout!=='near')throw Error('Quote dei tasselli non ammesse con una sequenza.')
+        entries[0].wood=woodQuotes(value[0].wood)
+      }
       if(value[0].eccentric!==undefined){
         if(!entries.some(o=>o.key==='cam34'))throw Error('La coppia richiede un eccentrico sul giunto.')
         const {housing,bolt}=camProfile(value[0])
@@ -182,8 +208,10 @@ export function chooseFastener(file,item,kind){
     kind=readFasteners({[item.ref]:kind})[item.ref]
     keepPair(kind,map[item.ref])
   }
-  if(!detailed&&!localTypes.includes(kind)&&kind!=='auto')throw Error('Scegli una ferramenta valida.')
-  if(woodOnly(kind)&&!item.inherited&&!item.domino&&!item.custom?.[0]?.layout&&!item.opposite?.custom?.[0]?.layout)throw Error(noDomino)
+  const placed=kind?.mode==='wood'
+  if(placed)kind=readFasteners({[item.ref]:kind})[item.ref]
+  if(!detailed&&!placed&&!localTypes.includes(kind)&&kind!=='auto')throw Error('Scegli una ferramenta valida.')
+  if((woodOnly(kind)||placed)&&!item.inherited&&!item.domino&&!item.custom?.[0]?.layout&&!item.opposite?.custom?.[0]?.layout)throw Error(noDomino)
   if(hasThrough(kind)&&!item.opposite)throw Error('Per MSV servono due elementi allineati sui lati opposti dello stesso pannello.')
   const mate=item.opposite
   if(mate&&(hasThrough(item.custom)||hasThrough(kind))){

@@ -254,18 +254,24 @@ function jointEditor(q,m,file,one,whole=m){
     (q.family?'':one?jointSummary(file,whole):m.inventory?.length?note('Proposta · '+esc(inventoryText(m.inventory))+' mm'):'')+
     (one?'':endChoices(q,true)+edgeEditor(q))+(q.corrections&&!one?cmd('clearCorrections','Rimuovi correzioni locali','','reset'):'')
 }
-function conflicts(q,m,options,applied){
+function conflicts(q,m,options,applied,spots=[]){
   const blocked=m.issues||[],local=q.corrections
+  // Ogni interferenza si può guardare nel modello, con i soli pezzi coinvolti.
+  const seen=spots.length?'<ul class="puProblems">'+spots.map(o=>'<li><span>'+esc(o.text)+'</span><span class="puActions">'+
+    '<button type="button" class="decisionCmd" data-act="showConflict" data-spot="'+o.spot+'">'+icon('search',16)+'Mostra nel modello</button>'+
+    (o.move?'<button type="button" class="decisionCmd" data-act="solveConflict" data-spot="'+o.spot+'">'+icon('edit',16)+'Sposta il tassello a mano</button>':'')+'</span></li>').join('')+'</ul>':''
   const labels=[...new Set((m.clashes||[]).map(c=>c.edge+' → '+c.face+' · '+(c.route.type==='track'?'pista ':'cava ')+c.route.source+' sulla faccia '+c.route.face))]
   const message=labels.length?labels:blocked
-  let html=message.length?alertText(message[0])+(message.length>1?extra('Altri controlli · '+(message.length-1),message.slice(1).map(t=>note(esc(t))).join('')):''):
-    note('Nessuna interferenza rilevata con le quote attuali.')
+  const others=blocked.filter(t=>!(m.dominoConflicts||[]).some(o=>o.text.split('Rivedi')[0]===t.split(/Rivedi|Prova/)[0]))
+  let html=seen?seen+(others.length?extra('Altri controlli · '+others.length,others.map(t=>note(esc(t))).join('')):''):(message.length?alertText(message[0])+(message.length>1?extra('Altri controlli · '+(message.length-1),message.slice(1).map(t=>note(esc(t))).join('')):''):
+    note('Nessuna interferenza rilevata con le quote attuali.'))
   if(applied)html+='<div class="decisionApplied">'+icon('check')+esc(applied)+'</div>'+cmd('revertFix','Annulla modifica','','back')+note('La distanza fra gli scavi è una misura geometrica. Controlla tenuta, gioco e accesso dell’utensile con una prova su scarto.')
   if(local)html+=extra('Quote locali attive',kv([...Object.entries(local.depths||{}).map(([k,v])=>[k,'Profondità '+mm(v)]),
     ...Object.entries(local.joints||{}).map(([k,v])=>[k,v.size.replace('x',' × ')+' · asse '+mm(v.at)+' · costa '+mm(v.edge)+' · faccia '+mm(v.face)])])+cmd('clearCorrections','Rimuovi correzioni locali','','reset'))
   if(options.length)html+=group('Scegli una modifica',options.map(o=>choice('fix',o.key,o.label,o.details?.join(' · ')||inventoryText(o.inventory))).join(''))+
     note('Ogni proposta è verificata sul modello completo. Controlla resistenza, accesso della macchina e accoppiamento su scarto.')
-  else if(blocked.length)html+=note('Nessuna modifica automatica libera tutte le sedi. Rivedi gli spessori, il rientro o il sistema di posa. La tracciatura resta sospesa.')
+  else if(blocked.length)html+=note(spots.some(o=>o.move)?'Nessuna modifica automatica libera tutte le sedi. Sposta a mano un tassello, oppure rivedi spessori, rientro o posa. La tracciatura resta sospesa.':
+    'Nessuna modifica automatica libera tutte le sedi. Rivedi gli spessori, il rientro o il sistema di posa. La tracciatura resta sospesa.')
   return html
 }
 function coverEditor(file){
@@ -357,7 +363,7 @@ export function renderDecision(state){
     case 'drawers':return drawers(q,bay,m)
     case 'handles':return gripEditor(q,m,state.percorso)
     case 'joints':return jointEditor(q,m,file,state.percorso,file.modules?ctx.model:m)
-    case 'clearance':return conflicts(q,m,options,applied)
+    case 'clearance':return conflicts(q,m,options,applied,state.spots)
   }
   return ''
 }

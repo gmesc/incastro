@@ -147,3 +147,25 @@
 .joint-alerts.joint-preview svg path:first-child{stroke:#384846;stroke-width:1.2}
 #app .joint-alerts button[data-kind=clamp]{background:#0b6fa4}
 #app .joint-alerts button[data-kind=wood]{background:#a35405}
+/* Vista di un conflitto nel modello principale. */
+.conflict-mark,.conflict-mark svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.conflict-mark{z-index:2}
+.conflict-mark path{stroke:#c8261a;stroke-width:3;stroke-linecap:round;fill:none;filter:drop-shadow(0 0 2px white)}
+.conflict-mark circle{fill:none;stroke:#c8261a;stroke-width:3;filter:drop-shadow(0 0 2px white)}
+.conflict-mark span{position:absolute;transform:translate(-50%,-50%);padding:3px 8px;border-radius:4px;background:#c8261a;color:white;font:600 13px/1.3 var(--font,system-ui);white-space:nowrap}
+.conflict-mark span[hidden]{display:none}
+#app .conflict-bar{position:absolute;z-index:3;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px;
+  border:1px solid #c9d3d6;border-radius:8px;background:white;box-shadow:0 4px 16px rgb(20 47 58/.18)}
+#app .conflict-bar p{flex:1 1 180px;min-width:0;margin:0;font-size:13px;line-height:1.35;color:#142f3a}
+#app .conflict-bar p b{margin-right:6px;font-variant-numeric:tabular-nums}
+#app .conflict-bar button{min-width:32px;min-height:32px;padding:4px 10px;border:1px solid #9fb0b5;border-radius:6px;background:white;color:#142f3a;font:inherit;font-size:13px;cursor:pointer}
+#app .conflict-bar button.primary{border-color:#0b6fa4;background:#0b6fa4;color:white}
+#app .conflict-bar button:disabled{opacity:.45;cursor:default}
+#app .conflict-bar button:focus-visible{outline:3px solid #142f3a;outline-offset:2px}
+[data-conflict] .joint-alerts{display:none!important}
+/* Su schermo stretto il testo sta già nella riga del pannello: nel modello restano i comandi. */
+@media (max-width:700px){
+  #app .conflict-bar{left:6px;right:6px;bottom:6px;padding:6px;gap:4px}
+  #app .conflict-bar p{flex:0 0 auto}
+  #app .conflict-bar p span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+}

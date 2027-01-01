@@ -26,7 +26,7 @@ export function proposeBottomJoints(ctx,preview,kind='glued'){
     const prefix=u.id?u.id+'-':'',ids=(q.plinth?.rails===1?['Z1']:['Z1','Z2']).map(id=>prefix+id)
     const points=items.filter(o=>ids.includes(o.edge))
     if(points.length!==2*ids.length||points.some(o=>o.custom||o.inherited||o.kits.length||
-        o.problem?.diagnosis?.label!=='Lunghezza del contatto'))continue
+        !['Lunghezza del contatto','Distanza fra le sedi'].includes(o.problem?.diagnosis?.label)))continue
     rows.push({index,prefix,ids,points})
   }
   if(!rows.length)return

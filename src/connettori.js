@@ -29,7 +29,7 @@ function validCut(o,h,m,occupied,note){
   const reject=(label,actual,required,other)=>{
     if(note)Object.assign(note,{label,part:o.id,point:[...h.point],job:h.job,
       ...(Number.isFinite(actual)?{actual:round(actual),required}:{}),
-      ...(other?{near:[...other.point],obstacle:other.id||other.job}:{})})
+      ...(other?{near:[...other.point],obstacle:other.id||other.job,...(other.joint!=null&&!other.kit?{row:other.joint,peg:other.index}:{})}:{})})
     return false
   }
   for(let k=0;k<3;k++){
@@ -276,6 +276,11 @@ function planHardware(file,m){
     }
   }
   local?.finish()
+  // Una quota manuale dei tasselli che non entra più: vale la regola, ma si vede.
+  for(const o of m.markIssues||[]){
+    const [edge,face]=o.edge?[o.edge,o.face]:o.ref.split('|')
+    missing.push({key:'domino',n:1,ref:o.ref,stale:true,reason:edge+' ↔ '+face+' · Quota manuale non più valida. '+o.reason,detail:'Quota manuale non più valida. '+o.reason})
+  }
   const plan=connectorPlan(groups,missing,file.fleet)
   if(local)plan.opposites=local.opposites
   if(local?.assembly.length)plan.assembly=local.assembly
