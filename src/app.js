@@ -68,6 +68,7 @@ import {settingLink,constructionLink} from './rinvii.js'
 import {setSupport,setPlinth,toggleHeight,setBaseHeight,baseReference} from './rinforzi.js'
 import {hangingFields,isHanging,setHanging} from './sospensioni.js'
 import {sideboardExample,backComparison,frontExample} from './esempi-schiena.js'
+import {asDefault} from './scelta-mobile.js'
 import {chooseBack} from './configuratore.js'
 import {landscapeTools} from './finestre-percorso.js'
 import {measureList,depthBudget} from './ingombri.js'
@@ -1593,7 +1594,7 @@ const actions={
     if(update(frontExample(),true)){bay=1;setSpace(1,0);openProjectPath()}
   },
   sideboardExample:()=>{if(update(sideboardExample(),true))openProjectPath()},
-  backComparison:()=>{kitchen.load(backComparison());closeSide();openProjectPath()},
+  backComparison:()=>{kitchen.load(asDefault(backComparison()));closeSide();openProjectPath()},
   backJoints:()=>{
     const i=m.joints.findIndex(j=>j.edge==='S1'||j.face==='S1')
     if(i<0)navigate('joint')

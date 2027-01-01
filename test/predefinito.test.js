@@ -219,3 +219,19 @@ test('Spessore reale · fra 17 e 18 mm il 6 non entra: giunti al 4 × 20 e avvis
   const manual=newProject(1);manual.t=17.6;Object.assign(manual.domino,{mode:'manual',size:'5x30'})
   assert.equal(thinStock(manual,design(manual)),'')
 })
+
+test('Predefinito · anche gli esempi del menu delle composizioni nascono in betulla 18 mm',async()=>{
+  const {asDefault}=await import('../src/scelta-mobile.js')
+  const {kitchenExample,equippedKitchen,workshopKitchen,readKitchen}=await import('../src/cucina.js')
+  const {backComparison}=await import('../src/esempi-schiena.js')
+  for(const make of [kitchenExample,equippedKitchen,workshopKitchen,backComparison]){
+    const file=asDefault(make())
+    readKitchen(file)
+    for(const {q} of file.modules)assert.deepEqual([q.mat,q.t],['betulla',18],file.name+' · '+make.name)
+  }
+  // I quattro comandi del menu passano per lo stesso involucro del catalogo.
+  const {readFileSync}=await import('node:fs')
+  const menu=readFileSync(new URL('../src/moduli.js',import.meta.url),'utf8'),app=readFileSync(new URL('../src/app.js',import.meta.url),'utf8')
+  for(const act of ['kEquipped','kTrial','kExample'])assert.match(menu,new RegExp(act+':\\(\\)=>\\{commit\\(asDefault\\('))
+  assert.match(app,/backComparison:\(\)=>\{kitchen\.load\(asDefault\(backComparison\(\)\)\)/)
+})

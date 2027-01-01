@@ -39,6 +39,8 @@ import {cutoutRows} from './piani.js'
 import {deviceNames,isCradle,isApplianceDoor} from './incasso.js'
 import {chf,cash} from './shop-dati.js'
 import {assemblyFrontLinks,moduleTypes as recipes,kitchenPurchases,equippedKitchen,workshopKitchen,kitchenExample,isWall,generateModule,newKitchen,readKitchen,configure,followStack,shellOf,assemble,previewAssembly,kitchenRows,batchDrawings} from './cucina.js'
+// Gli esempi di questo menu nascono nel materiale predefinito, come quelli del catalogo.
+import {asDefault} from './scelta-mobile.js'
 import {fmt,mats,round,floorSides} from './mobile.js'
 import {settingLink} from './rinvii.js'
 import {setSupport,setPlinth,toggleHeight} from './rinforzi.js'
@@ -974,8 +976,8 @@ export function kitchenController(ui,app){
     kDevices:()=>{hideDevices=!hideDevices;cache=null;app.paint()},kPlay:()=>moveFronts(aperture?0:100,true),
     kCuts:()=>saveAs(' - Scassi.csv',encodeCSV(cutoutRows(result.model)),'text/csv;charset=utf-8'),
     kBuy:()=>saveAs(' - Apparecchi.csv',encodeCSV(kitchenPurchases(result)),'text/csv;charset=utf-8'),
-    kEquipped:()=>{commit(workshopKitchen(app.articles()),0,'shell',-1);app.close()},
-    kTrial:()=>{commit({...equippedKitchen(app.articles()),name:'Cucina da verificare'},0,'shell',-1);app.close()},
+    kEquipped:()=>{commit(asDefault(workshopKitchen(app.articles())),0,'shell',-1);app.close()},
+    kTrial:()=>{commit(asDefault({...equippedKitchen(app.articles()),name:'Cucina da verificare'}),0,'shell',-1);app.close()},
     kEditEdges:()=>edgeDialog(file.modules[active].q,app.modal,q=>{
       try{
         const next=structuredClone(file)
@@ -985,7 +987,7 @@ export function kitchenController(ui,app){
     kHardware:hardware,kAdd:offer,kNewUnit:b=>include(b.dataset.type),kInclude:()=>include(),
     kPick:b=>pick(+b.dataset.index),kWidth:b=>change('w',+b.dataset.width),
     kEdit:()=>{showModel(true,true);app.path('ingombro','sizes')},kIsolate:isolate,kReplace:()=>apply(replace),kLeft:()=>move(-1),kRight:()=>move(1),
-    kExample:()=>{commit(kitchenExample(),0,'shell',-1);app.close()},
+    kExample:()=>{commit(asDefault(kitchenExample()),0,'shell',-1);app.close()},
     kAllDomino:()=>apply(()=>{
       const next=structuredClone(file)
       for(const {q} of next.modules)q.method='domino'
