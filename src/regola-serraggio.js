@@ -1,5 +1,6 @@
 import {contactRef,structuralPair,fixingTypes} from './giunti-locali.js'
 import {fastenerPairs,festool,setFastening} from './serraggio.js'
+import {cornerPair,bareCorners,commonPanel} from './spigoli-scocca.js'
 
 // Scelte di progetto da confermare in laboratorio: non sono dati Festool.
 // twoFrom · sotto questa lunghezza basta un serraggio al centro.
@@ -17,8 +18,11 @@ const help={
   mid:'Spigoli della scocca, un serraggio su ogni divisorio e sui ripiani allineati ai due lati. Oltre '+clampRule.sideSpan+' mm di luce anche il ripiano a metà fianco.',
   max:'Due serraggi su ogni giunto della scocca, ripiani fissi compresi.'
 }
+// Essenziali «Senza DOMINO»: non ci sono tasselli su cui lasciare i pannelli interni.
+const dryHelp=file=>file?.method==='none'||file?.modules?.some(u=>u.q?.method==='none')?
+  ' Dove mancano i tasselli in legno ogni giunto interno e lo zoccolo prendono un connettore: se non entra resta l’avviso.':''
 // A «Due per giunto» lo zoccolo segue il sistema: con gli eccentrici si serrava già.
-export const clampHelp=(level,file)=>help[level]+(level!=='max'?'':file?.fastening==='cam34'?
+export const clampHelp=(level,file)=>help[level]+(level==='ess'?dryHelp(file):level!=='max'?'':file?.fastening==='cam34'?
   ' Sullo zoccolo un eccentrico dove c’è posto, altrimenti i tasselli.':' Lo zoccolo resta sui tasselli.')
 export const clampPlaces={corner:'spigolo di scocca',divider:'divisorio',span:'divisorio che spezza la luce',tie:'ripiano che trattiene il fianco',shelf:'ripiano fisso',plinth:'zoccolo',other:'giunto interno'}
 export function readClamping(value){
@@ -99,7 +103,7 @@ function fewest(points,low,high,limit,open,part){
 // catturato dai tasselli. Un pannello catturato si serra solo dove quello che
 // lo trattiene ha una luce libera oltre la soglia: un ripiano fisso ai due
 // capi per il fianco, un divisorio per fondo e cielo.
-function essentials(pairs){
+function essentials(pairs,m){
   const found=new Set(),open=[],list=[...pairs.values()].filter(structuralPair)
   const end=(o,k)=>o.xyz[k]+o.size[k],other=(p,o)=>p.a===o?p.b:p.a
   const parts=new Set(list.flatMap(p=>[p.a,p.b]))
@@ -111,15 +115,23 @@ function essentials(pairs){
     for(const t of fewest(shelves,low,high,clampRule.sideSpan,open,side))
       for(const p of list)if(p.a===t.o&&p.c.axis===0)found.add(p.ref)
   }
-  for(const flat of parts)if(shell.has(flat.role)){
+  // Gli spigoli si leggono dalla geometria: valgono anche contro un montante o
+  // un passante in comune fra due casse. `bare` sono quelli senza una sede per
+  // il connettore (a 45°, a denti): chiudono comunque la luce del pannello.
+  const common=commonPanel(m),corners=new Set(list.filter(p=>cornerPair(p,common)).map(p=>p.ref)),spans=new Set(),bare=bareCorners(m.parts,list)
+  const flats=new Set([...parts].filter(o=>shell.has(o.role)||o.role==='shelf'&&common(o)))
+  for(const o of bare)flats.add(o.flat)
+  for(const flat of flats){
     const near=list.filter(p=>p.a===flat||p.b===flat)
-    const sides=near.map(p=>other(p,flat)).filter(o=>o.role==='side')
+    const sides=[...near.filter(p=>corners.has(p.ref)).map(p=>other(p,flat)),...bare.filter(o=>o.flat===flat).map(o=>o.side)]
     if(sides.length<2)continue
     const low=Math.min(...sides.map(o=>end(o,0))),high=Math.max(...sides.map(o=>o.xyz[0]))
-    const ups=near.filter(p=>upright.has(other(p,flat).role)).map(p=>({lo:other(p,flat).xyz[0],hi:end(other(p,flat),0),ref:p.ref}))
-    for(const t of fewest(ups,low,high,clampRule.flatSpan,open,flat))found.add(t.ref)
+    const ups=near.filter(p=>!corners.has(p.ref)&&upright.has(other(p,flat).role)).map(p=>({lo:other(p,flat).xyz[0],hi:end(other(p,flat),0),ref:p.ref}))
+    // Un montante in comune a metà di un passante è già uno spigolo serrato: spezza la luce.
+    const cuts=[low,...sides.filter(o=>o.xyz[0]>low&&end(o,0)<high).flatMap(o=>[o.xyz[0],end(o,0)]).sort((a,b)=>a-b),high]
+    for(let i=0;i<cuts.length;i+=2)for(const t of fewest(ups,cuts[i],cuts[i+1],clampRule.flatSpan,open,flat)){found.add(t.ref);spans.add(t.ref)}
   }
-  return {found,open}
+  return {found,open,corners,spans,bare}
 }
 function choose(level,place,kit,d8){
   if(level==='ess')return place==='corner'?'two':place==='tie'||place==='span'?'one':'wood'
@@ -144,13 +156,17 @@ export function clampLayouts(file,m,base,across,loose=null){
       if(ref&&!kits.has(ref))kits.set(ref,{key,main})
     }
   }
-  const needed=level==='ess'?essentials(pairs):null
+  const needed=level==='ess'?essentials(pairs,m):null
   const tied=needed?.found||ties(pairs),inherited={},refs={}
   const series=(key,layout)=>[{key,at:null,...(layout?{layout}:{})},{key,at:null}]
   for(const [ref,pair] of pairs){
     if(!structuralPair(pair))continue
-    const place=placeOf(pair,tied.has(ref)),j=rows.get(ref),kit=kits.get(ref)
-    const through=kit?.key==='msv',mate=through&&opposites[ref]
+    const place=needed?.corners.has(ref)?'corner':needed?.spans.has(ref)?'span':placeOf(pair,tied.has(ref)),j=rows.get(ref),kit=kits.get(ref)
+    // Essenziali · dry: spigolo senza fila di tasselli («Senza DOMINO»), i due
+    // connettori vanno alle quote automatiche. solo: sull'altra faccia del
+    // montante non c'è un altro spigolo, quindi niente MSV passante ma due KV.
+    const dry=!!needed&&place==='corner'&&!j,solo=!!needed&&place==='corner'&&kit?.key==='msv'&&!needed.corners.has(opposites[ref])
+    const through=kit?.key==='msv'&&!solo,mate=through&&opposites[ref],key=solo?'kv':kit?.key
     let choice=choose(level,place,kit,d8)
     if(choice==='wood'&&!j)choice='one'
     // Sullo zoccolo un solo serraggio: se il contatto non lo ospita restano i tasselli.
@@ -159,18 +175,23 @@ export function clampLayouts(file,m,base,across,loose=null){
     const between=j&&Math.max(1,j.marks.length-2,pair.a.role==='shelf'?j.byLoad:0)
     const span=j&&(j.marks.length>1?j.marks.at(-1)-j.marks[0]:pair.c.length-2*Math.min(50,pair.c.length/4))
     // Senza fila di tasselli («Senza DOMINO») non c'è un estremo da sostituire.
-    if(choice==='two'&&(!kit||!j||pair.c.length<clampRule.twoFrom||span/(between+1)<j.pitchMin||
-      through&&(!mate||local[mate]||!rows.has(mate))))choice='one'
+    if(choice==='two'&&(!kit||!j&&!dry||pair.c.length<clampRule.twoFrom||j&&span/(between+1)<j.pitchMin||
+      through&&(!mate||local[mate]||rows.has(mate)===dry)))choice='one'
     // loose · giunti dove la serie agli estremi cadrebbe sulla sede di un
     // dettaglio (ruote, piedini): due serraggi alle quote automatiche.
     const free=choice==='two'&&loose?.some(ids=>ids.includes(pair.a.id)&&ids.includes(pair.b.id))
     refs[ref]={place,choice,...(free?{loose:true}:{})}
     if(local[ref])continue
+    // Essenziali, due spigoli allineati sullo stesso montante: guida la fila che
+    // parte più vicino al bordo, l'altra cede i tasselli vicini e resta sfalsata.
+    const peer=needed&&mate&&j&&rows.get(mate)
+    const lead=!through||(peer&&peer.marks[0]!==j.marks[0]?j.marks[0]<peer.marks[0]:kit.main)
     if(choice==='wood')inherited[ref]='domino'
-    else if(choice==='two'&&(!through||kit.main)){
-      inherited[ref]=free?series(kit.key):series(kit.key,'S'+'D'.repeat(between)+'S')
-      if(mate)inherited[mate]=series(kit.key)
+    else if(choice==='two'&&lead){
+      inherited[ref]=free||dry?series(key):series(key,'S'+'D'.repeat(between)+'S')
+      if(mate)inherited[mate]=series(key)
     }
   }
-  return {level,refs,inherited,...(needed?.open.length?{open:needed.open}:{})}
+  return {level,refs,inherited,...(needed?.open.length?{open:needed.open}:{}),
+    ...(needed?.bare.length?{bare:needed.bare.map(o=>({edge:o.flat.id,face:o.side.id,mitre:o.mitre}))}:{})}
 }
