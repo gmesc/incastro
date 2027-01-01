@@ -190,12 +190,12 @@ export function connectorNotice(plan){
   return ''
 }
 export const modelNote=h=>h.estimated?(h.invalidDepth?'Misura incompatibile · ':'')+'fondo indicativo, verifica la battuta':h.jig?'fondo misurato '+fmt(h.depth)+' mm':''
-export function planConnectors(file,m){
+export function planConnectors(file,m,loose=null){
   // La sequenza personalizzata, finché è scelta, prevale sul livello.
   const rule=clampActive(file)&&!file.jointPattern
   if(rule||file.jointPattern&&automatic(file)){
     const base=planHardware(file,m)
-    const clamping=rule?clampLayouts(file,m,base,joints(m,new Map(m.parts.map(o=>[o.id,o]))).across):null
+    const clamping=rule?clampLayouts(file,m,base,joints(m,new Map(m.parts.map(o=>[o.id,o]))).across,loose):null
     const inherited=clamping?.inherited||inheritLayouts(file,m,base)
     const fastenerOverrides={...file.fastenerOverrides,...inherited}
     const result=planRows({...file,fastenerOverrides,inheritedRefs:inherited},m)

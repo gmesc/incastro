@@ -14,6 +14,7 @@ import {shelfCovered} from './spazi.js'
 import {netWidth,spreadWidth,spreadHeight,dividerT,shelfT,checkThickness,copyRows,checkRows,buildRows} from './struttura.js'
 import {applyBands} from './bordi.js'
 import {planConnectors} from './connettori.js'
+import {clampActive} from './regola-serraggio.js'
 import {woodMarks} from './giunti-locali.js'
 import {cscDefaults,validateBench} from './parco.js'
 import {readOptions} from './opzioni.js'
@@ -361,15 +362,27 @@ function validateFields(p){
   return checkInteriors(p,range)
 }
 
-function shopModel(file,model,edges){
+function shopModel(file,model,edges,loose){
   if(!file.order&&!file.fastening&&!file.fastenerOverrides)return model
   model.interfaces=[...edges.connections.map(c=>[c.edge,c.face]),...edges.links]
-  model.connectors=planConnectors(file,model)
+  model.connectors=planConnectors(file,model,loose)
   return model
 }
 export function design(p,shop=p){
   const custom=validateFields(p)
   if(!p.details?.length)return designBody(p,shop,custom)
+  // Il livello di serraggio mette i connettori alle quote dei tasselli
+  // estremi. Se lì c'è la sede di un dettaglio, su quel giunto tornano le
+  // quote automatiche, come senza livello: il dettaglio resta al suo posto.
+  const loose=[]
+  for(;;){
+    try{return designBody(p,shop,custom,false,loose)}
+    catch(e){
+      const pair=clampActive(shop)&&!shop.jointPattern&&e.fixing
+      if(!pair||loose.length>7||loose.some(o=>o.join()===pair.join()))break
+      loose.push(pair)
+    }
+  }
   try{return designBody(p,shop,custom)}
   catch(e){
     const m=designBody({...p,details:undefined},shop,custom)
@@ -379,7 +392,7 @@ export function design(p,shop=p){
     return m
   }
 }
-function designBody(p,shop,custom,checkOnly=false){
+function designBody(p,shop,custom,checkOnly=false,loose=null){
   const detailBays=[]
   const {w,h,t,base,back,bays}=p, D=depth(p),H=inside(p),n=bays.length,parts=[],connections=[],openings=[],drawers=[]
   const groove=channel(p),innerD=innerDepth(p),rear=rearOf(p)
@@ -413,7 +426,7 @@ function designBody(p,shop,custom,checkOnly=false){
       ...planDomino(p,parts,[],null,D,edges.links),...(tableHardware?{tableHardware}:{})}
     applyBands(parts,shop.fleet)
     const info=prepareDetails(p,parts,edges,[])
-    return finishDetails(p,shopModel(shop,{...m,...info,...planHardware(p,m,[],[])},edges),add)
+    return finishDetails(p,shopModel(shop,{...m,...info,...planHardware(p,m,[],[])},edges,loose),add)
   }
   const vertical=(...args)=>add(...args,'V'),horizontal=(...args)=>add(...args,'H')
   // Una coppia è sempre descritta dal pezzo di costa al pezzo di faccia.
@@ -519,5 +532,5 @@ function designBody(p,shop,custom,checkOnly=false){
     const reason=result.openingConflict||result.fitIssues[0]||result.hardwareIssues[0]
     if(reason)for(const o of parts)for(const c of o.cutouts||[]){c.checked=false;c.issue=reason}
   }
-  return finishDetails(p,planRecesses(p,shopModel(shop,result,edges)),add,shop===p?undefined:shop.moduleY)
+  return finishDetails(p,planRecesses(p,shopModel(shop,result,edges,loose)),add,shop===p?undefined:shop.moduleY)
 }

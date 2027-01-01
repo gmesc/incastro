@@ -4,7 +4,7 @@ import {newProject,design,readProject,validate} from '../src/mobile.js'
 import {readKitchen,assemble,kitchenExample} from '../src/cucina.js'
 import {plinthDefaults,supportDefaults} from '../src/rinforzi.js'
 import {readFasteners,woodMarks,jointChoices} from '../src/giunti-locali.js'
-import {conflictItems,groupConflicts,proposals,spotOf,solid} from '../src/conflitti-giunti.js'
+import {conflictItems,groupConflicts,proposals,spotOf,solid,woodRange,woodQuotas} from '../src/conflitti-giunti.js'
 
 const copy=v=>JSON.parse(JSON.stringify(v))
 const make=mut=>{
@@ -177,4 +177,64 @@ test('Composizione · le quote manuali seguono il modulo e i suoi riferimenti',(
   assert.equal(blocked.model.conflictPins.length,4)
   assert.equal(conflictItems(blocked)[0].text,'M02 · Fianco sinistro F1 · la mortasa della traversa posteriore Z2 incontra la cava della schiena')
   assert.equal(conflictItems(blocked)[0].unit,1)
+})
+// Mobile sintetico con la schiena in cava: il contatto di cielo e fondo sui
+// fianchi (306 mm) è più lungo del tratto utile davanti alla cava (287,7 mm).
+const cava=(extra={})=>({...newProject(0),t:19,backMode:'groove',...extra})
+test('Quote manuali · l’ultimo centro si ferma al tratto utile davanti alla cava della schiena',()=>{
+  const rule=design(readProject(cava())).joints.find(j=>j.edge==='C1'&&j.face==='F1')
+  assert.deepEqual([rule.length,rule.usable,rule.marks],[306,287.7,[50,237.7]])
+  for(const last of [270,284]){
+    const m=design(readProject(cava({fastenerOverrides:{'C1|F1':{mode:'wood',wood:[50,last]}}})))
+    const i=m.joints.findIndex(j=>j.edge==='C1'&&j.face==='F1'),j=m.joints[i]
+    assert.deepEqual(m.markIssues,[{ref:'C1|F1',reason:'Il centro deve stare fra 21,5 e 266,2 mm.'}],'quota '+last)
+    assert.deepEqual(j.marks,[50,237.7]);assert.equal(j.manual,undefined)
+    // Nessuna mortasa del fianco arriva alla cava (offset 12, larga 6,3).
+    for(const h of m.byPart.F1.filter(h=>h.joint===i))assert.ok(-h.point[2]+h.width/2<287.7)
+  }
+  const kept=design(readProject(cava({fastenerOverrides:{'C1|F1':{mode:'wood',wood:[50,266]}}})))
+  assert.equal(kept.markIssues,undefined)
+  assert.deepEqual(kept.joints.find(j=>j.edge==='C1'&&j.face==='F1').marks,[50,266])
+  // Senza cava il limite resta quello del contatto.
+  const plain=design(readProject({...newProject(0),t:19,fastenerOverrides:{'C1|F1':{mode:'wood',wood:[50,278]}}}))
+  assert.equal(plain.markIssues,undefined)
+  assert.deepEqual(plain.joints.find(j=>j.edge==='C1'&&j.face==='F1').marks,[50,278])
+})
+test('Quote manuali · editor e proposte usano lo stesso tratto utile del calcolo',()=>{
+  const ctx=ctxOf(cava({fastening:'cam34'})),pick=ref=>jointChoices(ctx.file,ctx.model).find(q=>q.ref===ref)
+  assert.deepEqual(woodRange(ctx.model,pick('C1|F1')),[21.5,266.2])
+  assert.deepEqual(woodRange(ctx.model,pick('B1|F2')),[21.5,266.2])
+  const plain=ctxOf({...newProject(0),t:19,fastening:'cam34'})
+  assert.deepEqual(woodRange(plain.model,jointChoices(plain.file,plain.model).find(q=>q.ref==='C1|F1')),[21.5,278.5])
+  // Un giunto letto al rovescio ha la cava all'inizio delle sue quote.
+  const q=pick('C1|F1'),turned={...q,direction:-q.direction,start:q.start.map((v,k)=>k===q.c.run?v+q.direction*q.c.length:v)}
+  assert.deepEqual(woodQuotas(ctx.model,turned),[68.3,256])
+  assert.deepEqual(woodRange(ctx.model,turned),[39.8,284.5])
+  // L'eccentrico a ridosso dell'ultimo tassello: nessuna proposta lo spinge nella cava.
+  const tight=ctxOf(cava({fastening:'cam34',fastenerOverrides:{'C1|F1':[{key:'cam34',at:255,wood:[50,260]}]}}))
+  const [item]=conflictItems(tight)
+  assert.match(item.text,/non ha posto accanto al tassello in legno a 260 mm/)
+  for(const o of proposals(tight,ctxOf,item))for(const row of Object.values(o.file.fastenerOverrides))
+    for(const v of row[0]?.wood||[])assert.ok(v<=266.2,o.key+' · '+v)
+})
+test('Quote manuali · sotto interasse o Fascia di carico la quota resta ma il progetto lo dice',()=>{
+  const wood={fastenerOverrides:{'R1.1|F1':{mode:'wood',wood:[60,240]}}},base={...newProject(0),t:19}
+  const row=m=>m.joints.find(j=>j.edge==='R1.1'&&j.face==='F1')
+  const same=design(readProject({...base,...wood}))
+  assert.deepEqual(row(same).marks,[60,240]);assert.deepEqual(same.alerts,[])
+  // Il carico sale: la regola chiede 6 tasselli per estremità.
+  const heavy={...base,load:{...base.load,kg:120}}
+  assert.equal(row(design(readProject(heavy))).marks.length,6)
+  const loaded=design(readProject({...heavy,...wood}))
+  assert.deepEqual(row(loaded).marks,[60,240]);assert.equal(row(loaded).manual,true)
+  assert.deepEqual(loaded.alerts,['R1.1 ↔ F1 · le quote manuali lasciano 2 tasselli dove interasse e Fascia di carico ne chiedono 6. Aggiungi tasselli o torna alla regola del progetto.'])
+  assert.deepEqual(loaded.issues,[])
+  const one=design(readProject({...heavy,fastenerOverrides:{'R1.1|F1':{mode:'wood',wood:[150]},'R1.2|F1':{mode:'wood',wood:[150]}}}))
+  assert.deepEqual(one.alerts,['Su 2 giunti le quote manuali lasciano meno tasselli di quelli chiesti da interasse e Fascia di carico. Aggiungi tasselli o torna alla regola del progetto.'])
+  // La profondità cresce: l'interasse chiede un terzo tassello.
+  const deep=design(readProject({...base,d:600,...wood}))
+  assert.deepEqual(row(deep).marks,[60,240])
+  assert.match(deep.alerts[0],/^R1\.1 ↔ F1 · le quote manuali lasciano 2 tasselli dove interasse e Fascia di carico ne chiedono 3\./)
+  // Chi ne mette di più della regola non riceve avvisi.
+  assert.deepEqual(design(readProject({...base,fastenerOverrides:{'R1.1|F1':{mode:'wood',wood:[40,150,260]}}})).alerts,[])
 })

@@ -109,3 +109,46 @@ test('Costo · prezzo del catalogo per i KV, MSV dichiarato senza prezzo',()=>{
   assert.ok(o.cautions.some(t=>t.includes('MSV senza prezzo in catalogo')))
   assert.equal(evaluate({q:readProject({...newProject(0),fastening:'domino'})}).prices.connectors,0)
 })
+
+test('Senza DOMINO · ogni livello dispone i connettori come senza livello, senza errori',()=>{
+  for(const mode of ['d8','cam34'])for(const k of [0,1,2,3,4]){
+    const plain=make(k,'',mode,{method:'none'}).m
+    assert.equal(plain.tenons.length,0)
+    for(const level of ['min','mid','max']){
+      const {m}=make(k,level,mode,{method:'none'})
+      assert.deepEqual(m.connectors.groups.map(g=>[g.key,...g.members]),plain.connectors.groups.map(g=>[g.key,...g.members]),[mode,k,level].join(' · '))
+      assert.deepEqual(m.connectors.missing,plain.connectors.missing)
+      assert.ok(Object.values(m.connectors.clamping.refs).every(r=>r.choice==='one'))
+    }
+  }
+  // Dal pannello: KV/MSV D8 parte da Equilibrato anche senza tasselli.
+  const raw=pickFastening({...newProject(0),t:19,method:'none'},'d8')
+  assert.equal(raw.clamping,'mid')
+  assert.equal(count(design(readProject(raw)),'kv'),18)
+})
+test('Eccentrici e ruote · il livello non toglie il dettaglio: su quel giunto tornano le quote automatiche',()=>{
+  const data=JSON.parse(readFileSync(new URL('../Esempi/Libreria su ruote con piano estraibile.incastro.json',import.meta.url),'utf8'))
+  const run=(mode,level)=>{
+    const raw=setFastening(structuredClone(data),mode)
+    if(level)raw.clamping=level
+    return design(readProject(raw))
+  }
+  const plain=run('cam34')
+  assert.deepEqual([plain.parts.length,plain.issues,plain.detailIssue],[14,[],undefined])
+  for(const level of ['min','mid','max']){
+    const m=run('cam34',level)
+    assert.deepEqual(m.issues,[],level);assert.equal(m.detailIssue,undefined)
+    assert.equal(m.parts.length,14);assert.equal(m.joints.length,plain.joints.length)
+    assert.deepEqual(m.connectors.missing,[])
+    const loose=Object.entries(m.connectors.clamping.refs).filter(([,r])=>r.loose)
+    assert.ok(loose.length>0&&loose.length<=4,level)
+    for(const [ref,r] of loose){
+      assert.deepEqual([r.place,r.choice],['corner','two'])
+      // Due eccentrici, e i tasselli della regola restano tutti.
+      assert.equal(m.connectors.groups.filter(g=>g.key==='cam34'&&ref.split('|').every(id=>g.members.includes(id))).length,2)
+    }
+  }
+  // Dove il livello non incontra il dettaglio nulla cambia.
+  const d8=run('d8','mid')
+  assert.deepEqual(d8.issues,[]);assert.ok(Object.values(d8.connectors.clamping.refs).every(r=>!r.loose))
+})

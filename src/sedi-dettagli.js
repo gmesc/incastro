@@ -4,9 +4,11 @@ import {plane} from './engine/detail-solids.js'
 
 // Se una sede fallisce, restituisci anche l’ingombro dell’ostacolo
 // in coordinate del modulo. Non inserire mai un foro sospeso nel piano.
-function blocked(message,range){
+function blocked(message,range,hole){
   const error=new Error(message)
   error.obstacle=range
+  // Il connettore che occupa la sede: chi dispone i serraggi può spostarlo.
+  if(hole?.kit)error.fixing=[hole.part,...hole.other.split(' + ')]
   throw error
 }
 function checkSeats(m,o,op,previous){
@@ -33,7 +35,7 @@ function checkSeats(m,o,op,previous){
         return start-o.xyz[j]<max[j]-.001&&end-o.xyz[j]>l+.001
       })
       if(collision)blocked(o.id+' · '+op.title+' interferisce con '+h.id+(h.label?' ('+h.label+')':'')+
-        '. Sposta il dettaglio o scegli un’altra costa.',[0,1,2].map(range))
+        '. Sposta il dettaglio o scegli un’altra costa.',[0,1,2].map(range),h)
     }
   }
   previous.push(...next)

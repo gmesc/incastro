@@ -1,6 +1,6 @@
 import {jointChoices,chooseFastener,fixingTypes,woodOf} from './giunti-locali.js'
 import {connectorShort} from './serraggio.js'
-import {markLimits} from './domino.js'
+import {markRange} from './domino.js'
 import {proposeBottomJoints} from './correzioni-giunti.js'
 import {fmt,round} from './misure.js'
 
@@ -11,6 +11,16 @@ export const solid=m=>m?.dominoDraft&&!m.joints.length?{...m,...m.dominoDraft}:m
 // Quota di un punto lungo il contatto, dall'inizio del giunto.
 export const quota=(q,point)=>round((point[q.c.run]-q.start[q.c.run])*q.direction)
 export const woodQuotas=(model,q)=>q.domino?model.tenons.filter(t=>t.joint===q.domino.joint).map(t=>quota(q,t.point)).sort((a,b)=>a-b):[]
+// Tratto ammesso per i centri dei tasselli, nelle quote del giunto q: lo
+// stesso limite che applica il calcolo, cava della schiena compresa.
+export function woodRange(model,q){
+  const row=q.domino&&model.joints[q.domino.joint]
+  if(!row)return null
+  const now=woodQuotas(model,q),length=q.c.length,back=q.direction!==(q.c.run===2?-1:1)
+  const offset=now.length?round((back?length-now.at(-1):now[0])-row.marks[0]):0
+  const [low,high]=markRange(row,length,offset)
+  return back?[round(length-high),round(length-low)]:[low,high]
+}
 const kitName=key=>key==='cam34'?'l’eccentrico':key==='m6'?'la vite M6':fixingTypes.includes(key)?'il '+connectorShort[key]:'il fissaggio'
 
 function why(q){
@@ -113,8 +123,9 @@ export function proposals(ctx,preview,item){
   const each=fn=>members.reduce((file,o)=>chooseFastener(file,o.q,fn(o.q)),ctx.file)
   const model=solid(ctx.model),row=model.joints[d.row]
   if(d.label==='Distanza fra le sedi'&&d.row!=null&&d.row===q.domino?.joint&&!q.inherited&&!(Array.isArray(q.custom)&&(q.custom.length>1||q.custom[0].layout))){
-    const [low,high]=markLimits(row,q.c.length),need=Math.ceil(round(d.required-d.actual))
+    const need=Math.ceil(round(d.required-d.actual))
     const moved=(o,shift,follow)=>{
+      const [low,high]=woodRange(model,o)
       const e=o.problem.diagnosis,from=quota(o,e.near),list=woodQuotas(model,o).map(v=>v===from?round(v+shift):v).sort((a,b)=>a-b)
       if(list[0]<low||list.at(-1)>high||list.some((v,k)=>k&&v-list[k-1]<row.pitchMin))throw Error()
       return [{key,at:follow?round(e.at+shift/2):null,wood:list}]

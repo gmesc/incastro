@@ -475,6 +475,69 @@ await tryOnce('usa regola del progetto: la quota manuale si toglie in un passagg
   assert.equal(q.fastenerOverrides,undefined)
   assert.equal(await $(root+'[data-phase=verifica] em').innerText(),'1')
 })
+// Difetti trovati in revisione: ogni prova riparte da un esempio sintetico.
+await test('vista del conflitto: Esc dal modello e cambio di fase tornano al mobile intero',async()=>{
+  await load(madia('Zoccolo stretto',q=>{q.base=80;q.floorSides=true;q.fastening='cam34'}))
+  await section('verifica','controlli')
+  const before=await project(),show=async()=>{await rows().first().locator('[data-act=showConflict]').click();await $('#host .conflict-bar').waitFor()}
+  await show()
+  await page.evaluate(()=>document.activeElement.blur())
+  await page.keyboard.press('Escape')
+  assert.equal(await $('#host .conflict-bar').count(),0)
+  assert.equal(await $('#host').getAttribute('data-conflict'),null)
+  await show()
+  // Aprire un'altra sezione della stessa fase non chiude la vista.
+  await $(root+'[data-fold=controlli]').click()
+  assert.equal(await $('#host .conflict-bar').count(),1)
+  await phase('ingombro')
+  assert.equal(await current(),'ingombro')
+  assert.equal(await $('#host .conflict-bar').count(),0)
+  assert.equal(await $('#host').getAttribute('data-conflict'),null)
+  assert.deepEqual(await project(),before)
+})
+await load({...newProject(0),t:19,method:'none',name:'Senza tasselli'})
+await tryOnce('senza DOMINO: KV/MSV D8 dal pannello dispone i connettori e i tre livelli si calcolano',async()=>{
+  await section('giunti','joints')
+  await set('common.fastening','d8')
+},async q=>{
+  assert.equal(q.fastening,'d8');assert.equal(q.clamping,'mid');assert.equal(q.method,'none')
+  const texts=await $(root+'.puLevel small').allInnerTexts()
+  assert.equal(texts.length,3)
+  for(const t of texts)assert.match(t,/^18 KV · 0 MSV · 0 tasselli a secco/)
+  assert.equal(await $(root+'.puLevel[data-value=mid]').getAttribute('aria-pressed'),'true')
+})
+await load({...newProject(0),t:19,backMode:'groove',fastening:'cam34',name:'Schiena in cava'})
+await tryOnce('quota manuale davanti alla cava: l’editor si ferma al tratto utile, come il calcolo',async()=>{
+  await section('giunti','joints')
+  await $(root+'[data-act=editJoints]').click()
+  const list=$('#ixFasteners [name=position]')
+  await list.selectOption(await list.locator('option').evaluateAll(l=>l.find(o=>o.textContent.includes('C1 ↔ F1')).value))
+  await $('#ixFasteners [data-ix=positions]').click()
+  const quote=$(editor+'[name=woodMM]'),warning=$(editor+'[data-warning]'),apply=$(editor+'[data-ix=apply-row]')
+  await quote.first().waitFor()
+  assert.deepEqual(await quote.evaluateAll(l=>l.map(e=>e.value)),['50','237,7'])
+  // 284 mm stanno nel contatto (306) ma la mortasa entrerebbe nella cava.
+  await quote.last().fill('284')
+  assert.match(await warning.innerText(),/^Tassello 2 · il centro deve stare fra 21,5 e 266,2 mm/)
+  assert.equal(await apply.isDisabled(),true)
+  await quote.last().fill('266')
+  assert.equal(await warning.innerText(),'')
+  await apply.click()
+  await $('#ixFasteners [data-ix=done]').click()
+},async q=>{
+  assert.deepEqual(Object.keys(q.fastenerOverrides),['C1|F1'])
+  assert.deepEqual(q.fastenerOverrides['C1|F1'][0].wood,[50,266])
+})
+await test('quote manuali sotto la Fascia di carico: il percorso lo segnala fra le cose da verificare',async()=>{
+  const q={...newProject(0),t:19,name:'Ripiano carico',fastenerOverrides:{'R1.1|F1':{mode:'wood',wood:[60,240]}}}
+  await load(q)
+  await section('verifica','controlli')
+  assert.equal(await rows().filter({hasText:'quote manuali lasciano'}).count(),0)
+  await load({...q,name:'Ripiano molto carico',load:{...q.load,kg:120}})
+  await section('verifica','controlli')
+  assert.match(await rows().filter({hasText:'quote manuali lasciano'}).first().innerText(),/R1\.1 ↔ F1 · le quote manuali lasciano 2 tasselli dove interasse e Fascia di carico ne chiedono 6\./)
+  assert.deepEqual((await project()).fastenerOverrides,q.fastenerOverrides)
+})
 }
 if(all)await test('ogni modello, ogni fase: si apre senza errori',async()=>{
   if(!await $('#chooseMobile').isVisible())await $('#file').click()

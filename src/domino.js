@@ -301,6 +301,10 @@ export const markLimits=(j,length)=>{
   const edge=round((j.profile.width+(j.relief||0))/2+2*j.profile.d)
   return [edge,round(length-edge)]
 }
+// Davanti alla cava della schiena il contatto è più lungo del tratto utile:
+// l'ultimo centro si ferma lì, come nella regola. offset = quota di contatto
+// da cui partono i centri della fila.
+export const markRange=(j,length,offset=0)=>markLimits(j,j.usable<j.length?Math.min(length,round(offset+j.usable)):length)
 // Una quota che non entra più, o che porta la mortasa contro un'altra
 // lavorazione, non viene applicata: vale la regola e il giunto è segnalato.
 function applyMarks(parts,joints,marks,groove){
@@ -313,12 +317,12 @@ function applyMarks(parts,joints,marks,groove){
     const c=contact(parts.get(j.edge),parts.get(j.face)),first=solids(parts,[j]).tenons[0]
     if(!c||(first.run??2)!==c.run){issues.push({ref,reason:'Il contatto è cambiato.'});continue}
     const offset=round((first.point[c.run]-c.anchor[c.run])*(c.run===2?-1:1)-j.marks[0])
-    const [low,high]=markLimits(j,c.length)
+    const [low,high]=markRange(j,c.length,offset)
     if(wanted[0]<low-.001||wanted.at(-1)>high+.001){issues.push({ref,reason:'Il centro deve stare fra '+fmt(low)+' e '+fmt(high)+' mm.'});continue}
     if(wanted.some((v,k)=>k&&round(v-wanted[k-1])<j.pitchMin)){issues.push({ref,reason:'Fra due tasselli servono almeno '+fmt(j.pitchMin)+' mm.'});continue}
     const list=wanted.map(v=>round(v-offset))
     moved.set(i,{...j})
-    Object.assign(j,{marks:list,manual:true,border:list[0],frontGap:round(list[0]-j.profile.width/2),
+    Object.assign(j,{marks:list,manual:true,ruleCount:j.marks.length,border:list[0],frontGap:round(list[0]-j.profile.width/2),
       rearGap:round((j.usable??j.length)-list.at(-1)-(j.profile.width+(list.length>1?j.relief:0))/2),
       peakPitch:Math.max(0,...list.slice(1).map((v,k)=>round(v-list[k]))),perTenon:j.force==null?null:j.force/list.length})
   }
@@ -410,6 +414,11 @@ export function planDomino(p,panels,connections,groove,D,pairs=[],smartIssues=[]
   const plan=disabled||!body||p.domino.mode==='auto'?auto:prepare(false)
   const {joints}=plan
   const alerts=[...(plan.alerts||[])]
+  // Le quote a mano fissano anche il numero: se carico o misure crescono,
+  // la regola ne chiederebbe di più. La quota resta, ma si deve vedere.
+  const fewer=joints.filter(j=>j.manual&&j.marks.length<j.ruleCount)
+  if(fewer.length)alerts.push((fewer.length===1?fewer[0].edge+' ↔ '+fewer[0].face+' · le quote manuali lasciano '+fewer[0].marks.length+(fewer[0].marks.length===1?' tassello':' tasselli')+' dove interasse e Fascia di carico ne chiedono '+fewer[0].ruleCount:
+    'Su '+fewer.length+' giunti le quote manuali lasciano meno tasselli di quelli chiesti da interasse e Fascia di carico')+'. Aggiungi tasselli o torna alla regola del progetto.')
   if(joints.length&&plan!==auto){
     if(auto.issues.length)alerts.push('La proposta automatica non entra nello spazio disponibile. '+auto.issues[0])
     else{

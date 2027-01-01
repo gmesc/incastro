@@ -3,9 +3,8 @@ import {patternLabel} from './catalogo-schemi-ui.js'
 import {round,fmt} from './misure.js'
 import {references} from './giunti-pannelli.js'
 import {asRow,fixingTypes,maxFixings,chooseFastener,jointChoices,woodOf} from './giunti-locali.js'
-import {solid,woodQuotas,conflictItems,proposals,tints} from './conflitti-giunti.js'
+import {solid,woodQuotas,woodRange,conflictItems,proposals,tints} from './conflitti-giunti.js'
 import {evidenceText} from './avvisi-giunti.js'
-import {markLimits} from './domino.js'
 import {button,join,row} from './strumenti-ui.js'
 import {esc} from './shop-dati.js'
 
@@ -26,7 +25,7 @@ export function positionEditor(form,api,ctx,q,view,fittings,finish){
   for(const o of list)delete o.wood
   // Quote dei tasselli in legno. null = le decide la regola del progetto.
   const reversed=q.direction!==(run===2?-1:1),flip=v=>reversed?round(length-v):v
-  const pegs=q.domino&&base.joints[q.domino.joint],limits=pegs&&markLimits(pegs,length)
+  const pegs=q.domino&&base.joints[q.domino.joint],limits=pegs&&woodRange(base,q)
   let wood=woodOf(q.custom)?.map(flip).sort((a,b)=>a-b)||null,woodNow=[],offers=[],closed=false
   const presets=sequences
   let saved=[]

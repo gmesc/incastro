@@ -1382,6 +1382,9 @@ function openProjectPath(options={}){
 // Il conflitto si guarda nel modello accanto al percorso, non in una finestra.
 let spot
 const spotView=()=>inKitchen()?kitchen.conflicts():scene&&(spot??=conflictView($('host'),{viewer:()=>scene,context:projectContext,resolve:i=>actions.solveConflict({dataset:{spot:i}})}))
+// La vista già aperta, senza crearne una: per chiuderla da Esc o al cambio di fase.
+const openSpot=()=>{const view=inKitchen()?kitchen.conflicts():spot;return view?.active?view:null}
+let spotPhase=''
 const actions={
   showConflict:b=>{
     if($('dialog').open)$('dialog').close()
@@ -1939,6 +1942,8 @@ document.addEventListener('keydown',e=>{
     if(e.key==='Escape')fields()
     return
   }
+  // Esc chiude la vista del conflitto anche con il fuoco fuori dalla sua barra.
+  if(e.key==='Escape'&&openSpot()){openSpot().close();return}
   if(e.key==='Escape'){
     if($('workspace').classList.contains('showSettings'))closeSide()
     else if(tab==='model'&&(flags.single||flags.section))exitDetail()
@@ -2007,6 +2012,8 @@ percorso=percorsoUnico({root:$('percorso'),deck:$('workspace'),articles:()=>stor
     if(tab==='model')modelView()
   },
   phase:(id,joints=false)=>{
+    // Il nodo isolato appartiene alla fase in cui lo si è aperto.
+    if(id!==spotPhase){spotPhase=id;openSpot()?.close()}
     // Bollini dei giunti solo sul mobile singolo e solo a passo aperto.
     const pins=joints&&!inKitchen()&&!p.family
     if(!!flags.jointPins!==pins){flags.jointPins=pins;if(tab==='model'&&scene)modelView()}

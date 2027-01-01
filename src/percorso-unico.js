@@ -217,6 +217,8 @@ function problems(ctx,items=[]){
     for(const t of m.issues||[])if(!m.smart?.issues?.includes(t)&&!shown.has(t.split(/Rivedi|Prova/)[0]))add(m.clashes?.length?'verifica':'giunti',m.clashes?.length?'clearance':'joints',t)
     // Un giunto senza posto per il DOMINO resta senza fissaggio: sullo zoccolo si risolve alzandolo o cambiando fissaggio lì.
     for(const t of m.alerts||[])if(/insufficiente per il DOMINO/.test(t))add(...(/\bZL?\d/.test(t)&&plinthStep(q)?['scocca','plinth']:['giunti','joints']),t)
+    // Le quote a mano restano valide, ma sotto la regola: si verifica, non si blocca.
+    for(const t of m.alerts||[])if(/quote manuali lasciano/.test(t))list.push({phase:'giunti',step:'joints',text:(combined?u.id+' · ':'')+t,link:'',index:u.index,level:'check'})
   }
   const add=(phase,step,text,link='')=>text&&list.push({phase,step,text,link})
   if(combined){

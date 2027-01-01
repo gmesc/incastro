@@ -69,7 +69,7 @@ function choose(level,place,kit,d8){
 // Regola ereditata come lo schema generale: decide per ruolo e lunghezza
 // sul mobile corrente e non scrive eccezioni nel progetto. I tasselli
 // fra due serraggi restano quelli chiesti da interasse e carico.
-export function clampLayouts(file,m,base,across){
+export function clampLayouts(file,m,base,across,loose=null){
   const level=file.clamping,local=file.fastenerOverrides||{},d8=festool(file)
   const {pairs,opposites}=fastenerPairs(m,across)
   const rows=new Map(m.joints.map(j=>[contactRef(m,j.edge,j.face),j]))
@@ -92,13 +92,17 @@ export function clampLayouts(file,m,base,across){
     // Al posto dei due tasselli estremi, mai meno di quelli chiesti dal carico.
     const between=j&&Math.max(1,j.marks.length-2,pair.a.role==='shelf'?j.byLoad:0)
     const span=j&&(j.marks.length>1?j.marks.at(-1)-j.marks[0]:pair.c.length-2*Math.min(50,pair.c.length/4))
-    if(choice==='two'&&(!kit||pair.c.length<clampRule.twoFrom||span/(between+1)<j.pitchMin||
+    // Senza fila di tasselli («Senza DOMINO») non c'è un estremo da sostituire.
+    if(choice==='two'&&(!kit||!j||pair.c.length<clampRule.twoFrom||span/(between+1)<j.pitchMin||
       through&&(!mate||local[mate]||!rows.has(mate))))choice='one'
-    refs[ref]={place,choice}
+    // loose · giunti dove la serie agli estremi cadrebbe sulla sede di un
+    // dettaglio (ruote, piedini): due serraggi alle quote automatiche.
+    const free=choice==='two'&&loose?.some(ids=>ids.includes(pair.a.id)&&ids.includes(pair.b.id))
+    refs[ref]={place,choice,...(free?{loose:true}:{})}
     if(local[ref])continue
     if(choice==='wood')inherited[ref]='domino'
     else if(choice==='two'&&(!through||kit.main)){
-      inherited[ref]=series(kit.key,'S'+'D'.repeat(between)+'S')
+      inherited[ref]=free?series(kit.key):series(kit.key,'S'+'D'.repeat(between)+'S')
       if(mate)inherited[mate]=series(kit.key)
     }
   }
