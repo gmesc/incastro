@@ -8,7 +8,7 @@ import {clampHelp,clampLevels,clampPlaces,setClamping} from './regola-serraggio.
 import {catalog,presets,patternText,patternWords} from './catalogo-schemi.js'
 import {jointCount} from './giunti-locali.js'
 import {pickJoints} from './segnali-giunti.js'
-import {assemblyChoice,chooseAssembly,levelPreview,startPreview,jointItems,jointGroups,jointCode,solutions,trialMany,clearChoices,ruleChoice,ruleChoices} from './montaggio-automatico.js'
+import {assemblyChoice,chooseAssembly,ruleName,levelPreview,startPreview,jointItems,jointGroups,jointCode,solutions,trialMany,clearChoices,ruleChoice,ruleChoices} from './montaggio-automatico.js'
 
 // Montaggio automatico nel passo «Tasselli DOMINO e serraggio»: tre domande
 // una sotto l'altra, ognuna visibile quando ha senso. Le risposte si leggono
@@ -42,10 +42,12 @@ export function setPattern(file,key){
   else delete file.jointPattern
   return file
 }
-// La sequenza manuale è aperta: il file non è sugli essenziali, oppure l'ha aperta chi lavora.
+// La sequenza manuale è un pannello che si apre e si chiude, senza toccare il
+// progetto. Finché chi lavora non decide (`ui.manual` nullo) segue il progetto:
+// aperta se il file non è sugli essenziali, chiusa se lo è.
 export const manualOpen=(file,ui)=>{
   const a=assemblyChoice(file)
-  return a.count==='manual'||a.count==='ess'&&!!ui?.manual
+  return !!a.count&&(ui?.manual??a.count==='manual')
 }
 const trials=new WeakMap()
 // La prova della soluzione sui giunti scelti: una volta per file, scelta e soluzione.
@@ -102,7 +104,7 @@ function manual(file,model,ui,whole){
   const legacy=!file.clamping&&!file.jointPattern?'<p class="puLevel puNow"><b>Un connettore per giunto · precedente</b><small>'+esc(clampSummary(file,model).text)+'</small></p>':''
   const help=on&&on!=='ess'?esc(clampHelp(on,file)):file.jointPattern?'Sequenza personalizzata attiva. Scegli una base per tornare alla regola.':
     on?'':'Oggi un connettore al centro di ogni giunto'+(model.tenons?.length?', accanto ai tasselli in legno: restano tutti':'')+'.'
-  return '<div class="puManual">'+
+  return '<div class="puManual" id="puManual">'+
     (a.count==='ess'?note('Ora vale <b>Meccanici essenziali</b>. Scegli una base per cambiare regola, oppure cambia solo i giunti che scegli qui sotto.'):'')+
     ask('Parti da','<div class="puLevels">'+legacy+clampLevels.filter(([key])=>key!=='ess').map(([key,name])=>level(key,name,levelPreview(file,model,key),on===key)).join('')+'</div>'+
       (help?note(help):''))+
@@ -128,9 +130,13 @@ export function assemblyEditor(file,model,ui={},whole=!!file.modules){
       a.clamp===''?note('Nessuna regola per '+(whole?'tutta la composizione':'tutto il mobile')+': valgono solo i connettori scelti giunto per giunto o a quantità.'):
       (cam=>grid(select('common.fastening','Connettore',file.fastening,connectors(file))+cam,cam?1:2))(camFields(file,(k,...args)=>select('common.'+k,...args)))))
   const shown=manualOpen(file,ui),ess=a.count?levelPreview(file,model,'ess'):null
-  const third=!a.count?'':ask('Quanti connettori?','<div class="puLevels">'+level('ess','Meccanici essenziali',ess,!shown,true)+
-    '<button type="button" class="puLevel" data-do="manualJoints" aria-pressed="'+shown+'"><b>Sequenza manuale</b><small>Scegli tu dove serrare: una base, una sequenza, più giunti insieme.</small></button></div>'+
-    (shown?manual(file,model,ui,whole):note(esc(clampHelp('ess',file)))+(ess?.notes||[]).map(text=>alertText(text)).join('')))
+  // Premuto è la regola del progetto, anche dopo Annulla e Ripeti; che il
+  // pannello della sequenza manuale sia aperto lo dice `aria-expanded`.
+  const third=!a.count?'':ask('Quanti connettori?','<div class="puLevels">'+level('ess','Meccanici essenziali',ess,a.count==='ess',true)+
+    '<button type="button" class="puLevel" data-do="manualJoints" aria-pressed="'+(a.count==='manual')+'" aria-expanded="'+shown+'"'+(shown?' aria-controls="puManual"':'')+
+      '><b>Sequenza manuale</b><small>Scegli tu dove serrare: una base, una sequenza, più giunti insieme.</small></button></div>'+
+    (shown?manual(file,model,ui,whole):a.count==='ess'?note(esc(clampHelp('ess',file)))+(ess?.notes||[]).map(text=>alertText(text)).join(''):
+      note('Ora vale <b>'+esc(ruleName(file))+'</b>. Apri la sequenza manuale per cambiare base o sequenza, o per scegliere più giunti insieme.')))
   return first+second+third+(a.clamp==='mixed'?note(fasteningHelp(file)):'')+
     '<div class="puActions"><button type="button" class="decisionCmd" data-act="editJoints">'+icon('joint',16)+'Serraggio per singolo giunto</button>'+
     (local?'<span class="puOutside">'+formatCount(local,'giunto fuori regola','giunti fuori regola')+'</span>'+
@@ -141,7 +147,7 @@ export function assemblyEditor(file,model,ui={},whole=!!file.modules){
 // conferma scrive un solo progetto: un solo passaggio in cronologia.
 //   state() · {file, m, ctx, combined}   commit(file) · scrive e ridisegna   render() · ridisegna
 export function assemblyControl({root,state,commit,render}){
-  const ui={manual:false,picked:new Set(),solution:'two'}
+  const ui={manual:null,picked:new Set(),solution:'two'}
   const keys=new Set(['assembly','clamping','manualJoints','pickGroup','applyJoints','ruleJoints','ruleAll'])
   const now=()=>{
     const s=state(),model=s.combined?s.ctx.model:s.m
@@ -184,10 +190,11 @@ export function assemblyControl({root,state,commit,render}){
           return next?commit(next):null
         }
         case 'clamping':
-          ui.manual=value!=='ess'
+          // Una base si sceglie dal pannello, che resta aperto; gli essenziali lo lasciano al progetto.
+          ui.manual=value==='ess'?null:true
           if(source.clamping===value&&!source.jointPattern)return render()
           return commit(setClamping(draft,value))
-        case 'manualJoints':ui.manual=true;return render()
+        case 'manualJoints':ui.manual=!manualOpen(file,ui);return render()
         case 'pickGroup':{
           const list=value==='none'?[]:value==='all'?items:items.filter(q=>q.place===value)
           if(value==='none')ui.picked.clear()
@@ -213,6 +220,6 @@ export function assemblyControl({root,state,commit,render}){
     // Con la sequenza manuale aperta i bollini del modello scelgono i giunti.
     picking(combined=state().combined){return !combined&&manualOpen(state().file,ui)},
     aim(on){active=on;pickJoints(on?hand:null)},
-    reset(){ui.manual=false;ui.picked.clear();ui.solution='two';active=false;pickJoints(null)}
+    reset(){ui.manual=null;ui.picked.clear();ui.solution='two';active=false;pickJoints(null)}
   }
 }

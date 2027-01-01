@@ -250,6 +250,7 @@
 #percorso button.puLevel{display:grid;gap:3px;width:100%;height:auto;min-height:48px;padding:9px 12px;border:0;border-radius:0;background:var(--panel-bg);color:var(--ink);text-align:left;white-space:normal}
 #percorso button.puLevel+.puLevel{border-top:1px solid var(--line)}
 #percorso button.puLevel:hover{background:var(--hover)}
+#percorso button.puLevel[aria-expanded=true]{box-shadow:inset 3px 0 0 var(--line)}
 #percorso button.puLevel[aria-pressed=true]{background:#edf8fe;color:#075476;box-shadow:inset 3px 0 0 #1486b9}
 #percorso button.puLevel:focus-visible{outline-offset:-3px}
 #percorso button.puLevel b{font-size:15px;font-weight:610;line-height:1.28}

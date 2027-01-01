@@ -199,3 +199,73 @@ test('Numero e posizione · «Applica anche ad altri giunti» non cancella la sc
   // Un giunto solo: la stessa scrittura di chooseFastener.
   assert.deepEqual(Z.repeatChoice(start.file,[first],()=>'kv'),G.chooseFastener(start.file,first,'kv'))
 })
+
+// Gli attributi di un pulsante del passo, letti dal suo HTML.
+const button=(html,mark)=>{
+  const tag=html.match(new RegExp('<button[^>]*'+mark+'[^>]*>'))?.[0]||''
+  return Object.fromEntries(['aria-pressed','aria-expanded','aria-controls'].map(k=>[k.slice(5),tag.match(new RegExp(k+'="([^"]*)"'))?.[1]]))
+}
+test('Quanti connettori? · premuto è la regola del progetto, l’apertura del pannello sta su aria-expanded',()=>{
+  const ess=make(bench()),min=make(bench(),'min'),old=make(bench(),'')
+  const ask=(o,manual)=>U.assemblyEditor(o.file,o.m,{manual,picked:new Set(),solution:'two'})
+  const both=html=>[button(html,'data-value="ess"'),button(html,'data-do="manualJoints"')]
+  // Essenziali: premuto, con il pannello chiuso o aperto da chi lavora.
+  let html=ask(ess,null)
+  assert.deepEqual(both(html),[{pressed:'true',expanded:undefined,controls:undefined},{pressed:'false',expanded:'false',controls:undefined}])
+  assert.doesNotMatch(html,/puManual/)
+  html=ask(ess,true)
+  assert.deepEqual(both(html),[{pressed:'true',expanded:undefined,controls:undefined},{pressed:'false',expanded:'true',controls:'puManual'}])
+  assert.match(html,/<div class="puManual" id="puManual">/)
+  assert.equal(button(html,'data-value="min"').pressed,'false')
+  // Una base: premuta la sequenza manuale e la base, aperta finché non la si chiude.
+  html=ask(min,null)
+  assert.deepEqual(both(html),[{pressed:'false',expanded:undefined,controls:undefined},{pressed:'true',expanded:'true',controls:'puManual'}])
+  assert.equal(button(html,'data-value="min"').pressed,'true')
+  html=ask(min,false)
+  assert.deepEqual(both(html),[{pressed:'false',expanded:undefined,controls:undefined},{pressed:'true',expanded:'false',controls:undefined}])
+  assert.doesNotMatch(html,/puManual/)
+  assert.match(html,/Ora vale <b>«Solo spigoli»<\/b>\. Apri la sequenza manuale/)
+  // File di ieri, con i connettori e senza livello: la risposta è «Sequenza manuale».
+  assert.deepEqual(both(ask(old,null))[1],{pressed:'true',expanded:'true',controls:'puManual'})
+  assert.match(ask(old,false),/Ora vale <b>Un connettore per giunto<\/b>/)
+  for(const [o,manual,open] of [[ess,null,false],[ess,true,true],[ess,false,false],[min,null,true],[min,true,true],[min,false,false],[old,null,true]])
+    assert.equal(U.manualOpen(o.file,{manual}),open)
+  // Dove il livello non vale non c'è nulla da aprire.
+  assert.equal(U.manualOpen({fastening:'m6',clamping:'ess'},{manual:true}),false)
+  assert.equal(U.manualOpen({fastening:'domino'},{manual:true}),false)
+})
+test('Quanti connettori? · Annulla e Ripeti, base ed essenziali: i bollini scelgono solo a pannello aperto',()=>{
+  const ess=make(bench()),min=make(bench(),'min')
+  let now=ess,commits=0
+  const root={addEventListener(){},querySelector:()=>null}
+  const c=U.assemblyControl({root,state:()=>({file:now.file,m:now.m,ctx:{model:now.m},combined:false}),render(){},commit(file){commits++;now=make(file,file.clamping);return true}})
+  const run=(key,value)=>c.run(key,value,structuredClone(now.file),now.file)
+  assert.equal(c.picking(),false,'essenziali: i bollini aprono il giunto')
+  run('manualJoints')
+  assert.deepEqual([c.picking(),commits],[true,0],'aprire il pannello non scrive nulla')
+  run('clamping','min')
+  assert.deepEqual([now.file.clamping,c.picking(),commits],['min',true,1])
+  // Annulla: il progetto torna sugli essenziali, il pannello aperto da chi lavora resta aperto.
+  now=ess
+  assert.equal(c.picking(),true)
+  assert.equal(button(U.assemblyEditor(now.file,now.m,c.ui),'data-value="ess"').pressed,'true')
+  // Ripeti, poi il pannello si chiude con una base scelta: i bollini tornano ad aprire la finestra.
+  now=min
+  run('manualJoints')
+  assert.deepEqual([c.picking(),commits,now.file.clamping],[false,1,'min'])
+  run('manualJoints')
+  assert.equal(c.picking(),true)
+  // «Meccanici essenziali» scrive un passaggio e rende il pannello al progetto.
+  run('clamping','ess')
+  assert.deepEqual([now.file.clamping,c.picking(),commits,c.ui.manual],['ess',false,2,null])
+  // Annulla riporta alla base: il pannello segue il progetto e si riapre.
+  now=min
+  assert.equal(c.picking(),true)
+  // In una composizione non ci sono bollini da scegliere; un file nuovo riparte dal progetto.
+  assert.equal(c.picking(true),false)
+  run('manualJoints')
+  c.reset()
+  assert.deepEqual([c.ui.manual,c.picking()],[null,true])
+  now=ess
+  assert.equal(c.picking(),false)
+})

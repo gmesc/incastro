@@ -280,7 +280,7 @@ await test('livelli di serraggio: anteprima, riepilogo e titolo',async()=>{
   // La sequenza manuale mostra le tre basi accanto agli essenziali: aprirla non cambia il progetto.
   await $(root+'[data-do=manualJoints]').click()
   const rows=await $(root+'.puLevel[data-value]').evaluateAll(l=>l.map(b=>[b.dataset.value,b.getAttribute('aria-pressed'),b.querySelector('small').textContent.replace(/\s/g,' ')]))
-  assert.deepEqual(rows.map(r=>r.slice(0,2)),[['ess','false'],['min','false'],['mid','false'],['max','false']])
+  assert.deepEqual(rows.map(r=>r.slice(0,2)),[['ess','true'],['min','false'],['mid','false'],['max','false']])
   for(const r of rows)assert.match(r[2],/^\d+ KV · \d+ MSV · \d+ tasselli a secco · [\d,]+ CHF( \+ MSV senza prezzo in catalogo)? · \d+ min$/)
   assert.match(rows[1][2],/^8 KV · 0 MSV/)
   assert.match(await $(root+'[data-fold=joints] small').innerText(),/^\d+ tasselli .* · \d+ KV/)
