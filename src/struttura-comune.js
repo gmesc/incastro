@@ -2,6 +2,7 @@ import {readKitchen,assemble,isWall} from './cucina.js'
 import {modulePositions} from './composizione.js'
 import {readProject,design,round,fmt} from './mobile.js'
 import {projection,frontDefaults} from './posa.js'
+import {mats} from './finiture.js'
 
 const overlap=(a,b)=>Math.min(a.end,b.end)>Math.max(a.x,b.x)
 const bearing=(a,b)=>a!==b&&!a.wall&&a.top===b.y&&overlap(a,b)&&a.z===b.z&&a.q.d===b.q.d
@@ -55,6 +56,39 @@ function resolveGroove(entry,id,notes){
   }catch{ /* Resta visibile la segnalazione del progetto originale. */ }
 }
 
+// Un ostacolo all'unione: `kind` dice se si adegua da solo ('fix'), se va
+// sistemato a mano ('manual') o se il caso non è ammesso ('no').
+export const hurdle=(key,kind,label,left,right)=>({key,kind,label,...(left===undefined?{}:{left,right}),
+  text:left===undefined?label:label+' '+[left,right].map(v=>typeof v==='number'?fmt(v):v).join(' contro ')})
+const special=q=>q.builtin?hurdle('builtin','no','incasso'):q.family?hurdle('family','no',q.family==='table'?'tavolo':'volume speciale'):
+  q.sliding?hurdle('sliding','no','ante scorrevoli'):q.mitres?.length?hurdle('mitres','manual','spigoli a 45° da togliere'):null
+// Diagnosi per coppia di «Fianco in comune»: gli stessi controlli di
+// joinStructure, ma raccolti tutti invece di fermarsi al primo.
+export function contacts(file){
+  if(file.sharedPanels)return []
+  const units=modulePositions(file,isWall),list=[]
+  for(const a of units)for(const b of units){
+    if(a===b)continue
+    const vertical=a.top===b.y&&overlap(a,b)
+    if(!vertical&&!(a.end===b.x&&Math.min(a.top,b.top)>Math.max(a.y,b.y)))continue
+    const obstacles=[]
+    if(a.side==='rear'||b.side==='rear')obstacles.push(hurdle('rear','no','fila posteriore'))
+    else if(a.z!==b.z)obstacles.push(hurdle('out','fix','distanza dal retro',a.out||0,b.out||0))
+    if(a.q.d!==b.q.d)obstacles.push(hurdle('d','fix','profondità',a.q.d,b.q.d))
+    if(a.q.t!==b.q.t)obstacles.push(hurdle('t','fix','spessore',a.q.t,b.q.t))
+    if(a.q.mat!==b.q.mat)obstacles.push(hurdle('mat','fix','materiale',mats[a.q.mat][0],mats[b.q.mat][0]))
+    if(vertical&&a.wall)obstacles.push(hurdle('under','no','appoggio su un pensile'))
+    else if(vertical&&(a.x!==b.x||a.end!==b.end))obstacles.push(a.q.w===b.q.w?hurdle('width','manual','moduli sovrapposti non allineati'):hurdle('width','manual','larghezza',a.q.w,b.q.w))
+    list.push({a:a.index,b:b.index,kind:vertical?'stack':'side',obstacles})
+  }
+  const above=new Set(list.filter(c=>c.kind==='stack').map(c=>c.b))
+  for(const c of list){
+    const pair=[units[c.a],units[c.b]],loose=pair.filter(u=>u.wall&&!above.has(u.index))
+    for(const u of pair){const o=special(u.q);if(o&&!c.obstacles.some(v=>v.key===o.key))c.obstacles.push(o)}
+    if(loose.length)c.obstacles.push(hurdle('hanging','no',loose.length>1?'pensili affiancati senza un modulo sotto':'pensile senza un modulo sotto'))
+  }
+  return list
+}
 export function joinStructure(source,adjust=true){
   const file=readKitchen(structuredClone(source)),units=modulePositions(file,isWall),notes=[]
   if(file.sharedPanels)throw Error('Questa composizione ha già pannelli condivisi.')

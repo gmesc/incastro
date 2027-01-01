@@ -2,6 +2,8 @@ import {readKitchen,assemble,isWall,moduleCode,shellOf} from './cucina.js'
 import {modulePositions} from './composizione.js'
 import {plinthDefaults} from './rinforzi.js'
 import {widthsOf,readProject,round} from './mobile.js'
+import {mats} from './finiture.js'
+import {hurdle} from './struttura-comune.js'
 
 export function neighbours(file,i){
   const units=modulePositions(file,isWall),a=units[i]
@@ -13,37 +15,62 @@ const stable=x=>JSON.stringify(x,(_k,v)=>v&&!Array.isArray(v)&&typeof v==='objec
 const partsByBay=/^(A|R|SV|CF|CB|CS|CD|CI|CR)(\d+)(\.\d+)$/
 const partAfter=(id,n)=>id.replace(partsByBay,(_,prefix,bay,suffix)=>prefix+(+bay+n)+suffix)
 const mismatch=msg=>{throw Error('Fusione · '+msg)}
-function checkPair(a,b){
-  const p=a.q,q=b.q
-  if(a.line!==b.line||a.end!==b.x||b.space!==0)mismatch('Scegli due moduli a contatto nella stessa fila.')
-  if(p.rows||q.rows)mismatch('Le file a ripiani passanti restano in casse separate.')
-  if(p.sliding||q.sliding)mismatch('Togli le piste prima di fondere le casse e imposta le scorrevoli sulla larghezza finale.')
-  if(p.family||q.family||p.builtin||q.builtin||a.wall||b.wall)mismatch('Unisci due casse libere. Mantieni separati incassi, sospensioni, tavoli e volumi speciali.')
-  if(a.out!==b.out||p.h!==q.h||p.base!==q.base||shellOf(p).d!==shellOf(q).d)
-    mismatch('Uniforma profondità delle casse, distanza, altezza e zoccolo.')
-  if(p.bays.length+q.bays.length>6)mismatch('Una cassa ammette fino a sei vani.')
+const words={t:'spessore',mat:'materiale',grain:'vena',mdfTint:'tinta',method:'giunzione',count:'numero di tasselli',margin:'margine dei tasselli',domino:'tasselli DOMINO',
+  fixed:'ripiani fissi',topFit:'cielo',bottomFit:'fondo',back:'spessore della schiena',backMode:'posa della schiena',backInset:'rientro della schiena',backEnd:'estremità della schiena',groove:'cava',gap:'fuga dei frontali'}
+const names={shell:'spessore e materiale',back:'schiena e cava',load:'portata dei ripiani',plinth:'telaio dello zoccolo'}
+// I gruppi di chiavi che «Uniforma» copia dal modulo di riferimento.
+export const fuseGroups={
+  shell:['spessore e finitura',['t','mat','grain','mdfTint']],joints:['giunzioni',['method','count','margin','domino','fixed','topFit','bottomFit']],
+  back:['schiena e scanalature',['back','backMode','backInset','backEnd','groove']],gap:['fuga dei frontali',['gap']],load:['carichi generali',['load']],
+  plinth:['assetto dello zoccolo',['floorSides','baseDomino','baseToBottom','plinth']],fronts:['maniglie e spessore dei frontali',['handle','recess','frontT','drawerFrontT']],
+  matching:['abbinamento della vena',['matching']]}
+// Diagnosi di «Una cassa sola» per due moduli (posizioni da modulePositions,
+// a sinistra e b a destra): tutti gli ostacoli, nell'ordine dei controlli.
+export function reasons(a,b){
+  const p=a.q,q=b.q,list=[]
+  const add=(msg,...o)=>list.push({...hurdle(...o),msg})
+  if(a.line!==b.line||a.end!==b.x||b.space!==0)add('Scegli due moduli a contatto nella stessa fila.','contact','no','non sono affiancati nella stessa fila')
+  if(p.rows||q.rows)add('Le file a ripiani passanti restano in casse separate.','rows','no','ripiani passanti')
+  if(p.sliding||q.sliding)add('Togli le piste prima di fondere le casse e imposta le scorrevoli sulla larghezza finale.','sliding','manual','ante scorrevoli: togli prima le piste')
+  if(p.family||q.family||p.builtin||q.builtin||a.wall||b.wall)
+    add('Unisci due casse libere. Mantieni separati incassi, sospensioni, tavoli e volumi speciali.','free','no',p.builtin||q.builtin?'incasso':a.wall||b.wall?'moduli sospesi':'tavolo o volume speciale')
+  const uniform='Uniforma profondità delle casse, distanza, altezza e zoccolo.'
+  if(a.out!==b.out)add(uniform,'out','fix','distanza dal retro',a.out||0,b.out||0)
+  if(p.h!==q.h)add(uniform,'h','no','altezza',p.h,q.h)
+  if(p.base!==q.base)add(uniform,'base',p.base&&q.base?'fix':'manual','zoccolo',p.base,q.base)
+  if(shellOf(p).d!==shellOf(q).d)add(uniform,'shellD','fix','profondità della cassa',shellOf(p).d,shellOf(q).d)
+  if(p.bays.length+q.bays.length>6)add('Una cassa ammette fino a sei vani.','bays','no','più di sei vani in tutto')
   for(const z of [p,q]){
     if(z.mitres?.length||z.supports&&!['none','dividers'].includes(z.supports.mode)||z.fittings?.length||z.order&&Object.values(z.order).some(Boolean))
-      mismatch('Verifica prima biselli, supporti personalizzati o articoli associati alle singole casse.')
+      add('Verifica prima biselli, supporti personalizzati o articoli associati alle singole casse.','custom','manual','spigoli a 45°, supporti o articoli legati a una sola cassa')
     if(Object.keys(z.finishes||{}).some(id=>!partsByBay.test(id)))
-      mismatch('Sono presenti finiture individuali della struttura. Uniformale prima di eliminare un fianco.')
-    if(z.matching?.scope==='selection')mismatch('Sciogli il gruppo locale di venatura selettiva prima della fusione.')
+      add('Sono presenti finiture individuali della struttura. Uniformale prima di eliminare un fianco.','finishes','manual','finiture diverse su singoli pannelli della scocca')
+    if(z.matching?.scope==='selection')add('Sciogli il gruppo locale di venatura selettiva prima della fusione.','selection','manual','gruppo di vena su pezzi scelti da sciogliere')
   }
-  const same=(x,y,label)=>{if(stable(x)!==stable(y))mismatch('Uniforma '+label+' nei due moduli.')}
-  for(const [label,keys] of [
-    ['spessore e finitura',['t','mat','grain','mdfTint']],['giunzioni',['method','count','margin','domino','fixed','topFit','bottomFit']],
-    ['schiena e scanalature',['back','backMode','backInset','backEnd','groove']],['fuga dei frontali',['gap']],['carichi generali',['load']]
-  ])same(keys.map(k=>p[k]),keys.map(k=>q[k]),label)
+  const same=(id,x,y)=>{
+    if(stable(x)===stable(y))return
+    const [label,keys]=fuseGroups[id],off=keys.filter((k,i)=>stable([x[i]])!==stable([y[i]]))
+    const plain=off.filter(k=>['t','back','gap','margin','count'].includes(k)&&typeof p[k]==='number'&&typeof q[k]==='number')
+    const o=plain.length===1&&off.length===1?hurdle(id,'fix',words[plain[0]],p[plain[0]],q[plain[0]]):
+      off.includes('mat')&&!off.includes('t')?hurdle(id,'fix','materiale',mats[p.mat][0],mats[q.mat][0]):hurdle(id,'fix',(names[id]||label)+' da uniformare'+(off.length>1&&off.every(k=>words[k])?' ('+off.map(k=>words[k]).join(', ')+')':''))
+    list.push({...o,msg:'Uniforma '+label+' nei due moduli.'})
+  }
+  for(const id of ['shell','joints','back','gap','load'])same(id,fuseGroups[id][1].map(k=>p[k]),fuseGroups[id][1].map(k=>q[k]))
   if(p.base){
     const base=o=>[!!o.floorSides,o.baseDomino!==false,!!o.baseToBottom,o.plinth||plinthDefaults()]
-    same(base(p),base(q),'assetto dello zoccolo')
+    same('plinth',base(p),base(q))
   }
   const hasFront=o=>o.bays.some(b=>b.doors||b.drawers)
   if(hasFront(p)&&hasFront(q)){
     const front=o=>[o.handle||'none',o.recess,o.frontT||o.t,o.drawerFrontT||o.frontT||o.t]
-    same(front(p),front(q),'maniglie e spessore dei frontali')
+    same('fronts',front(p),front(q))
   }
-  if(p.matching&&q.matching)same(p.matching,q.matching,'abbinamento della vena')
+  if(p.matching&&q.matching)same('matching',[p.matching],[q.matching])
+  return list
+}
+function checkPair(a,b){
+  const first=reasons(a,b)[0]
+  if(first)mismatch(first.msg)
 }
 export function fuseModules(file,i,j){
   if(i===j||!file.modules[i]||!file.modules[j])mismatch('Seleziona una coppia di moduli.')

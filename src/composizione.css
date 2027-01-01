@@ -15,6 +15,12 @@
 .im-main .im-axon{max-height:250px}
 .im-pair,.im-layout,.im-extract{display:grid;gap:13px;align-items:center;grid-template-columns:repeat(2,minmax(0,1fr));min-width:0}
 .im-pair{text-align:center}
+.ix-changes{display:grid;gap:6px;min-width:0}
+.ix-changes h3{margin:0;font-size:14px}
+.ix-changes dl{display:grid;gap:4px;margin:0}
+.ix-changes dl>div{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr);gap:10px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font-size:13.5px;line-height:1.4}
+.ix-changes dt{font-weight:620}
+.ix-changes dd{margin:0;overflow-wrap:anywhere}
 .im-pair>*{min-width:0;max-width:100%}
 .im-pair .im-axon{max-height:180px}
 .im-extract{grid-template-columns:minmax(0,1fr) auto;align-items:end;margin-top:10px}

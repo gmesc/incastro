@@ -31,9 +31,10 @@ import {jointLink} from './avvisi-giunti.js'
 import {spotLink} from './avvisi-modello.js'
 import {projectUnit,replaceUnit} from './decisioni.js'
 import {cutoutEditor,cutPlan,cutStatus,editCut,newCutSelection} from './fori-piano.js'
-import {editFile,settle,sharedTargets,keepShell,arrangeModules,placeUnit,moduleList,moduleType,unitSizes,unitPosition,sharing,sharingValue,placeValue,typeName,unitTitle,
+import {editFile,settle,sharedTargets,keepShell,arrangeModules,placeUnit,moduleList,moduleType,unitSizes,unitPosition,placeValue,typeName,unitTitle,
   measureMode,frontDetails,hoodWall,cleatFields,hangUnit,hasFrontDetails,isWallUnit,raised,lockedHeight} from './percorso-composizione.js'
 import {review} from './riepilogo.js'
+import {sharing,sharingValue} from './unione-ui.js'
 
 const copy=structuredClone
 const mm=v=>fmt(v)+' mm'
@@ -93,6 +94,7 @@ export const phases=[
   {id:'tipo',name:'Tipologia',symbol:'layers',steps:[
     step('moduli','Moduli della composizione',{whole:true,when:many,value:(q,m,s)=>formatCount(s.file.modules.length,'modulo','moduli')+' · '+[s.ctx.view.w,s.ctx.view.h,s.ctx.view.d].map(fmt).join(' × ')+' mm',
       html:s=>moduleList(s)+row(act('file','Scegli un’altra composizione','folder'))}),
+    step('unione','Unire i moduli',{whole:true,when:(q,m,s)=>s.combined&&s.file.modules.length>1,value:(q,m,s)=>sharingValue(s.file,s.ctx),html:sharing}),
     step('tipoModulo','Tipo del modulo',{when:many,value:(q,m,s)=>typeName(s.file.modules[s.index]),html:moduleType}),
     step('modello','Tipo di mobile',{when:(q,m,s)=>!s.combined,value:q=>q.name,html:({q})=>'<p class="decisionNote">Progetto <b>'+esc(q.name)+'</b>. Cambiando tipo parti da un altro modello. Quello attuale resta nella cronologia.</p>'+
       row(act('file','Cambia tipo di mobile','layers'))}),
@@ -131,7 +133,6 @@ export const phases=[
     step('cutouts','Fori e scassi del piano',{whole:true,when:(q,m,s)=>s.combined&&!!s.file.tops?.length,
       value:(q,m,s)=>formatCount(s.file.tops.reduce((n,t)=>n+t.cuts.length,0),'apertura','aperture'),
       html:s=>cutoutEditor(s)+'<div class="puPlan">'+cutPlan(s.ctx,s.cut)+'</div>'+cutStatus(s.ctx,s.cut)+row(act('kWorktop','Posiziona trascinando sul disegno','move','data-top="'+s.cut.top+'"'))}),
-    step('unione','Pannelli in comune',{whole:true,when:(q,m,s)=>s.combined&&s.file.modules.length>1,value:(q,m,s)=>sharingValue(s.file,s.ctx),html:sharing}),
   ]},
   {id:'interni',name:'Interni',symbol:'list',steps:[
     step('bays','Vani e divisori',{when:q=>inner(q)&&!q.rows,value:q=>formatCount(q.bays.length,'vano','vani')}),
@@ -174,7 +175,7 @@ export const phases=[
         .map(([k,n,i])=>'<button type="button" class="decisionCmd" '+k+'>'+icon(i,18)+n+'</button>').join('')+'</div>'}),
   ]},
 ]
-const words={fronte:'tinta colore fuga ante',moduli:'aggiungi duplica elimina riordina modulo base pensile colonna',tipoModulo:'base pensile colonna forno lavello',posizione:'spostare alzare sovrapporre quota posa terra fila retro',cover:'fascia zoccolo comune',tops:'PT1 top isola penisola sbalzo',cutouts:'lavello piano cottura rubinetto passacavi',unione:'fondi struttura fianchi condivisi',sizes:'dimensioni ingombro esterne',appoggio:'zoccolo base ruote piedini sospeso pensile fianchi',case:'cielo fondo coperchio montaggio',smart:'schiena retro cava scanalatura',plinth:'zoccolo traverse rientro',
+const words={fronte:'tinta colore fuga ante',moduli:'aggiungi duplica elimina riordina modulo base pensile colonna',tipoModulo:'base pensile colonna forno lavello',posizione:'spostare alzare sovrapporre quota posa terra fila retro',cover:'fascia zoccolo comune',tops:'PT1 top isola penisola sbalzo',cutouts:'lavello piano cottura rubinetto passacavi',unione:'fianco in comune una cassa sola fondere fusione condividere pannelli integra sospensione separare',sizes:'dimensioni ingombro esterne',appoggio:'zoccolo base ruote piedini sospeso pensile fianchi',case:'cielo fondo coperchio montaggio',smart:'schiena retro cava scanalatura',plinth:'zoccolo traverse rientro',
   bays:'divisorio colonne larghezza',shelves:'mensola quota',bands:'mensola quota fila',separatori:'separatore verticale interni',carichi:'peso flessione carico',faces:'ante cassetti fuga posa scorrevoli',
   hardware:'anta cassetti cerniere guide ferramenta frontali',handles:'maniglia pomolo presa fresata gola',apertura:'push tip-on',joints:'domino tasselli serraggio',coste:'coste 45 gradi',accessori:'passacavi asta code di rondine denti',material:'legno essenza vena colore'}
 const homes=Object.fromEntries(phases.flatMap(p=>p.steps.map(s=>[s.id,p.id])))
@@ -512,6 +513,14 @@ export function percorsoUnico(api){
   root.addEventListener('focusin',e=>{if(watched(e.target)&&!pending)api.feedback(e.target)})
   root.addEventListener('input',e=>{if(e.target.matches('input[data-decision][inputmode=decimal]')&&!pending)api.feedback(e.target,n=>draftOf(e.target.dataset.decision,n))})
   root.addEventListener('focusout',e=>{if(watched(e.target))api.feedback(null)})
+  // La riga di una coppia accende i suoi due moduli sul modello.
+  const pairOf=el=>el?.closest?.('[data-pair]')
+  const mark=e=>{const li=pairOf(e.target);api.mark(li?li.dataset.pair.split(',').map(Number):null)}
+  const unmark=e=>{if(pairOf(e.target)&&pairOf(e.relatedTarget)!==pairOf(e.target))api.mark(null)}
+  root.addEventListener('pointerover',mark)
+  root.addEventListener('focusin',e=>{if(pairOf(e.target))mark(e)})
+  root.addEventListener('pointerout',unmark)
+  root.addEventListener('focusout',unmark)
   root.addEventListener('click',e=>{
     const b=e.target.closest('button,[data-do]')
     if(!b||b.disabled)return

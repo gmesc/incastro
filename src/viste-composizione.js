@@ -116,7 +116,7 @@ export function planView(result,cover=false){
 export function sharedSummary(result){
   const {worktops,covers,levels,seats}=result
   const measure=o=>[o.a,o.b,o.t].map(fmt).join(' × ')
-  return [result.shared?.length?'Pannelli condivisi · '+result.shared.length:'',
+  return [result.shared?.length?'Pannelli in comune · '+result.shared.length:'',
     worktops.length?'PT1 · '+measure(worktops[0])+' mm':'',
     covers.length?'Coprizoccolo · '+covers.map(o=>o.id+' '+fmt(o.a)).join(' / ')+' mm':'',
     levels.length?levels[0].name+' · H '+fmt(round(levels[0].xyz[1]+levels[0].size[1]))+' mm':'',
