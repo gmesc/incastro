@@ -280,7 +280,7 @@ await test('livelli di serraggio: anteprima, riepilogo e titolo',async()=>{
   // La sequenza manuale mostra le tre basi accanto agli essenziali: aprirla non cambia il progetto.
   await $(root+'[data-do=manualJoints]').click()
   const rows=await $(root+'.puLevel[data-value]').evaluateAll(l=>l.map(b=>[b.dataset.value,b.getAttribute('aria-pressed'),b.querySelector('small').textContent.replace(/\s/g,' ')]))
-  assert.deepEqual(rows.map(r=>r.slice(0,2)),[['ess','false'],['min','false'],['mid','false'],['max','false']])
+  assert.deepEqual(rows.map(r=>r.slice(0,2)),[['ess','true'],['min','false'],['mid','false'],['max','false']])
   for(const r of rows)assert.match(r[2],/^\d+ KV · \d+ MSV · \d+ tasselli a secco · [\d,]+ CHF( \+ MSV senza prezzo in catalogo)? · \d+ min$/)
   assert.match(rows[1][2],/^8 KV · 0 MSV/)
   assert.match(await $(root+'[data-fold=joints] small').innerText(),/^\d+ tasselli .* · \d+ KV/)
@@ -587,7 +587,9 @@ await tryOnce('senza DOMINO: i connettori dal pannello si dispongono e i livelli
   await $(root+'[data-do=manualJoints]').click()
   const texts=await $(root+'.puLevel[data-value] small:first-of-type').allInnerTexts()
   assert.equal(texts.length,4)
-  for(const t of texts)assert.match(t,/^18 KV · 0 MSV · 0 tasselli a secco/)
+  // Essenziali: due connettori per spigolo anche senza tasselli; le basi restano a uno per giunto.
+  assert.match(texts[0],/^22 KV · 0 MSV · 0 tasselli a secco/)
+  for(const t of texts.slice(1))assert.match(t,/^18 KV · 0 MSV · 0 tasselli a secco/)
 })
 await load({...newProject(0),t:19,backMode:'groove',fastening:'cam34',name:'Schiena in cava'})
 await tryOnce('quota manuale davanti alla cava: l’editor si ferma al tratto utile, come il calcolo',async()=>{

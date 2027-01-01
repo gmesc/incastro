@@ -1,4 +1,4 @@
-import {asRow,swapRow,addRow,retype,chooseFastener,dominoContacts,jointCount,countText,woodOf} from './giunti-locali.js'
+import {asRow,swapRow,addRow,retype,chooseFastener,applyToJoints,dominoContacts,jointCount,countText,woodOf} from './giunti-locali.js'
 import {solid} from './conflitti-giunti.js'
 import {dominoBase,automatic} from './serraggio.js'
 import {clampActive,clampLevels} from './regola-serraggio.js'
@@ -58,6 +58,20 @@ export function typeChoice(q,key,way,wood){
   return fixed?quotas.map((at,i)=>({key,at,...(!i?{layout:'replace'}:{})})):swapRow(q,key,quotas.length,wood)
 }
 export const typeOnly=(q,key,way)=>!!fixings(q)&&!through(q)&&way===wayOf(q)
+// La stessa scelta ripetuta su più giunti, in un file solo. A ogni giro il
+// giunto e il suo opposto rileggono la scelta dal file in costruzione: un MSV
+// tolto da un lato non cancella ciò che si è appena scritto sull'altro.
+// rowOf(t) · la serie per quel giunto. shared · la serie contiene un MSV.
+export function repeatChoice(file,selected,rowOf,shared=false){
+  for(const t of selected)
+    if(t.opposite&&selected.some(s=>s.ref===t.opposite.ref)&&(shared||t.kits.some(k=>k.key==='msv')))
+      throw Error('Seleziona un solo lato per ogni giunto MSV condiviso.')
+  const chosen=new Map(selected.map(t=>[t.ref,t]))
+  const result=applyToJoints(file,selected,item=>rowOf(chosen.get(item.ref)))
+  const refused=result.skipped[0]
+  if(refused)throw Error(chosen.get(refused.ref).edge+' ↔ '+chosen.get(refused.ref).face+' · '+refused.reason)
+  return result.file
+}
 
 // Sul ripiano il carico chiede un numero minimo di tasselli: la regola di
 // serraggio non scende sotto, la mano può, ma lo deve sapere.

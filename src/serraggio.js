@@ -61,6 +61,9 @@ export const fasteningText=plan=>{
   return totals.join(' · ')
 }
 export const connectorShort={kv:'KV',msv:'MSV',kv32:'KV-LR32',msv32:'MSV-LR32',cam34:'eccentrici',m6:'M6',ev:'SV D14 angolo',fv:'SV D14 piano'}
+// «1 eccentrico», «2 eccentrici»: le sigle non cambiano con il numero.
+const connectorOne={cam34:'eccentrico'}
+export const connectorCount=(n,key)=>n+' '+(n===1&&connectorOne[key]||connectorShort[key])
 // Solo i prezzi presenti in catalogo. Ciò che manca è dichiarato, mai stimato.
 export function connectorCost(plan){
   let cost=0
@@ -78,11 +81,11 @@ export function clampSummary(file,model){
   const plan=model.connectors,count=key=>plan?.groups.filter(g=>g.key===key).length||0
   const keys=Object.keys(connectorShort).filter(key=>count(key)||festool(file)&&(key==='kv'||key==='msv'))
   const kits=plan?.groups.length||0,pegs=model.tenons.length
-  const used=Object.keys(connectorShort).filter(count).map(key=>count(key)+' '+connectorShort[key]).join(' · ')
+  const used=Object.keys(connectorShort).filter(count).map(key=>connectorCount(count(key),key)).join(' · ')
   const {cost,note}=connectorCost(plan)
   const minutes=round(kits*(file.fleet?.lockTime??fleetDefaults().lockTime))
   const dry=dryFit(file)
-  const clamps=keys.map(key=>count(key)+' '+connectorShort[key]).join(' · ')||'Nessun connettore'
+  const clamps=keys.map(key=>connectorCount(count(key),key)).join(' · ')||'Nessun connettore'
   const wood=pegs+(pegs===1?' tassello':' tasselli')+(dry?' a secco':'')
   const money=kits?(cost||!note?franchi(cost):'')+(note?(cost?' + ':'')+note:''):''
   return {kits,pegs,cost,note,minutes,clamps,used,wood,missing:plan?.missing.length||0,

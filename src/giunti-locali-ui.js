@@ -8,9 +8,9 @@ import {whenClosed} from './runtime/dialog.js'
 import {esc} from './shop-dati.js'
 import {button,join,notice,pick,row,toolDialog} from './strumenti-ui.js'
 import {camFields,camSetting,camProfile,camDescription,camName,setCam} from './eccentrici.js'
-import {fasteningChoices,fasteningText,dominoBase,connectorShort,clampSummary} from './serraggio.js'
+import {fasteningChoices,fasteningText,dominoBase,connectorCount} from './serraggio.js'
 import {clampLevels,clampPlaces,clampHelp,pickFastening,proposesLevel} from './regola-serraggio.js'
-import {clampWhere} from './montaggio-automatico.js'
+import {clampWhere,clampReport,clampNotes} from './montaggio-automatico.js'
 import {patternWords} from './catalogo-schemi.js'
 import {jointChoices,chooseFastener,localTypes,woodOnly,fixingTypes,asRow,woodOf} from './giunti-locali.js'
 import {solid} from './conflitti-giunti.js'
@@ -31,7 +31,7 @@ export function ruleText(file,q){
   if(q.inherited&&file.jointPattern)return 'Sequenza personalizzata · '+patternWords(file.jointPattern.layout)
   if(!q.rule)return 'Regola del progetto'
   const level=clampLevels.find(([key])=>key===file.clamping)[1],n=q.kits.length
-  const what=q.rule.choice==='wood'||!n?'soli tasselli':n+' '+connectorShort[q.kits[0].key]+(n>1?' agli estremi':' al centro')
+  const what=q.rule.choice==='wood'||!n?'soli tasselli':connectorCount(n,q.kits[0].key)+(n>1?' agli estremi':' al centro')
   return [level,clampPlaces[q.rule.place],what].join(' · ')
 }
 // Il giunto ha già questo tipo, per scelta o per regola: sceglierlo di nuovo non cambia nulla.
@@ -183,13 +183,13 @@ export function jointDialog(api,initial,{kit,part,edge,face,id,problem,resolve}=
   // La regola proposta sul progetto intero: numeri, giunti e testo della regola, poi la conferma.
   function propose(value){
     const file=pickFastening(structuredClone(ctx.file),value),model=api.preview(file).model
-    const s=clampSummary(file,model),where=clampWhere(file,model)
+    const s=clampReport(file,model),where=clampWhere(file,model)
     general={file}
     // La riga della regola di oggi lascia il posto a quella proposta.
     find('.joint-general').hidden=true
     find('[data-general]').innerHTML='<div class="joint-proposal"><b>'+esc(fasteningChoices(file).find(([key])=>key===value)[1]+' · parte dai meccanici essenziali')+'</b>'+
       '<p>'+esc(s.text)+(s.missing?' · '+s.missing+(s.missing===1?' avviso':' avvisi'):'')+'</p>'+(where?'<p>'+esc(where)+'</p>':'')+
-      '<p>'+esc(clampHelp('ess',file))+'</p>'+row(button('apply-general',file.modules?'Applica a tutta la composizione':'Applica a tutto il mobile','primary')+button('cancel-general','Annulla'))+'</div>'
+      '<p>'+esc(clampHelp('ess',file))+'</p>'+join(clampNotes(model),text=>'<p class="joint-warn">'+esc(text)+'</p>')+row(button('apply-general',file.modules?'Applica a tutta la composizione':'Applica a tutto il mobile','primary')+button('cancel-general','Annulla'))+'</div>'
     find('[data-ix=apply-general]').focus({preventScroll:true})
   }
   let filtered=!!problem

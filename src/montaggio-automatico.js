@@ -4,6 +4,7 @@ import {jointChoices,applyToJoints,swapRow,addRow,jointCount,countText,dominoCon
 import {solid} from './conflitti-giunti.js'
 import {sumCounts,loadOf,noWood} from './sostituzione-giunti.js'
 import {design,readProject} from './mobile.js'
+import {cornerPair,commonPanel} from './spigoli-scocca.js'
 import {readKitchen,assemble} from './cucina.js'
 
 // Montaggio automatico: le tre domande del falegname si leggono dal file,
@@ -66,12 +67,50 @@ export function clampWhere(file,model){
   }
   return Object.keys(placeText).filter(k=>rows.has(k)).map(k=>rows.get(k).n+' '+placeText[k]([...rows.get(k).ids])).join(' · ')
 }
+// Ciò che la regola non riesce a serrare, giunto per giunto e pannello per pannello:
+//   bare     spigoli senza una sede per il connettore (a 45°, a denti)
+//   reduced  giunti dove due connettori non entrano e ne resta uno
+//   loose    pannelli di scocca rimasti senza nessun connettore, per altre ragioni
+// Nelle composizioni la regola parla con i riferimenti dei moduli: qui tornano i nomi dei pezzi.
+export function clampGaps(model){
+  const plan=model.connectors,rule=plan?.clamping
+  if(!rule||model.issues?.length)return {bare:[],reduced:[],loose:[]}
+  const ids=new Map(Object.entries(model.fastenerRefs||{}).map(([id,name])=>[name,id]))
+  const pieces=ref=>ref.split('|').map(name=>ids.get(name)||name)
+  const bare=(rule.bare||[]).map(o=>({...o,name:o.edge+' ↔ '+o.face}))
+  const reduced=Object.keys(plan.patternSkipped||{}).map(ref=>pieces(ref).join(' ↔ '))
+  if(rule.level!=='ess')return {bare,reduced,loose:[]}
+  // Un pannello senza connettori è già spiegato se ha uno spigolo non serrabile,
+  // un avviso sul giunto o una scelta a mano: gli altri vanno detti.
+  const held=new Set(plan.groups.flatMap(g=>g.members)),common=commonPanel(model)
+  const told=new Set([...bare.flatMap(o=>[o.edge,o.face]),...plan.missing.flatMap(o=>o.ref?pieces(o.ref):[]),
+    ...Object.keys(plan.fastenerOverrides||{}).flatMap(pieces)])
+  const loose=model.parts.filter(o=>(['side','top','bottom'].includes(o.role)||common(o)&&['shelf','divider'].includes(o.role))&&!held.has(o.id)&&!told.has(o.id)).map(o=>o.id)
+  return {bare,reduced,loose}
+}
+const gapCount=g=>g.bare.length+g.reduced.length+g.loose.length
 // Ciò che la regola non può fare da sola, detto accanto all'anteprima.
 export function clampNotes(model){
   const notes=[],open=model.connectors?.clamping?.open
-  if(open?.length)notes.push(open.map(o=>o.part+' · '+o.span+' mm').join(', ')+' di luce senza un pannello fisso da serrare.')
+  // Due tratti uguali dello stesso fianco si dicono una volta sola.
+  if(open?.length)notes.push([...new Set(open.map(o=>o.part+' · '+o.span+' mm'))].join(', ')+' di luce senza un pannello fisso da serrare.')
+  const {bare,reduced,loose}=clampGaps(model),one=list=>list.length===1
+  if(bare.length){
+    const kind=bare.every(o=>o.mitre)?'a 45°':bare.some(o=>o.mitre)?'a 45° o a denti':'a denti o a vista'
+    notes.push(bare.map(o=>o.name).join(', ')+' · '+(one(bare)?'spigolo '+kind+' non serrabile: va incollato.':'spigoli '+kind+' non serrabili: vanno incollati.'))
+  }
+  if(reduced.length)notes.push(reduced.join(', ')+' · due connettori non entrano: ne resta uno al centro.')
+  if(loose.length)notes.push(loose.join(', ')+' · nessun connettore: '+(one(loose)?'resta':'restano')+' sui soli tasselli.')
+  if(model.connectors?.clamping?.level==='ess'&&model.connectors.groups.length&&!model.tenons?.length)
+    notes.push('Senza tasselli in legno nulla allinea i pannelli: ogni giunto interno prende un connettore.')
   if(!model.combined&&!model.parts.some(o=>o.role==='back'))notes.push('Senza schiena i connettori non controventano la cassa.')
   return notes
+}
+// I numeri di una regola sul progetto intero. Fra gli avvisi contano anche i
+// giunti e i pannelli che la regola non è riuscita a serrare.
+export function clampReport(file,model){
+  const s=clampSummary(file,model)
+  return {...s,missing:s.missing+gapCount(clampGaps(model))}
 }
 // Numeri di un livello sul progetto intero, prima di sceglierlo. Il livello
 // attivo riusa il modello già pronto; gli altri si calcolano una volta per file.
@@ -85,7 +124,7 @@ export function levelPreview(file,model,level){
       const draft={...file,clamping:level}
       delete draft.jointPattern
       const m=active?model:modelOf(draft)
-      row={...clampSummary(draft,m),where:clampWhere(draft,m),notes:level==='ess'?clampNotes(m):[]}
+      row={...clampReport(draft,m),where:clampWhere(draft,m),notes:level==='ess'?clampNotes(m):[]}
     }catch{}
     rows.set(level,row)
   }
@@ -98,7 +137,7 @@ export function startPreview(file){
     let row=null
     try{
       const next=pickFastening(structuredClone(file),'d8'),m=modelOf(next)
-      row={name:ruleName(next),...clampSummary(next,m)}
+      row={name:ruleName(next),...clampReport(next,m)}
     }catch{}
     starts.set(file,row)
   }
@@ -112,9 +151,11 @@ export const jointCode=q=>q.edge+' ↔ '+q.face
 export function jointItems(file,model){
   const whole=solid(model)
   if(!whole?.connectors?.opposites)return []
-  const parts=new Map(whole.parts.map(o=>[o.id,o]))
+  const parts=new Map(whole.parts.map(o=>[o.id,o])),common=commonPanel(whole)
+  // Lo spigolo si legge dalla geometria, come nella regola: vale anche contro un pannello in comune.
+  const place=q=>cornerPair({a:parts.get(q.edge),b:parts.get(q.face),c:q.c},common)?'corner':jointPlace(parts.get(q.edge),parts.get(q.face))
   return jointChoices(file,whole).filter(q=>!q.back&&(q.problem||q.kits.length||q.domino))
-    .map(q=>({...q,place:jointPlace(parts.get(q.edge),parts.get(q.face))}))
+    .map(q=>({...q,place:place(q)}))
 }
 // Le soluzioni che si possono dare a più giunti insieme. Il connettore è
 // quello del mobile: mai un MSV, che lega due giunti e va scelto sul singolo.
@@ -162,8 +203,10 @@ function woodBases(file,items,preview){
 export function trialMany(file,model,items,solution,preview=modelOf){
   const key=connectorKey(file),skipped=[],auto=solution==='auto'
   const wood=auto?new Map():woodBases(file,items,preview)
-  let list=auto?items.filter(q=>q.custom):items,result={file},draft=model,others=[]
-  for(let turn=0;turn<3&&list.length;turn++){
+  let list=auto?items.filter(q=>ruleChoice(q.custom)):items,result={file},draft=model,others=[]
+  // Ogni giro toglie almeno un giunto rifiutato: la prova finisce sempre, e i
+  // giunti buoni si applicano anche quando i rifiuti arrivano uno alla volta.
+  while(list.length){
     result=applyToJoints(file,list,q=>solutionRow(q,solution,key,wood.get(q.ref)||0,loadOf(model,q)))
     skipped.push(...result.skipped)
     list=list.filter(q=>result.done.includes(q.ref))
@@ -187,21 +230,40 @@ export function trialMany(file,model,items,solution,preview=modelOf){
   const notes=[],plural=(n,one,many)=>n===1?one:n+' '+many
   const bare=list.filter(q=>q.domino?.count&&!after.get(q.ref)?.domino?.count).length
   if(bare)notes.push(plural(bare,'Un giunto resta','giunti restano')+' senza tasselli in legno: lì si perde l’allineamento.')
-  const light=list.filter(q=>{const load=loadOf(model,q),n=after.get(q.ref)?.domino?.count||0;return load&&n&&n<load&&n<(q.domino?.count||0)}).length
+  // Un ripiano ha due giunti: si contano i ripiani, non i giunti.
+  const light=new Set(list.filter(q=>{const load=loadOf(model,q),n=after.get(q.ref)?.domino?.count||0;return load&&n&&n<load&&n<(q.domino?.count||0)}).map(q=>q.edge)).size
   if(light)notes.push('Su '+plural(light,'un ripiano','ripiani')+' restano meno tasselli di quelli chiesti dal carico.')
   const lost=auto?0:list.filter(q=>woodOf(q.custom)).length
   if(lost)notes.push('Le quote a mano dei tasselli tornano alla regola su '+plural(lost,'un giunto','giunti')+'.')
+  // Un MSV lega il giunto a quello opposto: se l'opposto non è fra i giunti
+  // scelti e cambia anche lui, il prima e dopo lo dice.
+  const chosen=new Set(list.map(q=>q.ref)),linked=[]
+  for(const o of new Map(list.map(q=>q.opposite).filter(o=>o&&!chosen.has(o.ref)).map(o=>[o.ref,o])).values()){
+    const then=after.get(o.ref)
+    if(!then)continue
+    const from=countText(jointCount(o),true),to=countText(jointCount(then),true)
+    if(from!==to)linked.push({ref:o.ref,name:jointCode(o),text:from+' → '+to})
+    else if(JSON.stringify(o.custom)!==JSON.stringify(then.custom))linked.push({ref:o.ref,name:jointCode(o),text:''})
+  }
+  for(const o of linked.slice(0,3))notes.push(o.text?'Cambia anche '+o.name+', che non è fra i giunti scelti: '+o.text+'.':
+    'Anche '+o.name+', che non è fra i giunti scelti, perde la sua scelta a mano: i numeri restano.')
+  if(linked.length>3)notes.push('Cambiano anche altri '+(linked.length-3)+' giunti opposti non scelti.')
   const names=new Map(items.map(q=>[q.ref,jointCode(q)]))
-  return {file:done?result.file:null,refs:list.map(q=>q.ref),count:list.length,
+  return {file:done?result.file:null,refs:list.map(q=>q.ref),count:list.length,linked,
     text:done?countText(before,true)+' → '+countText(now,true):'',notes,
     skipped:skipped.map(o=>({...o,name:names.get(o.ref)})),
     // Un avviso nuovo su un giunto non scelto: la soluzione gli toglie il posto.
     blocked:done&&others.length?'La soluzione toglie il posto a un altro giunto · '+others[0].reason:'',
-    summary:done?clampSummary(result.file,draft):null}
+    summary:done?clampReport(result.file,draft):null}
 }
-// Tutte le scelte a mano tornano alla regola, in un progetto solo.
+// Le scelte che «Riporta alla regola» toglie: connettori e tasselli. Un rinvio
+// al montaggio è la risposta a un avviso, non una scelta fuori regola: resta.
+export const ruleChoice=value=>!!value&&value.mode!=='assembly'
+export const ruleChoices=file=>Object.entries(file?.fastenerOverrides||{}).filter(([,value])=>ruleChoice(value)).map(([ref])=>ref)
+// Tutte le scelte di connettori e tasselli tornano alla regola, in un progetto solo.
 export function clearChoices(file){
   const next=structuredClone(file)
-  delete next.fastenerOverrides
+  for(const ref of ruleChoices(next))delete next.fastenerOverrides[ref]
+  if(next.fastenerOverrides&&!Object.keys(next.fastenerOverrides).length)delete next.fastenerOverrides
   return next
 }

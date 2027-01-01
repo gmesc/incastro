@@ -116,17 +116,28 @@ test('Senza DOMINO · ogni livello dispone i connettori come senza livello, senz
   for(const mode of ['d8','cam34'])for(const k of [0,1,2,3,4]){
     const plain=make(k,'',mode,{method:'none'}).m
     assert.equal(plain.tenons.length,0)
-    for(const level of ['ess','min','mid','max']){
+    for(const level of ['min','mid','max']){
       const {m}=make(k,level,mode,{method:'none'})
       assert.deepEqual(m.connectors.groups.map(g=>[g.key,...g.members]),plain.connectors.groups.map(g=>[g.key,...g.members]),[mode,k,level].join(' · '))
       assert.deepEqual(m.connectors.missing,plain.connectors.missing)
       assert.ok(Object.values(m.connectors.clamping.refs).every(r=>r.choice==='one'))
     }
+    // Essenziali: due connettori su ogni spigolo come dice la regola, anche senza
+    // una fila di tasselli da cui toglierli. Il resto come senza livello.
+    const {m}=make(k,'ess',mode,{method:'none'}),refs=m.connectors.clamping.refs,name=[mode,k,'ess'].join(' · ')
+    const kits=list=>list.map(g=>[g.key,...g.members].join()).sort()
+    const corners=Object.entries(refs).filter(([,r])=>r.place==='corner')
+    assert.equal(corners.length,4,name)
+    assert.ok(corners.every(([,r])=>r.choice==='two'),name)
+    assert.ok(Object.values(refs).every(r=>r.place==='corner'||r.choice==='one'),name)
+    const extra=corners.map(([ref])=>[mode==='d8'?'kv':'cam34',...ref.split('|')].join())
+    assert.deepEqual(kits(m.connectors.groups),[...kits(plain.connectors.groups),...extra].sort(),name)
+    assert.deepEqual(m.connectors.missing,plain.connectors.missing,name)
   }
-  // Dal pannello: KV/MSV D8 parte dagli essenziali anche senza tasselli.
+  // Dal pannello: KV/MSV D8 parte dagli essenziali anche senza tasselli: 18 con un connettore per giunto, più uno per spigolo.
   const raw=pickFastening({...newProject(0),t:19,method:'none'},'d8')
   assert.equal(raw.clamping,'ess')
-  assert.equal(count(design(readProject(raw)),'kv'),18)
+  assert.equal(count(design(readProject(raw)),'kv'),22)
 })
 test('Eccentrici e ruote · il livello non toglie il dettaglio: su quel giunto tornano le quote automatiche',()=>{
   const data=JSON.parse(readFileSync(new URL('../Esempi/Libreria su ruote con piano estraibile.incastro.json',import.meta.url),'utf8'))
