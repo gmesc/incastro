@@ -62,8 +62,10 @@ export const hurdle=(key,kind,label,left,right)=>({key,kind,label,...(left===und
   text:left===undefined?label:label+' '+[left,right].map(v=>typeof v==='number'?fmt(v):v).join(' contro ')})
 const special=q=>q.builtin?hurdle('builtin','no','incasso'):q.family?hurdle('family','no',q.family==='table'?'tavolo':'volume speciale'):
   q.sliding?hurdle('sliding','no','ante scorrevoli'):q.mitres?.length?hurdle('mitres','manual','spigoli a 45° da togliere'):null
-// Diagnosi per coppia di «Fianco in comune»: gli stessi controlli di
-// joinStructure, ma raccolti tutti invece di fermarsi al primo.
+export const grainName=q=>q.grain?'su A':'libera'
+// Diagnosi per coppia di «Fianco in comune»: i controlli di joinStructure
+// sulle coppie, raccolti tutti invece di fermarsi al primo. Ciò che si vede
+// solo a pannelli uniti lo aggiunge pairs() di unione.js con una prova a secco.
 export function contacts(file){
   if(file.sharedPanels)return []
   const units=modulePositions(file,isWall),list=[]
@@ -77,6 +79,9 @@ export function contacts(file){
     if(a.q.d!==b.q.d)obstacles.push(hurdle('d','fix','profondità',a.q.d,b.q.d))
     if(a.q.t!==b.q.t)obstacles.push(hurdle('t','fix','spessore',a.q.t,b.q.t))
     if(a.q.mat!==b.q.mat)obstacles.push(hurdle('mat','fix','materiale',mats[a.q.mat][0],mats[b.q.mat][0]))
+    // Il pannello comune ha una vena sola; due zoccoli affiancati di altezza diversa si sovrappongono.
+    if(a.q.grain!==b.q.grain)obstacles.push(hurdle('grain','fix','vena',grainName(a.q),grainName(b.q)))
+    if(!vertical&&a.q.base&&b.q.base&&a.q.base!==b.q.base)obstacles.push(hurdle('base','fix','zoccolo',a.q.base,b.q.base))
     if(vertical&&a.wall)obstacles.push(hurdle('under','no','appoggio su un pensile'))
     else if(vertical&&(a.x!==b.x||a.end!==b.end))obstacles.push(a.q.w===b.q.w?hurdle('width','manual','moduli sovrapposti non allineati'):hurdle('width','manual','larghezza',a.q.w,b.q.w))
     list.push({a:a.index,b:b.index,kind:vertical?'stack':'side',obstacles})

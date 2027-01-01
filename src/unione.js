@@ -2,7 +2,7 @@
 // «Fianco in comune» è joinStructure, «Una cassa sola» è fuseModules.
 import {readKitchen,assemble,isWall,moduleCode,shellOf} from './cucina.js'
 import {modulePositions} from './composizione.js'
-import {contacts,joinStructure,integrateUnit,supportedWall,hurdle} from './struttura-comune.js'
+import {contacts,joinStructure,integrateUnit,supportedWall,hurdle,grainName} from './struttura-comune.js'
 import {reasons,fuseModules,fuseGroups} from './fusione.js'
 import {editFile} from './percorso-composizione.js'
 import {setBaseHeight} from './rinforzi.js'
@@ -24,13 +24,30 @@ export const pairName=c=>c.kind==='stack'?moduleCode(c.b)+' sopra '+moduleCode(c
 const listed=codes=>codes.length>1?codes.slice(0,-1).join(', ')+' e '+codes.at(-1):codes[0]
 
 // Una riga per ogni coppia a contatto, con lo stato delle due unioni.
+// Dove la diagnosi non trova ostacoli una prova a secco dell'unione dice se
+// riesce davvero: il risultato resta in memoria per gli ultimi progetti letti.
+const known=new Map()
+const said=e=>e.message.replace(/^Fusione · /,'').replace(/\.$/,'')
 export function pairs(file){
+  const key=JSON.stringify(file)
+  if(known.has(key))return known.get(key)
   const units=modulePositions(file,isWall)
-  return contacts(file).map(c=>{
+  const list=contacts(file).map(c=>{
     const upper=units[c.b]
-    return {...c,share:c.obstacles,fuse:c.kind==='side'?reasons(units[c.a],units[c.b]):[hurdle('stack','no','sono uno sopra l’altro')],
-      integrate:c.kind==='stack'&&upper.wall?supportedWall(units,upper):null}
+    let fuse=c.kind==='side'?reasons(units[c.a],units[c.b]):[hurdle('stack','no','sono uno sopra l’altro')]
+    if(!fuse.length)try{fuseModules(file,c.a,c.b)}catch(e){fuse=[hurdle('build','manual',said(e))]}
+    return {...c,share:c.obstacles,fuse,integrate:c.kind==='stack'&&upper.wall?supportedWall(units,upper):null}
   })
+  if(list.length&&list.every(c=>!c.share.length))try{joinStructure(file)}catch(e){
+    // L'ostacolo va alle coppie che il motivo nomina; se non ne nomina, a tutte.
+    const named=new Set([...e.message.matchAll(/M(\d\d)/g)].map(m=>+m[1]-1)),o=hurdle('build','manual',said(e))
+    const hit=n=>list.filter(c=>[c.a,c.b].filter(i=>named.has(i)).length>=n)
+    const blamed=[hit(2),hit(1),list].find(l=>l.length)
+    for(const c of blamed)c.share=[o]
+  }
+  if(known.size>7)known.delete(known.keys().next().value)
+  known.set(key,list)
+  return list
 }
 // Copia sul modulo `to` ciò che lo distingue dal riferimento `from`.
 function adapt(file,from,to,keys,ctx){
@@ -45,6 +62,7 @@ function adapt(file,from,to,keys,ctx){
       case 't':if(q.t!==ref.q.t)edit('t',ref.q.t);break
       case 'mat':if(q.mat!==ref.q.mat)edit('mat',ref.q.mat);break
       case 'shellD':if(shellOf(q).d!==shellOf(ref.q).d)edit('shell.d',shellOf(ref.q).d);break
+      case 'grain':if(q.grain!==ref.q.grain)edit('grain',ref.q.grain);break
       case 'base':setBaseHeight(q,ref.q.base,true);break
       default:{
         if(key==='shell'){adapt(file,from,to,['t','mat'],ctx)}
@@ -70,16 +88,16 @@ function uniformed(file,ref,targets,keys,ctx){
 const troubles=r=>[...r.units.flatMap(u=>[...u.model.issues,...u.model.hardwareIssues||[],...u.model.fitIssues||[],...u.model.recessIssues||[]].map(t=>u.id+' · '+t)),...r.conflicts]
 function fresh(before,after,ref){
   const known=new Set(troubles(before)),found=troubles(after).find(t=>!known.has(t))
-  if(found)throw Error('Uniformando a '+moduleCode(ref)+' nasce un problema: '+found)
+  if(found)throw Error('Uniformando a '+ref+' nasce un problema: '+found)
 }
 
 // Che cosa cambia modulo per modulo, letto dai due progetti ricalcolati.
 const fit=(v,out)=>v==='cover'?out+' i fianchi':'tra i fianchi'
-const facts=[['larghezza',u=>u.q.w],['altezza',u=>u.q.h],['profondità',u=>u.q.d],['spessore',u=>u.q.t],['materiale',u=>mats[u.q.mat][0]],
+const facts=[['larghezza',u=>u.q.w],['altezza',u=>u.q.h],['profondità',u=>u.q.d],['spessore',u=>u.q.t],['materiale',u=>mats[u.q.mat][0]],['vena',u=>grainName(u.q)],
   ['luci dei vani',u=>u.q.family||u.q.rows?null:widthsOf(u.q).map(fmt).join(' / ')+' mm'],['cielo',u=>u.q.family?null:fit(u.q.topFit,'sopra')],['fondo',u=>u.q.family?null:fit(u.q.floorSides?'between':u.q.bottomFit,'sotto')],
   ['frontali',u=>hasFront(u.q)&&!u.q.sliding?(projection(u.q)?'davanti ai fianchi':'a filo tra i fianchi'):null],['schiena',u=>u.q.family?null:backCaption(u.q)],['cava dal retro',u=>u.q.groove?.offset],
   ['zoccolo',u=>u.q.base],['fuga dei frontali',u=>u.q.gap],['sospensione',u=>u.wall?'a parete':'tolta, modulo in appoggio'],['quota da terra',u=>u.y],['da sinistra',u=>u.x],['distanza dal retro',u=>u.out||0]]
-const groups=[['schiena e cava',fuseGroups.back[1]],['giunzioni',fuseGroups.joints[1].filter(k=>!k.endsWith('Fit'))],['portata dei ripiani',['load']],['telaio dello zoccolo',fuseGroups.plinth[1]],['maniglie e spessore dei frontali',fuseGroups.fronts[1]]]
+const groups=[['tinta dell’MDF',['mdfTint']],['schiena e cava',fuseGroups.back[1]],['giunzioni',fuseGroups.joints[1].filter(k=>!k.endsWith('Fit'))],['portata dei ripiani',['load']],['telaio dello zoccolo',fuseGroups.plinth[1]],['maniglie e spessore dei frontali',fuseGroups.fronts[1]]]
 function unitChanges(a,b){
   const lines=[]
   for(const [label,get] of facts){
@@ -90,33 +108,59 @@ function unitChanges(a,b){
   for(const [label,keys] of groups)if(!same(keys.map(k=>a.q[k]),keys.map(k=>b.q[k]))&&!lines.some(t=>t.startsWith(label.split(' ')[0])))lines.push(label+': come l’altro modulo')
   return lines
 }
-export function changes(before,after){
+function unitLines(before,after){
   const old=modulePositions(before,isWall),now=modulePositions(after,isWall)
   return old.map((u,i)=>({id:moduleCode(i),lines:unitChanges(u,now[i])})).filter(o=>o.lines.length)
 }
+// I piani di lavoro seguono i moduli: anche il loro taglio va dichiarato.
+const topFacts=[['larghezza','w'],['profondità','d'],['spessore','t'],['da sinistra','x'],['quota da terra','y'],['distanza dal retro','wall']]
+function topLines(before,after){
+  const old=before.tops||[],now=after.tops||[],list=[]
+  for(let i=0;i<Math.max(old.length,now.length);i++){
+    const a=old[i],b=now[i],id='Piano di lavoro PT'+(i+1)
+    if(!a||!b)list.push({id,lines:[a?'tolto':'aggiunto']})
+    else{
+      const lines=topFacts.filter(([,k])=>a[k]!==b[k]).map(([label,k])=>label+' '+fmt(a[k]||0)+' → '+fmt(b[k]||0)+' mm')
+      if(!same(a.cuts||[],b.cuts||[]))lines.push('scassi e fori da ricontrollare')
+      if(lines.length)list.push({id,lines})
+    }
+  }
+  return list
+}
+export const changes=(before,after)=>[...unitLines(before,after),...topLines(before,after)]
+// I gruppi di moduli collegati dai contatti, con ciò che in ciascuno va uniformato.
+export function shareGroups(file){
+  const list=contacts(file),sets=[]
+  for(const c of list){
+    const found=sets.filter(s=>s.has(c.a)||s.has(c.b)),one=new Set([c.a,c.b,...found.flatMap(s=>[...s])])
+    sets.splice(0,sets.length,...sets.filter(s=>!found.includes(s)),one)
+  }
+  return sets.map(s=>({modules:[...s].sort((a,b)=>a-b),keys:[...new Set(list.filter(c=>s.has(c.a)).flatMap(c=>fixKeys(c.obstacles)))]}))
+    .sort((a,b)=>a.modules[0]-b.modules[0])
+}
 
 // «Fianco in comune» su tutti i contatti. Con `ref` i moduli collegati a quello
-// di riferimento prendono prima le sue misure dove un contatto lo chiede.
+// di riferimento prendono prima le sue misure dove un contatto lo chiede. Più
+// gruppi separati da uniformare vogliono un riferimento ciascuno: `ref` è allora un elenco.
 export function sharePlan(file,ctx,{adjust=true,ref=-1}={}){
   const list=contacts(file)
   if(file.sharedPanels)throw Error('I moduli a contatto hanno già il fianco in comune.')
   if(!list.length)throw Error('Nessun modulo si tocca. Avvicina due moduli e porta a zero lo spazio tra loro.')
   let start=file
-  if(ref>=0){
-    const linked=new Set([ref])
-    for(let grown=true;grown;){
-      grown=false
-      for(const c of list)if(linked.has(c.a)!==linked.has(c.b)){linked.add(c.a);linked.add(c.b);grown=true}
-    }
-    const keys=[...new Set(list.filter(c=>linked.has(c.a)).flatMap(c=>fixKeys(c.obstacles)))]
-    if(keys.length)start=uniformed(file,ref,[...linked].filter(i=>i!==ref),keys,ctx)
+  const used=[]
+  for(const group of shareGroups(file)){
+    const from=[ref].flat().find(i=>group.modules.includes(i))
+    if(from===undefined||!group.keys.length)continue
+    start=uniformed(start,from,group.modules.filter(i=>i!==from),group.keys,ctx)
+    used.push(from)
   }
+  const refs=listed(used.map(moduleCode))
   const left=contacts(start).filter(c=>c.obstacles.length)
   if(left.length)throw Error(left.map(c=>pairName(c)+' '+stateText(c.obstacles)).join('. ')+'. Il fianco in comune vale per tutti i contatti insieme.')
   let plan
   try{plan=joinStructure(start,adjust)}
-  catch(e){throw Error((start===file?'Il':'Anche uniformando a '+moduleCode(ref)+', il')+' fianco in comune non riesce: '+e.message)}
-  if(start!==file)fresh(ctx,plan.result,ref)
+  catch(e){throw Error((start===file?'Il':'Anche uniformando a '+refs+', il')+' fianco in comune non riesce: '+e.message)}
+  if(start!==file)fresh(ctx,plan.result,refs)
   const codes=[...new Set(list.flatMap(c=>[c.a,c.b]))].sort((a,b)=>a-b).map(moduleCode)
   return {...plan,changes:changes(file,plan.file),
     message:'Fianco in comune fra '+listed(codes)+'. Annulla per separarli.'}
@@ -137,7 +181,7 @@ export function fusePlan(file,ctx,i,j,{ref=-1}={}){
   const q=plan.unit.q,lines=['nome «'+q.name+'»','misure '+[q.w,q.h,q.d].map(fmt).join(' × ')+' mm',
     q.bays.length+' vani, luci '+widthsOf(q).map(fmt).join(' / ')+' mm','un divisorio al posto dei due fianchi a contatto']
   const moved=file.modules.map((_,k)=>k).filter(k=>k>b).map(k=>moduleCode(k)+' diventa '+moduleCode(k-1))
-  return {...plan,changes:[...changes(file,start),{id:moduleCode(a)+' + '+moduleCode(b)+' → '+moduleCode(a),lines},...(moved.length?[{id:'Numerazione',lines:moved}]:[])],
+  return {...plan,changes:[...unitLines(file,start),{id:moduleCode(a)+' + '+moduleCode(b)+' → '+moduleCode(a),lines},...(moved.length?[{id:'Numerazione',lines:moved}]:[]),...topLines(file,plan.file)],
     message:moduleCode(a)+' e '+moduleCode(b)+' uniti in una cassa sola. Annulla per ripristinarli.'}
 }
 export function integratePlan(file,index){

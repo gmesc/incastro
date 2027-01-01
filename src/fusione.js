@@ -52,7 +52,8 @@ export function reasons(a,b){
     const [label,keys]=fuseGroups[id],off=keys.filter((k,i)=>stable([x[i]])!==stable([y[i]]))
     const plain=off.filter(k=>['t','back','gap','margin','count'].includes(k)&&typeof p[k]==='number'&&typeof q[k]==='number')
     const o=plain.length===1&&off.length===1?hurdle(id,'fix',words[plain[0]],p[plain[0]],q[plain[0]]):
-      off.includes('mat')&&!off.includes('t')?hurdle(id,'fix','materiale',mats[p.mat][0],mats[q.mat][0]):hurdle(id,'fix',(names[id]||label)+' da uniformare'+(off.length>1&&off.every(k=>words[k])?' ('+off.map(k=>words[k]).join(', ')+')':''))
+      off.includes('mat')&&!off.includes('t')?hurdle(id,'fix','materiale',mats[p.mat][0],mats[q.mat][0]):
+      off.length===1&&words[off[0]]?hurdle(id,'fix',words[off[0]]+' da uniformare'):hurdle(id,'fix',(names[id]||label)+' da uniformare'+(off.length>1&&off.every(k=>words[k])?' ('+off.map(k=>words[k]).join(', ')+')':''))
     list.push({...o,msg:'Uniforma '+label+' nei due moduli.'})
   }
   for(const id of ['shell','joints','back','gap','load'])same(id,fuseGroups[id][1].map(k=>p[k]),fuseGroups[id][1].map(k=>q[k]))

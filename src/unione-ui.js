@@ -8,7 +8,7 @@ import {axon} from './viste-composizione.js'
 import {neighbours} from './fusione.js'
 import {modulePositions} from './composizione.js'
 import {supportedWall} from './struttura-comune.js'
-import {pairs,stateOf,stateText,pairName,sharePlan,fusePlan,integratePlan} from './unione.js'
+import {pairs,stateOf,stateText,pairName,sharePlan,fusePlan,integratePlan,shareGroups} from './unione.js'
 import {toolDialog,button,bar,notice,table,applyButton,check} from './strumenti-ui.js'
 
 export const shareName='Fianco in comune',fuseName='Una cassa sola'
@@ -72,22 +72,22 @@ function live(form,build){
 const codeName=(file,i)=>moduleCode(i)+' · '+file.modules[i].q.name
 
 export function shareDialog(api,file,result,save,{ref=-1}={}){
-  const ctx={...result,file},list=pairs(file)
-  const fixable=list.some(c=>stateOf(c.share)==='fix'),linked=[...new Set(list.flatMap(c=>[c.a,c.b]))].sort((a,b)=>a-b)
+  // Un menu «Uniforma a» per ogni gruppo di moduli collegati che ne ha bisogno.
+  const ctx={...result,file},groups=shareGroups(file).filter(g=>g.keys.length)
+  const refs=groups.map(g=>g.modules.includes(ref)?ref:g.modules[0])
   let plan,adjust=true
-  if(fixable&&ref<0)ref=linked[0]
   const form=toolDialog(api,shareName,'ixUnify',
     notice('I moduli restano distinti e modificabili: condividono il pannello a contatto. Vale per tutti i contatti insieme. Lo spessore recuperato si divide fra i vani, i bordi esterni restano fermi.')+
-    (fixable?choose('ref','Uniforma a',ref,[...linked.map(i=>[i,codeName(file,i)]),[-1,'Non uniformare']]):'')+
+    groups.map((g,k)=>choose(k?'ref'+k:'ref',groups.length>1?'Uniforma '+g.modules.map(moduleCode).join(', ')+' a':'Uniforma a',refs[k],[...g.modules.map(i=>[i,codeName(file,i)]),[-1,'Non uniformare']])).join('')+
     check('adjust','Adatta le cave delle schiene se interferiscono con le mortase',true)+
     '<div data-preview aria-live="polite"></div>'+bar(cancel()+applyButton(shareName)),(cmd,el)=>{
       if(cmd==='cancel'){api.close();return}
-      if(cmd==='change'){if(el.name==='ref')ref=+el.value;else adjust=el.checked;draw();return}
+      if(cmd==='change'){if(el.name.startsWith('ref'))refs[+el.name.slice(3)]=+el.value;else adjust=el.checked;draw();return}
       if(cmd==='save'&&plan){save(plan.file,plan.message);api.close()}
     })
   function draw(){
     plan=live(form,()=>{
-      const next=sharePlan(file,ctx,{adjust,ref}),r=next.result
+      const next=sharePlan(file,ctx,{adjust,ref:refs}),r=next.result
       const missing=r.model.connectors?.missing.length||0
       return {plan:r.conflicts.length?null:next,html:sides(result,r,'pezzi')+
         notice(dims(r.view.w,r.view.h,r.view.d)+' · '+r.units.length+' moduli · '+formatCount(r.shared.length,'pannello comune','pannelli comuni'))+
@@ -115,7 +115,7 @@ export function fuseDialog(api,file,result,index,save,{other,ref=-1}={}){
     const list=why(other),fixable=stateOf(list)==='fix'
     if(fixable&&![index,other].includes(ref))ref=Math.min(index,other)
     const form=toolDialog(api,fuseName,'ixJoin',intro+
-      choose('other','Unisci '+moduleCode(index)+' con',other,near.map(i=>[i,codeName(file,i)+(stateOf(why(i))==='fix'?' · da uniformare':why(i).length?' · '+stateText(why(i)):''),stateOf(why(i))==='no']))+
+      choose('other','Unisci '+moduleCode(index)+' con',other,near.map(i=>[i,codeName(file,i)+(stateOf(why(i))==='fix'?' · da uniformare':why(i).some(o=>o.key==='build')?' · non riesce':why(i).length?' · '+stateText(why(i)):''),stateOf(why(i))==='no']))+
       (fixable?choose('ref','Uniforma a',ref,[index,other].sort((a,b)=>a-b).map(i=>[i,codeName(file,i)])):'')+
       '<div data-preview aria-live="polite"></div>'+bar(cancel()+applyButton(fuseName)),(cmd,el)=>{
         if(cmd==='cancel'){api.close();return}

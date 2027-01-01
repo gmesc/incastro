@@ -5,7 +5,8 @@ import {modulePositions} from '../src/composizione.js'
 import {patterns,makePattern} from '../src/modelli-modulari.js'
 import {contacts,joinStructure} from '../src/struttura-comune.js'
 import {reasons,fuseModules} from '../src/fusione.js'
-import {pairs,stateOf,stateText,pairName,sharePlan,fusePlan,integratePlan} from '../src/unione.js'
+import {pairs,stateOf,stateText,pairName,sharePlan,fusePlan,integratePlan,shareGroups} from '../src/unione.js'
+import {editFile} from '../src/percorso-composizione.js'
 
 const ctxOf=file=>({...assemble(file),file})
 const row=(file,a,b)=>pairs(file).find(c=>c.a===a&&c.b===b)
@@ -95,4 +96,102 @@ test('Unire · integra senza sospensione: anteprima e messaggio',()=>{
   assert.equal(plan.file.modules[3].type,'custom')
   assert.deepEqual(plan.changes,[{id:'M04',lines:['sospensione: tolta, modulo in appoggio']}])
   assert.equal(plan.message,'M04 integrato senza sospensione. Annulla per ripristinarlo.')
+})
+
+// Una modifica fatta come la fa il percorso: piani e vicini seguono il modulo.
+const changed=(file,i,key,value)=>{const f=structuredClone(file);return readKitchen(editFile(f,i,key,value,{ctx:ctxOf(file),mode:'outer'})||f)}
+const twoRuns=()=>{
+  const k=makePattern('tavola');k.modules.push(structuredClone(k.modules[0]),structuredClone(k.modules[0]));k.modules[3].space=200
+  let f=readKitchen(k)
+  for(const i of [0,3])f=changed(f,i,'d',f.modules[i].q.d+40)
+  return f
+}
+test('Unire · «pronta» vuol dire che l’unione riesce, su tutti i modelli',()=>{
+  for(const f of [kitchenExample(),...patterns.map(o=>makePattern(o.id))]){
+    const list=pairs(f),ctx=ctxOf(f)
+    if(list.length&&list.every(c=>stateOf(c.share)==='ready'))assert.equal(error(()=>sharePlan(f,ctx)),'',f.name)
+    for(const c of list)if(stateOf(c.fuse)==='ready')assert.equal(error(()=>fusePlan(f,ctx,c.a,c.b)),'',f.name+' '+pairName(c))
+  }
+})
+test('Unire · fianco in comune: le sovrapposizioni che nascono dopo l’unione fermano la coppia che le causa',()=>{
+  const f=makePattern('gradini'),list=pairs(f)
+  assert.deepEqual(contacts(f).flatMap(c=>c.obstacles),[])
+  assert.equal(stateText(row(f,3,5).share),'manca: M04-S1 e M06-F2 si sovrappongono a quota 802 mm. Controlla i pannelli condivisi')
+  assert.equal(stateOf(row(f,3,5).share),'manual')
+  assert.deepEqual(list.filter(c=>c.share.length).map(pairName),['M06 sopra M04'])
+  assert.match(error(()=>sharePlan(f,ctxOf(f))),/^Il fianco in comune non riesce: M04-S1 e M06-F2/)
+  assert.equal(pairs(structuredClone(f)),list,'stesso progetto, stessa diagnosi senza rifare la prova')
+})
+test('Unire · fianco in comune: vena e zoccolo diversi si vedono e si uniformano',()=>{
+  const f=readKitchen(makePattern('tavola'))
+  const vein=changed(f,0,'grain',false)
+  assert.equal(stateText(row(vein,0,1).share),'manca: vena libera contro su A')
+  assert.equal(stateText(row(vein,1,2).share),'pronta')
+  assert.match(error(()=>sharePlan(vein,ctxOf(vein))),/^M01 \| M02 manca: vena libera contro su A\./)
+  const plan=sharePlan(vein,ctxOf(vein),{ref:0})
+  assert.deepEqual(plan.file.modules.map(a=>a.q.grain),[false,false,false])
+  assert.deepEqual(plan.result.conflicts,[])
+  for(const id of ['M02','M03'])assert.ok(plan.changes.find(o=>o.id===id).lines.includes('vena: su A → libera'),id)
+  assert.deepEqual(sharePlan(vein,ctxOf(vein),{ref:1}).file.modules.map(a=>a.q.grain),[true,true,true])
+  const tall=changed(f,1,'base',140)
+  assert.equal(stateText(row(tall,0,1).share),'manca: zoccolo 120 contro 140')
+  assert.equal(stateText(row(tall,1,2).share),'manca: zoccolo 140 contro 120')
+  const level=sharePlan(tall,ctxOf(tall),{ref:0})
+  assert.deepEqual(level.file.modules.map(a=>a.q.base),[120,120,120])
+  assert.deepEqual(level.result.conflicts,[])
+  assert.ok(level.changes.find(o=>o.id==='M02').lines.includes('zoccolo 140 → 120 mm'))
+  // Un modulo senza zoccolo accanto a uno con lo zoccolo resta ammesso.
+  const flat=structuredClone(f);flat.modules[0].q.base=0
+  assert.equal(stateText(row(readKitchen(flat),0,1).share),'pronta')
+})
+test('Unire · due gruppi separati da uniformare: un riferimento per gruppo',()=>{
+  const f=twoRuns(),before=structuredClone(f),ctx=ctxOf(f)
+  assert.deepEqual(f.modules.map(a=>a.q.d),[618,578,578,618,578])
+  assert.deepEqual(shareGroups(f),[{modules:[0,1,2],keys:['d']},{modules:[3,4],keys:['d']}])
+  assert.match(error(()=>sharePlan(f,ctx,{ref:0})),/^M04 \| M05 manca: profondità 618 contro 578\./)
+  const plan=sharePlan(f,ctx,{ref:[1,3]})
+  assert.deepEqual(f,before)
+  assert.ok(plan.file.sharedPanels)
+  assert.deepEqual(plan.file.modules.map(a=>a.q.d),[578,578,578,618,618])
+  assert.deepEqual(plan.result.conflicts,[])
+  assert.ok(plan.changes.find(o=>o.id==='M01').lines.includes('profondità 618 → 578 mm'))
+  assert.ok(plan.changes.find(o=>o.id==='M05').lines.includes('profondità 578 → 618 mm'))
+  // Un solo gruppo da uniformare: l'altro non entra fra i riferimenti.
+  const one=changed(f,3,'d',578)
+  assert.deepEqual(shareGroups(one).map(g=>g.keys.length),[1,0])
+  assert.ok(sharePlan(one,ctxOf(one),{ref:[2]}).file.sharedPanels)
+})
+test('Unire · una cassa sola: ciò che la cassa ricostruita rifiuta si legge già nella diagnosi',()=>{
+  const f=makePattern('notte'),units=modulePositions(f,isWall)
+  assert.deepEqual(reasons(units[1],units[2]),[])
+  const refused=error(()=>fuseModules(f,1,2))
+  assert.match(refused,/^Fusione · R1\.1 su D1 richiede/)
+  const list=row(f,1,2).fuse
+  assert.equal(stateOf(list),'manual')
+  assert.equal(stateText(list)+'.','manca: '+refused.replace('Fusione · ',''))
+  assert.match(error(()=>fusePlan(f,ctxOf(f),1,2)),/^M02 \| M03 in una cassa sola non riesce: R1\.1 su D1/)
+})
+test('Unire · «Che cosa cambia» dichiara anche il piano di lavoro',()=>{
+  const start=readKitchen(makePattern('tavola')),f=changed(start,0,'d',start.modules[0].q.d+40),ctx=ctxOf(f)
+  const d=start.tops[0].d,line={id:'Piano di lavoro PT1',lines:['profondità '+(d+40)+' → '+d+' mm']}
+  assert.equal(f.tops[0].d,d+40)
+  for(const plan of [fusePlan(f,ctx,0,1,{ref:1}),sharePlan(f,ctx,{ref:1})]){
+    assert.equal(plan.file.tops[0].d,d)
+    assert.deepEqual(plan.changes.at(-1),line)
+  }
+  // Con il modulo profondo come riferimento il piano resta com'è: nessuna riga.
+  for(const plan of [fusePlan(f,ctx,0,1,{ref:0}),sharePlan(f,ctx,{ref:0})]){
+    assert.equal(plan.file.tops[0].d,d+40)
+    assert.equal(plan.changes.some(o=>o.id.startsWith('Piano')),false)
+  }
+})
+test('Unire · una cassa sola dichiara la vena del modulo adeguato',()=>{
+  for(const source of [makePattern('tavola'),kitchenExample()]){
+    const f=changed(readKitchen(source),0,'grain',false),ctx=ctxOf(f)
+    assert.equal(stateText(row(f,0,1).fuse),'manca: vena da uniformare')
+    const plan=fusePlan(f,ctx,0,1,{ref:0})
+    assert.equal(plan.unit.q.grain,false)
+    assert.deepEqual(plan.changes[0],{id:'M02',lines:['vena: su A → libera']})
+    assert.deepEqual(fusePlan(f,ctx,0,1,{ref:1}).changes[0],{id:'M01',lines:['vena: libera → su A']})
+  }
 })

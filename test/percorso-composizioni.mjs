@@ -388,6 +388,41 @@ await once('unire: uniforma e una cassa sola in un passaggio',async()=>{
   assert.match(await $('#ixJoin [data-preview]').innerText(),/M02\s+fuga dei frontali/)
   await confirm('ixJoin').click()
 },(k,b)=>{assert.equal(k.modules.length,2);assert.equal(k.modules[0].q.gap,b.modules[0].q.gap)})
+await test('unire: «pronta» solo se riesce davvero (Gradini e Notte)',async()=>{
+  await load({...makePattern('gradini'),name:'Gradini'});await section('tipo','unione')
+  assert.match(await $(root+'[data-step-id=unione]').innerText(),/oggi non si può: M06 sopra M04 manca: M04-S1 e M06-F2 si sovrappongono/)
+  assert.equal(await $(root+'[data-act=kUnify]').count(),0)
+  assert.equal(await $(pair(0,1)+'[data-act=kJoin]').count(),1)
+  await load({...makePattern('notte'),name:'Notte'});await section('tipo','unione')
+  assert.match(await $(pair(1,2)).innerText(),/Una cassa sola · manca: R1\.1 su D1 richiede[\s\S]*Da sistemare a mano/)
+  assert.equal(await $(pair(1,2)+'[data-act=kJoin]').count(),0)
+})
+{
+  const k=makePattern('tavola');k.name='Due file'
+  k.modules.push(structuredClone(k.modules[0]),structuredClone(k.modules[0]));k.modules[3].space=200
+  for(const i of [0,3])k.modules[i].q.d+=40
+  await load(k);await section('tipo','unione')
+  await test('unire: due gruppi da uniformare hanno un riferimento ciascuno',async()=>{
+    assert.match(await $(pair(3,4)).innerText(),/Fianco in comune · manca: profondità 618 contro 578/)
+    await $(pair(0,1)+'[data-act=kUnify][data-ref="1"]').click()
+    assert.deepEqual(await $('#ixUnify select').evaluateAll(l=>l.map(e=>[e.name,e.value,e.options.length])),[['ref','1',4],['ref1','3',3]])
+    assert.match(await $('#ixUnify label:has([name=ref1])').innerText(),/^Uniforma M04, M05 a/)
+    assert.equal(await confirm('ixUnify').isDisabled(),false)
+    assert.match(await $('#ixUnify [data-preview]').innerText(),/M01\s+larghezza[^\n]*\s+profondità 618 → 578 mm[\s\S]*M05\s+larghezza[^\n]*\s+profondità 578 → 618 mm/)
+    await $('#ixUnify [name=ref1]').selectOption('4')
+    assert.match(await $('#ixUnify [data-preview]').innerText(),/M04\s+larghezza[^\n]*\s+profondità 618 → 578 mm[\s\S]*Piano di lavoro PT1\s+profondità 963 → 923 mm/)
+    await $('#ixUnify [name=ref1]').selectOption('-1')
+    assert.match(await $('#ixUnify [data-preview]').innerText(),/M04 \| M05 manca: profondità 618 contro 578/)
+    assert.equal(await confirm('ixUnify').isDisabled(),true)
+    await $('#ixUnify [data-ix=cancel]').click()
+  })
+  await once('unire: due gruppi uniformati e fianco in comune in un passaggio',async()=>{
+    await $(pair(3,4)+'[data-act=kUnify][data-ref="4"]').click()
+    assert.deepEqual(await $('#ixUnify select').evaluateAll(l=>l.map(e=>e.value)),['0','4'])
+    await confirm('ixUnify').click()
+    assert.equal(await toast(),'Fianco in comune fra M01, M02, M03, M04 e M05. Annulla per separarli.')
+  },k=>{assert.ok(k.sharedPanels);assert.deepEqual(k.modules.map(a=>a.q.d),[618,618,618,578,578])})
+}
 await load({...makePattern('nicchia'),name:'Nicchia'});await section('tipo','unione')
 await once('unire: integra senza sospensione chiede conferma',async()=>{
   const before=await file()
