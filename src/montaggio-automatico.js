@@ -164,7 +164,9 @@ export function trialMany(file,model,items,solution,preview=modelOf){
   const key=connectorKey(file),skipped=[],auto=solution==='auto'
   const wood=auto?new Map():woodBases(file,items,preview)
   let list=auto?items.filter(q=>ruleChoice(q.custom)):items,result={file},draft=model,others=[]
-  for(let turn=0;turn<3&&list.length;turn++){
+  // Ogni giro toglie almeno un giunto rifiutato: la prova finisce sempre, e i
+  // giunti buoni si applicano anche quando i rifiuti arrivano uno alla volta.
+  while(list.length){
     result=applyToJoints(file,list,q=>solutionRow(q,solution,key,wood.get(q.ref)||0,loadOf(model,q)))
     skipped.push(...result.skipped)
     list=list.filter(q=>result.done.includes(q.ref))
@@ -193,8 +195,21 @@ export function trialMany(file,model,items,solution,preview=modelOf){
   if(light)notes.push('Su '+plural(light,'un ripiano','ripiani')+' restano meno tasselli di quelli chiesti dal carico.')
   const lost=auto?0:list.filter(q=>woodOf(q.custom)).length
   if(lost)notes.push('Le quote a mano dei tasselli tornano alla regola su '+plural(lost,'un giunto','giunti')+'.')
+  // Un MSV lega il giunto a quello opposto: se l'opposto non è fra i giunti
+  // scelti e cambia anche lui, il prima e dopo lo dice.
+  const chosen=new Set(list.map(q=>q.ref)),linked=[]
+  for(const o of new Map(list.map(q=>q.opposite).filter(o=>o&&!chosen.has(o.ref)).map(o=>[o.ref,o])).values()){
+    const then=after.get(o.ref)
+    if(!then)continue
+    const from=countText(jointCount(o),true),to=countText(jointCount(then),true)
+    if(from!==to)linked.push({ref:o.ref,name:jointCode(o),text:from+' → '+to})
+    else if(JSON.stringify(o.custom)!==JSON.stringify(then.custom))linked.push({ref:o.ref,name:jointCode(o),text:''})
+  }
+  for(const o of linked.slice(0,3))notes.push(o.text?'Cambia anche '+o.name+', che non è fra i giunti scelti: '+o.text+'.':
+    'Anche '+o.name+', che non è fra i giunti scelti, perde la sua scelta a mano: i numeri restano.')
+  if(linked.length>3)notes.push('Cambiano anche altri '+(linked.length-3)+' giunti opposti non scelti.')
   const names=new Map(items.map(q=>[q.ref,jointCode(q)]))
-  return {file:done?result.file:null,refs:list.map(q=>q.ref),count:list.length,
+  return {file:done?result.file:null,refs:list.map(q=>q.ref),count:list.length,linked,
     text:done?countText(before,true)+' → '+countText(now,true):'',notes,
     skipped:skipped.map(o=>({...o,name:names.get(o.ref)})),
     // Un avviso nuovo su un giunto non scelto: la soluzione gli toglie il posto.

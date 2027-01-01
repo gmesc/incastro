@@ -115,3 +115,54 @@ test('Riporta alla regola · toglie connettori e tasselli scelti a mano, i rinvi
   const wood={...newProject(0),fastening:'d8',clamping:'ess',fastenerOverrides:{'R1.1|F1':{mode:'wood',wood:[60,240]},'R1.2|F1':'glued'}}
   assert.equal(A.clearChoices(wood).fastenerOverrides,undefined)
 })
+
+test('Più giunti insieme · il giunto opposto che cambia senza essere scelto entra nel prima e dopo',()=>{
+  // Madia con un connettore per giunto: un MSV scelto a mano lega R1.1|D1 a R2.1|D1.
+  const start=make(newProject(1),'')
+  const one=jointChoices(start.file,start.m).find(q=>q.ref==='R1.1|D1')
+  const file=readProject(G.chooseFastener(start.file,one,'msv')),m=design(file)
+  const items=jointItems(file,m),side=items.filter(q=>q.ref==='R1.1|D1'),pair=items.filter(q=>['R1.1|D1','R2.1|D1'].includes(q.ref))
+  assert.equal(pair.length,2)
+  // Scelto un lato solo: l'altro perde l'MSV e segue la regola del progetto.
+  const t=trialMany(file,m,side,'domino')
+  assert.equal(t.text,'3 tasselli + 1 MSV → 3 tasselli')
+  assert.deepEqual(t.linked,[{ref:'R2.1|D1',name:'R2.1 ↔ D1',text:'3 tasselli + 1 MSV → 3 tasselli + 1 KV'}])
+  assert.ok(t.notes.includes('Cambia anche R2.1 ↔ D1, che non è fra i giunti scelti: 3 tasselli + 1 MSV → 3 tasselli + 1 KV.'),t.notes.join(' | '))
+  const after=jointChoices(readProject(t.file),design(readProject(t.file))).find(q=>q.ref==='R2.1|D1')
+  assert.deepEqual([after.custom,after.kits.map(k=>k.key)],[undefined,['kv']],'il testo dice ciò che poi si calcola')
+  // Anche il ritorno alla regola di un lato solo lo dice.
+  const back=trialMany(file,m,side,'auto')
+  assert.equal(back.linked.length,1)
+  assert.match(back.notes.join(' '),/Anche R2\.1 ↔ D1, che non è fra i giunti scelti, perde la sua scelta a mano/)
+  // Scelti tutti e due non c'è nulla da aggiungere: sono nel prima e dopo.
+  const both=trialMany(file,m,pair,'domino')
+  assert.deepEqual(both.linked,[])
+  assert.doesNotMatch(both.notes.join(' '),/non è fra i giunti scelti/)
+  // Dove l'opposto non cambia non si dice nulla.
+  const plain=make(bench())
+  assert.deepEqual(trialMany(plain.file,plain.m,jointItems(plain.file,plain.m).filter(q=>q.place==='corner'),'domino').linked,[])
+})
+test('Più giunti insieme · i rifiuti che arrivano uno alla volta non azzerano i giunti buoni',()=>{
+  const {file,m}=make(bench(),'min'),shelves=jointItems(file,m).filter(q=>q.place==='shelf')
+  assert.equal(shelves.length,8)
+  // Una prova che a ogni giro rifiuta un solo giunto: il primo, poi il secondo… per quattro giri.
+  const refused=shelves.slice(0,4).map(q=>q.ref)
+  let turns=0
+  const preview=next=>{
+    turns++
+    const model=design(readProject(next)),hit=refused.find(ref=>next.fastenerOverrides?.[ref])
+    if(hit)model.connectors.missing.push({key:'kv',n:1,ref:hit,reason:hit+' · rifiutato dalla prova',detail:'Rifiutato dalla prova'})
+    return model
+  }
+  const t=trialMany(file,m,shelves,'add',preview)
+  assert.equal(turns,5)
+  assert.equal(t.count,4,'i quattro giunti buoni si applicano')
+  assert.deepEqual(Object.keys(t.file.fastenerOverrides).sort(),shelves.slice(4).map(q=>q.ref).sort())
+  assert.deepEqual(t.skipped.map(o=>o.ref),refused)
+  assert.ok(t.skipped.every(o=>o.name&&o.reason==='Rifiutato dalla prova'))
+  assert.equal(t.text,'16 tasselli → 16 tasselli + 4 KV')
+  assert.equal(count(design(readProject(t.file)),'kv'),12)
+  // Se la prova li rifiuta tutti non c'è nulla da applicare, e tutti sono elencati.
+  const none=trialMany(file,m,shelves.slice(0,4),'add',preview)
+  assert.deepEqual([none.count,none.file,none.skipped.length],[0,null,4])
+})
