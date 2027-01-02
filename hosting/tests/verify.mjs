@@ -6,7 +6,7 @@ import {join} from 'node:path'
 import {strict as assert} from 'node:assert'
 import {verifyMenus} from './menus.mjs'
 import {checkIcons} from '../../test/favicon-ui.mjs'
-import {pickModel,workbench} from '../../test/avvio-ui.mjs'
+import {pickModel,workbench,reach,findItem} from '../../test/avvio-ui.mjs'
 
 export async function verify({origin,pass,localData}){
   const local=!!localData
@@ -215,19 +215,19 @@ export async function verify({origin,pass,localData}){
       assert.equal(await other.getAttribute('#cam [data-view=side]','aria-pressed'),'true')
       phase('Madia con ante e cassetti nella vista compatibile')
       await pickModel(other,'mixed')
-      await other.click('#tools [data-tool=shelves]')
-      await other.selectOption('#shelfSpace','1')
-      assert.equal(await other.inputValue('#spaceCount'),'2')
-      await other.selectOption('#shelfSpace','0')
-      await other.click('#spaceHand')
-      assert.match(await other.innerText('#spaceHand'),/destra/)
-      await other.click('#hardwareTools')
-      assert.equal(await other.inputValue('#hardware [name="h.hand"]'),'dx')
-      await other.selectOption('#hw-space','1')
-      assert.equal(await other.inputValue('#hardware [name="r.count"]'),'2')
+      await reach(other,'hardware')
+      const hand=other.locator('#fittingChoice [name=hand]')
+      assert.equal(await hand.inputValue(),'sx')
+      await other.locator('#hw-preview [data-space="1"]').press('Space')
+      await other.locator('#fittingChoice [name=opening][value="0"]').uncheck()
+      assert.equal(await other.inputValue('#fittingChoice [name=count]'),'2')
+      await findItem(other,'A1.1')
+      await other.click('#selected [data-act=flipDoor]')
       await other.keyboard.press('Escape')
+      await reach(other,'hardware')
+      assert.equal(await hand.inputValue(),'dx')
       await other.click('#undo')
-      assert.match(await other.innerText('#spaceHand'),/sinistra/)
+      assert.equal(await hand.inputValue(),'sx')
       phase('Ripristino di WebGL')
       await other.evaluate(()=>{window.allow3D=true})
       await other.click('#retry3D button')

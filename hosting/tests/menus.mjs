@@ -142,7 +142,9 @@ export async function verifyMenus({page,origin,local}){
         await test.emulateMedia({reducedMotion:'reduce'})
         await slide(test,current,()=>press(current),true)
         await slide(test,trigger,()=>press(trigger),true)
-        await slide(test,current,()=>press('#projectName'),true)
+        await slide(test,model,()=>press('#projectName'),true)
+        assert.equal(await test.locator('#app').getAttribute('data-tab'),'model')
+        assert.ok(await test.locator('#percorso').isVisible())
       }catch(e){
         if(local){
           console.error('Prova menu ·',label,e.name,e.code==='ERR_ASSERTION'?e.message.slice(0,110):'')

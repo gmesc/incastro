@@ -61,6 +61,22 @@ MCP_TRANSITION = {
         "a00b3a5822000cff7d4952f791f6d511f20f6f869a6d89ea8ca60a0e66474979",
     ),
 }
+# Dalla versione MCP in esercizio alla 2.1.0. Il router ammette il CSS
+# della sessione, MCP accetta posa e inserti e il login mostra la versione.
+WORKFLOW_210_TRANSITION = {
+    "server/access.php": (
+        "4b3f1d92c81435eb7d8a72822fd5c20e822f7c45858856e96ce8bba2ebc40afe",
+        "baa8e8434831f06189ae9f80a3b6eab39a03b1e3dc17fac5b2e4213f1ed98e04",
+    ),
+    "server/mcp.php": (
+        "38b2adb61abe479cc6451195cddbbb6a34c4b4e8bc2a1cb86616f72e8ba6e770",
+        "68c7cfdb85b869b6531ab694b0410f208a7c0193cfa96bd01b4f8a30988c86ad",
+    ),
+    "login/index.html": (
+        "a00b3a5822000cff7d4952f791f6d511f20f6f869a6d89ea8ca60a0e66474979",
+        "a6b83db3b360d5427943e1357ae946c9d4a5dd3d30f158daa9bc0c88578c3c25",
+    ),
+}
 SITE_NAME = (
     r"site/(?:index\.html|guida/index\.html|OFL-Atkinson\.txt|LICENSE-three\.txt"
     r"|favicon\.(?:svg|ico)|favicon-(?:16|32|48)\.png|apple-touch-icon\.png"
@@ -298,9 +314,11 @@ def check_update(current, files):
     if not changed:
         check("site/index.html" in current, "server-change")
         return
-    if changed == set(MCP_TRANSITION):
+    for transition in (MCP_TRANSITION, WORKFLOW_210_TRANSITION):
+        if changed != set(transition):
+            continue
         check("site/index.html" in current, "server-change")
-        for k, pair in MCP_TRANSITION.items():
+        for k, pair in transition.items():
             previous = digest(current[k]) if k in current else None
             check(k in files and (previous, digest(files[k])) == pair, "server-change")
         return

@@ -89,7 +89,7 @@ def test(previous_build=None):
                 raise AssertionError("Modifica inattesa all'accesso non respinta.")
 
         if previous_build:
-            # Riproduce la prima migrazione con la vecchia build, senza dati
+            # Riproduce la migrazione dalla build precedente, senza dati
             # dell'account. La simulazione lavora solo nella home temporanea.
             old = {f.relative_to(previous_build).as_posix(): f.read_bytes()
                    for f in previous_build.rglob("*") if f.is_file() and not f.is_symlink()}
@@ -97,6 +97,15 @@ def test(previous_build=None):
             old_id = remote.content_id(old)
             assert old_id != source
             remote.check_update(old, current)
+            for key in ("server/access.php", "server/mcp.php", "login/index.html"):
+                for src, dst in (({**old, key: old.get(key, b"") + b" "}, current),
+                                 (old, {**current, key: current[key] + b" "})):
+                    try:
+                        remote.check_update(src, dst)
+                    except ValueError as err:
+                        assert str(err) == "server-change"
+                    else:
+                        raise AssertionError("Impronta inattesa accettata nella migrazione.")
             before = private / "releases" / old_id
             for name, data in old.items():
                 (before / name).parent.mkdir(mode=0o700, parents=True, exist_ok=True)
