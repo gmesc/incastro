@@ -33,7 +33,10 @@
 
 /* La colonna dichiarata tiene il pannello nella sua larghezza: senza, il piede la allargava. */
 .puPanel{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;min-width:0;min-height:0}
-.puPanel>header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;padding:12px 16px 10px;border-bottom:1px solid var(--line)}
+/* Il titolo del percorso rimane sotto i menu Officina e Verifiche. */
+.puPanel>header{z-index:auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;padding:12px 16px 10px;border-bottom:1px solid var(--line)}
+#pu-hardware .hw-demo{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin-top:8px;font-size:14px}
+#pu-hardware .hw-demo select{min-width:0;width:100%;min-height:40px}
 .puPanel h2{flex:1 1 0;min-width:0;margin:0;font-size:22px;line-height:1.2;font-weight:640;letter-spacing:-.02em;text-transform:none;outline:none}
 #percorso .puPanel h2:focus-visible{outline:none}
 .puPanel>header p{margin:0;flex-basis:100%;font-size:14px}
@@ -339,7 +342,14 @@
   /* Con un pezzo scelto la vista corta è tutta della sua barra e della sua quota. */
   #stage:has(#selected:not(:empty))>.aimPill{display:none}
 }
-/* Telefono: «Clic: vani» e il ritorno all'automatico come icona. Il testo intero resta per i lettori di schermo. */
+/* Una quota attiva deve lasciare spazio al pezzo e al suo punto di presa. */
+@media(max-width:820px) and (max-height:740px){
+  #app[data-tab=model] #workspace[data-percorso]:not(.expanded):has(#host .direct-quote:not([hidden]) .dq-card:not([hidden])){
+    grid-template-rows:minmax(0,1fr) 54px
+  }
+  #workspace[data-percorso]:has(#host .direct-quote:not([hidden]) .dq-card:not([hidden])) #percorso .puPanel{display:none}
+}
+/* Al telefono le icone conservano un nome completo per i lettori di schermo. */
 @media(max-width:520px){
   .aimWide{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .aimPill .aimAuto svg{display:block}
@@ -347,7 +357,13 @@
   /* Sul banco l'angolo in basso a sinistra è l'unico che il modello lascia sempre libero. */
   #stage>.aimPill{left:6px!important;top:auto!important;bottom:6px}
 }
-/* Schermi da 320: resta il solo nome del modo, così la riga dei comandi non va a capo. */
+@media(max-width:360px) and (max-height:530px){
+  #app[data-tab=model] #workspace[data-percorso] #zoom [data-act=resetView]{
+    position:absolute;right:0;bottom:calc(100% + 4px);background:white;border-radius:8px
+  }
+  #workspace[data-percorso] #zoom [data-act=resetView]::before{display:none}
+}
+/* Sugli schermi da 320 resta il solo nome del modo per non andare a capo. */
 @media(max-width:360px){
   .aimLead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .aimPick>svg:first-child{display:none}

@@ -24,15 +24,18 @@ async function glide(from,to,extra=0){
   await page.hover(from)
   await barRect()
   await page.hover(to)
-  const travel=await page.locator('.hover-slide').evaluate(async el=>{
-    const animation=el.getAnimations()[0]
+  // Campiona l’animazione effettiva anche se Chrome salta un fotogramma.
+  const travel=await page.locator('.hover-slide').evaluate(el=>{
+    const [animation]=el.getAnimations()
     if(!animation)return 0
-    const points=new Set()
-    while(animation.playState==='running'){
+    animation.pause()
+    const points=new Set(),duration=animation.effect.getTiming().duration
+    for(const fraction of [0,.15,.35,.7,1]){
+      animation.currentTime=duration*fraction
       const {x,y}=el.getBoundingClientRect()
       points.add(Math.round(x)+'/'+Math.round(y))
-      await new Promise(requestAnimationFrame)
     }
+    animation.finish()
     return points.size
   })
   assert.ok(travel>=3,'Movimento mancante da '+from+' a '+to+' · '+travel)
@@ -77,8 +80,17 @@ try{
   assert.ok(selection)
   await click('#retry3D button')
   assert.ok(await page.locator('.simple-view').isVisible())
-  await page.setViewportSize({width:390,height:844})
-  await frame()
+  for(const [width,height] of [[320,480],[568,320],[390,844]]){
+    await page.setViewportSize({width,height})
+    await frame()
+    for(const key of ['#retry3D button','#host .dq-chip','#host .dq-arrow']){
+      const reachable=await page.locator(key).evaluate(el=>{
+        const rect=el.getBoundingClientRect()
+        return el.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2))
+      })
+      assert.ok(reachable,key+' non raggiungibile a '+width+' × '+height)
+    }
+  }
   await snap('compatibile-mobile')
   const project=()=>page.evaluate(()=>localStorage.getItem('incastro.progetto.v1'))
   const saved=await project()
@@ -93,10 +105,10 @@ try{
   await click('#selected [data-act=unpick]')
   await glide('header [data-tab=model]','header [data-tab=board]',10)
   await glide('header [data-tab=board]','[aria-controls=shopMenu]',10)
-  await glide('#tools [data-tool=sizes]','#tools [data-tool=build]')
+  await glide('header [data-act=open]','header [data-act=save]')
   await glide('#cam [data-view=top]','#cam [data-view=front]')
   await glide('#zoom [data-act=less]','#zoom [data-act=more]')
-  await glide('#options [data-act=dims]','#options [data-act=section]')
+  await glide('#options [data-act=dims]','#options [data-act=explode]')
   await click('[aria-controls=shopMenu]')
   await glide('#shopMenu [data-tab=cut]','#shopMenu [data-tab=lab]')
   await page.keyboard.press('Escape')

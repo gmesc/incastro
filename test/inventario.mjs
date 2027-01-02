@@ -1,4 +1,4 @@
-import {workbench,reach,confirmProject} from './avvio-ui.mjs'
+import {workbench,reach} from './avvio-ui.mjs'
 import {chromium} from 'playwright'
 import {pathToFileURL} from 'node:url'
 import {resolve,dirname} from 'node:path'
@@ -254,7 +254,6 @@ try{
   assert.equal(hanger.raw.profilo_da_verificare,true)
   console.log('Tazza misurata, scasso da due angoli e profondità da scheda verificati')
   await open()
-  await click('#projectName')
   await reach(page,'hardware')
   const choice=k=>$('#fittingChoice [name="'+k+'"]')
   assert.equal(await choice('opening').count(),3)
@@ -271,10 +270,10 @@ try{
   await choice('low').fill('70')
   await choice('high').fill('75')
   await capture('selezione')
-  assert.equal(await $('dialog[open]').count(),1)
-  assert.equal(await $('#projectPath').evaluate(e=>e.clientHeight===innerHeight&&e.clientWidth===innerWidth),true)
+  assert.equal(await $('dialog[open]').count(),0)
+  assert.ok(await $('#pu-hardware').isVisible()&&await $('#host canvas').isVisible())
   assert.equal(await $('#fittingChoice [type=submit]').isDisabled(),false,await $('#fittingChoice [role=status]').textContent())
-  await confirmProject(page)
+  await click('#fittingChoice [type=submit]')
   const after=await project()
   const bay=after.bays[0]
   assert.equal(bay.zones[0].first,1)

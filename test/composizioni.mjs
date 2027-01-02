@@ -1,4 +1,4 @@
-import {fileTools,workbench} from './avvio-ui.mjs'
+import {fileTools,workbench,reach,enterDecision} from './avvio-ui.mjs'
 import {chromium} from 'playwright'
 import {pathToFileURL} from 'node:url'
 import {resolve,dirname} from 'node:path'
@@ -11,7 +11,19 @@ page.on('pageerror',e=>{errors.push(e.message);console.error(e.message,e.stack?.
 page.on('console',q=>{if(q.type()==='error')errors.push(q.text().slice(0,175))})
 page.setDefaultTimeout(6500)
 const $=s=>page.locator(s).first(),click=s=>$(s).click()
-const key=v=>click('[data-ix="'+v+'"]'),action=v=>click('#work [data-act="'+v+'"]')
+const key=v=>click('[data-ix="'+v+'"]'),action=async v=>{
+  if(v==='kPatterns'){
+    await fileTools(page)
+    return click('#dialog [data-act=kPatterns]')
+  }
+  const step={kIsland:'tops',kCovers:'cover',kHandles:'handles',kJoin:'unione',kIsolate:'moduli',kWorktop:'cutouts',kAddTop:'tops',kStructure:'produzione'}[v]
+  if(!step)return click('#work [data-act="'+v+'"]:visible')
+  if(!await $('#percorso').isVisible())await click('#work [data-act=kModel]')
+  await reach(page,step)
+  if(v==='kIsolate')await click('#pu-moduli details:has([data-act=kIsolate]) summary')
+  await click('#pu-'+step+' [data-act="'+v+'"]:visible:enabled')
+}
+const set=(key,v)=>enterDecision(page,key,v)
 const field=v=>$('#dialog [name="'+v+'"]')
 const num=async(v,x)=>{await field(v).fill(String(x));await field(v).blur()}
 const select=async(v,x)=>field(v).selectOption(String(x))
@@ -81,13 +93,13 @@ try{
   assert.equal((await workspace()).modules.length,2)
   await click('#undo');assert.equal((await workspace()).modules.length,3)
   await click('#redo');assert.equal((await workspace()).modules.length,2)
-  await action('kPosition')
-  await select('selected',1)
-  await select('side','rear')
-  await num('jointGap',24)
-  await submit()
+  await reach(page,'posizione')
+  await set('pickModule',1)
+  await set('module.side','rear')
+  await set('common.jointGap',24)
+  assert.equal((await workspace()).jointGap,24)
   assert.equal((await workspace()).modules[1].side,'rear')
-  await action('kRear')
+  await reach(page,'posizione')
   await snap('rear')
   await action('kPatterns')
   await key('cat-Soggiorno');await key('pat-madia');await select('unit',1);await key('one')
@@ -108,22 +120,25 @@ try{
   await action('kPatterns');await key('pat-atlante');await submit()
   f=await workspace()
   assert.deepEqual([f.modules.length,f.tops[0].w,f.tops[0].d,f.tops[0].cuts.length],[8,2200,1000,2])
-  await action('kRear');await snap('atlante')
+  await reach(page,'posizione');await snap('atlante')
   await action('kPatterns');await key('cat-Soggiorno');await key('pat-scorrevole');await submit()
-  await action('kSlides')
+  await reach(page,'sliding')
   await snap('scorrevoli')
-  const info=()=>$('#ixSliding [data-preview]').innerText()
+  const info=()=>$('#pu-sliding').innerText()
   assert.match(await info(),/565 mm/)
-  await select('active',0)
+  await set('sliding.active',0)
   assert.match(await info(),/568 .*.? 3 mm/)
-  await select('style','knob')
+  await reach(page,'handles')
+  await set('grip','knob')
+  await reach(page,'sliding')
   assert.match(await info(),/505 mm/)
-  await select('count',3)
-  await select('way',1)
-  await submit()
+  await set('sliding.count',3)
+  await set('sliding.active',1)
+  await set('sliding.way',1)
   let unit=(await workspace()).modules[0].q
   assert.deepEqual([unit.sliding.count,unit.sliding.way,unit.sliding.active,unit.handle],[3,1,1,'knob'])
-  await action('kSlides');await select('count',1);await select('way',-1);await submit()
+  await set('sliding.count',1)
+  await set('sliding.way',-1)
   unit=(await workspace()).modules[0].q
   assert.deepEqual([unit.sliding.count,unit.sliding.way,unit.sliding.active],[1,-1,0])
   await action('kPatterns');await key('cat-Tavoli');await key('pat-banco');await submit()
@@ -142,8 +157,8 @@ try{
   await action('kJoin');await submit()
   assert.equal((await workspace()).modules[0].q.bays.length,2)
   await action('kIsolate')
-  await click('#tools [data-tool=shelves]')
-  await click('#settings [data-act=handles]');await key('profile')
+  await reach(page,'handles')
+  await click('#pu-handles [data-act=handles]');await key('profile')
   await select('type','tray');await submit()
   const single=await page.evaluate(()=>JSON.parse(localStorage.getItem('incastro.progetto.v1')))
   assert.equal(single.recess.type,'tray')

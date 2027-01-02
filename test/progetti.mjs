@@ -1,4 +1,4 @@
-import {workbench,pickModel,fileTools} from './avvio-ui.mjs'
+import {workbench,pickModel,fileTools,decision,reach} from './avvio-ui.mjs'
 import {chromium} from 'playwright'
 import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
@@ -36,19 +36,13 @@ const dialogs=async type=>{
   }
 }
 const sections=['parts','board','cut','groove','joint','lab','draw','analysis','assist','optimize','shop','model']
-const field=key=>$('#settings [data-field="'+key+'"]')
+const field=key=>decision(page,key)
 const stored=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('incastro.progetto.v1')))
-const edit=async()=>{
-  if(!await $('#workspace[data-tool=build]').count())await click('#tools [data-tool=build]')
-  await tick()
-}
 const selectEdges=async keys=>{
-  await edit()
-  await click('#settings [data-act=editEdges]')
-  await click('[data-none]')
-  for(const key of keys)await click('#edgeForm [value="'+key+'"]')
+  await reach(page,'coste')
+  for(const key of (await stored()).mitres||[])if(!keys.includes(key))await field('mitre.'+key).uncheck()
+  for(const key of keys)await field('mitre.'+key).check()
   await snap('coste')
-  await click('#edgeForm [type=submit]')
   assert.deepEqual((await stored()).mitres.sort(),keys.sort())
 }
 try{
@@ -63,7 +57,7 @@ try{
   await choose('volume')
   await snap('volumi')
   await pickModel(page,'vol-2','volume')
-  await edit()
+  await reach(page,'volume')
   assert.equal((await stored()).volume.faces,5)
   await field('volume.lid').check()
   assert.equal((await stored()).volume.faces,6)
@@ -75,14 +69,16 @@ try{
   await choose('table')
   await snap('tavoli')
   await pickModel(page,'table-elle','table')
-  await edit()
+  await reach(page,'tabletop')
   await field('table.top').selectOption('solid')
   await field('table.wood').selectOption('noce')
+  await reach(page,'table')
   await field('table.legs').selectOption('scatola')
+  await reach(page,'tabletop')
   await field('table.fixing').selectOption('otto')
   await selectEdges(['G1.1:G1.3','P:fronte','P:dx'])
   await snap('tavolo')
-  await click('#settings [data-act=tableShop]')
+  await tab('shop')
   for(const kind of ['frameFix','topFix','plankJoin','tableFoot']){
     await $('#shKind').selectOption(kind)
     assert.ok(await $('#shList [aria-pressed]').count(),kind)
@@ -106,6 +102,7 @@ try{
   }
   await dialogs('table')
   await page.reload()
+  await workbench(page)
   await page.waitForSelector('html[data-ready=true]')
   assert.equal((await stored()).table.wood,'noce')
   assert.equal((await stored()).table.fixing,'otto')
@@ -116,10 +113,10 @@ try{
   await fileTools(page)
   await click('#dialog [data-act=toKitchen]')
   await page.waitForSelector('#app[data-tab=kitchen]')
-  await click('#settings [data-act=kEditEdges]')
-  await click('#edgeForm [value="C1:F1"]')
-  await click('#edgeForm [type=submit]')
-  assert.match(await $('#settings [data-act=kEditEdges]').textContent(),/1 di/)
+  if(!await $('#percorso').isVisible())await click('#work [data-act=kModel]')
+  await reach(page,'coste')
+  await field('mitre.C1:F1').check()
+  assert.match(await $('#percorso [data-fold=coste] small').textContent(),/1 giunzione/)
   await tab('optimize')
   await click('#file')
   await fileTools(page)

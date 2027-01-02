@@ -89,7 +89,7 @@ Nella **Pianta** il fronte è in basso. Le quote al centro partono da sinistra e
 
 ## Ante e cassetti sul prospetto
 
-Nella **Madia con frontale alto** procedi fino a **Frontali e ferramenta**. Scegli il vano e le aperture da attrezzare. Con **Prospetto** seleziona le caselle sul disegno, con **3D** controlla la profondità e l’apertura. Dal modello trovi la stessa scelta in **Ripiani e frontali → Ante per ripiano e frontali alti**.
+Nella **Madia con frontale alto** apri **Frontali → Frontale per spazio**. Scegli il vano e le aperture da attrezzare. Con **Prospetto** seleziona le caselle sul disegno, con **3D** controlla la profondità e l’apertura. Dal modello trovi la stessa scelta in **Ripiani e frontali → Ante per ripiano e frontali alti**.
 
 Le quote in **Tipo di frontali** sono comuni al mobile. Se lo spessore delle ante è vuoto, segue la scocca. Per le ante scorrevoli scegli **Listelli applicati**, **Binari incassati** o **Piste nel legno**. Le ultime due soluzioni aggiungono le sedi nel cielo e nel fondo. Verifica larghezza, profondità, giochi, fermo e corsa sul sistema scelto.
 
@@ -109,7 +109,7 @@ I numeri partono da 1 in basso e valgono per la singola pila. **Dal cassetto** i
 
 Nell’esempio il frontale **CF2.1**, alto **716,5 mm**, è fissato solo alla prima cassa. Nasconde i cassetti 2 e 3, in azzurro nel secondo disegno. I loro controfrontali **CI2.2** e **CI2.3** rimangono nella distinta. Il quarto frontale **CF2.4** misura **237,5 mm** in altezza. Le cerniere dei vani laterali sono sui fianchi esterni. L’angolo di 90° serve per la simulazione.
 
-Per provare la sequenza apri **Modello → Ripiani e frontali → Prova l’apertura** e scegli il primo cassetto, poi un interno. Nella composizione usa il selettore sotto la vista 3D. Nel percorso apri **Aperture** per verificare gli ingombri. Se parti da chiuso, la prima metà del cursore estrae il portante e la seconda estrae l’interno selezionato. La chiusura avviene in ordine inverso. Il comando collettivo apre i frontali esterni.
+Per provare la sequenza apri **Frontali → Frontale per spazio → Prova l’apertura** e scegli il primo cassetto, poi un interno. Nella composizione usa il selettore sotto la vista 3D. Nel percorso apri **Aperture** per verificare gli ingombri. Se parti da chiuso, la prima metà del cursore estrae il portante e la seconda estrae l’interno selezionato. La chiusura avviene in ordine inverso. Il comando collettivo apre i frontali esterni.
 
 Il gioco anteriore degli interni riprende la fuga dei frontali, **2 mm nell’esempio**. A filo usa la fuga tra i frontali interni, se specificata. La profondità automatica delle casse della pila tiene conto del gioco. Controlla lo spazio di presa, la corsa utile e il fissaggio del frontale alto sulla cassa inferiore con i componenti reali. Le quote del fissaggio e gli eventuali rinforzi dipendono dalla ferramenta scelta.
 

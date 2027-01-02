@@ -321,7 +321,8 @@ export function directEditor(host,viewer,api){
     // Leggi le dimensioni insieme. Durante un gesto la scheda rimane
     // dov'è se entra ancora nella vista, anche quando compare un avviso.
     const pw=panel.offsetWidth,ph=panel.offsetHeight,min=chip.offsetWidth/2+6
-    const edgeX=w-(wide?pw+15:0),edgeY=h-(pocket?ph+12:0)
+    // In orizzontale la barra del pezzo occupa il bordo inferiore.
+    const edgeX=w-(wide?pw+15:0),edgeY=h-(pocket?ph+12:wide?55:0)
     const x0=bound(anchor[0],wide?96:24,edgeX-24),ay=bound(anchor[1],pocket?130:wide?72:24,edgeY-24)
     // Tieni separati il trascinamento dello spessore e lo scatto dell'anta.
     let ax=x0
@@ -329,7 +330,7 @@ export function directEditor(host,viewer,api){
       const offset=frame.point(span.end,span.id)[0]<pin[0]?-48:48
       ax=[pin[0]+offset,pin[0]-offset].find(x=>x>=(wide?96:24)&&x<=edgeX-24)??x0
     }
-    const cx=bound(label[0]+ax-x0,wide?74+min:min,edgeX-min)
+    let cx=bound(label[0]+ax-x0,wide?74+min:min,edgeX-min)
     let cy=bound(label[1],pocket?126:wide?66:20,edgeY-20)
     if(pin&&Math.abs(cx-pin[0])<min+19&&Math.abs(cy-pin[1])<38){
       const above=pin[1]-45
@@ -339,8 +340,14 @@ export function directEditor(host,viewer,api){
       guides.insertAdjacentHTML('beforeend','<path class="dq-extension" d="M'+anchor.join(' ')+'L'+ax+' '+ay+'"/>')
     }
     if(pocket||wide){
-      if(Math.abs(cx-ax)<min+19&&Math.abs(cy-ay)<36)
-        cy=ay-46>(pocket?125:65)?ay-46:ay+46
+      if(Math.abs(cx-ax)<min+19&&Math.abs(cy-ay)<36){
+        // Sui telefoni bassi può mancare una seconda riga fra viste e
+        // selezione. Affianca la quota alla freccia senza coprire la scheda.
+        const above=ay-46,below=ay+46,space=min+20
+        if(above>(pocket?125:65))cy=above
+        else if(below<=edgeY-16)cy=below
+        else cx=ax+space<=edgeX-min?ax+space:Math.max(min,ax-space)
+      }
       center(panel,pocket?8:w-pw-8,pocket?h-ph-7:51)
     }else{
       const px=parseFloat(panel.style.left),py=parseFloat(panel.style.top)
@@ -409,9 +416,11 @@ export function directEditor(host,viewer,api){
     // libere le azioni del pezzo. Toccare la quota apre la scheda completa.
     panel.hidden=host.id==='host'&&frame.width<=820&&!dirty&&!drag&&
       !!host.closest('#workspace[data-tool=parts]')
-    const small=host.id==='host'&&host.closest('#workspace:not([data-tool])')
-    const compact=small&&frame.width<520&&frame.height<620?'portrait':
-      small&&frame.width>=520&&frame.height<365?'landscape':''
+    // Interni e Frontali mantengono data-tool per la scelta del vano anche
+    // con il percorso aperto. La scheda si adatta allo spazio del modello.
+    const small=host.id==='host'&&host.closest('#workspace[data-percorso],#workspace:not([data-tool])')
+    const compact=small&&frame.width>=430&&frame.height<365?'landscape':
+      small&&frame.width<520&&frame.height<620?'portrait':''
     if(layer.dataset.compact!==compact)layer.dataset.compact=compact
     const unit=draft?.unit||context.unit,span=dimensionSpan(unit,frame.model,current)
     if(!span){guides.innerHTML='';arrow.hidden=chip.hidden=true;return}

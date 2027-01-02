@@ -22,29 +22,15 @@ const widths=q=>design(q).parts.filter(o=>o.role==='door').map(o=>o.size[0])
 try{
   await launch()
   await load(q)
-  const owners=new Map()
-  async function checkPanel(key){
-    const fields=await loc('#settings [data-field]').evaluateAll(list=>list.map(o=>o.dataset.field))
-    for(const field of fields){
-      assert.ok(!owners.has(field),field+' duplicato tra '+owners.get(field)+' e '+key)
-      owners.set(field,key)
-    }
+  for(const [section,key] of [['sizes','w'],['carichi','load.kg'],['material','grain'],['case','topFit'],['bays','bays']]){
+    await tool(section)
+    assert.equal(await loc('#pu-'+section+' [data-decision="'+key+'"]').count(),1,key)
   }
-  for(const name of ['sizes','material','build','bays']){
-    if(!await loc('#workspace[data-tool='+name+']').count())await tool(name)
-    await checkPanel(name)
-  }
-  for(const name of ['plinth','cut','joint','groove','analysis','assist']){
-    await loc('header [data-tab='+name+']').first().evaluate(button=>button.click())
-    await tick()
-    await checkPanel(name)
-  }
-  assert.equal(owners.get('load.kg'),'analysis')
-  assert.equal(owners.get('grain'),'material')
-  assert.equal(owners.get('topFit'),'build')
-  assert.equal(owners.get('stock.tsc'),'cut')
+  await click('[aria-controls=shopMenu]')
+  await click('#shopMenu [data-tab=cut]')
+  assert.equal(await loc('#settings [data-field="stock.tsc"]').count(),1)
   await click('nav [data-tab=model]')
-  await tool('shelves')
+  await tool('hardware')
   const original=await project()
   await act('meeting')
   assert.match(await loc('.meet-view').innerText(),/22 → 2 mm/)
@@ -79,24 +65,25 @@ try{
   await esc()
   await click('nav [data-tab=model]')
   await find('maniglie')
+  await act('handles')
   await loc('#ixHandles').waitFor()
   await loc('#ixHandles [name=base]').selectOption('knob')
   await click('#ixHandles [type=submit]')
   assert.equal((await project()).handle,'knob')
   await find('spessore ante')
-  await loc('#hardware').waitFor()
-  assert.equal(await loc('#hardware [name=handle]').count(),0)
-  assert.ok(await loc('#hardware [name=frontT]').isVisible())
-  await esc()
+  assert.ok(await loc('#pu-faces [data-decision=frontT]').isVisible())
+  assert.equal(await loc('#pu-faces [data-decision=grip]').count(),0)
 
   const attached=structuredClone(file)
   attached.name='Separatore con ripiani'
   attached.modules[0].q.details=[{id:'sideShelves',target:'V1.1',length:420,thick:18,depth:280,edge:'right',start:280,step:298,count:2,setback:60}]
   await load(attached)
+  await tool('fronte')
   await act('kMeeting')
   await f('mount').selectOption('inside')
   await click(apply)
   const supporting=await kitchen()
+  await tool('separatori')
   await act('kInsideRemove')
   await loc('.cm-layer:visible [data-cm=apply]').waitFor()
   assert.match(await loc('.cm-layer:visible').innerText(),/ripiani laterali/i)
@@ -107,6 +94,7 @@ try{
   assert.deepEqual((await kitchen()).modules,supporting.modules)
   await load(file)
   const before=await kitchen()
+  await tool('fronte')
   await act('kMeeting')
   await f('mount').selectOption('inside')
   await click(apply)
@@ -114,6 +102,7 @@ try{
   assert.equal(converted.bays.length,1)
   assert.deepEqual(widths(converted),[479,479])
   assert.equal(converted.bays[0].partitions[0].space,0)
+  await tool('separatori')
   await act('kInsideRemove')
   assert.ok(!(await kitchen()).modules[0].q.bays[0].partitions)
   await act('kInsideAdd')

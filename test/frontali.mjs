@@ -1,4 +1,4 @@
-import {workbench,pickModel,command,decision,reach,confirmProject} from './avvio-ui.mjs'
+import {workbench,pickModel,decision,reach} from './avvio-ui.mjs'
 import {chromium} from 'playwright'
 import {pathToFileURL} from 'node:url'
 import {resolve,dirname} from 'node:path'
@@ -26,27 +26,19 @@ const capture=async name=>{
   await page.screenshot({path:resolve(dirname(file),'percorso-'+name+'.png')})
 }
 async function fits(){
-  if(await $('#projectPath').isVisible()){
-    const result=await $('#projectPath').evaluate(d=>[d.clientWidth===innerWidth,d.clientHeight===innerHeight,d.scrollWidth-d.clientWidth,d.querySelector('.flowMain').scrollWidth-d.querySelector('.flowMain').clientWidth,document.querySelectorAll('dialog[open]').length]);assert.deepEqual(result,[true,true,0,0,1]);return
+  assert.ok(await $('#host canvas').isVisible())
+  for(const s of ['#percorso','.puBody','#pu-hardware','#fittingChoice']){
+    assert.ok(await $(s).evaluate(d=>d.scrollWidth<=d.clientWidth+2),s)
   }
-  const info=await $('#dialog').evaluate(d=>{
-    const b=d.getBoundingClientRect(),body=d.querySelector('.modalbody')
-    return {view:[innerWidth,innerHeight],w:b.width,h:b.height,x:body.scrollWidth-body.clientWidth,y:body.scrollHeight-body.clientHeight}
-  })
-  assert.ok(info.w>info.h&&info.w<info.view[0]&&info.h<info.view[1]&&info.x<3&&info.y<3,JSON.stringify(info))
 }
-const start=async()=>{
-  if(!await $('#projectPath').isVisible())await click('#projectName')
-  await reach(page,'hardware')
-}
-const exit=async()=>{if(await $('#projectPath').isVisible())await command(page,'cancel').click()}
-const close=()=>$('#dialog[open]').waitFor({state:'detached'})
+const start=()=>reach(page,'hardware')
+const exit=()=>reach(page,'sizes')
 const apply=async()=>{
   assert.equal(await $('#fittingChoice [type=submit]').isDisabled(),false,await check())
   assert.equal(await $('#dialog[open]').count(),0)
-  await confirmProject(page)
+  await click('#fittingChoice [type=submit]')
 }
-const cancel=async()=>{await page.keyboard.press('Escape');await close()}
+const cancel=exit
 const ranges=async()=>frontZones((await project()).bays[0]).map(z=>[z.first,z.last,z.doors||0])
 try{
   await page.goto(pathToFileURL(file).href)
@@ -54,7 +46,6 @@ try{
   await workbench(page)
   await page.evaluate(()=>document.fonts.ready)
   const before=await project()
-  await click('#projectName')
   await start()
   assert.equal(await choice('opening').count(),3)
   assert.equal(await $('.openingRows input:checked').count(),0)
@@ -93,6 +84,8 @@ try{
   assert.deepEqual(await project(),before)
   await click('#redo')
   await start()
+  assert.ok(await pick(0).isChecked())
+  await pick(1).check()
   assert.deepEqual(await $('.openingRows input:checked').evaluateAll(a=>a.map(el=>el.value)),['1','0'])
   await plan('layout','separate')
   await apply()
@@ -104,7 +97,6 @@ try{
   unit.handle='bar'
   await $('#input').setInputFiles({name:'Cassetti.incastro.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(unit))})
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('incastro.progetto.v1')).name==='Quattro cassetti')
-  await click('#projectName')
   await start()
   await choice('count').selectOption('1')
   await plan('cover','joined')
@@ -148,20 +140,11 @@ try{
   assert.equal(await $('[data-cover-end]').count(),0)
   await cancel()
   await exit()
-  await click('#tools [data-tool=shelves]')
-  await click('#bayDock [data-act=groupFronts]')
+  await start()
   await fits()
   assert.equal(await $('[data-cover-end]').inputValue(),'3')
-  await cancel()
-  await click('#hardwareTools')
-  await click('#hw-groups')
-  assert.equal(await $('[data-cover-end]').inputValue(),'3')
-  await cancel()
   assert.deepEqual(readProject(await project()),q)
-  assert.ok(await $('#hwDrawerMotion').evaluate(el=>{
-    const r=el.getBoundingClientRect(),visible=el.closest('#side').getBoundingClientRect()
-    return r.top>=visible.top&&r.bottom<=visible.bottom
-  }),'Il selettore dei cassetti interni deve essere visibile senza scorrere')
+  assert.ok(await $('#hwDrawerMotion').isVisible())
   const move=async id=>{
     await $('#hwDrawerMotion').selectOption(id)
     await page.waitForFunction(()=>document.querySelector('#hwSlide').value==='100')
@@ -173,14 +156,14 @@ try{
   await move('CI1.2')
   await capture('apertura-interna')
   await move('CI1.3')
+  if(!await $('#stage [data-act=aperture]').isVisible())await click('#moreViews')
   await click('#stage [data-act=aperture]')
   await page.waitForFunction(()=>document.querySelector('#hwSlide').value==='0')
   assert.deepEqual(readProject(await project()),q)
   console.log('Frontale alto parziale e due gruppi, ripresa, modello 3D e aperture individuali verificati')
   await pickModel(page,'front')
-  await click('#tools [data-tool=bays]')
-  await click('.widthList [data-index="1"]')
   await start()
+  await decision(page,'pickBay').selectOption('1')
   assert.equal(await decision(page,'pickBay').inputValue(),'1')
   await capture('madia-frontali')
   await start()
@@ -189,16 +172,16 @@ try{
   await capture('madia-scelta')
   await cancel()
   await exit()
-  if(!await $('#hardwareTools').isVisible())await click('#tools [data-tool=shelves]')
-  if(!await $('#hwDrawerMotion').isVisible())await click('#hardwareTools')
+  await start()
+  await decision(page,'pickBay').selectOption('1')
   assert.equal(await $('#hwDrawerMotion option').count(),5)
   await move('CF2.1')
   await capture('madia-primo')
   await move('CI2.2')
   await capture('madia-secondo')
+  if(!await $('#stage [data-act=aperture]').isVisible())await click('#moreViews')
   await click('#stage [data-act=aperture]')
   await page.waitForFunction(()=>document.querySelector('#hwSlide').value==='0')
-  await click('#projectName')
   await start()
   await decision(page,'pickBay').selectOption('2')
   assert.ok(await $('[data-all-spaces]').isChecked())
@@ -213,9 +196,8 @@ try{
   await $('#kDrawerMotion').selectOption('M02-CI1.2')
   await page.waitForFunction(()=>document.querySelector('#kTravel').value==='100')
   assert.equal(await $('#kDrawerMotion').inputValue(),'M02-CI1.2')
-  await click('#projectName')
-  assert.equal(await decision(page,'pickModule').inputValue(),'1')
   await start()
+  assert.equal(await decision(page,'pickModule').inputValue(),'1')
   assert.equal(await $('[data-cover-end]').inputValue(),'3')
   await $('[data-cover-start]').selectOption('2')
   await apply()

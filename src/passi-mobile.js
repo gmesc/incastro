@@ -45,7 +45,7 @@ function concept(q){
     note('Cambiando schema restano misure, schiena e numero di vani. Frontali, quote dei ripiani e larghezze ripartono da zero. Annulla ripristina tutto.')
 }
 export function loadEditor(q,combined=false){
-  return grid(number('load.kg','Carico per ripiano',q.load.kg,'kg')+
+  return grid(number('load.kg','Carico utile per ripiano',q.load.kg,'kg')+
     select('load.mode','Distribuzione',q.load.mode,[['uniform','Uniforme'],['center','Al centro']])+
     number('load.limit','Flessione massima ammessa',q.load.limit)+
     (combined?number('load.rho','Densità',q.load.rho,'kg/m³')+number('load.E','Modulo elastico',q.load.E,'MPa'):''))+(combined?'':note('Densità e modulo elastico stanno in Verifiche › Analisi dei ripiani.'))

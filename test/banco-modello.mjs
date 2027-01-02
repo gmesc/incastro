@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import {pathToFileURL} from 'node:url'
 import {chromium} from 'playwright'
-import {workbench} from './avvio-ui.mjs'
+import {workbench,reach,findItem} from './avvio-ui.mjs'
 
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--disable-background-networking','--disable-sync','--enable-unsafe-swiftshader']})
 const desktop={width:1360,height:840}
@@ -35,9 +35,9 @@ async function load(file){
   await page.waitForFunction(([k,name])=>JSON.parse(localStorage.getItem('incastro.'+k+'.v1'))?.name===name,[key,file.name])
   await tick()
 }
-const field=key=>loc('#settings [data-field="'+key+'"]')
-const tool=k=>click('#tools [data-tool='+k+']')
-const part=id=>click('#settings [data-act=insidePick][data-id="'+id+'"]')
+const field=key=>loc('#percorso:visible [data-decision="'+key+'"],#side:visible #settings [data-field="'+key+'"]').first()
+const tool=k=>reach(page,k)
+const part=id=>findItem(page,id)
 const quote=()=>loc('.direct-quote:visible [data-direct-value]:visible')
 const value=async n=>{await quote().fill(String(n));await tick()}
 const enter=async n=>{if(n!==undefined)await value(n);await quote().press('Enter');await tick()}

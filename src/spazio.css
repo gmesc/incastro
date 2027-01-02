@@ -91,6 +91,9 @@ footer>.iconButton{margin-left:0!important}
 @media(max-width:560px){
   #stage #retry3D{top:58px;right:9px;height:34px}
   #stage #retry3D button{font-size:12px}
+  /* La barra del pezzo occupa la seconda riga. In modalità compatibile
+     il pulsante può affiancare le viste al posto delle opzioni WebGL. */
+  #workspace[data-percorso] #stage:has(#selected:not(:empty)) #retry3D{top:10px}
 }
 #stage #zoom{bottom:var(--edge);right:var(--edge)}
 #stage #scale{font-size:13px;min-width:46px;padding:0}
@@ -401,7 +404,7 @@ body:has(#app[data-tab=model]) #toast{bottom:124px;pointer-events:none}
   #stage #zoom{bottom:80px;right:var(--edge)}
   #stage #zoom [data-act=resetView]{display:flex}
   #stage #selected:not(:empty){bottom:81px}
-  #workspace[data-tool] #stage :is(#zoom,#selected,#axes){visibility:hidden}
+  #workspace[data-tool]:not([data-percorso]) #stage :is(#zoom,#selected,#axes){visibility:hidden}
   #stage #axes{bottom:75px}
   body:has(#app[data-tab=model] [data-tool]) #toast{bottom:auto;top:calc(var(--bar) + 60px);font-size:13px}
 }

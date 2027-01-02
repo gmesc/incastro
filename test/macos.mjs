@@ -9,7 +9,7 @@ import assert from 'node:assert/strict'
 const temp=await mkdtemp(join(tmpdir(),'incastro-mac-'))
 const q={...newProject(4),w:620,h:310,t:18,method:'none',topFit:'cover',bottomFit:'cover'}
 q.bays[0].n=0
-const shelves={format:'incastro-cucina',version:2,sharedPanels:{fullTop:true},name:'Prova · libreria',level:1440,
+const shelves={format:'incastro-cucina',version:2,fastening:'d8',sharedPanels:{fullTop:true},name:'Prova · libreria',level:1440,
   modules:[0,292].map(rise=>({type:'custom',q,space:0,rise}))}
 const original=JSON.stringify(shelves)
 const source=join(temp,'Libreria.cucina.incastro.json')

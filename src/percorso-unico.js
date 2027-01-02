@@ -1,3 +1,4 @@
+import {meetingButton} from './battuta-ui.js'
 import {frontDefaults} from './posa.js'
 import {finishFronts,editableFronts} from './frontali-composizione.js'
 import {systems} from './sospensioni.js'
@@ -73,7 +74,7 @@ function supportStep({q,m,file,index,ctx,combined,adjust}){
   return '<div class="puChoices">'+Object.entries(supportNames).filter(([k])=>!q.builtin||!['hanging','wheels'].includes(k)).map(([k,n])=>choice('support',k,n,'',kind===k)).join('')+'</div>'+
     adjusted(adjust?.step==='appoggio'&&adjust)+
     (wheels(q)?row(act('wheelLibrary','Modello e posizione delle ruote','edit')):
-      q.base?grid(number('base','Altezza dell’appoggio',q.base)+(lockedHeight(file,ctx.units[index])?'':select('keepHeight','Mantieni fissa',!!q.keepHeight,[['true','Altezza totale'],['false','Altezza cassa']]))):'')+
+      q.base?grid(number('base',kind==='plinth'?'Altezza zoccolo':'Altezza dell’appoggio',q.base)+(lockedHeight(file,ctx.units[index])?'':select('keepHeight','Mantieni fissa',!!q.keepHeight,[['true','Altezza totale'],['false','Altezza cassa']]))):'')+
     kv([['Altezza totale',mm(q.h)],['Altezza cassa',mm(round(q.h-q.base))]])+
     (kind==='sides'?note('I fianchi sono più alti di '+mm(q.base)+' e arrivano a terra. Il fondo sta tra i fianchi, a '+mm(q.base)+' da terra. Traverse lunghe '+mm(length)+'.'):'')+
     (linked.length>1?note('Il coprizoccolo collega le basi: Zoccolo e Fianchi a terra valgono per '+linked.map(moduleCode).join(', ')+'.'):'')+
@@ -547,7 +548,14 @@ export function percorsoUnico(api){
     fields.innerHTML=renderDecision({...s,step:o.id})
     const block=fields.querySelector('#flowFittings')
     block.removeAttribute('id')
-    if(o.id==='hardware')many.mount(fields,block,s)
+    if(o.id==='hardware'){
+      if(!s.combined){
+        const {demo,range}=api.openingControls(s.bay)
+        const pair=meetingButton((k,t,i,style,attr)=>act(k,t,i,attr),q,s.m,s.bay)
+        block.insertAdjacentHTML('beforebegin',pair+demo+(demo?range:''))
+      }
+      many.mount(fields,block,s)
+    }
     chooseHardware(s.combined?insetContext(ctx,s.index):previewContext(file),s.index,s.bay,{articles:api.articles,openings,host:block,scope:o.id==='hardware'?many.form():undefined,
       modal:(name,html)=>{
         block.innerHTML=html

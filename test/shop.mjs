@@ -1,4 +1,4 @@
-import {workbench} from './avvio-ui.mjs'
+import {workbench,reach,enterDecision} from './avvio-ui.mjs'
 import {createRequire} from 'node:module'
 import {pathToFileURL} from 'node:url'
 import {join} from 'node:path'
@@ -89,12 +89,12 @@ try{
   await click('[data-apply]')
   await tab('model')
   await tick()
-  await click('#tools [data-tool=material]')
-  await click('[data-wood=mdf]')
-  await click('[data-act=mdfColor]')
-  await click('[data-tint="#d2a637"]')
-  await click('#shMdf .primary')
-  await esc()
+  await reach(page,'material')
+  await enterDecision(page,'mat','mdf')
+  await enterDecision(page,'t',19)
+  await reach(page,'colore')
+  await $('#pu-colore [data-paint=custom]').fill('#d2a637')
+  await click('#pu-colore [data-paint=sheet][data-value="#d2a637"]')
   p=await state()
   assert.equal(p.mdfTint,'#d2a637')
   assert.equal(p.finishes.F2.tint,'#2d5578')
@@ -275,6 +275,7 @@ try{
     await esc()
   }
   assert.deepEqual(await state(),before)
+  if(!await $('[data-act=fittings]').isVisible())await click('#moreViews')
   await click('[data-act=fittings]')
   await $('#mtPlace').selectOption({index:2})
   await click('.mt-bores button:visible')

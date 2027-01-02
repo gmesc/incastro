@@ -21,6 +21,8 @@ async function find(word,target='#ixOpener'){
   await press('Control+k')
   await loc('#findText').fill(word)
   await loc('#findText').press('Enter')
+  if(target==='#ixHandles')await click('#pu-handles [data-act=handles]')
+  if(target==='#ixOpener'&&!await loc(target).isVisible())await click('#pu-apertura [data-act=opening]')
   await loc(target).waitFor({state:'visible'})
   await tick()
 }
@@ -66,8 +68,8 @@ async function grip(){
   const saved=await project(),r=saved.recess
   assert.deepEqual([r.type,r.width,r.depth,r.edge,r.shift,r.finish],['pocket',width-.5,depth,edge,shift,'green'])
   assert.equal(design(saved).parts.find(o=>o.id==='A1.1').recess.under,6)
-  await tool('shelves')
-  await click('#settings [data-act=handles]');await click('#ixHandles [data-ix=profile]')
+  await tool('handles')
+  await click('#pu-handles [data-act=handles]');await click('#ixHandles [data-ix=profile]')
   await gf('depth').fill('1');await tick()
   assert.ok(await g('[type=submit]').isDisabled())
   await g('[data-ix=through]').click()
@@ -81,8 +83,8 @@ async function grip(){
 
 async function localGrip(){
   await startDoor('Presa locale')
-  await tool('shelves')
-  await click('#settings [data-act=handles]');await click('#ixHandles [data-ix=local]')
+  await tool('handles')
+  await click('#pu-handles [data-act=handles]');await click('#ixHandles [data-ix=local]')
   const d=k=>loc('#ixDetails [name='+k+']')
   await d('id').selectOption('hole')
   await d('diam').fill('42');await tick()
@@ -94,7 +96,7 @@ async function localGrip(){
   await click('#ixDetails [type=submit]');await tick()
   const saved=await project()
   assert.equal(saved.details[0].finish,'rust')
-  await tool('build')
+  await tool('accessori')
   await click('[data-act=details]:visible')
   await d('group').selectOption('2')
   await d('id').selectOption('opener')
@@ -108,8 +110,8 @@ async function localGrip(){
 async function door(){
   await startDoor('Anta singola')
   const original=await project()
-  await tool('shelves')
-  await click('#settings [data-act=opening]')
+  await tool('apertura')
+  await click('#pu-apertura [data-act=opening]')
   assert.equal(await input('product').inputValue(),'blum956')
   assert.match(await op('[data-op-caption]').innerText(),/F2 · Foro in costa/)
   assert.match(await op('[data-op-cut]').innerText(),/50 mm/)
@@ -200,7 +202,7 @@ async function shop(){
   assert.deepEqual(saved.details.map(v=>v.target),['A1.1','A1.2'])
   assert.ok(design(saved).openers.every(v=>v.kind==='template'))
   await click('nav [data-tab=model]')
-  await click('#manageComponents:visible')
+  await click('[data-act=modelComponents]:visible')
   await loc('.cm-layer:visible input').first().fill('UTRUSTA')
   await click('.cm-layer:visible [data-component="detail:0"]')
   await click('.cm-layer:visible [data-cm=opening]')
@@ -264,10 +266,11 @@ async function pairedButtons(){
     for(const [width,height] of [[320,568],[844,390],[390,844]]){
       await page.setViewportSize({width,height});await tick()
       for(const node of [btn,loc(point)]){
-        assert.ok(await node.evaluate(o=>{
-          const r=o.getBoundingClientRect()
-          return r.width>=38&&r.height>=38&&o.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
-        }),id+' a '+width+' px')
+        const info=await node.evaluate(o=>{
+          const {x,y,width,height}=o.getBoundingClientRect(),at=document.elementFromPoint(x+width/2,y+height/2)
+          return {x,y,width,height,name:o.className,covered:!o.contains(at),at:at?.outerHTML.slice(0,125)}
+        })
+        assert.ok(info.width>=38&&info.height>=38&&!info.covered,id+' a '+width+' px · '+JSON.stringify(info))
       }
     }
     await page.touchscreen.tap(...await center(point));await page.waitForTimeout(740)

@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict'
+import {phases} from '../src/percorso-unico.js'
 
 export async function workbench(page){
   await page.waitForSelector('html[data-ready=true]',{state:'attached'})
@@ -40,28 +40,30 @@ export async function resumeKitchen(page){
   await page.locator('#dialog [data-act=toKitchen]').click()
   await page.locator('#app[data-tab=kitchen]').waitFor()
 }
-export const decision=(page,key)=>page.locator('#projectPath [data-decision="'+key+'"]')
-export const command=(page,key)=>page.locator('#projectPath [data-do="'+key+'"]')
-export const currentStep=page=>page.locator('#projectPath').getAttribute('data-step')
-export async function reach(page,goal,back=false){
-  for(let i=0;i<30;i++){
-    const now=await currentStep(page)
-    if(now===goal)return
-    if(!now||!back&&now==='summary')throw Error('Passaggio '+goal+' non trovato, arrivo '+now)
-    const btn=command(page,back?'prev':'next')
-    assert.ok(await btn.isEnabled(),now+' · '+await page.locator('#flowFeedback').textContent())
-    await btn.click()
-  }
-  throw Error('Passaggio '+goal+' non raggiunto.')
+const paths=new Map(phases.flatMap(p=>p.steps.map(s=>[s.id,p.id])))
+export const decision=(page,key)=>page.locator('#percorso [data-decision="'+key+'"]:visible').first()
+export const command=(page,key,value)=>page.locator('#percorso [data-do="'+key+'"]'+(value==null?'':'[data-value="'+value+'"]')+':visible').first()
+export const currentStep=page=>page.locator('#percorso [aria-current=step]').getAttribute('data-phase')
+export async function reach(page,goal){
+  if(!paths.has(goal))throw Error('Sezione sconosciuta '+goal)
+  await openStep(page,paths.get(goal),goal)
 }
 export async function confirmProject(page){
-  await reach(page,'summary')
   const wait=page.waitForEvent('download')
-  await command(page,'next').click()
-  await page.locator('#projectPath').waitFor({state:'hidden'})
+  await page.locator('header [data-act=save]').click()
   return await wait
 }
 export async function enterDecision(page,key,n){
+  const nested=page.locator('#percorso details:not([open])').filter({has:page.locator('[data-decision="'+key+'"]')})
+  while(await nested.count())await nested.first().locator('summary').first().click()
   const f=decision(page,key)
+  const kind=await f.evaluate(el=>el.type)
+  if(kind==='checkbox')return f.setChecked(!!n)
+  if(kind==='select-one')return f.selectOption(String(n))
   await f.fill(String(n));await f.press('Enter')
+}
+export async function findItem(page,text){
+  await page.locator('#findControl').click()
+  await page.locator('#findText').fill(text)
+  await page.locator('#findList [role=option]').first().click()
 }

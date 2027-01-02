@@ -79,6 +79,8 @@
 :is(#host,.k-view)[data-cm-dock] .cm-layer .cm-card{transform:none;right:auto;gap:6px;padding:10px;display:flex}
 :is(#host,.k-view)[data-cm-dock=below] .cm-layer .cm-card{top:calc(100% + 4px);bottom:auto;left:50%;transform:translateX(-50%);width:min(420px,calc(100% - 14px));max-height:calc(var(--cm-space) - 12px)}
 :is(#host,.k-view)[data-cm-dock=side] .cm-layer .cm-card{top:6px;bottom:auto;left:100%;width:calc(var(--cm-space) - 8px);max-height:calc(100% - 12px)}
+[data-cm-dock] .cm-card>header{flex-wrap:wrap}
+[data-cm-dock] .cm-card>header strong{min-width:0;overflow-wrap:anywhere}
 [data-cm-dock] .cm-card .cm-title{display:flex;align-items:baseline;gap:2px 6px;flex-wrap:wrap}
 [data-cm-dock] .cm-title b{font-size:14px}
 [data-cm-dock] .cm-card footer{bottom:-10px;padding-block:5px 10px;margin-bottom:-10px}

@@ -299,6 +299,14 @@ function showOpening(opts={}){
 function showDetails(wheels=false,handles=false){
   detailDialog({modal,close:()=>$('dialog').close()},p,q=>update(q),sel,{group:positionHandles,wheels,handles,opening:showOpening})
 }
+function openingControls(index){
+  const drawers=m.drawers.filter(d=>d.bay===index)
+  const itemsMenu=scene&&drawerMotion(drawers,chose(flags.movePart)?.drawer||flags.movePart)
+  const demo=itemsMenu?'<label class="hw-demo">Prova l’apertura'+itemsMenu+'</label>':''
+  const range=(hasFront(p)||m.parts.some(o=>o.travel))&&scene?'<div class="hw-row"><label class="hw-slide">'+(demo?'Corsa':'Apertura')+
+    '<input id="hwSlide" type="range" min="0" max="100" value="'+(flags.aperture||0)+'"><span>'+(flags.aperture||0)+'%</span></label></div>':''
+  return {demo,range}
+}
 function hardwareLinks(b){
   const items=hardwareWork(m).filter(h=>h.bay===bay&&!h.mount&&!['hanger','threaded'].includes(h.kind))
   const cuts=items.filter(h=>h.kind==='notch').length
@@ -310,11 +318,7 @@ function hardwareLinks(b){
     act('drawing',bore.support+' · foro in costa','ruler','link','data-id="'+bore.support+'" data-detail="'+
       chose(bore.support).operations.findIndex(v=>v.variant==='opener'&&v.target===bore.target)+'"')+
     (items.length?'':act('hardwareCSV','CSV fori','download','link'))+'</div>':''
-  const drawers=m.drawers.filter(d=>d.bay===bay)
-  const itemsMenu=scene&&drawerMotion(drawers,chose(flags.movePart)?.drawer||flags.movePart)
-  const demo=itemsMenu?'<label class="hw-demo">Prova l’apertura'+itemsMenu+'</label>':''
-  const range=(hasFront(p)||m.parts.some(o=>o.travel))&&scene?'<div class="hw-row"><label class="hw-slide">'+(demo?'Corsa':'Apertura')+
-    '<input id="hwSlide" type="range" min="0" max="100" value="'+(flags.aperture||0)+'"><span>'+(flags.aperture||0)+'%</span></label></div>':''
+  const {demo,range}=openingControls(bay)
   const handles=handlesButton(act,p)+(b?.doors?openerButton(p,act):'')
   return (demo?demo+range+handles+info:handles+info+range)+openerInfo
 }
@@ -1397,7 +1401,7 @@ function help(){
   '<p><b>Schiene per gruppi.</b> In Scocca › Schiena scegli Divisa per vani e spunta i vani sul prospetto dal fronte. Con DOMINO in basso, leggera in alto parti da una fila bassa a DOMINO e una schiena in scanalatura sopra. Per ogni gruppo scegli un pannello continuo sugli appoggi o uno per vano. Verifica il formato dei fogli e gli appoggi delle giunte. I vani senza gruppo restano aperti sul retro.</p>'+
   '<p><b>3. Distribuisci i frontali.</b> In Frontali › Frontale per spazio spunta le aperture anche sul prospetto. I ripiani si contano dal basso. Scegli ante separate o un’anta unica per ogni gruppo contiguo. Usa Mantieni e scegli altri spazi per completare il vano. Per più vani insieme scegli in Dove gli spazi uguali a questo, tutto il mobile, il modulo o la composizione, oppure spuntali sul prospetto o sul modello: un solo Applica e un solo Annulla, e gli spazi che non possono ricevere il frontale restano come sono, con il motivo. In Costruzione dei cassetti regola spessori, fondo e assemblaggio della cassa, e porta le stesse quote in tutti i vani con cassetti. In Interni › Ripiani porta gli stessi ripiani negli altri vani; in Separatori metti un separatore in ogni spazio libero.</p>'+
   '<p><b>Frontale alto.</b> Apri l’esempio Madia con frontale alto. Nel vano 2 il primo cassetto nasconde il secondo e il terzo, mentre il quarto resta indipendente. In Cassetti imposta il numero di casse e scegli il gruppo da coprire. In Prova l’apertura estrai il portante, poi scegli un interno. Controlla il gioco davanti ai cassetti interni e la corsa delle guide.</p>'+
-  '<p><b>Inverti apertura.</b> Seleziona l’anta singola e premi le due frecce nella bolla. Puoi anche premere il lato cerniere in Ripiani oppure sceglierlo in Frontali e posa. Guarda il mobile di fronte. Il tratto blu nell’anteprima indica il lato delle cerniere. Invertire un’anta continua la mantiene intera.</p>'+
+  '<p><b>Inverti apertura.</b> Seleziona l’anta singola e premi le due frecce nella bolla. Puoi anche scegliere il lato delle cerniere in Frontali › Frontale per spazio. Guarda il mobile di fronte. Il tratto blu nell’anteprima indica il lato delle cerniere. Invertire un’anta continua la mantiene intera.</p>'+
   '<p><b>Cerca nel progetto.</b> Premi la lente in alto o usa ⌘ K su Mac e Ctrl K su Windows. Scrivi un codice come R1.1, una parte come sponda o una misura come altezza zoccolo. Usa le frecce e Invio per aprire il risultato.</p>'+
   '<p><b>4. Regola le quote.</b> Premi la costa di un pannello. La freccia azzurra mostra la direzione e il numero indica la misura finita. Trascina e rilascia oppure scrivi la quota e premi Invio. Esc annulla la prova. Per controllare una profondità vista di fronte usa la sezione o ruota il mobile. Le dimensioni esterne comprendono ante, schiena e zoccolo. Aggiungi l’ingombro di maniglie e DOMINO sporgenti.</p>'+
   '<p><b>Componenti.</b> Anche nelle bozze da foto, seleziona un accessorio in 3D o scrivi “asta vano 1” nella ricerca. Con Interni vedi dietro le ante. Per togliere più pezzi dello stesso vano usa Seleziona altri interni. Prova rimozione mostra in rosso cosa togli. Confronta Prima e Dopo, poi scegli Rimuovi. Annulla ripristina anche staffe e lavorazioni.</p>'+
@@ -2111,7 +2115,7 @@ function pathFeedback(el,draft){
 }
 // Lo stesso percorso legge il mobile sul banco oppure la composizione aperta.
 // Entrambi scrivono nella propria cronologia, con un solo passaggio per conferma.
-percorso=percorsoUnico({root:$('percorso'),deck:$('workspace'),articles:()=>store.articles(),
+percorso=percorsoUnico({openingControls,root:$('percorso'),deck:$('workspace'),articles:()=>store.articles(),
   state:()=>{
     const ctx=projectContext()
     if(!inKitchen())return {file:p,index:0,combined:false,ctx,m,bay}
