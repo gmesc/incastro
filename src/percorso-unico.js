@@ -410,6 +410,9 @@ export function percorsoUnico(api){
       opened.add(first);touch(first)
     }
     visited.add(phase)
+    // Più spazi o più giunti in scelta valgono finché la loro sezione resta aperta: chiusa la sezione o cambiata fase si riparte da capo.
+    if(many.multi()&&!(phase==='frontali'&&opened.has('hardware')))many.reset()
+    if(!jointsOpen()&&(joints.ui.manual||joints.ui.picked.size))joints.reset()
     deck.dataset.fase=phase
     root.querySelectorAll('[data-phase]').forEach(b=>{
       const mine=s.problems.filter(o=>o.phase===b.dataset.phase),n=mine.length,mark=b.querySelector('em')
@@ -700,10 +703,11 @@ export function percorsoUnico(api){
       // Ripiani, cassa dei cassetti o separatori portati a più vani: un solo passaggio, con l'esito vano per vano.
       case 'shelvesMany':case 'boxesMany':case 'partsMany':{
         const id={boxesMany:'drawers',partsMany:'separatori'}[key]||'shelves',bay=Math.min(api.state().bay,q.bays.length-1)
-        const r=spread(key,q,id==='drawers'?boxBay(q,bay):bay,v)
+        const r=spread(key,q,id==='drawers'?boxBay(q,bay):bay,v,{code:source.modules?moduleCode(index):'',mode:source.modules&&modeOf()})
         // Se nessun vano li riceve non c'è nulla da confermare: resta il motivo, in testa alla sezione.
         if(!r.out.some(o=>o.state==='ok')&&r.out.some(o=>o.state==='skip'))throw Error(r.notes.join('. ')+'.')
-        if(!apply(id,r.q))return
+        // Tutti i vani erano già così: lo si dice, senza scrivere nulla e senza un passaggio di cronologia.
+        if(r.out.some(o=>o.state==='ok')&&!apply(id,r.q))return
         adjust={step:id,notes:r.notes}
         render()
         // Se il comando premuto è sparito con ciò che ha fatto, il fuoco resta sulla sua sezione.

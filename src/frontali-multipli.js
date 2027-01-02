@@ -8,6 +8,8 @@ import {design,readProject,innerDepth} from './mobile.js'
 import {readKitchen,assemble,moduleCode} from './cucina.js'
 import {projectUnit} from './decisioni.js'
 import {placeHardware} from './scelta-ferramenta.js'
+import {frontLinks,frontChanges} from './riferimenti-pezzi.js'
+import {checkNote} from './compatibilita.js'
 import {drawerLimit} from './scelta-spazi.js'
 import {selectionState} from './gruppi-frontali.js'
 import {finishFronts,editableFronts} from './frontali-composizione.js'
@@ -16,7 +18,7 @@ import {openingDepth} from './schiene-smart.js'
 import {spaceBounds,spaceName,zoneAt,doorHand} from './spazi.js'
 import {bayTitle} from './struttura.js'
 import {frontDefaults,projection} from './posa.js'
-import {round} from './misure.js'
+import {round,fmt} from './misure.js'
 
 export const spotKey=o=>o.unit+'.'+o.bay+'.'+o.space
 export const frontWords={open:'Aperto',single:'Anta singola',double:'Anta doppia',drawers:'Cassetti'}
@@ -45,11 +47,12 @@ export function spaceTargets(ctx){
 // La cassa di ogni modulo in prospetto, dal fondo al cielo: fa da sfondo alle caselle degli spazi.
 export const unitBoxes=ctx=>ctx.units.map(u=>({unit:u.index,id:u.id,rear:u.side==='rear',lock:lockReason(u.q),
   x:u.x,y:round(u.y+(u.q.base||0)),w:u.q.w,h:round(u.top-u.y-(u.q.base||0))}))
-// Stessa luce, stessa altezza e stessa profondità utile, al millimetro.
-const size=t=>[t.w,t.h,t.depth].map(Math.round).join(' × ')
+// Stessa luce, stessa altezza e stessa profondità utile dello spazio di partenza, al millimetro:
+// meno di mezzo millimetro di scarto, così il decimo di resto di una divisione non separa due spazi uguali.
+const alike=(a,b)=>['w','h','depth'].every(k=>Math.abs(a[k]-b[k])<.5)
 export function sameAs(targets,ref){
   const mine=targets.find(t=>!t.lock&&t.key===spotKey(ref))
-  return mine?targets.filter(t=>!t.lock&&size(t)===size(mine)):[]
+  return mine?targets.filter(t=>!t.lock&&alike(t,mine)):[]
 }
 // Gli spazi di una scelta: questo vano, gli uguali a questo, tutto il mobile
 // (o il modulo), tutta la composizione, quelli spuntati sul disegno.
@@ -128,6 +131,19 @@ function inherit(q,bay,donor,type,pose){
   return readProject(next)
 }
 const issuesOf=m=>[...(m.hardwareIssues||[]),...(m.recessIssues||[]),...(m.fitIssues||[])]
+// Ciò che ferma uno spazio: le forature sospese e, come in «Questo vano», i limiti che la ferramenta in gioco dichiara
+// (larghezza, portata, spessori, gioco, corsa). Un limite superato si riconosce dal vano e dal limite, non dalla misura,
+// che cambia con il numero di cassetti: quello che c'era già non è colpa di questa applicazione.
+const troubles=(m,type)=>[...issuesOf(m).map(text=>({key:text,text})),
+  ...(type?(m.compatibility||[]).filter(c=>c.state==='warn'&&c.type===type&&!c.placement).map(c=>({key:[c.bay,c.type,c.title,c.limit].join('|'),text:checkNote(c)})):[])]
+// Finiture, colori dati a mano e dettagli seguono i frontali rinumerati ed escono con quelli sostituiti,
+// come quando il frontale si cambia da un solo spazio: un colore rimasto senza pezzo non torna fuori più tardi.
+function relink(was,now,bay){
+  if(now===was||!frontChanges(was,now,bay).size)return now
+  const next=structuredClone(now)
+  frontLinks(was,next,bay)
+  return readProject(next)
+}
 // Un pannello in comune chiede casse uguali: i frontali nuovi partono a filo.
 function flush(q){
   const next=structuredClone(q)
@@ -180,19 +196,20 @@ export function applyFronts(file,targets,opts,env={}){
     }).filter(g=>g.spaces.length)
     const start=whole&&file.sharedPanels?flush(before):before
     // Gli avvisi già presenti non sono colpa di questa applicazione.
-    const known=new Set(issuesOf(ctx?.units?.[unit]?.q===before?ctx.units[unit].model:design(before)))
+    const known=new Set(troubles(ctx?.units?.[unit]?.q===before?ctx.units[unit].model:design(before),type).map(t=>t.key))
     const own=b=>drawers?!!b.drawers:!!b.doors
     function attempt(q,list,known){
       let next=q
       const placed=[]
       try{
         for(const g of list){
-          const b=next.bays[g.bay],given=donor&&!own(b)
+          const was=next,b=next.bays[g.bay],given=donor&&!own(b)
           // «Come ora»: una pila che c'è già resta com'è, con il suo numero di cassetti.
           const have=keep?g.spaces.filter(j=>zoneAt(b,j)?.count):[],fresh=g.spaces.filter(j=>!have.includes(j))
           if(fresh.length)next=placeHardware(next,g.bay,fresh,{...opts,count})
           if(have.length&&other)next=placeHardware(next,g.bay,have,{...opts,count,keepFronts:true})
           if(given&&fresh.length)next=inherit(next,g.bay,donor,type,opts.pose)
+          next=relink(was,next,g.bay)
           placed.push({bay:g.bay,spaces:fresh})
         }
       }catch(e){return {why:e.message}}
@@ -202,12 +219,22 @@ export function applyFronts(file,targets,opts,env={}){
           const max=drawerLimit(next,g.bay,space),asked=zoneAt(next.bays[g.bay],space)?.count||0
           return max<asked?[{bay:g.bay,space,max,asked}]:[]
         }))
+        if(tight.some(o=>!o.max)){
+          // Nemmeno un cassetto: se è la guida a non stare in profondità (lunghezza o arretramento) il motivo è quello del modello, non la luce.
+          let m={}
+          try{m=design(next)}catch{}
+          for(const o of tight){
+            const here=s=>s.bay===o.bay&&s.space===o.space,spot=o.max?null:m.hardwareSpots?.find(s=>s.reason==='guide'&&['r.length','r.setback'].includes(s.field)&&here(s))
+            if(spot)o.why='La guida da '+fmt(m.drawers.find(here)?.length??0)+' mm non sta in profondità. '+spot.msg
+          }
+        }
         if(tight.length)return {tight}
       }
-      const m=design(next),fresh=issuesOf(m).find(t=>!known.has(t))
-      return fresh?{why:fresh}:{q:next,known:new Set(issuesOf(m))}
+      const found=troubles(design(next),type),fresh=found.find(t=>!known.has(t.key))
+      return fresh?{why:fresh.text}:{q:next,known:new Set(found.map(t=>t.key))}
     }
-    const limitWhy=o=>o.max?'Entrano al massimo '+o.max+(o.max===1?' cassetto':' cassetti')+': '+(keep?'il vano di partenza ne ha ':'ne hai chiesti ')+o.asked+'.':'Luce insufficiente per la guida e i giochi del cassetto.'
+    const limitWhy=o=>o.max?(o.max===1?'Entra al massimo 1 cassetto':'Entrano al massimo '+o.max+' cassetti')+': '+(keep?'il vano di partenza ne ha ':'ne hai chiesti ')+o.asked+'.':
+      o.why||'Luce insufficiente per la guida e i giochi del cassetto.'
     function reason(q,bay,space,raw){
       if(!drawers||opts.keepFronts)return raw
       let max

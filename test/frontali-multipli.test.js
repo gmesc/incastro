@@ -11,6 +11,11 @@ import {changePartition} from '../src/interni.js'
 import {zoneAt} from '../src/spazi.js'
 import {articleWithProfile,profileTemplate} from '../src/inventario-ferramenta.js'
 import {spaceTargets,scopeTargets,sameAs,spotName,spotKey,manyState,donorOf,applyFronts,lockReason} from '../src/frontali-multipli.js'
+import {frontiMultipli} from '../src/frontali-multipli-ui.js'
+import {placeHardware} from '../src/scelta-ferramenta.js'
+import {checkNote} from '../src/compatibilita.js'
+import {arrangeModules} from '../src/percorso-composizione.js'
+import {withPaint,brush,wholePiece,colouredRows} from '../src/colore.js'
 import {backMap} from '../src/schiene-ui.js'
 import {spaceMap,mapCell,mapLevels} from '../src/mappa-spazi.js'
 import {bancone} from './retro-esempio.js'
@@ -37,6 +42,31 @@ function cucina(){
   k.modules.push(generateModule('oven',k.modules[0].q),{...copy(k.modules[0]),side:'rear',space:0})
   return readKitchen(k)
 }
+
+// Il percorso in piccolo: stato, cronologia a un passaggio per conferma, annulla; e quanto basta di pagina
+// perché il blocco «Dove» si disegni in node (ogni selettore è una scatola con il suo innerHTML).
+globalThis.document??={activeElement:null}
+function ospite(file,{index=0,bay=0,space=0}={}){
+  const h={file,index,bay,space,past:[],refits:0,ctx:null}
+  h.state=()=>({file:h.file,ctx:h.ctx?.src===h.file?h.ctx:(h.ctx={...previewContext(h.file),src:h.file}),index:h.index,combined:!!h.file.modules,bay:h.bay,space:h.space})
+  h.set=next=>{h.past.push(h.file);h.file=next}
+  const box=()=>({isConnected:true,innerHTML:'',hidden:false,contains:()=>false,querySelectorAll:()=>[],querySelector:()=>null,focus(){},scrollIntoView(){}})
+  const where=box(),parts={'.puScope':box(),'.puSpots':box()},outcome=box()
+  where.querySelector=k=>parts[k]||null
+  where.parentElement={querySelector:()=>outcome}
+  const fields={querySelector:k=>k===':scope>.puWhere'?where:k===':scope>.puOutcome'?outcome:null}
+  h.many=frontiMultipli({state:h.state,update:next=>{h.set(next.modules?readKitchen(next):validate(next));return true},undo:()=>{h.file=h.past.pop()},
+    pickSpot:(i,b,j)=>{h.index=i;h.bay=b;h.space=j},spots:()=>{},mode:()=>'shell',refit:()=>{h.refits++},render:()=>h.many.paint(fields,h.state())})
+  h.paint=()=>h.many.paint(fields,h.state())
+  const plain=html=>html.replace(/<svg[\s\S]*?<\/svg>/g,'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim()
+  h.head=()=>/<strong>([^<]*)<\/strong>/.exec(parts['.puSpots'].innerHTML)?.[1]||''
+  h.note=()=>parts['.puSpots'].innerHTML.includes('backMap')?'':plain(parts['.puSpots'].innerHTML)
+  h.scopes=()=>[...parts['.puScope'].innerHTML.matchAll(/data-value="(\w+)" aria-pressed="(true|false)"/g)].filter(m=>m[2]==='true').map(m=>m[1])
+  h.labels=()=>[...parts['.puSpots'].innerHTML.matchAll(/aria-checked="(true|false)" aria-label="([^"]*)"/g)].map(m=>(m[1]==='true'?'[x] ':'[ ] ')+m[2])
+  h.paint()
+  return h
+}
+const warns=q=>design(q).compatibility.filter(c=>c.state==='warn').map(checkNote)
 
 test('Bersagli · uno per spazio, in prospetto, con il nome che si legge nel pannello',()=>{
   const p=bancone(),{all}=ready(p)
@@ -128,7 +158,7 @@ test('«Come ora» · la ferramenta ereditata porta la sua posa; una pila che no
   assert.deepEqual(frontsOf(p.bays[0]),[3,3])
   const tight=apply(p,'unit',{front:'drawers',keepCount:true,inherit:true,ref:{unit:0,bay:0,space:0}})
   assert.ok(tight.skipped.length>0)
-  assert.ok(tight.skipped.some(o=>/^Entrano al massimo \d cassett[oi]: il vano di partenza ne ha 3\.$/.test(o.why)),tight.skipped.map(o=>o.why).join(' | '))
+  assert.ok(tight.skipped.some(o=>/^(Entra al massimo 1 cassetto|Entrano al massimo [2-8] cassetti): il vano di partenza ne ha 3\.$/.test(o.why)),tight.skipped.map(o=>o.why).join(' | '))
   assert.ok(tight.skipped.every(o=>!/ne hai chiesti/.test(o.why)))
   assert.deepEqual(tight.file.bays[0],p.bays[0])
 })
@@ -164,7 +194,7 @@ test('Più cassetti di quanti ne entrano · il motivo dice quanti ne entrano',()
   const r=apply(p,'bay',{front:'drawers',count:8},{unit:0,bay:1,space:0})
   assert.equal(r.done.length,0)
   assert.equal(r.skipped.length,2)
-  for(const o of r.skipped)assert.match(o.why,/^Entrano al massimo \d cassett[oi]: ne hai chiesti 8\.$/)
+  for(const o of r.skipped)assert.match(o.why,/^(Entra al massimo 1 cassetto|Entrano al massimo [2-8] cassetti): ne hai chiesti 8\.$/)
   assert.deepEqual(r.file,p)
 })
 
@@ -341,4 +371,194 @@ test('Prospetto a caselle · le schiene per gruppi lo usano senza cambiare una v
     '<button type="button" data-do="spot" data-value="0.1.0" role="checkbox" aria-checked="false" aria-label="Vano 2 · &quot;alto&quot;" title="Vano 2 · &quot;alto&quot;" style="left:50%;bottom:0%;width:25%;height:100%"></button>')
   assert.equal(spaceMap({kind:'spotMap',title:'1 di 2 spazi scelti',ratio:2,rows:1,columns:2,cells:'<i></i>',levels:mapLevels('Intera fila','<b></b>')}),
     '<div class="backMap spotMap"><div class="backMapHead"><strong>1 di 2 spazi scelti</strong></div><div class="backMapFrame"><div class="backMapGrid" style="--ratio:2;--rows:1;--columns:2"><i></i></div></div><div class="backLevel"><span>Intera fila</span><b></b></div></div>')
+})
+
+test('«Uguali a questo» · un decimo di resto a cavallo del mezzo millimetro non separa spazi uguali',()=>{
+  // Sei ripiani nel vano centrale: sette spazi alti 119,4 o 119,5 mm per il resto della divisione.
+  const p=validate(newProject())
+  decide(p,'shelves.1',6)
+  const {all}=ready(validate(p)),mine=all.filter(t=>t.bay===1).map(t=>t.key)
+  assert.deepEqual([...new Set(all.filter(t=>t.bay===1).map(t=>t.h))].sort(),[119.4,119.5])
+  assert.equal(mine.length,7)
+  for(const space of [0,1,6])assert.deepEqual(sameAs(all,{unit:0,bay:1,space}).map(t=>t.key),mine,'dallo spazio '+space)
+})
+
+test('Testi · concordanze al singolare nel motivo e nella testata del prospetto',()=>{
+  const p=validate(newProject())
+  decide(p,'shelves.1',4)
+  const r=apply(validate(p),'bay',{front:'drawers',count:3},{unit:0,bay:1,space:0})
+  assert.ok(r.skipped.some(o=>o.why==='Entra al massimo 1 cassetto: ne hai chiesti 3.'),r.skipped.map(o=>o.why).join(' | '))
+  assert.ok(r.skipped.every(o=>!/^Entrano al massimo 1 /.test(o.why)))
+  const h=ospite(bancone())
+  h.many.command('scope','unit')
+  assert.equal(h.head(),'Scelti 5 spazi su 5')
+  h.many.command('spotNone')
+  assert.equal(h.head(),'Nessuno spazio scelto')
+  h.many.command('spot','0.4.0')
+  assert.equal(h.head(),'Scelto 1 spazio su 5')
+  h.many.command('spot','0.0.0')
+  assert.equal(h.head(),'Scelti 2 spazi su 5')
+})
+
+test('Guida più lunga della profondità utile · il motivo nomina la guida e la profondità, non la luce',()=>{
+  // Bancone con la schiena interna rientrata: 389 mm di profondità utile in tutti gli spazi.
+  const p=bancone(),guide=length=>{
+    const t=profileTemplate('guide')
+    t.values['r.length']=String(length)
+    return articleWithProfile(null,{name:'Guida '+length,code:'G-'+length,price:20},t)
+  }
+  assert.deepEqual([...new Set(ready(p).all.map(t=>t.depth))],[389])
+  const long=apply(p,'unit',{front:'drawers',count:2,article:guide(450)})
+  assert.equal(long.done.length,0)
+  assert.deepEqual([...new Set(long.skipped.map(o=>o.why))],['La guida da 450 mm non sta in profondità. Guida e arretramento devono rientrare nella sponda da 379 mm.'])
+  assert.equal(long.file,p)
+  // Una guida che sta in profondità entra in tutti e cinque; uno spazio basso resta «luce insufficiente».
+  assert.equal(apply(p,'unit',{front:'drawers',count:2,article:guide(350)}).done.length,5)
+  const low=apply(fitta(),'bay',{front:'drawers',count:1,article:guide(250)},{unit:0,bay:1,space:0})
+  assert.deepEqual([...new Set(low.skipped.map(o=>o.why))],['Luce insufficiente per la guida e i giochi del cassetto.'])
+})
+
+test('Limiti dichiarati dall’articolo · larghezza, portata e anta troppo larga fermano lo spazio, come in «Questo vano»',()=>{
+  const article=(type,limits,name)=>{
+    const t=profileTemplate(type)
+    Object.assign(t.spec,limits)
+    return articleWithProfile(null,{name,price:20},t)
+  }
+  const narrow=article('guide',{maxWidth:400},'Guida per casse strette'),p=bancone()
+  assert.deepEqual(warns(p),[])
+  // «Questo vano» sul vano largo 553: è l'avviso con cui il modulo spegne Applica.
+  const one=placeHardware(p,0,[0],{front:'drawers',count:3,article:narrow})
+  assert.deepEqual(warns(one),['Vano 1 · Guide · Larghezza cassa 527,6 mm (max 400 mm).'])
+  const r=apply(p,'unit',{front:'drawers',count:3,article:narrow})
+  assert.deepEqual(r.done.map(spotKey),['0.2.0','0.3.0','0.4.0'])
+  assert.deepEqual(r.skipped.map(o=>[spotKey(o),o.why]),[
+    ['0.0.0','Vano 1 · Guide · Larghezza cassa 527,6 mm (max 400 mm).'],['0.1.0','Vano 2 · Guide · Larghezza cassa 527,6 mm (max 400 mm).']])
+  assert.deepEqual(warns(r.file),[])
+  assert.deepEqual(r.file.fittings.map(f=>f.target),['vano3','vano4','vano5'])
+  assert.deepEqual([r.file.bays[0],r.file.bays[1]],[p.bays[0],p.bays[1]])
+  // «Come ora»: la guida stretta sta solo nel vano stretto; i vani larghi non la ereditano, né la sua riga d'acquisto.
+  let q=copy(p)
+  for(const i of [0,1,3])delete q.bays[i].drawers
+  const ref={unit:0,bay:2,space:0}
+  q=apply(readProject(q),'bay',{front:'drawers',count:3,article:narrow},ref).file
+  const kept=apply(q,'unit',{front:'drawers',count:3,inherit:true,ref},ref)
+  assert.deepEqual(kept.done.map(spotKey),['0.2.0','0.3.0','0.4.0'])
+  assert.deepEqual(kept.skipped.map(o=>o.why),['Vano 1 · Guide · Larghezza cassa 527,6 mm (max 400 mm).','Vano 2 · Guide · Larghezza cassa 527,6 mm (max 400 mm).'])
+  assert.deepEqual(kept.file.fittings.map(f=>f.target).sort(),['vano3','vano4','vano5'])
+  assert.deepEqual(warns(kept.file),[])
+  // Portata: nessuno dei cinque cassetti sta sotto un chilo, niente viene scritto.
+  const weak=apply(p,'unit',{front:'drawers',count:3,article:article('guide',{maxKg:1},'Guida leggera')})
+  assert.equal(weak.done.length,0)
+  assert.ok(weak.skipped.every((o,i)=>new RegExp('^Vano '+(i+1)+' · Guide · Portata per coppia [\\d,]+ kg stimati \\(max 1 kg\\)\\.$').test(o.why)),weak.skipped.map(o=>o.why).join(' | '))
+  assert.equal(weak.file,p)
+  // Cerniere: un'anta più larga del limite.
+  const lib=validate(newProject())
+  const doors=apply(lib,'unit',{front:'single',layout:'joined',article:article('hinge',{maxWidth:300},'Cerniera per ante strette')})
+  assert.equal(doors.done.length,0)
+  assert.deepEqual([...new Set(doors.skipped.map(o=>o.why))],['Vano 1 · Cerniere · Larghezza anta 386,7 mm (max 300 mm).','Vano 2 · Cerniere · Larghezza anta 378,6 mm (max 300 mm).','Vano 3 · Cerniere · Larghezza anta 386,7 mm (max 300 mm).'])
+  assert.equal(doors.file,lib)
+  // Un limite già superato prima non è colpa di questa applicazione: il vano resta con il suo avviso, gli altri ricevono i cassetti.
+  const again=apply(one,'unit',{front:'drawers',count:2,inherit:true,ref:{unit:0,bay:1,space:0}},{unit:0,bay:1,space:0})
+  assert.equal(again.done.length,5)
+  assert.deepEqual(again.file.bays.map(b=>b.drawers.count),[2,2,2,2,2])
+  assert.deepEqual(warns(again.file),warns(one))
+})
+
+test('Frontali dipinti a mano e poi sostituiti · il colore esce con il frontale tolto e non torna con i cassetti',()=>{
+  let p=bancone()
+  const parts=new Set(design(p).parts.map(o=>o.id)),json=v=>JSON.parse(JSON.stringify(v))
+  p=readProject(json(withPaint(p,brush({},[...wholePiece('CF1.1'),...wholePiece('CF1.2'),...wholePiece('CF3.1'),{id:'F1',face:'lo'}],'#ac4239'),parts)))
+  const painted=q=>design(q).parts.filter(o=>o.paint).map(o=>o.id).sort(),listed=q=>colouredRows(q,design(q)).filter(o=>o.via==='hand').map(o=>o.id).sort()
+  assert.deepEqual(painted(p),['CF1.1','CF1.2','CF3.1','F1'])
+  // Da tre a due cassetti i frontali che restano tengono il loro colore.
+  const two=apply(p,'unit',{front:'drawers',count:2}).file
+  assert.deepEqual(Object.keys(two.paint).sort(),['CF1.1','CF1.2','CF3.1','F1'])
+  // Un'anta al posto della pila: nel file non resta il colore di un frontale che non c'è più, e l'elenco dei colorati dice tutto.
+  const doors=apply(p,'unit',{front:'single'}).file
+  assert.deepEqual(Object.keys(doors.paint),['F1'])
+  assert.deepEqual(listed(doors),['F1'])
+  assert.deepEqual(readProject(json(doors)),doors)
+  // Se tornano i cassetti nascono senza colore.
+  assert.deepEqual(painted(apply(doors,'unit',{front:'drawers',count:3}).file),['F1'])
+  assert.deepEqual(Object.keys(apply(p,'unit',{front:'open'}).file.paint),['F1'])
+})
+
+test('Posa · senza una posa scelta ogni vano tiene la sua; una posa scelta si legge nella casella prima di confermare',()=>{
+  // Vano 1 con due cassetti a filo per spazio, gli altri aperti; il vano in uso è il 2.
+  const p=placeHardware(validate(newProject()),0,[0,1,2],{front:'drawers',count:2,pose:'inset'})
+  const h=ospite(p,{bay:1})
+  h.many.command('scope','unit')
+  const form=h.many.form(),asked={front:'drawers',count:2,layout:'joined',keepFronts:false,inherit:true}
+  const kept=form.preview(asked)
+  assert.equal(kept.text,'Cassetti in 8 spazi.')
+  assert.deepEqual(kept.file.bays.map(b=>b.fronts?.drawer||'overlay'),['inset','overlay','overlay'])
+  assert.deepEqual(kept.file.bays[0],p.bays[0])
+  assert.deepEqual(h.labels().slice(0,4),['[x] Vano 1 · sotto il ripiano 1: 2 cassetti','[x] Vano 1 · tra i ripiani 1 e 2: 2 cassetti',
+    '[x] Vano 1 · sopra il ripiano 2: 2 cassetti','[x] Vano 2 · sotto il ripiano 1: aperto, diventa 2 cassetti'])
+  // Una posa scelta vale per tutti gli spazi: i frontali che la cambiano lo dicono, quelli nuovi la portano accanto al tipo.
+  const over=form.preview({...asked,pose:'overlay'})
+  assert.deepEqual(over.file.bays.map(b=>b.fronts?.drawer||'overlay'),['overlay','overlay','overlay'])
+  assert.equal(h.labels()[0],'[x] Vano 1 · sotto il ripiano 1: 2 cassetti, la posa diventa sovrapposta')
+  assert.equal(h.labels()[3],'[x] Vano 2 · sotto il ripiano 1: aperto, diventa 2 cassetti')
+  form.preview({...asked,pose:'inset'})
+  assert.equal(h.labels()[0],'[x] Vano 1 · sotto il ripiano 1: 2 cassetti')
+  assert.equal(h.labels()[3],'[x] Vano 2 · sotto il ripiano 1: aperto, diventa 2 cassetti, posa a filo')
+  // Tutti gli spazi hanno già i cassetti e fra i vani cambia solo la posa: senza una posa scelta non c'è nulla da applicare.
+  let q=p
+  q=placeHardware(q,1,[0,1],{front:'drawers',count:2,pose:'overlay'})
+  q=placeHardware(q,2,[0,1,2],{front:'drawers',count:2,pose:'overlay'})
+  const g=ospite(q,{bay:1})
+  g.many.command('scope','unit')
+  const same=g.many.form().preview({front:'drawers',count:2,layout:'joined',keepFronts:true,inherit:true})
+  assert.equal(same.ready,false)
+  assert.equal(same.text,'Gli spazi scelti sono già così: niente da applicare.')
+  assert.ok(g.labels().every(l=>!/diventa/.test(l)),g.labels().join(' | '))
+})
+
+test('«Scelgo sul disegno» · se la struttura cambia sotto la scelta, la scelta si svuota e si torna a «Questo vano», dicendolo',()=>{
+  const h=ospite(bancone()),m=h.many,ticked=()=>h.labels().filter(l=>l.startsWith('[x]'))
+  m.command('scope','pick');m.command('spotNone');m.command('spot','0.4.0')
+  assert.deepEqual(ticked(),['[x] Fila 2 · vano 3: aperto'])
+  // Un frontale cambiato altrove non è struttura: la scelta resta dov'è.
+  h.set(apply(h.file,'bay',{front:'drawers',count:1},{unit:0,bay:1,space:0}).file);h.paint()
+  assert.equal(m.multi(),true)
+  assert.deepEqual(ticked(),['[x] Fila 2 · vano 3: aperto'])
+  // La fila bassa passa da due a tre vani: lo stesso indice indicherebbe «Fila 2 · vano 2», che ha già i cassetti.
+  const wider=copy(h.file)
+  decide(wider,'band.0',3)
+  h.set(validate(wider));h.paint()
+  assert.equal(spotName(h.file,{unit:0,bay:4,space:0}),'Fila 2 · vano 2')
+  assert.equal(m.multi(),false)
+  assert.deepEqual(h.scopes(),['bay'])
+  assert.equal(h.note(),'La struttura è cambiata: scegli di nuovo gli spazi.')
+  assert.equal(m.form(),undefined)
+  assert.ok(h.refits>0,'il modulo va ricostruito per un solo vano')
+  // Si riparte dal vano in uso, e la riga esce.
+  m.command('scope','pick')
+  assert.equal(h.note(),'')
+  assert.deepEqual(ticked(),['[x] Fila 1 · vano 1: 3 cassetti'])
+  // Annulla riporta i cinque vani: per la scelta è un altro cambio di struttura.
+  h.many.command('spot','0.5.0')
+  h.file=h.past.pop();h.paint()
+  assert.equal(m.multi(),false)
+  assert.equal(h.note(),'La struttura è cambiata: scegli di nuovo gli spazi.')
+  // «Tutto il mobile» non è fatto di indici: segue la struttura nuova.
+  m.command('scope','unit')
+  assert.equal(h.head(),'Scelti 5 spazi su 5')
+  h.set(validate(wider));h.paint()
+  assert.equal(m.multi(),true)
+  assert.equal(h.head(),'Scelti 6 spazi su 6')
+  // Composizione: spuntati i due spazi di M02 (800 mm), «Sposta prima» scambia M01 e M02.
+  const k=ospite(readKitchen(kitchenExample()),{index:1})
+  k.many.command('scope','unit');k.many.command('scope','pick')
+  assert.deepEqual(k.labels().filter(l=>l.startsWith('[x]')).map(l=>l.slice(4,7)),['M02','M02'])
+  assert.equal(k.file.modules[1].q.w,800)
+  const next=copy(k.file),moved=arrangeModules(next,1,'moveModule',-1)
+  k.set(readKitchen(next));k.index=moved.index
+  // Il percorso chiede la chiave del modulo prima di ridisegnarlo: è già quella di un solo vano.
+  assert.equal(k.many.key(),'')
+  k.paint()
+  assert.equal(k.file.modules[1].q.w,600)
+  assert.equal(k.many.multi(),false)
+  assert.equal(k.note(),'La struttura è cambiata: scegli di nuovo gli spazi.')
 })
