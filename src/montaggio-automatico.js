@@ -5,6 +5,7 @@ import {solid} from './conflitti-giunti.js'
 import {sumCounts,loadOf,noWood} from './sostituzione-giunti.js'
 import {design,readProject} from './mobile.js'
 import {readKitchen,assemble} from './cucina.js'
+import {isRear} from './retro.js'
 
 // Montaggio automatico: le tre domande del falegname si leggono dal file,
 // senza campi nuovi.
@@ -70,6 +71,8 @@ export function clampWhere(file,model){
 export function clampNotes(model){
   const notes=[],open=model.connectors?.clamping?.open
   if(open?.length)notes.push(open.map(o=>o.part+' · '+o.span+' mm').join(', ')+' di luce senza un pannello fisso da serrare.')
+  // I pezzi dei vani sul retro sono fissi ma non spezzano la luce: si dice, perché chi legge li vede nel modello.
+  if(open?.length&&model.parts.some(isRear))notes.push('Divisori e ripiani sul retro non contano: restano sui tasselli.')
   if(!model.combined&&!model.parts.some(o=>o.role==='back'))notes.push('Senza schiena i connettori non controventano la cassa.')
   return notes
 }

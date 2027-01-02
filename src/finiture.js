@@ -59,6 +59,8 @@ export function faceLabel(o,key){
   if(o.role==='top')return hi?'sopra':'interno'
   if(o.role==='bottom')return hi?'interno':'sotto'
   if(o.role==='side'&&/(^|-)F[12]$/.test(o.id))return hi===o.id.endsWith('F1')?'interno':'esterno'
+  // Il divisorio del retro si vede solo da dietro, dove sinistra e destra si scambiano: la faccia prende il nome del vano che guarda.
+  if(o.role==='rearDivider')return 'verso il vano retro '+(+o.id.slice(o.id.lastIndexOf('DT')+2)+(hi?0:1))
   return sides[thicknessAxis(o)??2][+hi]
 }
 // «interno + coste · Verde bosco»: le facce dipinte di un pezzo, per colore.

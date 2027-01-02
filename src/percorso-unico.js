@@ -138,7 +138,7 @@ export const phases=[
     step('case','Cielo e fondo',{when:box,value:q=>'Cielo '+fitName(q.topFit,'sopra')+' · fondo '+fitName(q.floorSides?'between':q.bottomFit,'sotto')}),
     step('fondo','Fondo',{when:q=>isCradle(q.builtin),value:q=>fitName(q.floorSides?'between':q.bottomFit,'sotto'),
       html:({q})=>grid(select('bottomFit','Fondo',q.floorSides?'between':q.bottomFit,[['between','Tra i fianchi'],['cover','Sotto i fianchi']],q.floorSides),1)}),
-    step('smart','Schiena',{when:box,value:q=>backCaption(q)+rearTag(q),html:s=>renderDecision({...s,step:'smart'})+(s.q.smartBack?'<div class="puMap">'+backMap(s.q,s.groupIndex)+'</div>'+(s.pending?'':backResult(s.q,s.m)):'')+rearRow(s.q,s.m)}),
+    step('smart','Schiena',{when:box,value:q=>backCaption(q)+rearTag(q),html:s=>renderDecision({...s,step:'smart'})+(s.q.smartBack?'<div class="puMap">'+backMap(s.q,s.groupIndex)+'</div>'+(s.pending?'':backResult(s.q,s.m)):'')+rearRow(s.q,s.m,isWallUnit(s.file,s.index))}),
     step('plinth',q=>q.floorSides?'Traverse tra i fianchi':'Telaio dello zoccolo',{when:plinthStep,value:q=>railCount(q)+' · '+(q.floorSides?'':'altezza ')+mm(q.base)}),
     step('cover','Coprizoccolo',{whole:true,when:coverStep,
       value:(q,m,s)=>coverNames[s.file.cover?.mode||'none'],

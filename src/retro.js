@@ -1,6 +1,7 @@
 import {round,fmt} from './misure.js'
 import {insetOf} from './schiena.js'
 import {spreadWidth,spreadHeight,netWidth} from './struttura.js'
+import {partMaps} from './finiture.js'
 
 // Vani sul retro. Con la schiena interna arretrata lo spazio dietro S1 può
 // diventare un vano aperto sul retro, nella stessa cassa: divisori dal fondo
@@ -24,21 +25,33 @@ const hanging=p=>['cleat','rail'].includes(p.hanging?.mode)
 // Millimetri liberi dietro S1, dal bordo posteriore della cassa alla faccia
 // esterna della schiena. Zero quando la schiena non delimita uno spazio.
 export const rearSpace=p=>p.backMode==='dominoInner'&&!p.smartBack&&p.back>0?insetOf(p):0
-// Perché lo spazio non può ospitare vani; vuoto quando può.
-export function rearBlock(p){
-  if(p.family||p.builtin||hanging(p))return 'I vani sul retro richiedono una cassa con due fianchi, cielo e fondo, non sospesa e senza incasso.'
+// Perché lo spazio non può ospitare vani; vuoto quando può. `wall` dice che il
+// modulo è un pensile della composizione: lì la cassa è sospesa per il suo
+// tipo, anche prima di scegliere il fissaggio a parete.
+export function rearBlock(p,wall=false){
+  if(p.family||p.builtin||hanging(p)||wall)return 'I vani sul retro richiedono una cassa con due fianchi, cielo e fondo, non sospesa e senza incasso.'
   if(p.smartBack||p.backMode!=='dominoInner'||!(p.back>0))return 'I vani sul retro richiedono la schiena «Interna con DOMINO».'
   if(rearSpace(p)<rearMin)return 'Per usare il retro servono almeno '+fmt(rearMin)+' mm dietro la schiena.'
   return ''
 }
-export const rearWidths=p=>spreadWidth(p,p.rearSide.bays.length,p.rearSide)
-export const rearLevels=(p,i)=>spreadHeight(p,p.rearSide.bays[i])
+// Luci e quote si calcolano solo su ciò che il campo conserva (bays con n e
+// levels, widths): sul retro divisori e ripiani hanno lo spessore della scocca.
+// Una chiave in più scritta in un file non sposta i conti della convalida, e
+// la lettura la toglie.
+const net=(p,n)=>netWidth(p,n,{})
+export const rearWidths=p=>spreadWidth(p,p.rearSide.bays.length,{widths:p.rearSide.widths})
+export const rearLevels=(p,i)=>(({n,levels})=>spreadHeight(p,{n,levels}))(p.rearSide.bays[i])
 export function rearCount(p){
   const bays=p.rearSide?.bays||[]
   return {bays:bays.length,dividers:Math.max(0,bays.length-1),shelves:bays.reduce((n,b)=>n+b.n,0)}
 }
 // Un avviso dei giunti che nomina un pezzo del retro. Finché resta, il motore
 // non propone file parziali: i tasselli di tutto il mobile restano in sospeso.
+// Codici dei pezzi che il campo genera, nell'ordine dei vani.
+export function rearIds(p){
+  const bays=p?.rearSide?.bays||[]
+  return bays.flatMap((b,i)=>[...(i<bays.length-1?[rearDividerId(i)]:[]),...Array.from({length:b.n},(_,j)=>rearShelfId(i,j))])
+}
 export const rearIssue=m=>(m?.issues||[]).find(t=>/(?:^|[\s(])(?:DT[1-6]|RT[1-6]\.\d{1,2})(?=[\s.,)]|$)/.test(t))||''
 const some=(n,one,many)=>n+' '+(n===1?one:many)
 export function rearCaption(p){
@@ -55,7 +68,7 @@ export function checkRear(p,range){
   const n=R.bays.length
   check(Array.isArray(R.widths)&&(!R.widths.length||R.widths.length===n-1),'Controlla il numero di luci dei vani sul retro.')
   for(const [i,w] of R.widths.entries())range(w,100,p.w,'Luce del vano retro '+(i+1))
-  check(netWidth(p,n,R)>=n*1000&&rearWidths(p).every(w=>w>=100),'Vani sul retro troppo stretti. Lascia almeno 100 mm per vano: riduci le altre luci, togli un divisorio o allarga il mobile.')
+  check(net(p,n)>=n*1000&&rearWidths(p).every(w=>w>=100),'Vani sul retro troppo stretti. Lascia almeno 100 mm per vano: riduci le altre luci, togli un divisorio o allarga il mobile.')
   for(const [i,b] of R.bays.entries()){
     check(b&&typeof b==='object'&&!Array.isArray(b),'Formato del vano sul retro non riconosciuto.')
     range(b.n,0,12,'Ripiani sul retro',1)
@@ -117,7 +130,7 @@ function resizeRearBays(p,n){
   if(n===R.bays.length)return
   if(R.widths.length){
     const keep=R.widths.slice(0,n-1),slots=n-keep.length
-    const rest=netWidth(p,n,R)-Math.round(keep.reduce((s,w)=>s+w,0)*10)
+    const rest=net(p,n)-Math.round(keep.reduce((s,w)=>s+w,0)*10)
     for(let i=1;i<slots;i++)keep.push((Math.round(i*rest/slots)-Math.round((i-1)*rest/slots))/10)
     R.widths=keep
   }
@@ -139,10 +152,16 @@ function resizeRearShelves(p,i,n){
   forget(p,id=>{const m=shelfCode.exec(id);return !!m&&+m[1]===i+1&&+m[2]>n})
   b.n=n
 }
-// Un pezzo che sparisce porta via il proprio materiale e i dettagli applicati.
+// Un pezzo che sparisce porta via il proprio materiale, il colore dato a mano,
+// i dettagli applicati e le scelte per giunto. Una mappa che resta vuota per
+// questo esce dal progetto: tornato vuoto il retro, il file è quello di prima.
 function forget(p,gone){
-  if(p.finishes){
-    for(const id of Object.keys(p.finishes))if(gone(id))delete p.finishes[id]
+  for(const key of partMaps){
+    const map=p[key]
+    if(!map)continue
+    let cut=false
+    for(const id of Object.keys(map))if(gone(id)){delete map[id];cut=true}
+    if(cut&&!Object.keys(map).length)delete p[key]
   }
   if(p.details){
     p.details=p.details.filter(d=>!String(d.target).split('|').some(gone))
@@ -159,6 +178,20 @@ export function dropRear(p){
   delete p.rearSide
   forget(p,id=>code.test(id))
 }
+// In una composizione le scelte per giunto stanno nel file, con il modulo
+// davanti (U1-RT1.1|U1-F2): escono quelle che nominano un pezzo del retro che
+// il suo modulo non ha più. Sul mobile singolo ci pensa forget().
+export function dropRearChoices(file){
+  const map=file?.fastenerOverrides
+  if(!map||!file.modules)return
+  const kept=new Map(file.modules.map((a,i)=>['U'+(a.joinId??i+1),new Set(rearIds(a.q))]))
+  let cut=false
+  for(const key of Object.keys(map))if(key.split(/[|+]/).some(ref=>{
+    const m=/^(U\d+)-(.+)$/.exec(ref)
+    return !!m&&code.test(m[2])&&kept.has(m[1])&&!kept.get(m[1]).has(m[2])
+  })){delete map[key];cut=true}
+  if(cut&&!Object.keys(map).length)delete file.fastenerOverrides
+}
 const removed=c=>{
   const pieces=[c.dividers&&some(c.dividers,'divisorio','divisori'),c.shelves&&some(c.shelves,'ripiano','ripiani')].filter(Boolean).join(' e ')
   return 'Vani sul retro rimossi'+(pieces?': '+pieces:'')+'. Annulla ripristina.'
@@ -169,8 +202,8 @@ const removed=c=>{
 // «Torna vuoto» non passa di qui: lì lo spazio resta valido e non c'è nulla da dire.
 // Parla solo di ciò che toglie davvero: una bozza già senza vani sul retro (un
 // modulo rigenerato, due moduli scambiati di posto) non ha nulla da annunciare.
-export function settleRear(before,after){
-  const why=after?.rearSide?rearBlock(after):''
+export function settleRear(before,after,wall=false){
+  const why=after?.rearSide?rearBlock(after,wall):''
   if(!why)return ''
   const count=rearCount(after)
   dropRear(after)
@@ -214,18 +247,30 @@ export function changeRear(p,key,value){
 
 // Fasi di montaggio: i pezzi del retro si presentano dal retro, a schiena
 // già in posizione e prima di chiudere fianchi, fondo e cielo.
-export function rearSteps(p,m){
+// `name` dà il codice con cui un pezzo si legge nell'insieme: in una
+// composizione porta il modulo, e un fianco in comune ha il nome del montante.
+export function rearSteps(p,m,name=id=>id){
   const steps=[],bays=m.rearBays||[]
+  const S=name('S1'),wall=name('F2'),own=/(^|-)F2$/.test(wall)
   for(const bay of bays){
     const i=bay.index,ids=bay.ys.map((_,j)=>rearShelfId(i,j))
     if(ids.length)steps.push({ids,dir:[0,0,-1],title:'Ripiani sul retro · vano retro '+(i+1),
-      text:'Dietro S1, tra '+bay.right+' e '+bay.left+' guardando il retro. Luce '+fmt(bay.width)+' mm, profondità '+fmt(bay.depth)+' mm. Quote dalla faccia superiore di B1 al lato inferiore dei ripiani. '+
-        ids.map((id,j)=>id+' a '+fmt(bay.ys[j])+' mm').join(' · ')+'. I ripiani appoggiano a S1 senza tasselli.'})
+      text:'Dietro '+S+', tra '+name(bay.right)+' e '+name(bay.left)+' guardando il retro. Luce '+fmt(bay.width)+' mm, profondità '+fmt(bay.depth)+' mm. Quote dalla faccia superiore di '+name('B1')+' al lato inferiore dei ripiani. '+
+        ids.map((id,j)=>name(id)+' a '+fmt(bay.ys[j])+' mm').join(' · ')+'. I ripiani appoggiano a '+S+' senza tasselli.'})
+    // Un montante in comune non ha un lato esterno: la quota parte dalla faccia che guarda il divisorio.
     if(i<bays.length-1)steps.push({ids:[rearDividerId(i)],dir:[0,0,-1],title:'Divisorio retro '+(i+1),
-      text:'Dietro S1, dal fondo al cielo. La faccia verso F2 è a '+fmt(round(p.w-bay.x))+' mm dal lato esterno di F2. Lascia libere le coste alta e bassa.'})
+      text:'Dietro '+S+', dal fondo al cielo. La faccia verso '+wall+' è a '+(own?fmt(round(p.w-bay.x))+' mm dal lato esterno di '+wall:
+        fmt(round(p.w-p.t-bay.x))+' mm dalla faccia di '+wall+' che guarda il divisorio')+'. Lascia libere le coste alta e bassa.'})
   }
   return steps
 }
+
+// Secchiello, «Interno del vano»: un punto sulla faccia posteriore di una
+// schiena, o più indietro, non guarda dentro nessun vano frontale. Vale con i
+// vani sul retro e con lo spazio vuoto: lì si colora per faccia o per pezzo.
+export const behindBack=(m,[x,y,z])=>m.parts.some(o=>o.role==='back'&&!o.drawer&&z<=o.xyz[2]+.5&&
+  x>=o.xyz[0]-1&&x<=o.xyz[0]+o.size[0]+1&&y>=o.xyz[1]-1&&y<=o.xyz[1]+o.size[1]+1)
+export const behindNote='Dietro la schiena «Interno del vano» non colora nulla: qui usa «Faccia» o «Pezzo intero».'
 
 // Sul modello ruotato: il vano del retro che il raggio attraversa sul piano
 // posteriore della cassa. Risponde solo a chi guarda da dietro.

@@ -63,7 +63,7 @@ export const typeOnly=(q,key,way)=>!!fixings(q)&&!through(q)&&way===wayOf(q)
 // serraggio non scende sotto, la mano può, ma lo deve sapere.
 export function loadOf(model,q){
   const row=q.domino&&solid(model).joints[q.domino.joint]
-  return row&&model.parts.find(o=>o.id===q.edge)?.role==='shelf'?row.byLoad:0
+  return row&&['shelf','rearShelf'].includes(model.parts.find(o=>o.id===q.edge)?.role)?row.byLoad:0
 }
 // Prima e dopo, in parole, con ciò che va saputo prima di confermare.
 export function effect(before,after,{load=0,lost=false}={}){

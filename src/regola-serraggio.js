@@ -50,6 +50,9 @@ export const plinthPair=({a,b})=>a.role==='base'||b.role==='base'
 const shell=new Set(['top','bottom']),upright=new Set(['divider','partition'])
 // Il divisorio dei vani sul retro va dal fondo al cielo come quello frontale.
 upright.add('rearDivider')
+// A spezzare la luce di fondo e cielo sono solo i divisori frontali: quello del
+// retro sta dietro la schiena e, come il suo ripiano, resta sui tasselli.
+const spanning=new Set(['divider','partition'])
 function placeOf({a,b},tie){
   if(plinthPair({a,b}))return 'plinth'
   const is=(one,other)=>one(a.role)&&other(b.role)||one(b.role)&&other(a.role)
@@ -120,7 +123,7 @@ function essentials(pairs){
     const sides=near.map(p=>other(p,flat)).filter(o=>o.role==='side')
     if(sides.length<2)continue
     const low=Math.min(...sides.map(o=>end(o,0))),high=Math.max(...sides.map(o=>o.xyz[0]))
-    const ups=near.filter(p=>upright.has(other(p,flat).role)).map(p=>({lo:other(p,flat).xyz[0],hi:end(other(p,flat),0),ref:p.ref}))
+    const ups=near.filter(p=>spanning.has(other(p,flat).role)).map(p=>({lo:other(p,flat).xyz[0],hi:end(other(p,flat),0),ref:p.ref}))
     for(const t of fewest(ups,low,high,clampRule.flatSpan,open,flat))found.add(t.ref)
   }
   return {found,open}

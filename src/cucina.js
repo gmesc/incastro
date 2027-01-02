@@ -6,6 +6,7 @@ import {lipAccess} from './gola.js'
 import {frameFor,modulePositions,readPosition,composeOptions,addLevel,seating,addCover,coverOverhang} from './composizione.js'
 import {gripHead,gripCells} from './prese.js'
 import {faceRear} from './rotazione.js'
+import {rearBlock} from './retro.js'
 import {identifyUnits,assemblyRefs,woodMarks} from './giunti-locali.js'
 import {rebuildWood} from './schemi-giunti.js'
 import {connectorPlan,planConnectors} from './connettori.js'
@@ -99,6 +100,8 @@ export function readKitchen(data){
     const q=readProject(entry.q)
     if(Object.hasOwn(builtins,entry.type)&&q.builtin?.kind!==builtinDefaults(entry.type).kind)throw Error('Incasso mancante o diverso dal tipo di modulo.')
     if(isWall(entry.type)&&q.base)throw Error('Togli lo zoccolo prima di sospendere il modulo.')
+    // Un pensile sta contro la parete: i vani sul retro valgono solo per le casse a terra.
+    if(isWall(entry.type)&&q.rearSide)throw Error(rearBlock(q,true))
     return {type:entry.type,...(entry.joinId!==undefined?{joinId:entry.joinId}:{}),space:validOffset(entry.space,6000),q,...readPosition({...entry,q},isWall(entry.type))}
   })
   const kitchen={format:'incastro-cucina',version:data.version,...readShared(data),...composeOptions(data),name:data.name.trim(),level:validOffset(data.level,5000),modules,...readOptions(data),...(data.matching!==undefined?{matching:readMatching(data.matching)}:{}),...(data.tops!==undefined?{tops:readTops(data.tops)}:{})}

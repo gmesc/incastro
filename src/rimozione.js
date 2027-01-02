@@ -2,7 +2,7 @@ import {supportedBy} from './interni.js'
 import {components,detailBay,interiors,selection} from './componenti.js'
 import {changed,links,partLinks} from './riferimenti-pezzi.js'
 import {design,readProject} from './mobile.js'
-import {singleUnit,assemblyDraft} from './quote-modello.js'
+import {singleUnit,assemblyDraft,worldId} from './quote-modello.js'
 import {frontZones,trimSides} from './spazi.js'
 import {setDrawerFields} from './frontali-cassetti.js'
 import {bayFrame,spreadWidth,rowLevels} from './struttura.js'
@@ -12,6 +12,7 @@ import {projection,trimMeetings} from './posa.js'
 import {round} from './misure.js'
 import {catalogueDetails} from './dettagli.js'
 import {syncProfileOrders} from './finiture.js'
+import {settleRear,isRear} from './retro.js'
 
 const check=(ok,message)=>{if(!ok)throw Error(message)}
 const compact=(o,key)=>{if(!o[key]?.length)delete o[key]}
@@ -99,8 +100,18 @@ function updateBack(ctx,cell,omit=new Set()){
   }
 }
 function removeBack(ctx){
-  const {q,action,ids,u}=ctx
-  if(!q.smartBack){setBackMode(q,'none');ids.set(action.code,null);return}
+  const {q,action,ids,u,notes}=ctx
+  if(!q.smartBack){
+    setBackMode(q,'none');ids.set(action.code,null)
+    // Senza schiena lo spazio dietro non è più delimitato: i vani sul retro escono
+    // nella stessa rimozione, e l'anteprima lo dice prima della conferma.
+    const lost=settleRear(u.q,q)
+    if(lost){
+      notes.push(lost)
+      for(const o of u.model.parts)if(isRear(o))ids.set(o.id,null)
+    }
+    return
+  }
   const old=u.model.smart.panels.find(o=>o.id===action.code)
   updateBack(ctx,s=>s,new Set(old.cells))
   delete q.corrections
@@ -367,6 +378,8 @@ export function removalDraft({unit:u,source},key){
   const issue=next.unit.model.hardwareIssues.find(v=>!u.model.hardwareIssues.includes(v))
   if(issue)notes.push('Da verificare · '+issue)
   const affected=new Set(action.world)
+  // I pezzi del retro che escono con la schiena si vedono nell'anteprima come il resto.
+  for(const o of u.model.parts)if(isRear(o)&&ids.get(o.id)===null)affected.add(worldId(u,o.id))
   for(const a of u.model.openers||[]){
     const b=next.unit.model.openers?.find(v=>v.target===changed(ids,a.target))
     if(!b||changed(ids,a.support)===b.support&&a.kind===b.kind&&a.dx===b.dx&&a.dy===b.dy)continue
