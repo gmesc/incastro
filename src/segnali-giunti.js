@@ -71,6 +71,14 @@ function alertItems(model){
 }
 // Che cosa c'è sul giunto, nelle parole del passo: connettori e tasselli.
 export const pinCounts=(q,n=q.kits.length)=>[n?n+(n===1?' connettore':' connettori'):'',q.domino?q.domino.count+(q.domino.count===1?' tassello':' tasselli'):'']
+// I bollini dei giunti che il passo aperto mette a schermo, con la stessa scelta di `draw`:
+// la riga di aiuto ne parla solo se ci sono. Il modello non cambia dopo il calcolo.
+const pinned=new WeakMap()
+export function hasJointPins(model){
+  if(!pinned.has(model))pinned.set(model,!!model.connectors?.opposites&&
+    jointChoices(model.connectors,solid(model)).some(q=>!q.back&&!q.problem&&(q.kits.length||q.domino)))
+  return pinned.get(model)
+}
 // Scelta di più giunti: finché c'è un `picker` i bollini dei giunti sono
 // interruttori. Il clic aggiunge o toglie il giunto dalla scelta, senza aprirlo.
 //   picker · {has(ref), toggle(ref)}

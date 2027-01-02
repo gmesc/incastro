@@ -111,7 +111,8 @@ export function kitchenController(ui,app){
     viewer?.aim(next?.mode,next?.keep)
     pill?.show(next)
     // Il contorno del vano scelto segue il modo: intero negli Interni, lo spazio altrove.
-    if(result&&(tidyAim(false)||keep!==next?.keep))render()
+    // Il ridisegno rifà la scheda della quota: una bozza scritta e non confermata si riprova sul modello nuovo.
+    if(result&&(tidyAim(false)||keep!==next?.keep))direct?direct.keeping(render):render()
   }
   const past=[],future=[]
   const snapshot=()=>({file,active,mode,editedIndex})
@@ -621,7 +622,7 @@ export function kitchenController(ui,app){
     const mount=document.getElementById('kStage')
     if(!mount)return
     const {units,model,view}=result
-    const targets=focused?frontTargets(result):[]
+    const targets=focused?frontTargets(result,aim?.keep==='interni'):[]
     const selected=new Set(marked?model.parts.filter(o=>marked.includes(o.module)).map(o=>o.id):focused?selectedParts(model.parts):model.parts.filter(o=>highlight&&units.length>1&&o.module===active).map(o=>o.id))
     // Negli Interni il contorno è del vano intero; altrove dello spazio scelto.
     const target=!selection?.bay||selected.size?null:aim?.keep==='interni'?bayTarget(targets,active,selectedBay):

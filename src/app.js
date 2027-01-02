@@ -2,6 +2,7 @@ import {isWall} from './cucina.js'
 import './demo-isolata.js'
 import {percorsoUnico} from './percorso-unico.js'
 import {aimPill,dockPill,aimHint} from './modo-puntamento.js'
+import {hasJointPins} from './segnali-giunti.js'
 import {secchiello} from './secchiello.js'
 import {conflictView} from './vista-conflitto.js'
 import {conflictItems} from './conflitti-giunti.js'
@@ -339,10 +340,12 @@ function progress(value){
 }
 function setOpening(value,animate=false){
   const reset=flags.explode||flags.section||flags.open||flags.xray||flags.single
+  // Se esploso, trasparenza, sezione o pezzo isolato prevalevano sul modo della fase, aprendo i frontali cadono.
+  const over=aimMode()!==aim.mode
   const part=chose(sel)
   const only=part?.travel||part?.drawer||part?.role==='door'?sel:$('hwDrawerMotion')?.value||''
   Object.assign(flags,{aperture:value,movePart:only,open:false,explode:false,section:false,xray:false,single:'',focus:''})
-  if(reset){flags.aperture=0;modelView();flags.aperture=value}
+  if(reset){flags.aperture=0;modelView();if(over)tidyAim();flags.aperture=value}
   sceneButtons()
   if($('mtRange'))document.querySelector('[data-act=mountPlay]').textContent=value?'Chiudi':'Apri'
   scene?.opening(animate,progress)
@@ -885,7 +888,7 @@ function isolate(id,side,hole){
 function exitDetail(){
   leaveMount()
   flags.single='';flags.section=false
-  modelView();cam('iso')
+  modelView();tidyAim();cam('iso')
 }
 function showSection(){
   leaveMount()
@@ -1187,7 +1190,9 @@ function hint(){
   const grips=tab==='model'&&!flags.explode&&!flags.xray&&!flags.open&&m.parts.some(o=>o.handle&&o.handle!=='none'||o.recess||o.operations?.some(v=>v.group===0))
   // Nel percorso la riga dice che cosa fa il clic in questa fase; nelle misure le maniglie restano trascinabili.
   if(tab==='model'&&aimOn&&!flags.explode&&!flags.xray&&!(front&&aim.mode==='misure')){
-    $('hint').innerHTML=icon('mouse',16)+esc(aimHint(aim.mode==='misure'&&grips?{mode:'misure',keep:'maniglie'}:aim))
+    // Nei giunti la riga nomina i bollini solo se il passo aperto li ha messi a schermo.
+    const seen=aim.mode==='giunti'?{pins:!!flags.jointPins&&hasJointPins(m),kits:!!m.connectors?.groups.length}:undefined
+    $('hint').innerHTML=icon('mouse',16)+esc(aimHint(aim.mode==='misure'&&grips?{mode:'misure',keep:'maniglie'}:aim,false,seen))
     return
   }
   if(grips){
@@ -1471,7 +1476,10 @@ function toggleScene(name){
   if(['open','explode','xray'].includes(name)&&flags.aperture){
     flags.aperture=0;flags.movePart='';fields()
   }
-  flags[name]=!flags[name];modelView();hint()
+  flags[name]=!flags[name];modelView()
+  // Tolti esploso o trasparenza torna il modo della fase: il pezzo scelto nel frattempo, se non gli appartiene, si lascia.
+  if(!flags[name]&&(name==='explode'||name==='xray'))tidyAim()
+  hint()
 }
 function projectContext(){
   return inKitchen()?kitchen.context():{file:p,view:p,model:m,layout,stock:stock(),

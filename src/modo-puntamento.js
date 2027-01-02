@@ -14,9 +14,12 @@ const lines={
 }
 const extras={interni:' · Ripiani e divisori restano modificabili',maniglie:' · Trascina una maniglia per spostarla',accessori:' · Tocca un accessorio per modificarlo'}
 // Riga di aiuto del modo. In composizione non ci sono bollini e il clic sceglie il modulo.
-export function aimHint({mode,keep=''},combined=false){
+// `pins`: i bollini dei giunti sono a schermo; `kits`: il modello ha connettori da toccare.
+export function aimHint({mode,keep=''},combined=false,{pins=true,kits=true}={}){
   if(combined&&mode==='vista')return 'Tocca un modulo per sceglierlo · Trascina per ruotare'
   if(combined&&mode==='giunti')return 'Tocca un connettore per aprire il giunto'
+  // Senza bollini restano i connettori, se ci sono; altrimenti solo la vista.
+  if(mode==='giunti'&&!pins)return (kits?'Tocca un connettore per aprire il giunto':lines.vista)+(extras[keep]||'')
   // Sequenza manuale aperta: i bollini sono interruttori.
   if(mode==='giunti'&&keep==='scelta')return 'Tocca un bollino per aggiungere o togliere il giunto dalla scelta'
   // Con più spazi in scelta il tocco non cambia vano: somma o toglie.
@@ -31,7 +34,7 @@ export function aimPill(choose,el=document.createElement('div')){
   el.hidden=true
   el.setAttribute('role','group')
   el.setAttribute('aria-label','Clic sul modello')
-  el.innerHTML='<div class="aimPick">'+icon('mouse',16)+'<span class="aimText" aria-live="polite"><span class="aimLead">Clic<span class="aimWide"> sul modello</span>: </span><b></b></span>'+icon('down',14)+
+  el.innerHTML='<div class="aimPick">'+icon('mouse',16)+'<span class="aimText" aria-live="polite" aria-atomic="true"><span class="aimLead">Clic<span class="aimWide"> sul modello</span>: </span><b></b></span>'+icon('down',14)+
     '<select aria-label="Che cosa risponde al clic sul modello" title="Scegli che cosa risponde al clic sul modello"></select></div>'+
     '<button type="button" class="aimAuto" hidden>'+icon('reset',15)+'<span class="aimWide">Automatico</span></button>'
   const select=el.querySelector('select'),word=el.querySelector('b'),auto=el.querySelector('.aimAuto')

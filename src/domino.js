@@ -74,8 +74,13 @@ const enabled=(cfg,o)=>cfg[(cfg.machine==='xl'?'xl':'bit')+o.d]
 // Un foglio venduto «da 18» misura spesso qualche decimo in meno. Sotto i
 // 18 mm reali il 6 non rispetta 3 · Ø ≤ spessore e la scelta automatica
 // scende al 4 × 20 senza altri segnali: va detto fra le cose da verificare.
-export const thinStock=(p,m)=>p.t>17&&p.t<18&&p.domino.mode==='auto'&&m.joints?.some(j=>j.profile?.key==='4x20')?
-  'Con meno di 18 mm reali il DOMINO da 6 non entra: i giunti passano al 4 × 20. Misura il foglio prima di fresare.':''
+// Il tassello nominato è il più grande che a 18 mm entrerebbe con le frese e l'asse del progetto:
+// il 6, oppure il 5 se il 6 manca o l'asse è decentrato. Se era già il 4 × 20 non cambia nulla.
+export function thinStock(p,m){
+  if(!(p.t>17&&p.t<18&&p.domino.mode==='auto'&&m.joints?.some(j=>j.profile?.key==='4x20')))return ''
+  const d=Math.max(0,...availableProfiles({...p,t:18}).map(o=>o.d))
+  return d>4?'Con meno di 18 mm reali il DOMINO da '+d+' non entra: i giunti passano al 4 × 20. Misura il foglio prima di fresare.':''
+}
 export const availableProfiles=(p,edgeT=p.t,faceT=edgeT)=>profiles(edgeT,p.domino.reference,p.domino,faceT).filter(o=>enabled(p.domino,o))
 
 export function correctedProfile(p,edgeT,faceT,setting){
