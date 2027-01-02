@@ -7,6 +7,19 @@
   window.addEventListener('unhandledrejection',e=>log('ERRORE Promise '+e.reason))
   const $=selector=>document.querySelector(selector)
   const click=selector=>{const button=$(selector);check(button,'Manca '+selector);button.click()}
+  // Solo nel collaudo esplicito con schermo bloccato, Swift richiama
+  // i fotogrammi sospesi da WebKit. Il percorso normale usa quelli nativi.
+  if(qaBackground){
+    log('WebKit in background · fotogrammi del collaudo')
+    const pending=new Map()
+    let serial=0
+    window.requestAnimationFrame=callback=>{pending.set(++serial,callback);return serial}
+    window.cancelAnimationFrame=handle=>pending.delete(handle)
+    window.qaFrame=()=>{
+      const now=performance.now()
+      for(const [id,callback] of [...pending])if(pending.delete(id))callback(now)
+    }
+  }
   function setField(selector,value,type='input'){
     const field=$(selector)
     check(field,'Manca '+selector)
@@ -29,7 +42,7 @@
     const start=performance.now()
     while(!test()){
       if(performance.now()-start>limit)throw Error('Tempo esaurito · '+($('#hw-pdf [data-status]')?.textContent||$('[role=alert]')?.innerText||$('#studio [role=status]')?.innerText||test.toString().slice(0,64)))
-      await new Promise(done=>setTimeout(done,50))
+      await new Promise(done=>qaBackground?requestAnimationFrame(done):setTimeout(done,50))
     }
   }
   async function run(){

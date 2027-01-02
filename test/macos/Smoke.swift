@@ -13,12 +13,23 @@ final class SmokeTest: NSObject, WKScriptMessageHandler {
         controller.add(self,name:"test")
         let script = try String(contentsOfFile:"test/macos/smoke.js",encoding:.utf8)
         let data = FileHandle.standardInput.readDataToEndOfFile()
-        let fixture = "const testDocument = '" + data.base64EncodedString() + "';\n"
+        let background = ProcessInfo.processInfo.environment["INCASTRO_QA_BACKGROUND"] == "1"
+        let fixture = "const qaBackground = \(background), testDocument = '" + data.base64EncodedString() + "';\n"
         controller.addUserScript(WKUserScript(source:fixture + script,injectionTime:.atDocumentStart,forMainFrameOnly:true))
     }
     func start() async throws {
         try await window.display()
-        try await Task.sleep(nanoseconds:60_000_000_000)
+        if ProcessInfo.processInfo.environment["INCASTRO_QA_BACKGROUND"] == "1" {
+            // WebKit sospende i fotogrammi quando macOS blocca lo schermo.
+            // Solo il collaudo senza schermo può avanzare con l’orologio di Swift.
+            let stop = ContinuousClock.now.advanced(by: .seconds(180))
+            while ContinuousClock.now < stop {
+                try await Task.sleep(nanoseconds:33_000_000)
+                _ = try? await window.page.evaluateJavaScript("window.qaFrame?.()")
+            }
+        } else {
+            try await Task.sleep(nanoseconds:60_000_000_000)
+        }
         print("Tempo scaduto nella prova WebKit")
         exit(2)
     }

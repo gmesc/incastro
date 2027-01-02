@@ -783,7 +783,9 @@ Su Mac, con gli strumenti di sviluppo Apple, `npm run build:desktop` produce `di
 
 La build ordinaria incorpora il catalogo di base e gli otto JSON in `Cataloghi/`. Per aggiungere le schede di `Dati locali/Shop.json` alla sola copia privata usa `npm run build:personal`. La cartella dei dati locali è esclusa da Git. Con `npm run build -- --senza-cataloghi` generi un HTML senza catalogo iniziale. Esegui i controlli di pubblicazione sui byte finali prima di qualunque distribuzione.
 
-Per le prove facoltative nel browser servono Google Chrome e Playwright. Dopo la compilazione, con Chrome installato, esegui `npm run test:percorso` per le prove del percorso unico. `npm run test:browser` comprende anche i test delle altre viste e quelli dell’interfaccia precedente. Le prove usano profili temporanei ed esercitano il file locale con la rete disattivata e il sito su un server di prova locale. Puoi inoltre verificare un fascicolo già esportato con `node test/fascicolo.mjs "percorso del fascicolo.html"`.
+Per le prove facoltative nel browser servono Google Chrome e Playwright. Dopo la compilazione, con Chrome installato, esegui `npm run test:percorso` per le prove del percorso unico. `npm run test:browser` comprende anche i test delle altre viste e i casi storici adattati alle fasi attuali. Le prove usano profili temporanei ed esercitano il file locale con la rete disattivata e il sito su un server di prova locale. Puoi inoltre verificare un fascicolo già esportato con `node test/fascicolo.mjs "percorso del fascicolo.html"`.
+
+Su Mac, dopo `npm run build:web`, esegui `npm run test:mac` per provare l’app in WebKit con un profilo temporaneo. Se lo schermo è bloccato, `INCASTRO_QA_BACKGROUND=1 npm run test:mac` usa il timer di Swift per avanzare i fotogrammi sospesi. La modalità è disponibile solo nella build di collaudo. Per valutare la fluidità usa il collaudo ordinario a schermo attivo.
 
 Il carattere Atkinson Hyperlegible Next e la [licenza OFL](src/fonti/OFL-Atkinson.txt) sono inclusi nella distribuzione. Le texture sono sintetiche. Puoi rigenerarle con `node src/genera-materiali.mjs` se disponi di `cwebp`.
 
