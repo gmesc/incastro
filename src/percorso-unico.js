@@ -251,7 +251,15 @@ export function problems(ctx,items=[],index=0){
     add('giunti','accessori',m.detailIssue)
     // I conflitti fra mortase hanno la loro riga, scritta senza sigle interne.
     const shown=new Set((m.dominoConflicts||[]).map(o=>o.text.split('Rivedi')[0]))
-    for(const t of m.issues||[])if(!m.smart?.issues?.includes(t)&&!shown.has(t.split(/Rivedi|Prova/)[0]))add(m.clashes?.length?'verifica':'giunti',m.clashes?.length?'clearance':'joints',t)
+    for(const t of m.issues||[])if(!m.smart?.issues?.includes(t)&&!shown.has(t.split(/Rivedi|Prova/)[0])){
+      if(/^Nessun profilo previsto con pannelli/.test(t)){
+        add('scocca','material',t)
+        const cause=list.at(-1)
+        cause.action='Rivedi spessore'
+        cause.blocked=[...new Set((model.connectors?.missing||[]).filter(o=>o.detail===cause.text&&o.ref)
+          .map(o=>o.reason.split(' · ')[0]))]
+      }else add(m.clashes?.length?'verifica':'giunti',m.clashes?.length?'clearance':'joints',t)
+    }
     // Un giunto senza posto per il DOMINO resta senza fissaggio: sullo zoccolo si risolve alzandolo o cambiando fissaggio lì.
     for(const t of m.alerts||[])if(/insufficiente per il DOMINO/.test(t))add(...(/\bZL?\d/.test(t)&&plinthStep(q)?['scocca','plinth']:['giunti','joints']),t)
     // Un foglio «da 18» sotto misura cambia tassello da solo: si verifica col calibro, non si blocca.
@@ -274,7 +282,7 @@ export function problems(ctx,items=[],index=0){
   }
   for(const g of groupConflicts(items)){
     const n=g.members.length,[phase,step]=g.q?['giunti','joints']:['verifica','clearance']
-    list.push({phase,step,text:g.text+(n>1?' · '+n+(g.q?' giunti uguali':' punti uguali'):''),link:'',spot:g.index,...(g.unit===undefined?{}:{index:g.unit})})
+    list.push({phase,step,text:g.text+(n>1?' · '+n+(g.q?' giunti uguali':' punti uguali'):''),link:'',points:n,spot:g.index,...(g.unit===undefined?{}:{index:g.unit})})
   }
   // Scelte rimaste senza giunto e quantità manuali non hanno un punto da mostrare.
   const loose=model.connectors?.missing.filter(o=>!o.ref||o.orphan).length
@@ -325,8 +333,10 @@ function problemList(s){
   if(!list.length)return '<div class="decisionApplied">'+icon('check')+'Nessun avviso con le quote attuali.</div>'
   return [['fix','Da risolvere'],['check','Da verificare']].map(([level,name])=>{
     const rows=list.filter(p=>levelOf(p)===level)
-    return rows.length?'<h4 class="puLevelName">'+name+' · '+rows.length+'</h4><ul class="puProblems" data-level="'+level+'">'+rows.map(p=>'<li><span>'+esc(p.text)+'</span>'+(p.stay?'':'<span class="puActions">'+(p.spot===undefined?
-      '<button type="button" class="decisionCmd" data-go="'+p.phase+'" data-step="'+p.step+'"'+(p.top===undefined?'':' data-cut-top="'+p.top+'" data-cut-slot="'+p.slot+'"')+(p.index===undefined?'':' data-unit="'+p.index+'"')+'>'+icon('next',16)+esc('Vai a '+target(p,s))+'</button>'+p.link:
+    const points=rows.reduce((n,p)=>n+(p.points||0),0)
+    return rows.length?'<h4 class="puLevelName">'+name+' · '+rows.length+(points?' · '+formatCount(points,'punto sul modello','punti sul modello'):'')+'</h4><ul class="puProblems" data-level="'+level+'">'+rows.map(p=>'<li><span>'+esc(p.text)+'</span>'+(p.stay?'':'<span class="puActions">'+(p.spot===undefined?
+      '<button type="button" class="decisionCmd" data-go="'+p.phase+'" data-step="'+p.step+'"'+(p.top===undefined?'':' data-cut-top="'+p.top+'" data-cut-slot="'+p.slot+'"')+(p.index===undefined?'':' data-unit="'+p.index+'"')+'>'+icon('next',16)+esc(p.action||'Vai a '+target(p,s))+'</button>'+p.link+
+      (p.blocked?.length?'<details class="decisionExtra"><summary>'+formatCount(p.blocked.length,'giunto sospeso','giunti sospesi')+'</summary><p>'+p.blocked.map(esc).join('<br>')+'</p></details>':''):
       spotActions(p.spot))+'</span>')+'</li>').join('')+'</ul>':''
   }).join('')
 }

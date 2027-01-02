@@ -449,6 +449,7 @@ await test('conflitti: una riga in chiaro per i giunti uguali e un segnale per g
   await section('verifica','controlli')
   assert.equal(await rows().count(),1)
   const text=await rows().first().locator('span').first().innerText()
+  assert.match(await $('#pu-controlli .puLevelName').first().innerText(),/4 punti sul modello/)
   assert.equal(text,'Traversa frontale Z1 ↔ Fianco sinistro F1 · l’eccentrico non ha posto accanto al tassello in legno a 40 mm · mancano 8,5 mm · 4 giunti uguali')
   assert.deepEqual(await rows().first().locator('button').allInnerTexts(),['Mostra nel modello','Risolvi'])
   assert.equal(await $('#host .joint-alerts button[data-act=showConflict]').count(),4)

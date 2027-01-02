@@ -259,7 +259,7 @@ export function fastenerPlanner(file,m,across,groups,missing,pocket,candidate,va
     reason:pair.a.id+' ↔ '+pair.b.id+' · '+reason,detail:reason})
   function keepDomino(pair,kind){
     const pegs=(wood??=dominoContacts(m)).get(pair.ref)
-    if(!pegs)return fail(pair,kind,noDomino)
+    if(!pegs)return fail(pair,kind,m.issues[0]||noDomino)
     dominoOnly.push(pegs.joint)
     if(kind==='glued')glued.push(pegs.joint)
   }

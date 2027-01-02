@@ -114,7 +114,7 @@ export function proposals(ctx,preview,item){
   const key=q?.problem.key,d=q?.problem.diagnosis
   if(!members.length||!['kv','cam34','m6'].includes(key)||!['Distanza fra le sedi','Lunghezza del contatto'].includes(d?.label))return []
   const refs=new Set(members.map(o=>o.ref)),out=[],n=members.length
-  const scope=n>1?' · '+n+' giunti uguali':''
+  const scope=n>1?' · '+n+' giunti uguali':' · solo '+item.edge+' ↔ '+item.face
   const check=(file,extra)=>{
     const trial=preview(file),left=conflictItems(trial)
     if(left.some(o=>refs.has(o.ref))||trial.model.issues?.length>(ctx.model.issues?.length||0))return

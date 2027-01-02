@@ -1,5 +1,6 @@
 import {fmt,round,floorSides,bottomMount} from './mobile.js'
 import {routeBox,routesOf} from './cave.js'
+import {isRear} from './retro.js'
 import {reaction,shelfLoad} from './misure.js'
 import {supportStats,plinthDimensions} from './rinforzi.js'
 
@@ -63,13 +64,15 @@ export function loadPath(p,m){
     const pair=p.rows?[seats[0],seats.at(-1)]:[seats[i],seats[i+1]]
     for(const wall of pair){wall.shelves++;wall.force+=force/2}
   }
-  return {seats,missing:seats.filter(o=>o.type==='none').length,total,braces:supportStats(p,m),mount:m.mount?.mode}
+  const rear=m.parts.filter(isRear).map(o=>o.id)
+  return {seats,...(rear.length?{rear}:{}),missing:seats.filter(o=>o.type==='none').length,total,braces:supportStats(p,m),mount:m.mount?.mode}
 }
 
 const seatName={floor:'Sul pavimento',bottom:'Sul fondo B1',shelf:'Sul ripiano passante',plinth:'Sullo zoccolo',none:'Senza appoggio diretto',external:'Supporto esterno da definire',mounted:'Mobile sospeso'}
 export function supportNotes(p,path){
   if(p.builtin?.kind==='dishwasher')return 'Vano privo di cassa. Verifica separatamente i sostegni del piano adiacenti alla lavastoviglie.'
   const notes=[]
+  if(path.rear?.length)notes.push('Questo prospetto considera solo gli appoggi anteriori. Sul retro restano esclusi dal calcolo delle reazioni i pezzi '+path.rear.join(', ')+'.')
   if(p.rows)notes.push('Il calcolo considera ogni ripiano passante appoggiato ai fianchi. Verifica separatamente i carichi concentrati trasmessi dai divisori corti e la stabilità del mobile.')
   if(path.mount){
     notes.push('Mobile sospeso su '+(path.mount==='cleat'?'listelli a 45°':'binario metallico')+'. Le reazioni dei ripiani non determinano la portata degli agganci o della parete. Verifica i fissaggi e il sistema antisgancio.')

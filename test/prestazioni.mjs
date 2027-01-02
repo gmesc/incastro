@@ -1,4 +1,4 @@
-import {workbench} from './avvio-ui.mjs'
+import {workbench,openStep} from './avvio-ui.mjs'
 // Profilo ripetibile. La misura FPS conta frame con comandi WebGL durante
 // l'orbita e la modifica della profondità. La presentazione sul monitor può variare.
 import {chromium} from 'playwright'
@@ -102,9 +102,9 @@ try{
     if(metrics.fps<30)output.warnings.push(name+' sotto i 30 FPS')
     console.log(metrics)
     if(example.modules)continue
-    await page.click('#tools [data-tool=sizes]')
+    await openStep(page,'ingombro','sizes')
     const edit=async count=>page.evaluate(async n=>{
-      const field=()=>document.querySelector('#settings [data-field=w]')
+      const field=()=>document.querySelector('#pu-sizes [data-decision=w]')
       const base=Number(field().value.replace(',','.'))
       const duration=[]
       for(let i=0;i<n;i++){
@@ -131,16 +131,17 @@ try{
   // Misura un gesto reale sulla freccia con coordinate lungo l'asse
   // della quota. Il primo intervallo scalda la vista e i programmi WebGL.
   for(const [name,host,pick] of [
-    ['Madia con interni su misura','#host','insidePick'],
-    ['Moduli in appoggio.cucina','.k-view','kInsidePick']
+    ['Madia con interni su misura','#host','R1.1'],
+    ['Moduli in appoggio.cucina','.k-view','M01-R1.1']
   ]){
     const key=host==='#host'?'incastro.progetto.v1':'incastro.cucina.v1'
     const path=resolve('Esempi',name+'.incastro.json')
     const example=JSON.parse(await readFile(path))
     await page.locator('#input').setInputFiles(path)
     await page.waitForFunction(({name,key})=>JSON.parse(localStorage.getItem(key))?.name===name,{name:example.name,key})
-    if(host==='#host')await page.click('#tools [data-tool=shelves]')
-    await page.locator('#settings [data-act='+pick+']').first().click()
+    await page.locator('#findControl').click()
+    await page.locator('#findText').fill(pick)
+    await page.locator('#findText').press('Enter')
     await page.evaluate(twoFrames)
     const arrow=page.locator(host+' .dq-arrow')
     await arrow.hover()

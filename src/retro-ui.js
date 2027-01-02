@@ -40,7 +40,7 @@ export function rearSection(q,combined=false){
   if(center<rearMin||front<=0)return ''
   const pieces=[['Frontale',round(q.d-depth(q))],['Vano anteriore',front],['Schiena',q.back],['Vano posteriore',rear]].filter(([,n])=>n>0)
   return '<div class="puDepth"><strong>Sezione · '+mm(q.d)+'</strong><div aria-hidden="true">'+
-    pieces.map(([title,n])=>'<i style="flex:'+n+'" title="'+title+' · '+mm(n)+'"></i>').join('')+
+    pieces.map(([title,n])=>'<i'+(title==='Schiena'||title==='Frontale'?' data-wood':'')+' style="flex:'+n+'" title="'+title+' · '+mm(n)+'"></i>').join('')+
     '</div>'+pieces.map(([title,n])=>'<span data-measure>'+title+' <b>'+mm(n)+'</b></span>').join('')+
     '</div>'+actions(...(rear===center?[]:[cmd('centerBack','Centra la schiena · '+mm(center))]),
       ...(combined||!q.rearSide?[]:['<button type="button" class="decisionCmd" data-view="front">Fronte</button>',

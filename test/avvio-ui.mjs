@@ -28,9 +28,10 @@ export async function pickModel(page,id,family='cabinet',action='adapt',name){
   await page.locator('#chooseMobile [data-family="'+family+'"]').click()
   await page.locator('#chooseMobile [data-item="'+id+'"]').click()
   if(name!=null)await page.locator('#startName').fill(name)
-  await page.locator('#chooseMobile [data-start="'+action+'"]').click()
-  if(action==='design')await page.locator('#projectPath[open]').waitFor()
-  else await page.locator('#chooseMobile').waitFor({state:'hidden'})
+  const start=action==='adapt'?'design':action
+  await page.locator('#chooseMobile [data-start="'+start+'"]').click()
+  await page.locator('#chooseMobile').waitFor({state:'hidden'})
+  if(start==='design')await page.locator('#percorso').waitFor()
 }
 export async function resumeKitchen(page){
   await workbench(page)

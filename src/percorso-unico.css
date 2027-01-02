@@ -209,7 +209,7 @@
 .puDepth>strong,.puDepth>div{grid-column:1/-1}
 .puDepth>div{display:flex;height:28px;border:1px solid #6398b3;border-radius:4px;overflow:hidden}
 .puDepth i{background:#e8f4fc;min-width:3px}
-.puDepth i:nth-last-child(2),.puDepth i:first-child:nth-last-child(4){background:#b97e3e}
+.puDepth i[data-wood]{background:#b97e3e}
 .puDepth b{white-space:nowrap;display:block;font-variant-numeric:tabular-nums}
 #percorso .puColour input{max-width:96px;padding:4px;cursor:pointer}
 .puPlan svg{display:block;width:100%;height:auto;max-height:260px}

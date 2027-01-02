@@ -2,7 +2,7 @@ import {chromium} from 'playwright'
 import {pathToFileURL} from 'node:url'
 import {readFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
-import {workbench} from './avvio-ui.mjs'
+import {workbench,openStep} from './avvio-ui.mjs'
 import {assemble,readKitchen} from '../src/cucina.js'
 import {design,hardwareExample} from '../src/mobile.js'
 import {handleParts} from '../src/maniglie.js'
@@ -33,9 +33,9 @@ async function project(canvas,view,model,single=false){
   if(single){
     const {edge,panel}=await page.evaluate(()=>({
       edge:parseFloat(getComputedStyle(document.getElementById('cam')).left),
-      panel:parseFloat(getComputedStyle(document.getElementById('toolbox')).maxWidth)
+      panel:document.getElementById('host').clientWidth<1000?33:38
     }))
-    zoom=Math.min((b.width-2*(edge+panel+14))/view.w,(b.height-2*(edge+56+38))/view.h)
+    zoom=Math.min((b.width-2*(edge+panel+14))/view.w,(b.height-2*(edge+56+panel))/view.h)
   }
   return (id,handle=false,dx=0,dy=0)=>{
     const o=model.parts.find(o=>o.id===id)
@@ -74,6 +74,7 @@ try{
   assert.equal(await $('#selectHandles').getAttribute('aria-pressed'),'false')
   await click('#undo')
   assert.equal((await read('progetto')).details,undefined)
+  await openStep(page,'frontali','handles')
   await action('selectHandles')
   await click('#host [data-hp=all]')
   await count(2)
@@ -93,6 +94,7 @@ try{
   await upload(shared)
   await click('#cam [data-view=front]')
   const sharedAt=await project($('#host canvas'),shared,design(shared),true)
+  await openStep(page,'frontali','handles')
   await action('selectHandles')
   await page.mouse.click(...sharedAt('A2.1'))
   await count(2)
@@ -103,6 +105,7 @@ try{
   const blank=hardwareExample()
   await upload(blank)
   await click('#cam [data-view=front]')
+  await openStep(page,'frontali','handles')
   await action('selectHandles')
   await click('#host [data-hp=all]')
   await click('#host [data-hp=add]')
@@ -116,6 +119,7 @@ try{
   await upload(file)
   const {view,model}=assemble(readKitchen(file))
   const canvas=$('#kStage canvas')
+  await openStep(page,'frontali','handles')
   await action('kFront')
   const point=await project(canvas,view,model)
   const ids=['M01-A1.1','M02-A1.1','M02-A1.2','M04-A1.1','M05-A1.2']

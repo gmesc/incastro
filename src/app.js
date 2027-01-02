@@ -75,7 +75,7 @@ import {landscapeTools} from './finestre-percorso.js'
 import {measureList,depthBudget} from './ingombri.js'
 import {setBackMode,dominoMode} from './schiena.js'
 import {settleRear,rearGroups,isRear} from './retro.js'
-import {chooseRearBay} from './retro-ui.js'
+import {rearLoss,chooseRearBay} from './retro-ui.js'
 import {frontLinks} from './riferimenti-pezzi.js'
 import {mixedExample,changeHand} from './scelta-spazi.js'
 import {handText,hinged,zoneAt} from './spazi.js'
@@ -210,9 +210,12 @@ function reviewRemoval(rows,accept){
   keep.focus()
 }
 function update(next,reset=false){
-  // Fuori dal percorso (che lo fa prima di arrivare qui e lo dice nella sua sezione): se la schiena
-  // non lascia più spazio, i vani sul retro escono in questo stesso passaggio.
-  const lost=reset||!next?.rearSide?'':settleRear(p,next)
+  // Anche una regolazione diretta sul modello deve far vedere i pezzi che perderà.
+  if(!reset&&next?.rearSide&&settleRear(p,next)){
+    const source=p
+    reviewRemoval(rearLoss(source,next),()=>{if(p===source)update(next)})
+    return false
+  }
   try{next=validate(next)}catch(e){notify(e.message);fields();return false}
   $('toast').hidden=true
   if(reset){kitchenSelected=!!next.builtin;setSpace(0,-1)}
@@ -231,7 +234,6 @@ function update(next,reset=false){
   recalc()
   if(reset){percorso?.start();cam('iso')}
   if(changed)notify('Giunti e cave ricalcolati senza le precedenti correzioni locali.')
-  if(lost)notify(lost)
   return true
 }
 function undo(redo){

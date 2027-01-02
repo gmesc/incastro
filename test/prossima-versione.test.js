@@ -262,10 +262,40 @@ test('Progetti precedenti · D8 senza livello mantiene le richieste di serraggio
     assert.ok(problems(previewContext(q)).some(o=>o.text.includes('4 giunti dello zoccolo')))
   }
   assert.equal(design(readProject({...file,clamping:'ess'})).connectors.missing.length,0)
+  assert.equal(documentForSave({...file,base:0}).v,2)
 })
 test('Fianco comune · segnala le tinte inconciliabili prima della conferma',()=>{
   const k=bases()
   k.modules[0].q=withPaint(k.modules[0].q,{F2:{lo:'#123456'}})
   k.modules[1].q=withPaint(k.modules[1].q,{F1:{lo:'#ad3042'}})
   assert.throws(()=>share(k),/M01-F2.*M02-F1/)
+})
+
+import {conflictItems,proposals} from '../src/conflitti-giunti.js'
+import {loadPath,supportNotes} from '../src/appoggi.js'
+test('Spessore 12 · una causa comune, un rinvio alla scocca e tutti i 22 contatti sospesi',()=>{
+  const q=readProject({...newProject(),t:12,fastening:'mixedD8',clamping:'ess',fastenerOverrides:{'C1|F1':'glued'}})
+  const ctx=previewContext(q),items=conflictItems(ctx),rows=problems(ctx,items)
+  assert.equal(rows.length,1)
+  assert.equal(rows[0].step,'material')
+  assert.equal(rows[0].blocked.length,22)
+  assert.ok(rows[0].blocked.includes('C1 ↔ F1'))
+  assert.doesNotMatch(JSON.stringify(ctx.model.connectors.missing),/Attiva prima/)
+  const k=bases()
+  k.modules[0].q.t=12;k.fastening='d8'
+  const first=previewContext(k),cause=problems(first,conflictItems(first)).find(v=>v.blocked)
+  assert.equal(cause.index,0)
+  assert.equal(cause.step,'material')
+})
+test('Appoggi · si distinguono i ripiani e i montanti esclusi sul retro',()=>{
+  const q=conRetro()
+  const note=supportNotes(q,loadPath(q,design(q)))
+  assert.match(note,/retro/)
+  assert.match(note,/DT1/)
+  assert.match(note,/RT2\.2/)
+})
+test('Rimedi · se una sola quota è incompatibile il comando indica la coppia interessata',()=>{
+  const q=readProject({...newProject(),t:19,base:100,floorSides:true,fastening:'d8',fastenerOverrides:{'Z1|F1':'kv'}})
+  const ctx=previewContext(q),list=conflictItems(ctx),plan=proposals(ctx,previewContext,list[0])
+  assert.match(plan[0].label,/solo Z1 ↔ F1/)
 })
