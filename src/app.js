@@ -1929,7 +1929,9 @@ async function loadDesign(f,isCurrent){
       kitchen.load(data);closeSide();notify('Composizione aperta');return
     }
     const clean=readProject(data)
-    update(clean,true);closeSide();notify('Progetto aperto')
+    // Se la convalida lo rifiuta resta in vista il suo motivo: il progetto non è stato aperto.
+    if(!update(clean,true))return
+    closeSide();notify('Progetto aperto')
   }catch{if(isCurrent())notify('File non valido. Apri un progetto JSON salvato da Incastro.')}
 }
 document.addEventListener('submit',e=>{
@@ -2114,8 +2116,10 @@ percorso=percorsoUnico({root:$('percorso'),deck:$('workspace'),articles:()=>stor
   spots:list=>{const k=inKitchen();kitchen.spots(k?list:[]);scene?.spots?.(k?[]:list)},modeOf:i=>inKitchen()?kitchen.modeOf(i):undefined,
   space:()=>inKitchen()?kitchen.spot().space:activeSpace(),
   wheels:()=>inKitchen()?kitchen.actions.kWheels():showDetails(true),feedback:pathFeedback,
-  canHide:()=>inKitchen()?!kitchen.fronts()&&kitchen.context().units.some(u=>hasFront(u.q)):
-    hasFront(p)&&!flags.open&&!flags.install&&!flags.single&&!flags.section&&!flags.explode&&!flags.xray,
+  // Se a nasconderli è stato il secchiello («Interno del vano»), entrando in Interni li prende
+  // in carico il percorso: così all'uscita dalla fase tornano visibili.
+  canHide:()=>paintHid||(inKitchen()?!kitchen.fronts()&&kitchen.context().units.some(u=>hasFront(u.q)):
+    hasFront(p)&&!flags.open&&!flags.install&&!flags.single&&!flags.section&&!flags.explode&&!flags.xray),
   hideFronts:(on,kind)=>{
     if(kind==='kitchen'){
       if(kitchen.fronts()===on)return

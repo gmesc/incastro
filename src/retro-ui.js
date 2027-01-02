@@ -1,9 +1,9 @@
 import {grid,note,group,select,number,cmd,kv,list,formatCount,alertText} from './scelte-ui.js'
 import {icon} from './icons.js'
 import {fmt} from './misure.js'
-import {moduleCode} from './cucina.js'
+import {moduleCode,isWall} from './cucina.js'
 import {smartGroups} from './schiene-smart.js'
-import {rearSpace,rearBlock,rearCaption,rearCount,rearWidths,rearLevels,rearShelfId,rearMin,settleRear,rearIssue} from './retro.js'
+import {rearSpace,rearBlock,rearCaption,rearCount,rearWidths,rearLevels,rearShelfId,rearMin,settleRear,rearIssue,dropRearChoices} from './retro.js'
 
 // Interfaccia dei vani sul retro nel percorso unico: la riga in Scocca ›
 // Schiena che trasforma lo spazio da «vuoto» a vani, e le due sezioni di
@@ -34,7 +34,8 @@ export const rearBayOf=q=>Math.min(chosen,(q.rearSide?.bays.length||1)-1)
 export const rearTag=q=>q.rearSide?' · retro a vani':''
 // Scocca › Schiena, sotto il rientro. Parla solo quando dietro la schiena c'è
 // davvero dello spazio: una riga sola finché non basta, poi il comando.
-export function rearRow(q,m){
+// `wall` · il modulo è un pensile della composizione: al posto del comando c'è il motivo.
+export function rearRow(q,m,wall=false){
   if(q.family||!q.back)return ''
   if(q.smartBack||q.backMode==='groove'){
     const behind=q.smartBack?Math.max(0,...smartGroups(q).map(g=>g.groove?.offset??g.inset??0)):q.groove.offset
@@ -47,7 +48,7 @@ export function rearRow(q,m){
   if(q.rearSide)return '<div class="puRear" data-rear="on">'+fact(rearCaption(q))+
     actions(go('retroVani','Dividi in Interni'),cmd('rear','Torna vuoto','data-value="off"','reset'))+
     note('Divisori e ripiani sul retro seguono il rientro: sono profondi '+mm(space)+'.')+trouble(m)+'</div>'
-  const why=rearBlock(q)
+  const why=rearBlock(q,wall)
   return '<div class="puRear" data-rear="off">'+fact('vuoto')+
     (why?note(why):actions(cmd('rear','Usa come vani sul retro','data-value="on"','plus'))+
       note('Lo spazio dietro S1 diventa un vano aperto sul retro. Poi lo dividi in Interni.'))+'</div>'
@@ -85,12 +86,16 @@ export function rearCommand(value){
 // Prima della conferma: dove la schiena non lascia più spazio i vani sul
 // retro escono dalla bozza, nello stesso passaggio. Restituisce la frase da
 // mostrare, vuota se non è cambiato nulla. Vale per il mobile e per i moduli.
+// Nella composizione escono anche le scelte per giunto dei pezzi del retro
+// che la bozza non ha più: «Torna vuoto», un vano o un ripiano in meno.
 export function settleRearFile(source,draft){
   if(!draft?.modules)return settleRear(source?.modules?null:source,draft)
   const same=source?.modules?.length===draft.modules.length
-  return draft.modules.map((a,i)=>{
-    const text=settleRear(same?source.modules[i].q:null,a.q)
+  const text=draft.modules.map((a,i)=>{
+    const text=settleRear(same?source.modules[i].q:null,a.q,isWall(a.type))
     return text&&draft.modules.length>1?moduleCode(i)+' · '+text:text
   }).filter(Boolean).join(' ')
+  dropRearChoices(draft)
+  return text
 }
 export const rearWords={retroVani:'retro dietro la schiena bifronte divisorio DT luce vano vuoto',retroRipiani:'retro dietro la schiena bifronte mensola quota RT'}

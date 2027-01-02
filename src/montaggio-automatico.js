@@ -6,6 +6,7 @@ import {sumCounts,loadOf,noWood} from './sostituzione-giunti.js'
 import {design,readProject} from './mobile.js'
 import {cornerPair,commonPanel} from './spigoli-scocca.js'
 import {readKitchen,assemble} from './cucina.js'
+import {isRear} from './retro.js'
 
 // Montaggio automatico: le tre domande del falegname si leggono dal file,
 // senza campi nuovi.
@@ -94,6 +95,8 @@ export function clampNotes(model){
   const notes=[],open=model.connectors?.clamping?.open
   // Due tratti uguali dello stesso fianco si dicono una volta sola.
   if(open?.length)notes.push([...new Set(open.map(o=>o.part+' · '+o.span+' mm'))].join(', ')+' di luce senza un pannello fisso da serrare.')
+  // I pezzi dei vani sul retro sono fissi ma non spezzano la luce: si dice, perché chi legge li vede nel modello.
+  if(open?.length&&model.parts.some(isRear))notes.push('Divisori e ripiani sul retro non contano: restano sui tasselli.')
   const {bare,reduced,loose}=clampGaps(model),one=list=>list.length===1
   if(bare.length){
     const kind=bare.every(o=>o.mitre)?'a 45°':bare.some(o=>o.mitre)?'a 45° o a denti':'a denti o a vista'

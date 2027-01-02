@@ -2,6 +2,7 @@ import {icon} from './icons.js'
 import {esc} from './shop-dati.js'
 import {tones,mats,colourName,sheetColour,faceKeys,faceLabel,paintFaces} from './finiture.js'
 import {faceKey,bayBox,bayAt,facesInside,brush,paintDiff,withPaint,setSheet,colouredRows,dropColour,clearColours} from './colore.js'
+import {behindBack,behindNote} from './retro.js'
 
 // Secchiello: colora a mano facce e pezzi toccati nel modello. Le pennellate
 // restano in una bozza di sessione, visibile nel 3D; «Applica colore» le scrive
@@ -62,6 +63,8 @@ export function vanoAt(ctx,face){
     if(!pose)continue
     const at=pose.local(face.point)
     if(at[2]<-u.model.D-1||at[2]>1)continue
+    // Dietro la schiena il punto non guarda un vano frontale: nessun vano, e chi colora lo dice.
+    if(behindBack(u.model,at))return {unit:u.index,rear:true}
     // Un passo dentro l'aria su cui la faccia si affaccia.
     if(face.axis===0||face.axis===1)at[face.axis]+=(pose.turned&&face.axis===0?-face.side:face.side)*5
     const bay=bayAt(u.q,u.model,at)
@@ -160,6 +163,7 @@ export function secchiello(api){
     if(scope==='vano'){
       const spot=vanoAt(ctx,face)
       if(!spot)return api.notify('Tocca una faccia interna del vano, oppure il suo frontale.')
+      if(spot.rear)return api.notify(behindNote)
       faces=vanoFaces(ctx,spot)
       said=(ctx.combined?ctx.units[spot.unit].id+' · ':'')+'Interno del vano '+(spot.bay+1)+' · '+count(faces.length,'faccia','facce')
     }else{

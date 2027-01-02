@@ -54,6 +54,10 @@ export const plinthPair=({a,b})=>a.role==='base'||b.role==='base'
 const shell=new Set(['top','bottom']),upright=new Set(['divider','partition'])
 // Il divisorio dei vani sul retro va dal fondo al cielo come quello frontale.
 upright.add('rearDivider')
+// «Essenziali»: a spezzare la luce di fondo e cielo sono solo i divisori
+// frontali. Quello del retro sta dietro la schiena: come il suo ripiano non fa
+// da tirante, e attivare il retro non sposta i connettori del fronte.
+const spanning=new Set(['divider','partition'])
 function placeOf({a,b},tie){
   if(plinthPair({a,b}))return 'plinth'
   const is=(one,other)=>one(a.role)&&other(b.role)||one(b.role)&&other(a.role)
@@ -130,7 +134,7 @@ function essentials(pairs,m){
     const sides=[...near.filter(p=>corners.has(p.ref)).map(p=>other(p,flat)),...bare.filter(o=>o.flat===flat).map(o=>o.side)]
     if(sides.length<2)continue
     const low=Math.min(...sides.map(o=>end(o,0))),high=Math.max(...sides.map(o=>o.xyz[0]))
-    const ups=near.filter(p=>!corners.has(p.ref)&&upright.has(other(p,flat).role)).map(p=>({lo:other(p,flat).xyz[0],hi:end(other(p,flat),0),ref:p.ref}))
+    const ups=near.filter(p=>!corners.has(p.ref)&&spanning.has(other(p,flat).role)).map(p=>({lo:other(p,flat).xyz[0],hi:end(other(p,flat),0),ref:p.ref}))
     // Un montante in comune a metà di un passante è già uno spigolo serrato: spezza la luce.
     const cuts=[low,...sides.filter(o=>o.xyz[0]>low&&end(o,0)<high).flatMap(o=>[o.xyz[0],end(o,0)]).sort((a,b)=>a-b),high]
     for(let i=0;i<cuts.length;i+=2)for(const t of fewest(ups,cuts[i],cuts[i+1],clampRule.flatSpan,open,flat)){found.add(t.ref);spans.add(t.ref)}

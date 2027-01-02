@@ -10,6 +10,7 @@ import {connectorNote} from './consumi.js'
 import {familySteps} from './montaggio-famiglie.js'
 import {mitreLabel} from './coste.js'
 import {fmt} from './misure.js'
+import {isRear,rearSteps} from './retro.js'
 // Ordine di prova. Le direzioni servono a leggere gli accoppiamenti,
 // senza imporre un percorso di inserimento a ferramenta proprietaria.
 export function assemblyGuide(ctx){
@@ -47,9 +48,22 @@ export function assemblyGuide(ctx){
   if(m.sharedFrames){
     // Prova i livelli in ordine di quota. I passanti vanno accoppiati
     // con tutti i montanti coinvolti, una sola volta nell'insieme.
-    const rank=o=>o.kind==='H'?0:o.role==='back'?2:1
-    const frame=m.parts.filter(o=>['side','divider','shelf','bottom','top','back'].includes(o.role))
+    // I pezzi dei vani sul retro entrano alla loro quota, con le fasi e i testi del modulo
+    // sciolto: dopo la schiena interna, che parte alla stessa quota del divisorio, e prima
+    // del cielo, che chiude le coste alte dei divisori.
+    const rank=o=>o.kind==='H'?0:o.role==='back'?2:o.role==='rearDivider'?3:1
+    const frame=m.parts.filter(o=>['side','divider','shelf','bottom','top','back'].includes(o.role)||isRear(o))
+    const behind=new Map()
+    for(const u of units){
+      const label=id=>u.shared?.[id]||(u.id?u.id+'-':'')+id
+      for(const s of rearSteps(u.q,u.model,label)){
+        const step={...s,unit:u.id,ids:s.ids.map(label)}
+        for(const id of step.ids)behind.set(id,step)
+      }
+    }
     for(const o of frame.sort((a,b)=>a.xyz[1]-b.xyz[1]||rank(a)-rank(b)||a.xyz[0]-b.xyz[0])){
+      const mine=behind.get(o.id)
+      if(mine){add(mine.unit,m.parts.filter(a=>mine.ids.includes(a.id)),mine.title,mine.text,mine.dir);continue}
       const rear=o.role==='back',horizontal=o.kind==='H'
       const text=rear?'Prova la schiena interna con i quattro appoggi prima di chiudere il fianco e il ripiano.':
         horizontal?'Verifica le file su entrambe le facce e presenta insieme i montanti. Inserisci le schiene prima di chiudere il livello.':
