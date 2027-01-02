@@ -190,8 +190,18 @@ export function applyFronts(file,targets,opts,env={}){
       const b=before.bays[g.bay],spaces=g.spaces.filter(j=>b&&Number.isInteger(j)&&j>=0&&j<=b.n)
       for(const j of g.spaces)if(!spaces.includes(j))mark(g.bay,j,'skip','Questo spazio non c’è più.')
       // Cassetti e separatore verticale non convivono nello stesso spazio.
-      const free=drawers?spaces.filter(j=>!b.partitions?.some(s=>s.space===j)):spaces
-      for(const j of spaces)if(!free.includes(j))mark(g.bay,j,'skip','C’è un separatore verticale: toglilo in Interni › Separatori dentro il vano.')
+      const free=spaces.filter(j=>{
+        if(drawers&&b.partitions?.some(s=>s.space===j)){
+          mark(g.bay,j,'skip','C’è un separatore verticale: toglilo in Interni › Separatori dentro il vano.')
+          return false
+        }
+        const accessory=before.details?.find(d=>d.target==='V'+(g.bay+1)+'.'+(j+1))
+        if(accessory&&drawers&&!zoneAt(b,j)?.count){
+          mark(g.bay,j,'skip','Accessorio in '+accessory.target+' · verifica l’ingombro prima di aggiungere cassetti.')
+          return false
+        }
+        return true
+      })
       return {bay:g.bay,spaces:free.sort((a,b)=>a-b)}
     }).filter(g=>g.spaces.length)
     const start=whole&&file.sharedPanels?flush(before):before
@@ -287,5 +297,15 @@ export function applyFronts(file,targets,opts,env={}){
     }
   }
   const rows=targets.map(t=>out.get(spotKey(t))).filter((o,i,list)=>o&&list.indexOf(o)===i)
-  return {file:draft,out:rows,done:rows.filter(o=>o.state==='ok'),skipped:rows.filter(o=>o.state==='skip')}
+  const done=rows.filter(o=>o.state==='ok'),depth=[]
+  for(const i of new Set(done.map(o=>o.unit))){
+    const before=projectUnit(file,i),after=projectUnit(draft,i)
+    if(before.smartBack||after.smartBack)continue
+    const a=innerDepth(before),b=innerDepth(after)
+    if(a===b)continue
+    const count=after.bays.length,back=after.backMode==='dominoInner'&&after.backInset
+    depth.push((whole?moduleCode(i)+' · ':'')+'Profondità interna '+fmt(a)+' → '+fmt(b)+' mm '+(count===1?'nel vano':'in tutti i '+count+' vani')+'.'+
+      (back?' Il rientro resta a '+fmt(back)+' mm.':''))
+  }
+  return {file:draft,out:rows,done,skipped:rows.filter(o=>o.state==='skip'),depthNote:depth.join(' ')}
 }

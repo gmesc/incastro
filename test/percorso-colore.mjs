@@ -39,7 +39,8 @@ const frames=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requ
 const points=(view,max=1,dir=1)=>page.evaluate(async([view,max,dir])=>{
   const host=document.querySelector(view),canvas=host.querySelector('canvas'),b=canvas.getBoundingClientRect(),list=[]
   const wait=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
-  scan:for(let dx=-200;dx<=200;dx+=10)for(const dy of [0,-26,26,-52,52,-78,78]){
+  const wide=max===90
+  scan:for(let dx=wide?-300:-200;dx<=(wide?300:200);dx+=wide?48:10)for(const dy of [0,-26,26,-52,52,-78,78]){
     const x=Math.round(b.left+b.width/2+dir*dx),y=Math.round(b.top+b.height/2+dy)
     if(document.elementFromPoint(x,y)!==canvas)continue
     canvas.dispatchEvent(new PointerEvent('pointermove',{clientX:x,clientY:y,bubbles:true,pointerType:'mouse',pointerId:1,isPrimary:true}))
@@ -124,7 +125,8 @@ await test('«Applica colore»: più pennellate, un solo passaggio e un solo Ann
   await paint('apply')
   const after=await project()
   assert.ok(Object.keys(after.paint).length>=1,JSON.stringify(after.paint))
-  assert.deepEqual({...after,paint:undefined},{...before,paint:undefined})
+  assert.equal(after.v,2)
+  assert.deepEqual({...after,paint:undefined},{...before,v:2,paint:undefined})
   assert.match(await toast(),/^Colore applicato · \d+ facc\w+ su \d+ pezz\w+\. Annulla lo toglie in un passaggio\.$/)
   assert.equal(await draft(),'Nessuna pennellata in bozza.')
   assert.equal(await rows('hand').count(),Object.keys(after.paint).length)
@@ -298,7 +300,8 @@ await test('senza toccare il modello: pezzo dall’elenco e faccia dal pannello,
   await page.keyboard.press('Space');await frames()
   const after=await project()
   assert.deepEqual(after.paint,{C1:{lo:dark,edge:dark}})
-  assert.deepEqual({...after,paint:undefined},{...before,paint:undefined})
+  assert.equal(after.v,2)
+  assert.deepEqual({...after,paint:undefined},{...before,v:2,paint:undefined})
   await $('#undo').click()
   assert.deepEqual(await project(),before,'più passaggi in cronologia')
   await $('#redo').click()
@@ -363,6 +366,10 @@ await test('maniglie: trascinandone una con la bozza aperta il frontale resta de
     await tap(at)
     const id=/^((?:A|CF)\d\.\d) · .+ · esterno · Giallo · in bozza$/.exec(await toast())?.[1]
     if(id)fronts.set(id,[...(fronts.get(id)||[]),at])
+    else if(/è già Giallo/.test(await toast())){
+      const painted=/^((?:A|CF)\d\.\d) · /.exec(await toast())?.[1]
+      if(painted&&fronts.has(painted))fronts.get(painted).push(at)
+    }
   }
   assert.ok(fronts.size>=2,'frontali dipinti: '+fronts.size)
   const yellow=([r,g,b])=>r>150&&g>110&&b<130
@@ -371,7 +378,8 @@ await test('maniglie: trascinandone una con la bozza aperta il frontale resta de
   const all=[...fronts.values()].flat(),xs=all.map(a=>a[0]),ys=all.map(a=>a[1])
   const grip=await page.evaluate(async([l,t,r,b])=>{
     const canvas=document.querySelector('#host canvas'),wait=()=>new Promise(done=>requestAnimationFrame(done))
-    for(let y=t;y<=b;y+=6)for(let x=l;x<=r;x+=6){
+    for(let i=0;i<=(b-t)/6;i++)for(let x=r;x>=l;x-=6){
+      const y=Math.round((b+t)/2)+6*Math.ceil(i/2)*(i%2?-1:1)
       canvas.style.cursor=''
       canvas.dispatchEvent(new PointerEvent('pointermove',{clientX:x,clientY:y,bubbles:true,pointerType:'mouse',pointerId:1,isPrimary:true}))
       await wait()

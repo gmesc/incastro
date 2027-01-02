@@ -95,8 +95,7 @@ const pieceAt=async(match,read,view='#host')=>{
   }
 }
 
-await $('#chooseMobile[open]').waitFor()
-await $('#chooseMobile [data-start=design]').click()
+if(await $('#chooseMobile').isVisible())await $('#chooseMobile [data-start=design]').click()
 await $('#percorso').waitFor()
 
 await test('1 · Annulla riporta un mobile senza la fase aperta: il modo segue la fase mostrata, la scelta a mano decade',async()=>{
@@ -166,7 +165,7 @@ await test('3 · la quota scritta e non confermata resta, con il suo valore, att
   assert.ok(ripiano,'nessun ripiano risponde')
   await tap(ripiano)
   assert.match(await chosen(),/Ripiano|Divisorio/)
-  const before=await project(),value=await plus(quote)
+  const before=await project(),value=await plus(quote,-10)
   await quote.fill(value);await frames()
   for(const p of ['frontali','giunti','verifica','scocca','interni','giunti']){
     await phase(p)

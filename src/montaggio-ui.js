@@ -8,7 +8,7 @@ import {clampHelp,clampLevels,clampPlaces,setClamping} from './regola-serraggio.
 import {catalog,presets,patternText,patternWords} from './catalogo-schemi.js'
 import {jointCount} from './giunti-locali.js'
 import {pickJoints} from './segnali-giunti.js'
-import {assemblyChoice,chooseAssembly,ruleName,levelPreview,startPreview,jointItems,jointGroups,jointCode,solutions,trialMany,clearChoices,ruleChoice,ruleChoices} from './montaggio-automatico.js'
+import {assemblyChoice,chooseAssembly,ruleName,levelPreview,startPreview,jointItems,jointGroups,jointCode,solutions,trialMany,clearChoices,releaseGlue,ruleChoice,ruleChoices} from './montaggio-automatico.js'
 
 // Montaggio automatico nel passo «Tasselli DOMINO e serraggio»: tre domande
 // una sotto l'altra, ognuna visibile quando ha senso. Le risposte si leggono
@@ -18,7 +18,7 @@ const ask=(title,body,cls='')=>'<fieldset class="puAsk'+(cls?' '+cls:'')+'"><leg
 const connectorNames={d8:'DOMINO KV/MSV D8'}
 const connectors=file=>fasteningChoices(file).filter(([key])=>!['domino','glued','manual'].includes(key))
   .map(([key,name])=>[key,connectorNames[key]||name]).sort((a,b)=>Number(b[0]==='d8')-Number(a[0]==='d8'))
-const money=row=>row.cost?' · '+franchi(row.cost):''
+const money=row=>(row.cost?' · '+franchi(row.cost):'')+(row.note?' · '+esc(row.note):'')
 const warned=row=>row?.missing?' · <span class="puWarn">'+formatCount(row.missing,'avviso','avvisi')+'</span>':''
 // Una riga di livello: nome, numeri sul progetto intero e, dove serve, su quali giunti.
 function level(key,name,row,on,where=false){
@@ -118,10 +118,12 @@ export function assemblyEditor(file,model,ui={},whole=!!file.modules){
   // Fuori regola è ciò che «Riporta tutti alla regola» toglie: i rinvii al montaggio non contano.
   const a=assemblyChoice(file),local=ruleChoices(file).length
   const start=a.demount==='dry'&&a.clamp!=='mixed'?startPreview(file):null
-  const first=ask(whole?'La composizione si smonta?':'Il mobile si smonta?','<div class="puChoices">'+
+  const bonded=a.demount==='dry'?Object.values(file.fastenerOverrides||{}).filter(v=>v==='glued'||v?.glued).length:0
+  const first=ask(bonded?'Regola generale di montaggio':whole?'La composizione si smonta?':'Il mobile si smonta?','<div class="puChoices">'+
     choice('assembly','dry','Smontabile','',a.demount==='dry')+
     choice('assembly','glued','Permanente · incollato','',a.demount==='glued')+'</div>'+
-    (a.demount==='glued'?note(fasteningHelp(file)):''))
+    (bonded?alertText(formatCount(bonded,'giunto incollato','giunti incollati')+' · Smontaggio solo parziale. Controlla le scelte per singolo giunto.')+
+      '<button type="button" class="decisionCmd" data-do="releaseGlue">Togli solo la colla · '+bonded+'</button>':a.demount==='glued'?note(fasteningHelp(file)):''))
   const second=a.demount!=='dry'?'':ask('Con che cosa si serra?','<div class="puChoices puStack">'+
     choice('assembly','wood','Solo tasselli in legno','Allineano, non serrano.',a.clamp==='wood')+
     choice('assembly','mixed','Tasselli in legno + connettori meccanici',a.clamp==='mixed'?'':
@@ -148,7 +150,7 @@ export function assemblyEditor(file,model,ui={},whole=!!file.modules){
 //   state() · {file, m, ctx, combined}   commit(file) · scrive e ridisegna   render() · ridisegna
 export function assemblyControl({root,state,commit,render}){
   const ui={manual:null,picked:new Set(),solution:'two'}
-  const keys=new Set(['assembly','clamping','manualJoints','pickGroup','applyJoints','ruleJoints','ruleAll'])
+  const keys=new Set(['assembly','clamping','manualJoints','pickGroup','applyJoints','ruleJoints','ruleAll','releaseGlue'])
   const now=()=>{
     const s=state(),model=s.combined?s.ctx.model:s.m
     return {file:s.file,model,combined:s.combined,items:jointItems(s.file,model)}
@@ -212,6 +214,7 @@ export function assemblyControl({root,state,commit,render}){
           if(commit(t.file))root.querySelector('.puPicked')?.focus({preventScroll:true})
           return
         }
+        case 'releaseGlue':return commit(releaseGlue(source))
         case 'ruleAll':
           if(commit(clearChoices(source)))root.querySelector('[data-step-id=joints] [data-act=editJoints]')?.focus({preventScroll:true})
           return

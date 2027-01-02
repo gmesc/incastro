@@ -336,11 +336,15 @@ test('Essenziali · fondo e cielo passanti: i fianchi e il montante in comune so
   assert.equal(three.connectors.clamping.open,undefined)
   assert.equal(Object.values(three.connectors.clamping.refs).filter(r=>r.place==='corner').length,8)
 })
-test('Essenziali · min, mid, max e il file senza livello sulle composizioni unite restano quelli di prima',()=>{
-  const before={madia:{'':[6,6,70,0],min:[8,0,62,0],mid:[8,6,62,0],max:[12,11,41,0]},nicchia:{'':[18,4,86,0],min:[8,0,78,0],mid:[10,4,78,0],max:[36,7,52,0]},
+test('Composizioni unite · i livelli rispettano i carichi anche sul lato opposto del passante',()=>{
+  // Nella madia a livello massimo un MSV in meno lascia i tre tasselli richiesti.
+  const before={madia:{'':[6,6,70,0],min:[8,0,62,0],mid:[8,6,62,0],max:[12,10,44,0]},nicchia:{'':[18,4,86,0],min:[8,0,78,0],mid:[10,4,78,0],max:[36,7,52,0]},
     griglia:{'':[4,2,30,0],min:[8,0,22,0],mid:[8,2,22,0],max:[8,4,14,0]}}
-  for(const [id,rows] of Object.entries(before))for(const [level,row] of Object.entries(rows))
-    assert.deepEqual(numbers(composed(joined(id),level).m),row,id+' · '+(level||'senza livello'))
+  for(const [id,rows] of Object.entries(before))for(const [level,row] of Object.entries(rows)){
+    const {m}=composed(joined(id),level)
+    assert.deepEqual(numbers(m),row,id+' · '+(level||'senza livello'))
+    for(const j of m.joints)if(m.parts.find(p=>p.id===j.edge)?.role==='shelf')assert.ok(j.marks.length>=j.byLoad,j.edge)
+  }
 })
 test('Essenziali · «Senza DOMINO»: due connettori per spigolo come dice la regola, e il testo dice il resto',()=>{
   for(const [k,kv] of [[0,22],[1,18],[2,10]]){

@@ -1,6 +1,6 @@
 import {chromium} from 'playwright'
 import {pathToFileURL} from 'node:url'
-import {workbench} from './avvio-ui.mjs'
+import {workbench,openStep} from './avvio-ui.mjs'
 import assert from 'node:assert/strict'
 import {hardwareExample,design} from '../src/mobile.js'
 import {readFile} from 'node:fs/promises'
@@ -25,17 +25,18 @@ const save=async()=>{
   if(await $('#dialog .ix-error').isVisible())throw Error(await $('#dialog .ix-error').innerText())
 }
 async function singleDrag(p,o,a,b,dx,dy,iso=false){
+  await openStep(page,'frontali','handles')
   await click('#cam [data-view='+(iso?'iso':'front')+']')
   const box=await $('#host canvas').boundingBox()
   const {edge,panel}=await page.evaluate(()=>({
     edge:parseFloat(getComputedStyle(document.getElementById('cam')).left),
-    panel:parseFloat(getComputedStyle(document.getElementById('toolbox')).maxWidth)
+    panel:document.getElementById('host').clientWidth<1000?33:38
   }))
   const m=design(p),w=p.w,h=p.h,d=p.d
   const side=iso?.62:0,up=iso?.42:0,length=Math.hypot(1,side),dist=Math.hypot(length,up)
   const project=(x,y,z)=>[(x-side*z)/length,(y*length-up*(side*x+z)/length)/dist]
   const [,H]=project(-w,h,-d)
-  const zoom=Math.min((box.width-2*(edge+panel+14))/((w+d*side)/length),(box.height-2*(edge+56+38))/H)
+  const zoom=Math.min((box.width-2*(edge+panel+14))/((w+d*side)/length),(box.height-2*(edge+56+panel))/H)
   const [px,py]=project(o.xyz[0]+a-w/2,o.xyz[1]+b-h/2,o.xyz[2]+o.size[2]+m.D+m.rear-d/2)
   const cx=box.x+box.width/2+px*zoom,cy=box.y+box.height/2-py*zoom
   const [vx,vy]=project(dx,dy,0)
@@ -70,7 +71,7 @@ try{
   const p=hardwareExample()
   await upload(p)
   await page.waitForFunction(name=>document.getElementById('projectName').textContent===name,p.name)
-  if(!await $('#workspace[data-tool=shelves]').count())await click('#tools [data-tool=shelves]')
+  await openStep(page,'frontali','handles')
   await action('handles');await click('#ixHandles [data-ix=groups]')
   await click('[data-ix=space]')
   await click('[data-ix=front]')
@@ -119,6 +120,7 @@ try{
   const {view,model}=assemble(readKitchen(file))
   const canvas=$('#kStage canvas')
   await canvas.waitFor()
+  await openStep(page,'frontali','handles')
   await action('kFront')
   const before=await store('cucina')
   const move=()=>drag(canvas,view,model,'M01-A1.1',-92,-64,128)

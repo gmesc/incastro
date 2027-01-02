@@ -263,6 +263,16 @@ export function trialMany(file,model,items,solution,preview=modelOf){
 // al montaggio è la risposta a un avviso, non una scelta fuori regola: resta.
 export const ruleChoice=value=>!!value&&value.mode!=='assembly'
 export const ruleChoices=file=>Object.entries(file?.fastenerOverrides||{}).filter(([,value])=>ruleChoice(value)).map(([ref])=>ref)
+// Scioglie soltanto il vincolo di incollaggio. Le posizioni personalizzate
+// e le eccezioni sugli altri contatti non cambiano.
+export function releaseGlue(file){
+  const next=structuredClone(file)
+  for(const [ref,value] of Object.entries(next.fastenerOverrides||{})){
+    if(value==='glued')next.fastenerOverrides[ref]='domino'
+    else if(value?.mode==='wood'&&value.glued)delete value.glued
+  }
+  return next
+}
 // Tutte le scelte di connettori e tasselli tornano alla regola, in un progetto solo.
 export function clearChoices(file){
   const next=structuredClone(file)

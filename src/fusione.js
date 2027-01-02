@@ -200,6 +200,7 @@ export function fuseModules(file,i,j){
     const choices=new Map(jointChoices(clean,result.model).map(o=>[o.ref,o]))
     for(const {ref,to} of moved){
       const item=choices.get(to)
+      if(item?.problem?.stale)mismatch('1 giunto da verificare. '+item.problem.reason)
       if(!item||item.problem||!item.custom)mismatch('Il giunto '+ref+' non si può trasferire su '+to+'. Verifica la scelta locale.')
       transfers.push('Giunto '+ref+' → '+to)
     }

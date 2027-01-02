@@ -27,6 +27,7 @@ export function readCover(c){
   return {...(c.align!==undefined?{align:has(coverAlign,c.align,'la posa del coprizoccolo')}:{}),
     ...(c.split!==undefined?{split:has(coverSplit,c.split,'la divisione del coprizoccolo')}:{}),toe:mm(c.toe??0,0,500,'Rientro sotto lavastoviglie'),toeH:mm(c.toeH??0,0,400,'Altezza libera sotto lavastoviglie'),mode:has(coverNames,c.mode,'il perimetro dello zoccolo'),t:mm(c.t,3,40,'Spessore rivestimento'),
     clear:mm(c.clear,0,80,'Luce da terra'),mat:has(mats,c.mat,'il materiale del rivestimento'),tint:c.tint,
+    ...(c.seat!==undefined?{seat:has({auto:1,ground:1},c.seat,'lo scasso del coprizoccolo')}:{}),
     ...(c.wide!==undefined?{wide:has(Object.fromEntries(coverWide.map(k=>[k,1])),c.wide,'il perimetro dello zoccolo')}:{})}
 }
 export function readIsland(s){

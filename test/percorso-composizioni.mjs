@@ -638,6 +638,7 @@ await test('una cassa sola: la quota manuale che non vale più è detta prima de
   const text=(await $('#ixJoin [data-preview]').innerText()).replace(/\s+/g,' ')
   assert.match(text,/M01 profondità 578 → 478 mm/)
   assert.match(text,/1 giunto da verificare\. M01-R1\.1 ↔ M01-F1 · Quota manuale non più valida\./)
+  assert.equal(await $('#ixJoin button[type=submit]').isDisabled(),true)
   await $('#ixJoin [data-ix=cancel]').click()
 })
 await test('montante in comune: la quota del tassello non si scrive e la finestra dice perché',async()=>{

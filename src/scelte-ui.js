@@ -19,11 +19,11 @@ export const toggle=(k,title,val)=>'<label class="decisionToggle"><input type="c
 export const cmd=(key,label,attr='',symbol='')=>'<button type="button" class="decisionCmd" data-do="'+esc(key)+'" '+attr+'>'+(symbol?icon(symbol,16):'')+esc(label)+'</button>'
 export const choice=(key,val,title,detail,active=false,art='')=>'<button class="decisionOption" type="button" data-do="'+esc(key)+'" data-value="'+esc(val)+'" aria-pressed="'+active+'">'+art+
   '<span><b>'+esc(title)+'</b>'+(detail?'<small>'+esc(detail)+'</small>':'')+'</span><i>'+icon('check',14)+'</i></button>'
-// Spessori di listino del materiale: un pulsante per formato, quello del
+// Spessori suggeriti del materiale: un pulsante per formato, quello del
 // progetto premuto. `tag` dà la nota breve sotto il numero. Lo spessore
 // misurato col calibro si scrive nel campo libero accanto. Ogni fila ha il
 // suo nome: scocca e schiena possono stare aperte insieme.
-export function sheets(key,list,val,tag=()=>'',title='Spessori di listino'){
+export function sheets(key,list,val,tag=()=>'',title='Spessori suggeriti'){
   if(!list.length)return ''
   const id='sheets-'+key.replace(/\W/g,'-')
   return '<div class="puSheets" role="group" aria-labelledby="'+id+' '+id+'-unit"><p><span id="'+id+'">'+esc(title)+'</span><small id="'+id+'-unit">mm</small></p><div>'+

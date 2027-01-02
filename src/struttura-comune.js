@@ -159,5 +159,14 @@ export function joinStructure(source,adjust=true){
     result=assemble(clean)
   }
   if(!result.shared.length)throw Error('Nessuna costa compatibile da condividere.')
+  // Due colori sulla stessa faccia non si possono risolvere con l’ordine dei moduli.
+  const painted=new Map()
+  for(const u of result.units)for(const [id,panel] of Object.entries(u.shared||{})){
+    for(const [face,tone] of Object.entries(u.q.paint?.[id]||{})){
+      const key=panel+':'+face,old=painted.get(key),part=u.id+'-'+id
+      if(old&&old.tone!==tone)throw Error('Colori diversi sulla stessa faccia di '+old.part+' e '+part+'. Scegli un colore comune prima di unire.')
+      painted.set(key,{tone,part})
+    }
+  }
   return {file:clean,result,notes}
 }

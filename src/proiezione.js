@@ -114,10 +114,13 @@ export function proiezione(host,cam,project,state){
     const gap=flags.dims&&!flags.explode?gapMM():0
     const short=height<380
     const edge=bottom?10:parseFloat(getComputedStyle(document.getElementById('cam')).left)
-    const panel=bottom?0:parseFloat(layout.maxWidth)
-    const mx=bottom?gap+22:edge+panel+14
-    const my=bottom?clamp(height*.21,78,194)+edge+gap+15:
-      (short?52:edge+56)+gap
+    // Il percorso ha già una colonna o una riga propria. Riservare anche
+    // lo spazio della vecchia bolla nascosta riduceva il mobile due volte.
+    const embedded=layout.display==='none'
+    const panel=bottom||embedded?0:parseFloat(layout.maxWidth)
+    const mx=bottom?gap+22:edge+(embedded?gap:panel)+14
+    const my=bottom&&!embedded?clamp(height*.21,78,194)+edge+gap+15:
+      (short?52:edge+(bottom?45:56))+gap
     const fitZoom=Math.min(Math.max(74,width-2*mx)/size.x,Math.max(64,height-2*my)/size.y)
     const freeX=Math.floor((width-size.x*fitZoom)/2)
     const freeY=Math.floor((height-size.y*fitZoom)/2)

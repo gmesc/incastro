@@ -20,12 +20,12 @@ const scopes=[['face','Faccia'],['piece','Pezzo intero'],['vano','Interno del va
 const hows={
   face:'Tocca una faccia nel modello: si colora solo quella. Le quattro coste valgono insieme.',
   piece:'Tocca un pezzo nel modello: si colorano le due facce e le coste.',
-  vano:'Tocca dentro un vano, o il suo frontale: si colorano tutte le facce che guardano dentro. Cielo, fondo e schiena che passano da un vano all’altro prendono il colore su tutta la faccia.'
+  vano:'Facce intere · Tocca il vano o il frontale. Su cielo, fondo e schiena continui il colore si vede anche nei vani vicini.'
 }
 const erases={
   face:'Gomma: tocca una faccia dipinta a mano per toglierle il colore.',
   piece:'Gomma: tocca un pezzo per togliergli tutto il colore dato a mano.',
-  vano:'Gomma: tocca dentro un vano per togliere il colore a mano dalle facce che guardano dentro.'
+  vano:'Gomma · Rimuove la pittura dalle facce intere, anche dove proseguono nei vani vicini.'
 }
 // Codice del pezzo nel modello mostrato: nella composizione porta il modulo, o il nome del pannello in comune.
 const label=(ctx,u,id)=>ctx.combined?u.shared?.[id]||u.id+'-'+id:id
@@ -78,7 +78,10 @@ export function vanoFaces(ctx,{unit,bay}){
   // Un modulo girato non ha pannelli in comune: le facce si leggono nel suo modello.
   if(pose.turned)return facesInside(box,u.model.parts).map(({id,face})=>({unit,id,face}))
   const world={min:box.min.map((v,k)=>v+pose.shift[k]),max:box.max.map((v,k)=>v+pose.shift[k])}
-  return facesInside(world,ctx.model.parts).flatMap(({id,face})=>owners(ctx,id).filter(o=>o.unit===unit).map(o=>({...o,face})))
+  return facesInside(world,ctx.model.parts).flatMap(({id,face})=>{
+    const refs=owners(ctx,id)
+    return refs.some(o=>o.unit===unit)?refs.map(o=>({...o,face})):[]
+  })
 }
 const paintsOf=ctx=>Object.fromEntries(ctx.units.map(u=>[u.index,structuredClone(u.q.paint||{})]))
 // Vernice per codice del pezzo mostrato: su un pannello in comune si sommano i moduli.
@@ -152,7 +155,7 @@ export function secchiello(api){
     const now=draft?.paints||paintsOf(ctx)
     // Alt + clic prende il colore già dato a quella faccia.
     if(event?.altKey){
-      const got=now[own[0].unit]?.[own[0].id]?.[faceKey(face.part,face.axis,face.side)]
+      const got=coatsOf(ctx,now).get(face.id)?.[faceKey(face.part,face.axis,face.side)]
       if(!got)return api.notify('Su questa faccia non c’è colore a mano da prendere.')
       colour=got;erasing=false
       api.refresh()
@@ -165,7 +168,8 @@ export function secchiello(api){
       if(!spot)return api.notify('Tocca una faccia interna del vano, oppure il suo frontale.')
       if(spot.rear)return api.notify(behindNote)
       faces=vanoFaces(ctx,spot)
-      said=(ctx.combined?ctx.units[spot.unit].id+' · ':'')+'Interno del vano '+(spot.bay+1)+' · '+count(faces.length,'faccia','facce')
+      const unique=new Set(faces.map(f=>label(ctx,ctx.units[f.unit],f.id)+':'+f.face))
+      said=(ctx.combined?ctx.units[spot.unit].id+' · ':'')+'Interno del vano '+(spot.bay+1)+' · '+count(unique.size,'faccia','facce')
     }else{
       const keys=scope==='piece'?faceKeys:[faceKey(face.part,face.axis,face.side)]
       faces=own.flatMap(o=>keys.map(k=>({...o,face:k})))

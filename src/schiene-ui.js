@@ -40,7 +40,7 @@ const tint=i=>i<0?'#74828c':['#096f9f','#167457','#8657a9','#b75b27','#416c90','
 // struttura e ha solo il campo.
 export function backEditor(q,m,index,one=false){
   const mode=activeBack(q),smart=mode==='smart',light=one?spessoriSchiena(q.finishes?.S1?.mat||q.mat):[]
-  const listed=(key,val)=>sheets(key,light,val,undefined,'Spessori di listino per la schiena')
+  const listed=(key,val)=>sheets(key,light,val,undefined,'Spessori suggeriti per la schiena')
   const options=isHanging(q)?[['groove','In scanalatura']]:[...backOptions,...(allowSmart(q)?[['smart','Divisa per vani']]:[])]
   const multi=allowSmart(q)&&(q.rows?q.rows.bands.length>1:q.bays.some(b=>b.n>0))
   let html='<div class="backChoice">'+select('backMode','Montaggio',mode,options,isHanging(q))+

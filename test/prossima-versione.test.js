@@ -144,3 +144,128 @@ test('Fusione · blocca accessori e scelte senza destinazione sicura',()=>{
   other.modules[1].q.details=[initialDetail('sideShelves','F2')]
   assert.throws(()=>fusePlan(other,scene(other),0,1),/M02.*F2/)
 })
+
+import {connectorExport} from '../src/connettori.js'
+import {assemblyEditor} from '../src/montaggio-ui.js'
+test('Quote manuali · un giunto non più presente si può esportare e compare una volta',()=>{
+  const q=readProject({...newProject(),t:19,fastening:'domino',topFit:'cover',fastenerOverrides:{'C1|F1':{mode:'wood',wood:[60,245]}}})
+  const m=design(q)
+  assert.match(JSON.stringify(connectorExport(m.connectors)),/Quota manuale/)
+  assert.equal(m.connectors.missing.filter(o=>o.ref==='C1|F1').length,1)
+  assert.ok(m.connectors.missing[0].orphan)
+})
+test('MSV · anche sul lato opposto i tasselli rispettano il numero chiesto dal carico',()=>{
+  const q={...newProject(1),t:19,fastening:'d8',clamping:'max'}
+  q.load.kg=50
+  const m=design(readProject(q)),rows=m.joints.filter(j=>/^R\d+\./.test(j.edge))
+  assert.ok(rows.some(j=>j.byLoad===3))
+  for(const j of rows)assert.ok(j.marks.length>=j.byLoad,j.edge+' / '+j.face)
+})
+test('Montaggio · anche se la regola è a secco i giunti incollati compaiono accanto alla scelta',()=>{
+  const q=readProject({...newProject(),fastening:'domino',fastenerOverrides:{'C1|F1':'glued','C1|F2':'glued'}})
+  assert.match(assemblyEditor(q,design(q)),/2 giunti incollati/)
+})
+
+import {catalogueItems} from '../src/scelta-mobile.js'
+test('Nuovo mobile · i moduli singoli non ereditano il noce del progetto aperto',()=>{
+  const p={...newProject(),mat:'noce',t:21}
+  for(const item of catalogueItems().filter(x=>x.id.startsWith('unit-'))){
+    const q=item.create(p)
+    assert.equal(q.mat,'betulla',item.name)
+    assert.equal(q.t,18,item.name)
+  }
+  assert.equal(p.mat,'noce')
+})
+
+import {bancone} from './retro-esempio.js'
+import {spaceTargets,applyFronts} from '../src/frontali-multipli.js'
+import {vanoFaces,coatsOf} from '../src/secchiello.js'
+import {brush} from '../src/colore.js'
+const openBar=()=>{
+  const q=bancone()
+  for(const b of q.bays)delete b.drawers
+  return readProject(q)
+}
+test('Secchiello · pittura, cambio di colore e gomma raggiungono entrambi i riferimenti del fianco comune',()=>{
+  const file=share(bases()),ctx=previewContext(file),name=ctx.units[0].shared.F2
+  for(const unit of [0,1]){
+    const faces=vanoFaces(ctx,{unit,bay:0})
+    const first=faces.find(f=>f.unit===0&&f.id==='F2'),second=faces.find(f=>f.unit===1&&f.id==='F1')
+    assert.ok(first&&second)
+    assert.equal(first.face,second.face)
+    const paints=[{F2:{[first.face]:'#123456'}},{F1:{[first.face]:'#123456'}}]
+    for(const tone of ['#ad3042','']){
+      for(const i of [0,1])paints[i]=brush(paints[i],faces.filter(f=>f.unit===i),tone)
+      assert.equal(coatsOf(ctx,paints).get(name)?.[first.face],tone||undefined)
+    }
+  }
+})
+test('Frontali · esclude il traverso del quinto vano, la sezione mostra l’effetto sugli altri quattro',()=>{
+  const q=openBar()
+  q.details.push({...initialDetail('rail','V5.1'),y:160})
+  const ctx=previewContext(q),r=applyFronts(q,spaceTargets(ctx),{front:'drawers',count:1},{ctx})
+  assert.equal(r.done.length,4)
+  assert.match(r.skipped[0].why,/V5.1/)
+  assert.deepEqual(r.file.details,q.details)
+  assert.equal(r.file.bays[4].drawers,undefined)
+  assert.match(r.depthNote,/407 → 389 mm/)
+  assert.match(r.depthNote,/5 vani/)
+  assert.match(r.depthNote,/425 mm/)
+})
+
+import {jointChoices,chooseFastener} from '../src/giunti-locali.js'
+import {typeChoice,wayOf} from '../src/sostituzione-giunti.js'
+import {releaseGlue} from '../src/montaggio-automatico.js'
+test('Sostituisci a quota scelta · sul pannello allungato resta il tassello non selezionato',()=>{
+  const q=readProject({...newProject(),d:850,t:19,fastening:'domino',fastenerOverrides:{'C1|F1':{mode:'wood',wood:[60,245]}}})
+  const joint=p=>jointChoices(p,design(p)).find(o=>o.ref==='C1|F1')
+  for(const at of [60,245]){
+    const pick=joint(q),choice=typeChoice(pick,'kv','swap',4,at)
+    const next=readProject(json(documentForSave(chooseFastener(q,pick,choice))))
+    const m=design(next)
+    assert.equal(wayOf(joint(next)),'swap')
+    assert.deepEqual(m.joints[joint(next).domino.joint].marks,[at===60?245:60])
+    assert.equal(m.connectors.missing.length,0)
+    assert.equal(joint(next).kits.length,1)
+  }
+  assert.throws(()=>typeChoice(joint(q),'kv','swap',4,120),/quota/)
+})
+test('Smontaggio · togliere la colla conserva le quote e le altre eccezioni',()=>{
+  const p={fastening:'d8',fastenerOverrides:{'C1|F1':'glued','C1|F2':{mode:'wood',glued:true,wood:[60,245]},'Z1|Z3':'m6'}}
+  const k=releaseGlue(p)
+  assert.deepEqual(k.fastenerOverrides,{'C1|F1':'domino','C1|F2':{mode:'wood',wood:[60,245]},'Z1|Z3':'m6'})
+  assert.equal(p.fastenerOverrides['C1|F1'],'glued')
+})
+
+import {documentForOpen} from '../src/formato.js'
+import {defaultCover} from '../src/composizione.js'
+test('Progetti precedenti · lo scasso da terra resta a quota zero finché si sceglie la luce',()=>{
+  const k=bases(3)
+  for(const a of k.modules)a.q.floorSides=true
+  k.cover={...defaultCover('front'),align:'flush',clear:15}
+  const rise=file=>assemble(file).model.parts.flatMap(o=>(o.operations||[]).filter(op=>op.id==='plinthSeat').map(op=>Math.min(...op.solids[0].loop.map(p=>p[1]))))
+  const old=readKitchen(documentForOpen(k))
+  assert.deepEqual(rise(old),[0,0,0,0])
+  assert.equal(k.cover.seat,undefined)
+  const restored=readKitchen(documentForOpen(json(documentForSave(old))))
+  assert.deepEqual(rise(restored),[0,0,0,0])
+  assert.deepEqual(rise(edit(restored,0,'cover.seat','auto')),[15,15,15,15])
+  assert.deepEqual(rise(readKitchen(documentForOpen(json(documentForSave(k))))),[15,15,15,15])
+})
+test('Progetti precedenti · D8 senza livello mantiene le richieste di serraggio sullo zoccolo',()=>{
+  const old={...newProject(),t:19,fastening:'d8'}
+  const file=readProject(documentForOpen(old))
+  for(const q of [file,readProject(documentForOpen(json(documentForSave(file))))]){
+    const m=design(q)
+    assert.equal(m.connectors.missing.length,4)
+    assert.equal(m.connectors.groups.filter(o=>o.key==='kv').length,18)
+    assert.ok(problems(previewContext(q)).some(o=>o.text.includes('4 giunti dello zoccolo')))
+  }
+  assert.equal(design(readProject({...file,clamping:'ess'})).connectors.missing.length,0)
+})
+test('Fianco comune · segnala le tinte inconciliabili prima della conferma',()=>{
+  const k=bases()
+  k.modules[0].q=withPaint(k.modules[0].q,{F2:{lo:'#123456'}})
+  k.modules[1].q=withPaint(k.modules[1].q,{F1:{lo:'#ad3042'}})
+  assert.throws(()=>share(k),/M01-F2.*M02-F1/)
+})

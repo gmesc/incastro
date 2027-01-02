@@ -146,7 +146,7 @@ test('Predefinito · gli esempi documentati generano gli stessi file',async()=>{
   await kitExamples(check);await writeGroups(check)
   assert.equal(written.length,6)
 })
-test('Spessori di listino · un elenco per materiale, diviso fra scocca e schiene leggere',()=>{
+test('Spessori suggeriti · un elenco per materiale, diviso fra scocca e schiene leggere',()=>{
   assert.deepEqual(spessori.betulla,[4,6.5,9,12,15,18,21,24,27,30])
   assert.deepEqual(spessoriScocca('betulla'),[9,12,15,18,21,24,27,30])
   assert.deepEqual(spessoriSchiena('betulla'),[4,6.5,9,12])
@@ -169,20 +169,20 @@ test('Spessori di listino · un elenco per materiale, diviso fra scocca e schien
     if(back>=6)assert.doesNotThrow(groove,back+' mm in cava');else assert.throws(groove,/fresa/i)
   }
 })
-test('Spessori di listino · la fila compare nel percorso, con il valore del progetto premuto',()=>{
+test('Spessori suggeriti · la fila compare nel percorso, con il valore del progetto premuto',()=>{
   const row=(q,step='material')=>renderDecision({file:q,q,m:design(q),step,groupIndex:0,percorso:true})
   const buttons=html=>[...html.matchAll(/data-do="sheet" data-value="([^"]+)" aria-pressed="(true|false)"><b>([^<]+)<\/b>(?:<small>([^<]+)<\/small>)?/g)].map(a=>a.slice(1,5))
   const q=newProject()
   assert.deepEqual(buttons(row(q)),[['t:9','false','9','senza DOMINO'],['t:12','false','12','senza DOMINO'],['t:15','false','15',undefined],['t:18','true','18',undefined],
     ['t:21','false','21',undefined],['t:24','false','24',undefined],['t:27','false','27',undefined],['t:30','false','30',undefined]])
-  assert.match(row(q),/role="group" aria-labelledby="sheets-t sheets-t-unit"><p><span id="sheets-t">Spessori di listino<\/span><small id="sheets-t-unit">mm<\/small>/)
+  assert.match(row(q),/role="group" aria-labelledby="sheets-t sheets-t-unit"><p><span id="sheets-t">Spessori suggeriti<\/span><small id="sheets-t-unit">mm<\/small>/)
   assert.match(row(q),/<span>Altro spessore<\/span><span class="decisionUnit"><input type="text" inputmode="decimal" autocomplete="off" data-decision="t" data-as="number" value="18"/)
   assert.equal(row(q).match(/data-decision="t"/g).length,1)
-  assert.doesNotMatch(row(q),/non è uno spessore di listino/)
+  assert.doesNotMatch(row(q),/non è tra gli spessori suggeriti/)
   // Fuori listino: nessun pulsante premuto e una nota che lo dice.
   const real={...q,t:17.6}
   assert.ok(buttons(row(real)).every(b=>b[1]==='false'))
-  assert.match(row(real),/<p class="decisionNote">17,6 mm non è uno spessore di listino del multistrato di betulla\.<\/p>/)
+  assert.match(row(real),/<p class="decisionNote">17,6 mm non è tra gli spessori suggeriti del multistrato di betulla\.<\/p>/)
   // Senza DOMINO nel progetto la nota sui tasselli non serve.
   assert.ok(buttons(row({...q,method:'none'})).every(b=>b[3]===undefined))
   // Un materiale senza elenco tiene il solo campo, con il nome di sempre.
@@ -194,7 +194,7 @@ test('Spessori di listino · la fila compare nel percorso, con il valore del pro
   // Schiena leggera: stessi pulsanti, stesso campo. Interna con DOMINO: solo il campo.
   assert.deepEqual(buttons(row(q,'smart')).map(b=>b[0]+' '+b[1]),['back:4 false','back:6.5 false','back:9 false','back:12 false'])
   assert.deepEqual(buttons(row({...q,back:6.5},'smart')).map(b=>b[1]),['false','true','false','false'])
-  assert.match(row(q,'smart'),/<span id="sheets-back">Spessori di listino per la schiena<\/span>/)
+  assert.match(row(q,'smart'),/<span id="sheets-back">Spessori suggeriti per la schiena<\/span>/)
   assert.match(row(q,'smart'),/<span>Spessore schiena<\/span>/)
   assert.deepEqual(buttons(row({...q,backMode:'dominoInner',back:18},'smart')),[])
   assert.deepEqual(buttons(row(oak,'smart')),[])

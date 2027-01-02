@@ -80,8 +80,12 @@ export function readFasteners(data){
       })
       if(value[0].wood!==undefined){
         // Uno schema che ridistribuisce i tasselli decide già le loro quote.
-        if(layout&&layout!=='near')throw Error('Quote dei tasselli non ammesse con una sequenza.')
-        entries[0].wood=woodQuotes(value[0].wood)
+        const marks=woodQuotes(value[0].wood)
+        // Un solo tassello individuato per quota: la fila originaria resta
+        // esplicita, così il ricalcolo elimina esclusivamente quel centro.
+        const exact=layout==='replace'&&entries.length===1&&marks.includes(entries[0].at)&&entries[0].key!=='msv'
+        if(layout&&layout!=='near'&&!exact)throw Error('Quote dei tasselli non ammesse con una sequenza.')
+        entries[0].wood=marks
       }
       if(value[0].eccentric!==undefined){
         if(!entries.some(o=>o.key==='cam34'))throw Error('La coppia richiede un eccentrico sul giunto.')

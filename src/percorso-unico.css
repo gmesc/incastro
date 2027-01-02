@@ -80,6 +80,11 @@
 .puMap{height:300px;min-width:0}
 
 #percorso .decisionGrid{gap:14px 12px}
+#pu-sizes{container-type:inline-size}
+@container(max-width:393px){
+  #percorso #pu-sizes .decisionGrid[style*="--cols:3"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #pu-sizes .decisionGrid[style*="--cols:3"]>.decisionField:nth-child(3){grid-column:1/-1}
+}
 #percorso .decisionGrid[style*="--cols:3"]{gap:14px 8px}
 /* Un campo da solo prende tutta la riga: il valore non si tronca. */
 #percorso .decisionGrid>.decisionField:only-child{grid-column:1/-1}
@@ -198,12 +203,21 @@
 .puOp[data-state=ready] p{border-color:#3d8b5f}
 .puOp:is([data-state=fix],[data-state=manual]) p{border-color:#c98a1b}
 .puOp[data-state=no] p{border-color:#b7b2a9}
+.puTrial{margin:0;padding:12px 16px;background:var(--soft,#f4f8fa);color:#365264;font-size:14px}
+.puTrial button{margin-top:8px}
+.puDepth{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;font-size:14px}
+.puDepth>strong,.puDepth>div{grid-column:1/-1}
+.puDepth>div{display:flex;height:28px;border:1px solid #6398b3;border-radius:4px;overflow:hidden}
+.puDepth i{background:#e8f4fc;min-width:3px}
+.puDepth i:nth-last-child(2),.puDepth i:first-child:nth-last-child(4){background:#b97e3e}
+.puDepth b{white-space:nowrap;display:block;font-variant-numeric:tabular-nums}
 #percorso .puColour input{max-width:96px;padding:4px;cursor:pointer}
 .puPlan svg{display:block;width:100%;height:auto;max-height:260px}
 .km-selected{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:0 6px 0 12px}
 
 @media(max-width:820px){
   #app:is([data-tab=model],.composition3D) #workspace[data-percorso]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(120px,max(30%,212px)) minmax(0,1fr)}
+  #app[data-tab=model] #workspace[data-percorso]{grid-template-rows:clamp(min(54%,264px),100% - 310px,55%) minmax(0,1fr)}
   #app:is([data-tab=model],.composition3D) #workspace[data-percorso].expanded{grid-template-rows:minmax(0,1fr)}
   #workspace[data-percorso] :is(#stage,#work){grid-row:1;grid-column:1}
   #workspace[data-percorso] .km-view{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}

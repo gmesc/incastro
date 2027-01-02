@@ -147,7 +147,7 @@ await test('materiale predefinito: betulla 18 mm con gli spessori di listino',as
   assert.deepEqual([q.mat,q.t,q.grain],['betulla',18,true])
   assert.match(await $(root+'[data-fold=material]').innerText(),/Materiale e spessore\s+Multistrato di betulla · 18 mm/)
   assert.deepEqual(await sheetNames('material'),['9 senza DOMINO','12 senza DOMINO','15','18*','21','24','27','30'])
-  assert.equal(await page.getByRole('group',{name:'Spessori di listino mm',exact:true}).count(),1)
+  assert.equal(await page.getByRole('group',{name:'Spessori suggeriti mm',exact:true}).count(),1)
   assert.equal(await label('t'),'Altro spessore');assert.equal(await field('t').inputValue(),'18')
   for(const b of await sheets('material').locator('button').all())assert.ok((await b.boundingBox()).height>=40)
 })
@@ -161,7 +161,7 @@ await test('spessore misurato: fuori listino, e sotto i 18 mm il 4 × 20 è da v
   await set('t','17,6')
   assert.equal((await project()).t,17.6)
   assert.deepEqual((await sheetNames('material')).filter(n=>n.includes('*')),[])
-  assert.match(await $(root+'[data-step-id=material]').innerText(),/17,6 mm non è uno spessore di listino del multistrato di betulla\./)
+  assert.match(await $(root+'[data-step-id=material]').innerText(),/17,6 mm non è tra gli spessori suggeriti del multistrato di betulla\./)
   const mark=$(root+'[data-phase=scocca] em')
   assert.equal(await mark.innerText(),'1');assert.equal(await mark.getAttribute('data-level'),'check')
   await section('verifica','controlli')
@@ -177,7 +177,7 @@ await test('spessore misurato: fuori listino, e sotto i 18 mm il 4 × 20 è da v
   await sheets('material').locator('[data-value="t:18"]').click()
   assert.equal((await project()).t,18)
   assert.equal(await $(root+'.puRail em:visible').count(),0)
-  assert.doesNotMatch(await $(root+'[data-step-id=material]').innerText(),/non è uno spessore di listino/)
+  assert.doesNotMatch(await $(root+'[data-step-id=material]').innerText(),/non è tra gli spessori suggeriti/)
 })
 await test('materiale senza listino: la fila sparisce e lo spessore resta',async()=>{
   const before=await project()
@@ -218,7 +218,7 @@ await section('scocca','smart')
 await tryOnce('spessore della schiena di listino: un clic, un passaggio',()=>sheets('smart').locator('[data-value="back:6.5"]').click(),async q=>{
   assert.equal(q.back,6.5)
   assert.deepEqual(await sheetNames('smart'),['4','6,5*','9','12'])
-  assert.equal(await page.getByRole('group',{name:'Spessori di listino per la schiena mm',exact:true}).count(),1)
+  assert.equal(await page.getByRole('group',{name:'Spessori suggeriti per la schiena mm',exact:true}).count(),1)
   assert.equal(await field('back').inputValue(),'6,5')
 })
 await tryOnce('senza schiena',()=>set('backMode','none'),q=>assert.equal(q.back,0))
@@ -695,7 +695,8 @@ const frames=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requ
 const points=(kind,dir=1,max=1)=>page.evaluate(async([kind,dir,max])=>{
   const host=document.querySelector('#host'),canvas=host.querySelector('canvas'),b=canvas.getBoundingClientRect(),list=[]
   const wait=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
-  scan:for(let dx=-190;dx<=190;dx+=10)for(const dy of [0,-26,26,-52,52,-78,78,-104,104]){
+  const heights=kind==='vano'&&max===40?[0,-b.height*.27,b.height*.27,-100,100]:[0,-26,26,-52,52,-78,78,-104,104]
+  scan:for(let dx=-190;dx<=190;dx+=10)for(const dy of heights){
     const x=Math.round(b.left+b.width/2+dir*dx),y=Math.round(b.top+b.height/2+dy)
     if(document.elementFromPoint(x,y)!==canvas)continue
     canvas.dispatchEvent(new PointerEvent('pointermove',{clientX:x,clientY:y,bubbles:true,pointerType:'mouse',pointerId:1,isPrimary:true}))
@@ -773,14 +774,15 @@ await test('interni: fianchi e schiena non aprono quote, il vano si sceglie; rip
   assert.equal(await card(),true);assert.match(await chosen(),/Ripiano|Divisorio/)
 })
 await tryOnce('interni: la quota confermata sul pezzo interno vale un passaggio',async()=>{
-  await quote.fill(String(Number((await quote.inputValue()).replace(',','.'))+10))
+  // Sulla costa frontale si modifica la profondità, già al massimo nella cassa.
+  await quote.fill(String(Number((await quote.inputValue()).replace(',','.'))-10))
   await quote.press('Enter')
 })
 await undo();await close()
 await test('bozza di quota al cambio di fase: resta aperta, un solo esito e un solo passaggio',async()=>{
   await section('interni','shelves')
   await tap(ripiano)
-  const before=await project(),value=String(Number((await quote.inputValue()).replace(',','.'))+10)
+  const before=await project(),value=String(Number((await quote.inputValue()).replace(',','.'))-10)
   await quote.fill(value);await frames()
   await phase('frontali')
   assert.equal(await card(),true);assert.equal(await quote.inputValue(),value)

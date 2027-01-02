@@ -279,7 +279,10 @@ function planHardware(file,m){
   // Una quota manuale dei tasselli che non entra più: vale la regola, ma si vede.
   for(const o of m.markIssues||[]){
     const [edge,face]=o.edge?[o.edge,o.face]:o.ref.split('|')
-    missing.push({key:'domino',n:1,ref:o.ref,stale:true,reason:edge+' ↔ '+face+' · Quota manuale non più valida. '+o.reason,detail:'Quota manuale non più valida. '+o.reason})
+    const stale={stale:true,reason:edge+' ↔ '+face+' · Quota manuale non più valida. '+o.reason,detail:'Quota manuale non più valida. '+o.reason}
+    const orphan=missing.find(v=>v.orphan&&v.ref===o.ref)
+    if(orphan)Object.assign(orphan,stale)
+    else missing.push({key:'domino',n:1,ref:o.ref,...stale})
   }
   const plan=connectorPlan(groups,missing,file.fleet)
   if(local)plan.opposites=local.opposites

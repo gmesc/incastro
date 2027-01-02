@@ -1,6 +1,6 @@
 import {chromium} from 'playwright'
 import {pathToFileURL} from 'node:url'
-import {workbench} from './avvio-ui.mjs'
+import {workbench,openStep} from './avvio-ui.mjs'
 import assert from 'node:assert/strict'
 import {hardwareExample} from '../src/mobile.js'
 import {newProject} from './storico.js'
@@ -13,12 +13,12 @@ page.on('console',e=>{if(e.type()==='error')console.error(e.text().slice(0,220))
 page.setDefaultTimeout(18000)
 const $=s=>page.locator(s),click=s=>$(s+':visible').first().click()
 const local=async()=>{
-  if(!await $('#workspace[data-tool=shelves]').count())await click('#tools [data-tool=shelves]')
+  await openStep(page,'frontali','handles')
   await click('[data-act=handles]')
   await click('#ixHandles [data-ix=local]')
 }
 const open=async()=>{
-  if(!await $('#workspace[data-tool=build]').count())await click('#tools [data-tool=build]')
+  await openStep(page,'giunti','accessori')
   await click('[data-act=details]')
   await $('#ixDetails').waitFor()
 }
@@ -57,10 +57,11 @@ try{
   q.details=[initialDetail('hidden','V1.1'),initialDetail('vent','S1'),initialDetail('cable','R3.1')]
   await $('#input').setInputFiles({name:'Prova.incastro.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(q))})
   await page.waitForFunction(()=>document.getElementById('projectName').textContent==='Prova accessori')
-  await click('#tools [data-tool=build]')
-  await click('[data-act=wheelLibrary]')
+  await openStep(page,'ingombro','appoggio')
+  await click('#pu-appoggio [data-do=support][data-value=wheels]')
   await save()
   assert.equal((await stored()).details[3].id,'casters')
+  if(!await $('[data-act=aperture]:visible').count())await click('#moreViews')
   await click('[data-act=aperture]')
   await page.waitForFunction(()=>document.querySelector('[data-act=aperture]').textContent.includes('Chiudi'))
   await snap('wheels')

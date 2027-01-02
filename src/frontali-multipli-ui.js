@@ -199,7 +199,7 @@ export function frontiMultipli(host){
     const why=reasons.length===1?reasons[0][0]:'i motivi sono sotto il disegno.'
     return {file:r.file,q:projectUnit(r.file,v.index),front:opts.front,done:r.done,skipped:r.skipped,ready:n>0&&!same,label:'Applica a '+spazi(n||v.chosen.length),
       tone:same||n&&!k?'hint':'',text:same?'Gli spazi scelti sono già così: niente da applicare.':
-        n?doneText(opts.front,n)+(k?' '+formatCount(k,'saltato','saltati')+': '+why:''):'Nessuno spazio adatto: '+why}
+        n?doneText(opts.front,n)+(k?' '+formatCount(k,'saltato','saltati')+': '+why:'')+(r.depthNote?' '+r.depthNote:''):'Nessuno spazio adatto: '+why}
   }
   return {
     owns:key=>commands.includes(key),

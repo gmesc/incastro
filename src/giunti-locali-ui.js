@@ -6,6 +6,7 @@ import {positionEditor} from './posizioni-giunti.js'
 import {scene3D} from './scena.js'
 import {whenClosed} from './runtime/dialog.js'
 import {esc} from './shop-dati.js'
+import {fmt} from './misure.js'
 import {button,join,notice,pick,row,toolDialog} from './strumenti-ui.js'
 import {camFields,camSetting,camProfile,camDescription,camName,setCam} from './eccentrici.js'
 import {fasteningChoices,fasteningText,dominoBase,connectorCount} from './serraggio.js'
@@ -51,7 +52,7 @@ export function jointDialog(api,initial,{kit,part,edge,face,id,problem,resolve}=
   let general=null
   // way · come entra il prossimo connettore: è stato della finestra, non del file.
   // wood · i tasselli che il giunto scelto ha senza connettori.
-  let way='swap',wood=0
+  let way='swap',wood=0,swapAt=null
   const html='<div class="ix-view"><div><div class="ix-stage"><div data-model><svg data-dims aria-hidden="true"></svg><svg data-axes viewBox="0 0 72 72" aria-hidden="true"></svg></div>'+
     '<div class="joint-pins" role="group" aria-label="Punti di giunzione"></div></div>'+
     row(button('iso','3D')+button('front','Fronte')+button('rear','Retro')+
@@ -127,6 +128,7 @@ export function jointDialog(api,initial,{kit,part,edge,face,id,problem,resolve}=
     }
     if(cmd==='change'&&el.name==='position')return select(items[+el.value])
     if(cmd==='change'&&el.name==='jointWay'){way=el.value;return rows()}
+    if(cmd==='change'&&el.name==='swapAt'){swapAt=el.value===''?null:+el.value;return rows()}
     if(cmd==='change'&&camSetting(el.name))return commit(setCam(structuredClone(ctx.file),el.name,el.value))
     if(cmd==='change'&&el.name==='fastening'){
       // Chi passa ai connettori parte dai meccanici essenziali, qui come nel
@@ -228,7 +230,7 @@ export function jointDialog(api,initial,{kit,part,edge,face,id,problem,resolve}=
     const c=camProfile(setCam({eccentric:current},field,el.value))
     // Senza eccentrico sul giunto, quello nuovo entra come dice la scelta a due voci.
     let fresh
-    try{fresh=asRow(typeChoice(active,'cam34',way,wood))}catch{}
+    try{fresh=asRow(typeChoice(active,'cam34',way,wood,swapAt))}catch{}
     localTrial=tryJointCam(ctx,active,c,api.preview,fresh?.length?fresh:undefined)
     find('[data-local-cam]').innerHTML=jointCamFields(ctx.file,active,localTrial)
     const after=jointChoices(localTrial.file,solid(localTrial.model)).find(q=>q.ref===active.ref)
@@ -356,7 +358,7 @@ export function jointDialog(api,initial,{kit,part,edge,face,id,problem,resolve}=
     if(woodOnly(kind)&&active.dominoOnly&&active.glued===(kind==='glued')&&!active.problem||kind==='auto'&&!active.custom||
       same&&(kind===active.custom&&!active.problem||placed(active,kind)))return {}
     try{
-      const choice=fixing?typeChoice(active,kind,way,wood):kind
+      const choice=fixing?typeChoice(active,kind,way,wood,swapAt):kind
       const file=chooseFastener(ctx.file,active,choice)
       const draft=api.preview(file).model,next=draft.connectors
       const previous=ctx.model.connectors.missing
@@ -401,6 +403,8 @@ export function jointDialog(api,initial,{kit,part,edge,face,id,problem,resolve}=
     // Il giunto già serrato apre sul modo che ha; quello con i soli tasselli
     // su «Sostituisci». Senza tasselli resta solo «Aggiungi».
     wood=woodBase(api.preview,ctx.file,q)
+    const marks=!q.problem&&fixings(q)<=1&&woodOf(q.custom)
+    swapAt=marks?(q.custom?.[0]?.layout==='replace'?q.custom[0].at:marks[0]):null
     way=wayOf(q)||(wood?'swap':'add')
     const labels=new Map(ctx.model.parts.map(o=>[o.id,o.name]))
     const unplaced=ctx.model.connectors.missing.filter(t=>!t.ref).reduce((n,t)=>n+t.n,0)
@@ -410,7 +414,7 @@ export function jointDialog(api,initial,{kit,part,edge,face,id,problem,resolve}=
       '<p class="joint-now">Ora: '+esc(jointCount(q).text)+'</p>'+
       '<p class="joint-rule">'+esc(ruleText(ctx.file,q))+(q.back?' · Schiena da '+q.back.t+' mm':'')+'</p>'+
       (q.problem?cause(q):q.skipped?notice('Qui due serraggi non entrano: ne resta uno al centro. '+q.skipped,true):'')+
-      wayGroup('jointWay',way,wood>0)+
+      wayGroup('jointWay',way,wood>0,marks?pick('swapAt','Tassello da sostituire',swapAt??'',[...marks.map(v=>[v,fmt(v)+' mm']),['','Ricalcola la fila · '+wood+' tasselli di partenza']]):'',!!marks)+
       '<div class="joint-list" data-rows></div>'+
       button('positions','Numero e posizione','primary')+
       '<p>'+esc(layout==='near'?'Connettori vicino a un tassello.':layout&&layout!=='replace'?'Sequenza · '+patternWords(layout):'Più connettori, quote a mano e sequenze di tasselli e serraggi.')+'</p>'+
@@ -424,6 +428,8 @@ export function jointDialog(api,initial,{kit,part,edge,face,id,problem,resolve}=
   // voci. Il gruppo resta com'è, con il fuoco dov'era.
   function rows(){
     const q=active,other=q.opposite,pegs=q.domino
+    const points=find('[name=swapAt]')
+    if(points)points.closest('label').hidden=way!=='swap'
     trials=new Map([...localTypes,'auto'].map(k=>[k,trial(k)]))
     const before=jointCount(q),load=loadOf(ctx.model,q),same=way===(wayOf(q)||way)
     const lines=(t,info)=>{

@@ -490,7 +490,7 @@ test('Posa · senza una posa scelta ogni vano tiene la sua; una posa scelta si l
   h.many.command('scope','unit')
   const form=h.many.form(),asked={front:'drawers',count:2,layout:'joined',keepFronts:false,inherit:true}
   const kept=form.preview(asked)
-  assert.equal(kept.text,'Cassetti in 8 spazi.')
+  assert.equal(kept.text,'Cassetti in 8 spazi. Profondità interna 300 → 282 mm in tutti i 3 vani.')
   assert.deepEqual(kept.file.bays.map(b=>b.fronts?.drawer||'overlay'),['inset','overlay','overlay'])
   assert.deepEqual(kept.file.bays[0],p.bays[0])
   assert.deepEqual(h.labels().slice(0,4),['[x] Vano 1 · sotto il ripiano 1: 2 cassetti','[x] Vano 1 · tra i ripiani 1 e 2: 2 cassetti',

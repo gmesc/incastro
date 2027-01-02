@@ -69,6 +69,8 @@ export function chooseMobile(api,restore){
     if(doors)info.push(doors===1?'1 anta':doors+' ante')
     if(n)info.push(n===1?'1 cassetto':n+' cassetti')
     if(!ctx.combined&&file.base)info.push('Zoccolo '+fmt(file.base)+' mm')
+    const modules=file.modules?.map(o=>o.q)||[file]
+    if(modules.some(q=>q.sheetTint||q.mdfTint||Object.values(q.finishes||{}).some(f=>f.tint))||file.cover?.tint)info.push('Finiture già scelte nel modello')
     byId('itemName').textContent=item.name
     byId('itemDetails').textContent=info.join(' · ')||item.hint||'Trascina per ruotare il modello.'
     byId('startSize').textContent=dimensions(ctx.view)

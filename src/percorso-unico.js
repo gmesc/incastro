@@ -43,7 +43,7 @@ export {supportOf,changeSupport}
 import {conflictItems,groupConflicts} from './conflitti-giunti.js'
 import {colourStep,colourValue} from './secchiello.js'
 import {assemblyControl} from './montaggio-ui.js'
-import {rearRow,rearTag,rearBays,rearShelves,rearBaysValue,rearShelvesValue,rearCommand,settleRearFile,rearWords} from './retro-ui.js'
+import {rearRow,rearSection,rearLoss,centeredInset,rearTag,rearBays,rearShelves,rearBaysValue,rearShelvesValue,rearCommand,settleRearFile,rearWords} from './retro-ui.js'
 import {frontiMultipli} from './frontali-multipli-ui.js'
 import {spread} from './interni-multipli.js'
 import {shelfSpread,boxSpread,boxBay,partSpread} from './interni-multipli-ui.js'
@@ -138,7 +138,7 @@ export const phases=[
     step('case','Cielo e fondo',{when:box,value:q=>'Cielo '+fitName(q.topFit,'sopra')+' · fondo '+fitName(q.floorSides?'between':q.bottomFit,'sotto')}),
     step('fondo','Fondo',{when:q=>isCradle(q.builtin),value:q=>fitName(q.floorSides?'between':q.bottomFit,'sotto'),
       html:({q})=>grid(select('bottomFit','Fondo',q.floorSides?'between':q.bottomFit,[['between','Tra i fianchi'],['cover','Sotto i fianchi']],q.floorSides),1)}),
-    step('smart','Schiena',{when:box,value:q=>backCaption(q)+rearTag(q),html:s=>renderDecision({...s,step:'smart'})+(s.q.smartBack?'<div class="puMap">'+backMap(s.q,s.groupIndex)+'</div>'+(s.pending?'':backResult(s.q,s.m)):'')+rearRow(s.q,s.m,isWallUnit(s.file,s.index))}),
+    step('smart','Schiena',{when:box,value:q=>backCaption(q)+rearTag(q),html:s=>renderDecision({...s,step:'smart'})+(s.q.smartBack?'<div class="puMap">'+backMap(s.q,s.groupIndex)+'</div>'+(s.pending?'':backResult(s.q,s.m)):'')+rearRow(s.q,s.m,isWallUnit(s.file,s.index))+rearSection(s.q,s.combined)}),
     step('plinth',q=>q.floorSides?'Traverse tra i fianchi':'Telaio dello zoccolo',{when:plinthStep,value:q=>railCount(q)+' · '+(q.floorSides?'':'altezza ')+mm(q.base)}),
     step('cover','Coprizoccolo',{whole:true,when:coverStep,
       value:(q,m,s)=>coverNames[s.file.cover?.mode||'none'],
@@ -279,6 +279,13 @@ export function problems(ctx,items=[],index=0){
   // Scelte rimaste senza giunto e quantità manuali non hanno un punto da mostrare.
   const loose=model.connectors?.missing.filter(o=>!o.ref||o.orphan).length
   if(loose)add('giunti','joints',formatCount(loose,'connettore senza posizione','connettori senza posizione'),jointLink(model)||act('editJoints','Serraggio per singolo giunto','joint'))
+  if(ctx.file?.legacyD8){
+    const missing=model.connectors?.missing.filter(o=>o.key==='kv'&&/(?:^|[|-])Z\d+/.test(o.ref))||[]
+    if(missing.length)add('giunti','joints',formatCount(missing.length,'giunto dello zoccolo','giunti dello zoccolo')+' senza KV · Il file precedente richiede un serraggio per giunto. Controlla le posizioni o scegli una nuova regola.')
+  }
+  if(ctx.file?.cover?.seat==='ground'&&ctx.file.cover.mode==='front'&&ctx.file.cover.clear>=10&&model.parts.some(o=>o.operations?.some(op=>op.id==='plinthSeat'))){
+    list.push({phase:'scocca',step:'cover',text:'Scasso del file precedente da terra. Controlla la luce di '+mm(ctx.file.cover.clear)+' prima di cambiare quota.',level:'check',link:''})
+  }
   if(layout.unplaced.length)add('verifica','produzione',formatCount(layout.unplaced.length,'pezzo non entra','pezzi non entrano')+' nel foglio: '+layout.unplaced.join(', '))
   // Gli stessi promemoria della Sintesi, nello stesso elenco e con la loro gravità.
   let checks=[]
@@ -358,7 +365,7 @@ export function percorsoUnico(api){
   const bad=new Map(),layouts=new Map(),sliders=new Map(),visited=new Set()
   // Sezioni in uso, la più recente in fondo: aperte, raggiunte con un rinvio o toccate.
   // `forced` è il modo scelto a mano dalla pillola: vale finché non cambia fase o sezione.
-  const used=[]
+  const used=[],starts=new Map()
   let forced=''
   const touch=id=>{const i=used.indexOf(id);if(i>=0)used.splice(i,1);used.push(id)}
   // Una sezione che il progetto non mostra più (Annulla, un altro modulo) resta fra le aperte ma non è in uso.
@@ -420,6 +427,7 @@ export function percorsoUnico(api){
   function render(patch=true){
     if(root.hidden)return
     const s=state(),list=usable(s)
+    if(!starts.has(s.combined))starts.set(s.combined,{file:copy(s.ctx.file),index:s.index})
     if(!list.some(p=>p.id===phase))phase=list[0].id
     const p=current(),steps=stepsOf(p,s),pos=list.indexOf(p),opened=open.get(phase)
     if(!steps.some(o=>opened.has(o.id))&&!visited.has(phase)){
@@ -488,7 +496,10 @@ export function percorsoUnico(api){
       const sharedKey={material:'mat',sizes:'d',case:'topFit',plinth:'base',appoggio:'base'}[o.id]
       const targets=s.combined&&sharedKey?sharedTargets(s.file,s.index,sharedKey,s.ctx):[]
       const impact=targets.length>1?note((o.id==='sizes'?'La profondità vale per ':o.id==='material'?'Materiale, spessore e vena valgono per ':'Pannelli in comune fra ')+targets.map(moduleCode).join(', ')+'.'):''
-      const markup=impact+local(o.html(o.id==='clearance'&&!pending?{...s,options:correctionOptions(s.q,s.m)}:s),s)
+      if(targets.length>1)fields.dataset.pair=targets.join(',')
+      else delete fields.dataset.pair
+      const thickness=o.id==='material'&&thinStock(s.q,s.m)
+      const markup=impact+(thickness?note(esc(thickness)):'')+local(o.html(o.id==='clearance'&&!pending?{...s,options:correctionOptions(s.q,s.m)}:s),s)
       refreshDecision(fields,markup,fields.childElementCount?{}:null,new Map(error?bad:[]))
       for(const input of fields.querySelectorAll('[aria-invalid=true]'))input.setAttribute('aria-describedby',alertBox.id)
       // Un valore rifiutato resta nel campo da correggere. Dopo una modifica
@@ -500,6 +511,11 @@ export function percorsoUnico(api){
         else input.value=input.defaultValue
       }
     })
+    if(phase==='tipo'){
+      const changed=JSON.stringify(starts.get(s.combined).file)!==JSON.stringify(s.ctx.file)
+      body.insertAdjacentHTML('afterbegin','<div class="puTrial">Stai modificando il progetto aperto. Le modifiche confermate aggiornano la bozza locale.'+
+        (changed?'<div>'+cmd('restoreTrial','Ripristina inizio prova','','reset')+'</div>':'')+'</div>')
+    }
     const prev=list[pos-1],next=list[pos+1],turn=root.querySelectorAll('[data-turn]')
     // Nel piede il nome breve: due pulsanti stanno sempre nella larghezza del pannello.
     turn[0].disabled=!prev;turn[0].querySelector('span').textContent=prev?.short||prev?.name||'Inizio';turn[0].title=prev?'Indietro: '+prev.name:''
@@ -546,13 +562,21 @@ export function percorsoUnico(api){
     if(s.combined&&o.id==='hardware')fields.insertAdjacentHTML('beforeend',buttons(act('kHardware','Fughe, posa e quote del vano','edit','data-bay="'+s.bay+'" data-space="'+Math.max(0,api.space())+'"'))+
       (file.modules.some(a=>!a.q.sliding&&a.q.bays.some(b=>b.doors))?'<div class="puActions puAside"><button type="button" class="decisionCmd puQuiet" data-act="kClearDoors">'+icon('close',16)+'Togli tutte le ante della composizione</button></div>':''))
   }
-  function commit(file,id='',index=unit,order){
+  function commit(file,id='',index=unit,order,approved=''){
     const q=projectUnit(file,index)
     const missing=checkBackDraft(q)||(backPass(q)?.excess&&!q.backEnd?'Scegli come finire le estremità dei DOMINO sul retro.':'')
     if(missing){pending=file;base=api.state().file;error=missing;errorStep='smart';open.get('scocca').add('smart');if(phase!=='scocca')phase='scocca';render();return false}
     let done
     // Una schiena spostata o cambiata può togliere lo spazio ai vani sul retro: escono in questa stessa conferma.
-    const lost=settleRearFile(api.state().file,file)
+    const source=api.state().file,lost=approved||settleRearFile(source,file)
+    if(lost&&!approved){
+      const what=rearLoss(source,file)
+      if(what.length){
+        render()
+        api.reviewRemoval(what,()=>{if(api.state().file===source)commit(file,id,index,order,lost)})
+        return false
+      }
+    }
     try{
       if(!file.modules)validate(file)
       own=true
@@ -716,6 +740,13 @@ export function percorsoUnico(api){
       }
       case 'revertFix':fix='';return api.undo()
       // Vani sul retro: ogni comando è una decisione; la scelta del vano da mostrare non tocca il progetto.
+      case 'restoreTrial':{
+        const start=starts.get(!!source.modules)
+        pending=null
+        api.restore(copy(start.file),start.index)
+        return render()
+      }
+      case 'centerBack':return commit(draftOf('backInset',centeredInset(q)),'smart')
       case 'rear':{
         const o=rearCommand(v)
         return o?commit(draftOf(o.key,o.value),o.step):render()
@@ -855,14 +886,15 @@ export function percorsoUnico(api){
         release()
         const first=kind===undefined
         kind=next
-        if(!first)this.start(false)
+        if(!first)this.start(false,null)
       }
       root.hidden=!on
       deck.toggleAttribute('data-percorso',on)
       if(on)go(phase)
       else{release();layouts.clear();sliders.clear();told=null;many.idle(false);api.phase('')}
     },
-    start(paint=true){
+    start(paint=true,combined=false){
+      if(combined!==null)starts.delete(combined)
       if(!paint&&hiddenFronts){hiddenFronts=false;api.hideFronts(false,kind)}
       phase='tipo';pending=null;cut=newCutSelection();sliders.clear();error='';fix='';row=groupIndex=0;shown='';forced='';used.length=0;joints.reset()
       many.reset()

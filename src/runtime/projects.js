@@ -1,4 +1,4 @@
-import {documentForSave} from '../formato.js'
+import {documentForSave,documentForOpen} from '../formato.js'
 import {archive} from './archive.js'
 import {storage} from './storage.js'
 import {esc} from '../shop-dati.js'
@@ -45,7 +45,7 @@ export function watchProjects(notify){
   })
 }
 export function openProject(key,read){
-  try{return book.open(key,read)}
+  try{return book.open(key,file=>read(documentForOpen(file)))}
   catch{tell('Archivio locale non disponibile. Esporta una copia prima di chiudere.');return null}
 }
 export function keepProject(key,doc){
@@ -74,7 +74,7 @@ export function keepProject(key,doc){
 }
 export function historyDialog({key,read,restore,modal,saveFile}){
   let entries
-  try{entries=book.list(key,read)}
+  try{entries=book.list(key,file=>read(documentForOpen(file)))}
   catch{tell('Cronologia locale non disponibile.');return}
   const where=window.incastroDesktop?'su questo computer':'in questo browser'
   modal('Cronologia · '+(key.includes('cucina')?'Cucina':'Mobile'),

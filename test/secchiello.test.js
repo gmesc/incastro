@@ -419,6 +419,8 @@ test('Fila posteriore · clic, 3D e nota di finitura dicono la stessa faccia del
 })
 test('Fila posteriore · un modulo dipinto che cambia fila tiene il colore sulla stessa faccia del pezzo',()=>{
   const start=makePattern('bifronte'),i=start.modules.findIndex(a=>a.side!=='rear'&&!a.q.builtin&&!a.q.family)
+  // Lascia libera la posizione in cui spostare il modulo senza trascinare la fila.
+  start.modules.find(a=>a.side==='rear').space=1500
   start.modules[i].q=withPaint(start.modules[i].q,{F1:{hi:dark}})
   const file=readKitchen(start)
   const look=file=>{

@@ -1,5 +1,5 @@
 import {isWall} from './cucina.js'
-import {documentForSave} from './formato.js'
+import {documentForSave,documentForOpen} from './formato.js'
 import {percorsoUnico} from './percorso-unico.js'
 import {aimPill,dockPill,aimHint} from './modo-puntamento.js'
 import {hasJointPins} from './segnali-giunti.js'
@@ -170,7 +170,7 @@ const drawings=drawingController(ui,saveFile)
 const kitchen=kitchenController(ui,{current:()=>p,articles:()=>store.articles(),mounts:(p,m,id)=>installedMap(store.mounts(p,m),id+'-'),webgl:()=>!!scene,notify,modal,fields,paint,saveFile,hint,
   editJoint:hit=>actions.editJoints({dataset:hit}),solveConflict:i=>actions.solveConflict({dataset:{spot:i}}),
   inspect:()=>{if(smallScreen.matches&&!inPath())showPanel('settings')},
-  path:(phase,step)=>{toPath();percorso.go(phase,step,true)},fresh:()=>percorso?.start(false),
+  path:(phase,step)=>{toPath();percorso.go(phase,step,true)},fresh:()=>percorso?.start(false,true),
   forceAim:mode=>percorso.force(mode),showVano:()=>{if(aim.keep!=='maniglie')percorso?.route('shelves',true)},
   spotVano:(i,bay,space)=>!!percorso?.spot(i,bay,space),
   hideInspector:()=>{if(smallScreen.matches)closeSide()},
@@ -199,6 +199,15 @@ const lastProject=openProject(key,readProject)
 p=lastProject??p
 function autosave(){
   storeOK=keepProject(key,p)
+}
+function reviewRemoval(rows,accept){
+  modal('Verifica i vani sul retro',rows.map(t=>'<p>'+esc(t)+'</p>').join('')+
+    '<p>La modifica si può annullare in un passaggio.</p><div class="puActions">'+
+    '<button type="button" data-preserve>Mantieni il rientro</button><button type="button" data-accept-loss>Applica e rimuovi i vani</button></div>')
+  const dlg=$('dialog'),keep=dlg.querySelector('[data-preserve]')
+  keep.onclick=()=>dlg.close()
+  dlg.querySelector('[data-accept-loss]').onclick=()=>{dlg.close();accept()}
+  keep.focus()
 }
 function update(next,reset=false){
   // Fuori dal percorso (che lo fa prima di arrivare qui e lo dice nella sua sezione): se la schiena
@@ -1380,7 +1389,7 @@ function pickRow(i){
 function widths(){editBoards(p,m,bay,true,{modal,update,act})}
 function help(){
   modal('Guida rapida','<p><b>1. Scegli mobile.</b> Premi il logo. A sinistra assegna il nome e scegli una famiglia. Al centro cerca un modello o un design modulare. A destra ruota l’anteprima, prova Fianchi a terra, Casuale e Apri. Progetta apre il modello con il percorso accanto. Per riprendere o salvare il mobile corrente usa File e cronologia.</p>'+
-  '<p><b>Percorso.</b> Le sette fasi a sinistra sono sempre raggiungibili, in ogni ordine. Tipologia, Ingombro, Scocca, Interni, Frontali, Giunti e accessori, Riepilogo. Ogni conferma cambia il modello ed è un solo passaggio di Annulla. Un numero sulla fase indica avvisi da risolvere. Nelle composizioni scegli il modulo in alto. In Riepilogo controlla il mobile e premi Salva e apri modello per confermare.</p>'+
+  '<p><b>Percorso.</b> Le sette fasi a sinistra sono sempre raggiungibili, in ogni ordine. Tipologia, Ingombro, Scocca, Interni, Frontali, Giunti e accessori, Riepilogo. Ogni conferma cambia il modello ed è un solo passaggio di Annulla. Un numero sulla fase indica avvisi da risolvere. Nelle composizioni scegli il modulo in alto. In Riepilogo controlla gli avvisi. Le modifiche aggiornano la bozza locale. Per conservare una copia usa Salva. In Tipologia puoi ripristinare il progetto di inizio prova.</p>'+
   '<p><b>2. Scegli la struttura.</b> In Tipologia decidi tra divisori passanti e ripiani passanti. Nel secondo caso indica i ripiani, poi i vani di ogni fila dal basso. Puoi riservare l’intera fila centrale agli abiti. Cambia le quote e gli spessori quando vuoi. Lo schema si può cambiare anche dopo. Frontali e quote interne ripartono da zero.</p>'+
   '<p><b>Schiena.</b> B1 è il fondo orizzontale. S1 è la schiena verticale. La schiena esterna copre i quattro bordi della cassa. Quella interna è a filo con rientro 0 oppure arretrata. Per ogni nuova schiena a DOMINO specifica lo spessore. Se i tasselli sporgono scegli il rifilo a filo o la sporgenza. Prevedi chiodini o viti per mantenere l’aderenza.</p>'+
   '<p><b>Schiene per gruppi.</b> In Scocca › Schiena scegli Divisa per vani e spunta i vani sul prospetto dal fronte. Con DOMINO in basso, leggera in alto parti da una fila bassa a DOMINO e una schiena in scanalatura sopra. Per ogni gruppo scegli un pannello continuo sugli appoggi o uno per vano. Verifica il formato dei fogli e gli appoggi delle giunte. I vani senza gruppo restano aperti sul retro.</p>'+
@@ -1920,7 +1929,7 @@ async function loadDesign(f,isCurrent){
   }
   try{
     if(f.size>1000000){notify('Il progetto JSON supera il limite di 1 MB.');return}
-    const data=unwrap(JSON.parse(await f.text()))
+    const data=documentForOpen(unwrap(JSON.parse(await f.text())))
     if(!isCurrent())return
     if(data?.format==='incastro-cucina'){
       if(Number.isInteger(data.version)&&data.version>3){
@@ -2108,6 +2117,7 @@ percorso=percorsoUnico({root:$('percorso'),deck:$('workspace'),articles:()=>stor
     return {file:ctx.file,index:spot.index,combined:true,ctx,m:ctx.units[spot.index].model,bay:spot.bay,mode:spot.mode}
   },
   update:(file,index,order)=>inKitchen()?kitchen.apply(file,index,order):update(file),undo:()=>undo(false),
+  restore:(file,index)=>inKitchen()?kitchen.apply(file,index,undefined,true):update(file),reviewRemoval,
   pickUnit:i=>kitchen.select(i),setMeasure:value=>kitchen.setMeasure(value),
   mark:list=>{if(inKitchen())kitchen.mark(list)},
   setBay:i=>inKitchen()?kitchen.select(kitchen.spot().index,i):pickBay(i),

@@ -53,6 +53,7 @@ export function readOptions(p){
   if(p.fastening!==undefined){
     if(!fasteningModes.some(([key])=>key===p.fastening))throw Error('Scegli un sistema di serraggio valido.')
     data.fastening=p.fastening
+    if(p.legacyD8===true&&['d8','mixedD8'].includes(p.fastening)&&!p.clamping&&!p.jointPattern)data.legacyD8=true
   }
   if(p.fleet!==undefined)data.fleet=readFleet(p.fleet)
   if(p.order!==undefined)data.order=readOrder(p.order)

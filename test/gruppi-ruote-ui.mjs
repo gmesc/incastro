@@ -1,6 +1,6 @@
 import {chromium} from 'playwright'
 import {pathToFileURL} from 'node:url'
-import {workbench} from './avvio-ui.mjs'
+import {workbench,openStep} from './avvio-ui.mjs'
 import assert from 'node:assert/strict'
 import {hardwareExample} from '../src/mobile.js'
 import {kitchenExample} from '../src/cucina.js'
@@ -25,7 +25,7 @@ try{
   const p=hardwareExample()
   await upload(p)
   await page.waitForFunction(name=>document.getElementById('projectName').textContent===name,p.name)
-  if(!await $('#workspace[data-tool=shelves]').count())await click('#tools [data-tool=shelves]')
+  await openStep(page,'frontali','handles')
   await action('handles');await click('#ixHandles [data-ix=groups]')
   await field('variant').selectOption('hole')
   await field('dx').fill('64')
@@ -41,8 +41,8 @@ try{
   await field('vertical').selectOption('bottom')
   await save()
   assert.equal((await store()).details[0].y,72)
-  await click('#tools [data-tool=build]')
-  await action('wheelLibrary')
+  await openStep(page,'ingombro','appoggio')
+  await click('#pu-appoggio [data-do=support][data-value=wheels]')
   await click('#ixDetails details:not(.dt-sheets) summary')
   await snap('compare')
   await click('[data-key="alth125"]')
@@ -55,6 +55,8 @@ try{
   assert.equal((await store()).details.at(-1).model,'alth125')
   await snap('heavy')
   await upload(kitchenExample())
+  await page.waitForFunction(()=>document.querySelector('#app').dataset.tab==='kitchen')
+  await openStep(page,'frontali','handles')
   await action('kHandles');await click('#ixHandles [data-ix=groups]')
   await field('scope').selectOption('doors')
   await field('variant').selectOption('corner')

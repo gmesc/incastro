@@ -43,14 +43,20 @@ export function woodBase(preview,file,q){
 // · Giunto già serrato, modo diverso: gli stessi connettori, con le loro quote,
 //   passano all'altro modo.
 // Dove c'è un MSV la serie si riscrive per intero, sempre nel modo scelto.
-export function typeChoice(q,key,way,wood){
+export function typeChoice(q,key,way,wood,at=null){
+  const manual=woodOf(q.custom)
+  if(way==='swap'&&at!==null&&manual){
+    if(!manual.includes(at))throw Error('Seleziona una quota presente nella fila di tasselli.')
+    if(key==='msv')throw Error('Per il passante occorre ricalcolare anche la fila opposta.')
+    return [{key,at,layout:'replace',wood:[...manual]}]
+  }
   const n=fixings(q)
   if(n&&way===wayOf(q)&&!through(q))return retype(q,key)
   const quotas=stored(q).length?stored(q).map(o=>o.at):Array(n||1).fill(null)
   const fixed=quotas.some(at=>at!==null)
   if(way==='add'){
     // Accanto ai tasselli vuol dire anche dove li si è spostati a mano.
-    const pegs=woodOf(q.custom),row=quotas.map(at=>({key,at}))
+    const pegs=woodOf(q.custom),row=quotas.map(at=>({key,at:pegs&&stored(q)[0]?.layout==='replace'?null:at}))
     if(pegs&&!q.ref.includes('+'))row[0].wood=[...pegs]
     return fixed||row[0].wood?row:addRow(key,row.length)
   }
@@ -102,9 +108,10 @@ export function generalEffect(file,wood=1){
 
 // Gruppo a due scelte, uguale nella finestra del giunto e in «Numero e posizione».
 // La scelta non scrive nulla: dice come entra il connettore che si sta per confermare.
-export function wayGroup(name,way,canSwap,extra=''){
+export function wayGroup(name,way,canSwap,extra='',manual=false){
+  const swap=manual?['Sostituisci a quota scelta','Scegli il tassello da sostituire o ricalcola la fila.']:ways.swap
   const option=(value,off)=>'<label for="'+name+'-'+value+'"><input type="radio" id="'+name+'-'+value+'" name="'+name+'" value="'+value+'"'+
-    (way===value?' checked':'')+(off?' disabled':'')+'><span><b>'+esc(ways[value][0])+'</b><small>'+esc(off?noWood:ways[value][1])+'</small></span></label>'
+    (way===value?' checked':'')+(off?' disabled':'')+'><span><b>'+esc((value==='swap'?swap:ways[value])[0])+'</b><small>'+esc(off?noWood:(value==='swap'?swap:ways[value])[1])+'</small></span></label>'
   return '<fieldset class="joint-mode"><legend>Come mettere il connettore</legend>'+option('swap',!canSwap)+option('add')+extra+'</fieldset>'
 }
 // Somma di più giunti, per dire in una riga l'effetto di una ripetizione.

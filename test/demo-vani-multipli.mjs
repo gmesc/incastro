@@ -325,7 +325,7 @@ await section('frontali','hardware')
 await test('vano troppo basso e separatore: saltati con il motivo prima di confermare, senza bloccare gli altri',async()=>{
   assert.deepEqual(await scopes(),['Questo vano','Spazi uguali a questo · 6','Tutto il mobile · 15 spazi','Scelgo sul disegno'])
   await scope('unit');await front('drawers')
-  assert.equal(await status(),'Cassetti in 5 spazi. 10 saltati: i motivi sono sotto il disegno.')
+  assert.equal(await status(),'Cassetti in 5 spazi. 10 saltati: i motivi sono sotto il disegno. Profondità interna 300 → 282 mm in tutti i 3 vani.')
   assert.equal(await submit.innerText(),'Applica a 5 spazi');assert.equal(await submit.isEnabled(),true)
   const list=await cells()
   assert.deepEqual(list.filter(c=>c[2]==='skip').map(c=>c[0]),[...Array.from({length:9},(_,j)=>'0.1.'+j),'0.2.1'])
@@ -490,7 +490,7 @@ await load({...validate(newProject()),name:'Libreria'})
 await section('frontali','hardware')
 await onceProject('ante su più spazi: un’anta unica per vano in tutto il mobile, in un passaggio',async()=>{
   await scope('unit');await front('single')
-  assert.equal(await status(),'Anta singola in 8 spazi.')
+  assert.equal(await status(),'Anta singola in 8 spazi. Profondità interna 300 → 282 mm in tutti i 3 vani.')
   // Senza cerniere nel progetto le ante nuove restano senza fori: lo dice il menu, prima di confermare.
   assert.equal(await $(step+'[name=hinge]').inputValue(),'keep')
   // Anche la posa delle ante nasce su «Come ora»: ogni vano tiene la sua.
@@ -587,7 +587,7 @@ await onceProject('posa «Come ora»: dal vano 2, «Tutto il mobile» e Cassetti
   assert.deepEqual(await pose().locator('option').allInnerTexts(),['Come ora','Sovrapposto','A filo'])
   assert.equal(await pose().inputValue(),'keep')
   assert.equal(await $(step+'[name=guide]').inputValue(),'keep')
-  assert.equal(await status(),'Cassetti in 8 spazi.')
+  assert.equal(await status(),'Cassetti in 8 spazi. Profondità interna 300 → 282 mm in tutti i 3 vani.')
   const list=await cells()
   assert.deepEqual(list.slice(0,4).map(c=>c[3]),['Vano 1 · sotto il ripiano 1: 2 cassetti','Vano 1 · tra i ripiani 1 e 2: 2 cassetti','Vano 1 · sopra il ripiano 2: 2 cassetti','Vano 2 · sotto il ripiano 1: aperto, diventa 2 cassetti'])
   assert.doesNotMatch(await $(step+'[data-scope]').innerText(),/La posa scelta/)

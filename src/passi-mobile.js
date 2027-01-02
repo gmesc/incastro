@@ -69,7 +69,7 @@ function materialEditor(q,one){
   const list=one?spessoriScocca(q.mat):[]
   const bare=t=>q.method==='domino'&&!availableProfiles({...q,t}).length?'senza DOMINO':''
   return (list.length?grid(select('mat','Materiale',q.mat,matOptions),1)+sheets('t',list,q.t,bare)+grid(number('t','Altro spessore',q.t),1)+
-      (list.includes(q.t)?'':note(fmt(q.t)+' mm non è uno spessore di listino '+ofMaterial(mats[q.mat][0])+'.')):
+      (list.includes(q.t)?'':note(fmt(q.t)+' mm non è tra gli spessori suggeriti '+ofMaterial(mats[q.mat][0])+'.')):
     grid(select('mat','Materiale',q.mat,matOptions)+number('t','Spessore scocca',q.t)))+
     toggle('grain','Rispetta la vena',q.grain)+note('Ripiani e divisori seguono lo spessore della struttura finché non assegni una misura al singolo pezzo.')+
     // Come nel materiale del singolo pannello: il colore è del foglio, e un altro materiale è un altro foglio.
@@ -296,6 +296,7 @@ function coverEditor(file,guided){
       (guided?'<div class="puActions">'+cmd('allSupport','Porta a terra i fianchi di tutte le basi','data-value="sides"','down')+cmd('allSupport','Riporta tutte le basi sullo zoccolo','data-value="plinth"','reset')+'</div>':''):'')+
     (floor&&!mixed?note('Con i fianchi a terra il coprizoccolo è solo frontale, tra i due fianchi esterni.'+
       (c.wide?' Tornando allo zoccolo torna «'+coverNames[c.wide]+'».':'')):'')+
+    (seat&&on&&c.clear>=10?grid(select('cover.seat','Inizio dello scasso',c.seat||'auto',[['ground','Da terra'],['auto','A '+mm(c.clear)+' da terra']]),1):'')+
     (seat?kv([['Scasso su ogni fianco interno',size(seat)],
       ...(on&&c.align==='flush'?[]:[['Con posa «'+coverAlign.flush+'»',size(seatPreview({...c,align:'flush'},down.map(([,q])=>q)))]])])+
       note('Profondità × altezza. Sotto i 10 mm di luce da terra lo scasso scende fino a terra: un piede più basso si spezzerebbe. «'+coverSplit.split+'» non chiede scassi.'):'')+

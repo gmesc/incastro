@@ -27,7 +27,7 @@ export function floorRowIssue(bases){
 }
 // Sotto i 10 mm il piede rimasto sotto la fascia si spezzerebbe: lo scasso scende a terra.
 export function seatSize(c,H,depth){
-  const rise=c.clear>=10?c.clear:0
+  const rise=c.clear>=10&&c.seat!=='ground'?c.clear:0
   return {depth,rise,height:round(H-rise)}
 }
 // Misura dello scasso prima di posare la fascia, dalle sole scelte. Come nel

@@ -4,6 +4,15 @@ export async function workbench(page){
   await page.waitForSelector('html[data-ready=true]',{state:'attached'})
   if(await page.locator('#chooseMobile').isVisible())await page.locator('#chooseMobile .launchTools [data-start=exit]').click()
 }
+export async function openStep(page,phase,section){
+  const root=page.locator('#percorso')
+  await root.waitFor()
+  const tab=root.locator('[data-phase="'+phase+'"]')
+  if(await tab.getAttribute('aria-current')!=='step')await tab.click()
+  const fold=root.locator('[data-fold="'+section+'"]')
+  if(await fold.getAttribute('aria-expanded')==='false')await fold.click()
+  await root.locator('#pu-'+section).waitFor()
+}
 export async function launchWindow(page){
   await page.waitForSelector('html[data-ready=true]',{state:'attached'})
   if(!await page.locator('#chooseMobile').isVisible())await page.locator('#file').click()

@@ -1,6 +1,7 @@
 import {grid,note,group,select,number,cmd,kv,list,formatCount,alertText} from './scelte-ui.js'
 import {icon} from './icons.js'
-import {fmt} from './misure.js'
+import {fmt,round} from './misure.js'
+import {innerDepth,depth} from './mobile.js'
 import {moduleCode,isWall} from './cucina.js'
 import {smartGroups} from './schiene-smart.js'
 import {rearSpace,rearBlock,rearCaption,rearCount,rearWidths,rearLevels,rearShelfId,rearMin,settleRear,rearIssue,dropRearChoices} from './retro.js'
@@ -32,6 +33,33 @@ export const chooseRearBay=i=>{chosen=Math.max(0,Math.trunc(+i)||0)}
 export const rearBayOf=q=>Math.min(chosen,(q.rearSide?.bays.length||1)-1)
 
 export const rearTag=q=>q.rearSide?' · retro a vani':''
+export const centeredInset=q=>round((depth(q)-q.back)/2)
+export function rearSection(q,combined=false){
+  if(q.smartBack||q.backMode!=='dominoInner'||!q.back||q.builtin||q.family)return ''
+  const rear=rearSpace(q),front=innerDepth(q),center=centeredInset(q)
+  if(center<rearMin||front<=0)return ''
+  const pieces=[['Frontale',round(q.d-depth(q))],['Vano anteriore',front],['Schiena',q.back],['Vano posteriore',rear]].filter(([,n])=>n>0)
+  return '<div class="puDepth"><strong>Sezione · '+mm(q.d)+'</strong><div aria-hidden="true">'+
+    pieces.map(([title,n])=>'<i style="flex:'+n+'" title="'+title+' · '+mm(n)+'"></i>').join('')+
+    '</div>'+pieces.map(([title,n])=>'<span data-measure>'+title+' <b>'+mm(n)+'</b></span>').join('')+
+    '</div>'+actions(...(rear===center?[]:[cmd('centerBack','Centra la schiena · '+mm(center))]),
+      ...(combined||!q.rearSide?[]:['<button type="button" class="decisionCmd" data-view="front">Fronte</button>',
+      '<button type="button" class="decisionCmd" data-act="seeRear">Retro</button>']))+
+    note((rear===center?'Luci uguali. ':'')+'Il rientro si misura dal bordo posteriore. Cambiando frontali resta fisso.')
+}
+
+export function rearLoss(source,draft){
+  const before=source.modules||[{q:source}],after=draft.modules||[{q:draft}]
+  if(before.length!==after.length)return []
+  return before.flatMap(({q},i)=>{
+    if(!q.rearSide||after[i].q.rearSide)return []
+    const {bays,dividers,shelves}=rearCount(q),n=after[i].q
+    const list=[formatCount(bays,'vano','vani'),dividers&&formatCount(dividers,'divisorio','divisori'),shelves&&formatCount(shelves,'ripiano','ripiani')].filter(Boolean)
+    const name=source.modules?moduleCode(i)+' · ':''
+    const why=n.backMode==='dominoInner'&&!n.smartBack?'Rientro '+mm(rearSpace(q))+' → '+mm(rearSpace(n))+'. ':''
+    return [name+why+'Sul retro perderai '+new Intl.ListFormat('it').format(list)+'.']
+  })
+}
 // Scocca › Schiena, sotto il rientro. Parla solo quando dietro la schiena c'è
 // davvero dello spazio: una riga sola finché non basta, poi il comando.
 // `wall` · il modulo è un pensile della composizione: al posto del comando c'è il motivo.

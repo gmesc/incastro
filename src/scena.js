@@ -531,10 +531,6 @@ export function scene3D(host,pick,onOrbit,onMove,handles){
   function bayHit(results,space,face){
     const first=results.find(a=>a.object.userData.part)
     const part=first&&m.parts.find(o=>o.id===first.object.name)
-    if(aimKeep==='interni'&&part&&first===results[0]&&['shelf','partition','divider'].includes(part.role)){
-      if(face&&first.face)quoteFace(first,part,face)
-      return part.id
-    }
     const shut=part&&(part.role==='door'||part.drawer)&&part.bay!=null
     let at
     if(!flags.targets)at=space||(overlay&&shut&&first===results[0]&&!p.builtin?{bay:part.bay,space:part.space??-1,front:part.id}:null)
@@ -544,7 +540,15 @@ export function scene3D(host,pick,onOrbit,onMove,handles){
       const own=flags.targets.filter(t=>t.module===part.module)
       at=shut&&own.some(t=>t.bay===part.bay)?{module:part.module,bay:part.bay,space:part.space??0,front:part.id}:frontAt(own,ray.ray)
     }
-    if(!at)return ''
+    // La bocca del vano precede un divisorio visto in profondità.
+    // Sulla costa, fuori dalla bocca, resta disponibile la quota del pezzo.
+    if(!at){
+      if(aimKeep==='interni'&&part&&first===results[0]&&['shelf','partition','divider'].includes(part.role)){
+        if(face&&first.face)quoteFace(first,part,face)
+        return part.id
+      }
+      return ''
+    }
     // Negli Interni si sceglie il vano intero: gli spazi appartengono ai frontali.
     if(aimKeep!=='interni')return at
     return flags.targets?{module:at.module,bay:at.bay,space:0,whole:true}:{bay:at.bay,space:-1}

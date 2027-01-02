@@ -1062,12 +1062,12 @@ export function kitchenController(ui,app){
     spots:list=>{spotList=list;viewer?.spots(list)},modeOf:i=>i===active?mode:defaultMode(file.modules[i].q),
     select:(index,bay=0,space=0)=>{ensure();selectVano(index,bay,space,{editStructure:false})},
     // `order` è presente dopo un riordino: per ogni posizione, quella di partenza.
-    apply:(next,index,order)=>{
+    apply:(next,index,order,restoring=false)=>{
       const {q}=next.modules[index]
       if(!q.bays[selectedBay])selectedBay=0
       if(selectedSpace>(q.bays[selectedBay].n||0))selectedSpace=0
       aperture=0;movePart=''
-      commit(next,index,index===active?mode:defaultMode(q),order&&editedIndex>=0?order.indexOf(editedIndex):editedIndex)
+      commit(next,index,index===active?mode:defaultMode(q),restoring?-1:order&&editedIndex>=0?order.indexOf(editedIndex):editedIndex,true,restoring)
     },
     // I moduli di una coppia si accendono mentre la sua riga è sotto il puntatore.
     mark:list=>{if(String(list)===String(marked))return;marked=list;render()},

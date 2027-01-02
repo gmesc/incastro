@@ -67,8 +67,7 @@ const bench=(name,change)=>{
 }
 const corners=['C1|F1','C1|F2','B1|F1','B1|F2']
 
-await $('#chooseMobile[open]').waitFor()
-await $('#chooseMobile [data-start=design]').click()
+if(await $('#chooseMobile').isVisible())await $('#chooseMobile [data-start=design]').click()
 await $('#percorso').waitFor()
 await load(bench('Bancone'))
 await step()

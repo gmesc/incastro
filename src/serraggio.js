@@ -270,7 +270,7 @@ export function fastenerPlanner(file,m,across,groups,missing,pocket,candidate,va
     const key=Array.isArray(value)?value[0].key:value.mode||value
     const pair=pairs.get(ref)
     if(!pair){
-      missing.push({key,n:1,ref,orphan:true,reason:'Scelta 3D senza giunto corrispondente. Controlla i pannelli modificati.'})
+      missing.push({key:key==='wood'?(value.glued?'glued':'domino'):key,n:1,ref,orphan:true,reason:'Scelta 3D senza giunto corrispondente. Controlla i pannelli modificati.'})
       continue
     }
     if(!waiting.delete(ref))continue
@@ -343,7 +343,7 @@ export function fastenerPlanner(file,m,across,groups,missing,pocket,candidate,va
     for(const ref of waiting){
       const pair=pairs.get(ref),note={},reason=place(pair,key,null,.5,false,note)
       // Nello zoccolo il D8 non entra: restano i tasselli in legno, se ci sono.
-      if(reason&&festool(file)&&(pair.a.role==='base'||pair.b.role==='base')&&(wood??=dominoContacts(m)).has(pair.ref))keepDomino(pair,'domino')
+      if(reason&&festool(file)&&(!file.legacyD8||file.clamping||file.jointPattern)&&(pair.a.role==='base'||pair.b.role==='base')&&(wood??=dominoContacts(m)).has(pair.ref))keepDomino(pair,'domino')
       else if(reason)fail(pair,key,reason,note)
     }
   }

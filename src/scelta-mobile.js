@@ -78,7 +78,7 @@ export function catalogueItems(){
   for(const [i,[name]] of templates.entries())add('cabinet','Mobili','case-'+i,name,p=>fromTemplate(i,p))
   add('cabinet','Mobili','wardrobe','Armadio a ripiani passanti',p=>wardrobe(p,1200),'Tre file con un vano centrale a tutta larghezza.')
   for(const [k,label] of Object.entries(legTypes))add('table','Tavoli','table-'+k,label,p=>createFamily(p,'table',k))
-  for(const [k,r] of Object.entries(moduleTypes))add('kitchen','Moduli singoli','unit-'+k,r.label,p=>generateModule(k,p).q)
+  for(const [k,r] of Object.entries(moduleTypes))add('kitchen','Moduli singoli','unit-'+k,r.label,()=>generateModule(k).q)
   for(const {id,category,name,detail} of patterns){
     const family=category==='Tavoli'?'table':['Cucine','Isole'].includes(category)?'kitchen':'cabinet'
     add(family,'Design modulari','mod-'+id,name,p=>makePattern(id,p),detail)

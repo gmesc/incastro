@@ -182,8 +182,15 @@ export function clampLayouts(file,m,base,across,loose=null){
     // Al posto dei due tasselli estremi, mai meno di quelli chiesti dal carico.
     const between=j&&Math.max(1,j.marks.length-2,['shelf','rearShelf'].includes(pair.a.role)?j.byLoad:0)
     const span=j&&(j.marks.length>1?j.marks.at(-1)-j.marks[0]:pair.c.length-2*Math.min(50,pair.c.length/4))
+    // Un passante sostituisce un tassello anche nella fila opposta.
+    // Valuta i due lati insieme prima di proporre la coppia di MSV.
+    const opposite=through&&rows.get(mate)
+    const short=opposite&&[ref,mate].some(id=>{
+      const row=rows.get(id)
+      return row&&['shelf','rearShelf'].includes(pairs.get(id).a.role)&&row.marks.length-2<row.byLoad
+    })
     // Senza fila di tasselli («Senza DOMINO») non c'è un estremo da sostituire.
-    if(choice==='two'&&(!kit||!j&&!dry||pair.c.length<clampRule.twoFrom||j&&span/(between+1)<j.pitchMin||
+    if(choice==='two'&&(short||!kit||!j&&!dry||pair.c.length<clampRule.twoFrom||j&&span/(between+1)<j.pitchMin||
       through&&(!mate||local[mate]||rows.has(mate)===dry)))choice='one'
     // loose · giunti dove la serie agli estremi cadrebbe sulla sede di un
     // dettaglio (ruote, piedini): due serraggi alle quote automatiche.
