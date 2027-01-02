@@ -385,8 +385,10 @@
 /* Nel percorso il modulo di ante e cassetti non ha le schede della finestra: sotto i 980 px restava la sola
    ferramenta, senza tipo di frontale né spazi. Qui posizione, tipo, ferramenta e prospetto stanno in colonna a ogni larghezza. */
 #percorso #fittingChoice :is(.pickWhere,.pickWhich,.pickStudy){display:grid}
-/* Fra 821 e 979 px il pannello resta stretto accanto al modello: i quattro tipi di frontale stanno su due colonne, come da 980 px in su. */
-@media(min-width:821px){#percorso #fittingChoice .pickLayout .pickFronts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* I quattro tipi di frontale seguono la larghezza del pannello, non quella della finestra: fra 821 e 979 px il pannello
+   è stretto accanto al modello e quattro colonne non ci stanno. Sotto i 420 px di pannello stanno su due. */
+#percorso #fittingChoice .pickLayout{container-type:inline-size}
+@container (max-inline-size:420px){#percorso #fittingChoice .pickLayout .pickFronts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Ripiani e cassa dei cassetti negli altri vani: una riga di comandi sotto i campi del vano in uso. */
 .puSpread{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding-top:12px;border-top:1px solid var(--line);font-size:14px;color:var(--sub)}
 .puSpread>span{flex:1 1 100%}
