@@ -554,7 +554,10 @@ test('«Scelgo sul disegno» · se la struttura cambia sotto la scelta, la scelt
   assert.deepEqual(k.labels().filter(l=>l.startsWith('[x]')).map(l=>l.slice(4,7)),['M02','M02'])
   assert.equal(k.file.modules[1].q.w,800)
   const next=copy(k.file),moved=arrangeModules(next,1,'moveModule',-1)
-  k.set(readKitchen(next));k.index=moved.index;k.paint()
+  k.set(readKitchen(next));k.index=moved.index
+  // Il percorso chiede la chiave del modulo prima di ridisegnarlo: è già quella di un solo vano.
+  assert.equal(k.many.key(),'')
+  k.paint()
   assert.equal(k.file.modules[1].q.w,600)
   assert.equal(k.many.multi(),false)
   assert.equal(k.note(),'La struttura è cambiata: scegli di nuovo gli spazi.')

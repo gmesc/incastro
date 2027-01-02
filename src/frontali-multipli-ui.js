@@ -205,7 +205,8 @@ export function frontiMultipli(host){
     owns:key=>commands.includes(key),
     multi:()=>scope!=='bay',
     // Chiave del modulo: cambia solo passando da un vano a più spazi, non a ogni spunta.
-    key:()=>scope==='bay'?'':'many',
+    // Prima si guarda se la struttura è ancora quella della scelta: così il modulo nasce già per un solo vano, una volta sola.
+    key:()=>{view();return scope==='bay'?'':'many'},
     reset(){scope='bay';picked=new Set();last=done=refresh=seenFile=where=home=mark=null;seenKeys='';stale=false;host.spots([])},
     idle(on){if(!on)host.spots([])},
     // Monta «Dove» in testa alla sezione, con il menu del vano dentro, e «Che cosa» sopra il modulo.
