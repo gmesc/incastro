@@ -293,6 +293,20 @@ await test('spazio corto per i tasselli: l’avviso sta nelle sezioni del retro,
   await undo();await undo()
   assert.deepEqual(await project(),before)
 })
+// Dall'elenco dei pezzi: senza schiena lo spazio non è più delimitato, e l'anteprima lo dice prima della conferma.
+await once(project,false)('«Elenco pezzi» › S1 › Rimuovi: i vani sul retro escono nella stessa rimozione, detta prima della conferma',async()=>{
+  const cm=s=>$('.cm-layer:visible '+s)
+  await $(root+'.puPanel header [data-act=modelComponents]').click()
+  await cm('[data-component="S1"]').click()
+  await cm('[data-cm=try]').click()
+  await cm('.cm-error,[data-cm=apply]').first().waitFor()
+  assert.equal(await cm('.cm-error').count(),0,'rimozione rifiutata')
+  assert.match(await cm('.cm-deps').innerText(),/Vani sul retro rimossi: 1 divisorio e 2 ripiani\. Annulla ripristina\. I vani sul retro richiedono la schiena «Interna con DOMINO»\./)
+  await cm('[data-cm=apply]').click()
+  await $('.cm-layer:visible').waitFor({state:'hidden'})
+},async q=>{
+  assert.equal(q.back,0);assert.equal(q.rearSide,undefined)
+})
 await tryOnce('«Torna vuoto» riporta lo spazio a vuoto in un passaggio',async()=>{
   await section('scocca','smart')
   assert.match(await rearRow(),/425 mm · 2 vani, 2 ripiani/)

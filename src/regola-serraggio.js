@@ -50,8 +50,9 @@ export const plinthPair=({a,b})=>a.role==='base'||b.role==='base'
 const shell=new Set(['top','bottom']),upright=new Set(['divider','partition'])
 // Il divisorio dei vani sul retro va dal fondo al cielo come quello frontale.
 upright.add('rearDivider')
-// A spezzare la luce di fondo e cielo sono solo i divisori frontali: quello del
-// retro sta dietro la schiena e, come il suo ripiano, resta sui tasselli.
+// «Essenziali»: a spezzare la luce di fondo e cielo sono solo i divisori
+// frontali. Quello del retro sta dietro la schiena: come il suo ripiano non fa
+// da tirante, e attivare il retro non sposta i connettori del fronte.
 const spanning=new Set(['divider','partition'])
 function placeOf({a,b},tie){
   if(plinthPair({a,b}))return 'plinth'
