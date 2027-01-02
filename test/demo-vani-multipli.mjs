@@ -12,6 +12,8 @@ import {decide} from '../src/decisioni.js'
 import {changePartition} from '../src/interni.js'
 import {kitchenExample,generateModule,readKitchen} from '../src/cucina.js'
 import {placeHardware} from '../src/scelta-ferramenta.js'
+import {applyFronts} from '../src/frontali-multipli.js'
+import {previewContext} from '../src/strumenti.js'
 import {frontExample} from '../src/esempi-schiena.js'
 import {bancone} from './retro-esempio.js'
 const shots=process.argv.find(a=>a.startsWith('--foto='))?.slice(7)
@@ -491,6 +493,8 @@ await onceProject('ante su più spazi: un’anta unica per vano in tutto il mobi
   assert.equal(await status(),'Anta singola in 8 spazi.')
   // Senza cerniere nel progetto le ante nuove restano senza fori: lo dice il menu, prima di confermare.
   assert.equal(await $(step+'[name=hinge]').inputValue(),'keep')
+  // Anche la posa delle ante nasce su «Come ora»: ogni vano tiene la sua.
+  assert.equal(await $(step+'[name=doorPose]').inputValue(),'keep')
   assert.match(await $(step+'[data-family=hinge] .pickedArticle').innerText(),/Nessun vano ha cerniere: le ante nuove restano senza fori\./)
   assert.match(await $(step+'[data-scope]').innerText(),/La posizione delle cerniere si regola vano per vano, in «Questo vano»\./)
   await submit.click()
@@ -674,6 +678,32 @@ await test('«erano già così»: lo si dice senza scrivere nulla; il primo Annu
   assert.deepEqual(await project(),before)
   await undo()
   assert.deepEqual(await project(),bare,'il primo Annulla toglie il separatore: il comando non ha lasciato un passaggio vuoto')
+})
+// Composizione di due moduli liberi a due vani, cassa profonda 560: in M01 il vano 2 ha un ripiano e un cassetto sovrapposto nello spazio alto.
+const free={...newProject(0),name:'Modulo a due vani',w:900,h:720,d:560,base:0,back:6,backMode:'groove',bottomFit:'cover',bays:[{n:0,doors:0,levels:[]},{n:1,doors:0,levels:[]}]}
+let pair=readKitchen({format:'incastro-cucina',version:1,name:'Due moduli liberi',level:1440,modules:[{type:'custom',q:free,space:0},{type:'custom',q:structuredClone(free),space:0}]})
+pair=applyFronts(pair,[{unit:0,bay:1,space:1}],{front:'drawers',count:1},{ctx:previewContext(pair)}).file
+await load(pair)
+await section('interni','shelves')
+await test('composizione: il comando dei ripiani dice che tocca il solo modulo; il vano con il cassetto resta com’è e la cassa non si sposta',async()=>{
+  const before=await file(),undoable=await $('#undo').isEnabled()
+  await field('pickModule').selectOption('0')
+  await inStep('shelves','pickBay').selectOption('0')
+  assert.equal(await spreadText('shelves'),'Stessi ripiani, numero e quote, anche in | Tutti gli altri vani del modulo · 1')
+  await $(root+'[data-do=shelvesMany][data-value=all]').click()
+  assert.equal(await alertOf('shelves'),'M01 · Vano 2 resta com’è: Ante o cassetti di questo vano cambierebbero insieme ai ripiani. Cambia i ripiani dal vano stesso.')
+  assert.deepEqual(await file(),before);assert.equal(await $('#undo').isEnabled(),undoable)
+  assert.deepEqual(before.modules.map(a=>a.q.d),[578,560])
+})
+await onceFile('composizione: dal vano 2 il ripiano va nel vano 1 dello stesso modulo, e l’esito nomina il modulo',async()=>{
+  await inStep('shelves','pickBay').selectOption('1')
+  assert.equal(await spreadText('shelves'),'Stessi ripiani, numero e quote, anche in | Tutti gli altri vani del modulo · 1')
+  await $(root+'[data-do=shelvesMany][data-value=all]').click()
+},async(k,before)=>{
+  assert.deepEqual(changed(k,before),['M01'])
+  assert.deepEqual(k.modules[0].q.bays.map(b=>b.n),[1,1])
+  assert.deepEqual(k.modules.map(a=>a.q.d),[578,560])
+  assert.equal(await told('shelves'),'1 ripiano anche in M01 · Vano 1. | Un solo passaggio: Annulla riporta tutto a prima.')
 })
 
 // 8. Più giunti in scelta: anche loro valgono finché la sezione resta aperta.
