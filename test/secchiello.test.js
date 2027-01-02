@@ -726,3 +726,75 @@ test('Secchiello · senza toccare il modello: pezzo dall’elenco e comando per 
   kitchen.tool.run('stroke','hi');kitchen.tool.run('apply')
   assert.deepEqual(kitchen.log.commits[0].modules[1].q.paint,{F1:{hi:dark}})
 })
+
+import {conRetro} from './retro-esempio.js'
+import {resizeBand} from '../src/struttura.js'
+
+test('Solo il vano · due tinte sulla stessa schiena, limiti in distinta, area netta, gomma e riapertura',()=>{
+  const p=conRetro(),ctx=single(p),{tool,log,file}=bench(p)
+  const hit=i=>{
+    const f=touch(ctx,'S1',2,1),b=ctx.model.openings[i]
+    f.point=[b.x+b.width/2,b.y+b.height/2,f.point[2]]
+    tool.paint(f)
+  }
+  tool.run('scope','vano')
+  assert.match(tool.html({ctx,index:0}),/Solo il vano/)
+  tool.run('extent','local')
+  tool.run('colour',green);hit(3)
+  assert.deepEqual(tool.state().draft,{faces:5,pieces:5})
+  assert.deepEqual(log.coats.at(-1).get('S1').hi.zones[0].rect,[380.7,411,743.3,804])
+  assert.deepEqual(file(),p)
+  tool.run('colour',dark);hit(2)
+  tool.run('back')
+  assert.equal(log.coats.at(-1).get('S1').hi.zones.length,1)
+  hit(2);tool.run('apply')
+  assert.equal(log.commits.length,1)
+  const q=readProject(JSON.parse(JSON.stringify(file()))),m=design(q)
+  assert.deepEqual(q.paint.S1.hi.zones,[{bay:2,hex:dark},{bay:3,hex:green}])
+  const back=m.parts.find(o=>o.id==='S1')
+  assert.match(back.finishNote,/vano 4.*380,7.*743,3.*411.*804.*Verde bosco/i)
+  assert.match(back.finishNote,/vano 3/i)
+  assert.equal(m.parts.filter(o=>o.role==='back').length,1)
+  assert.deepEqual(paintedArea(m.parts).sort((a,b)=>a.colour.localeCompare(b.colour)),[{colour:green,m2:.73},{colour:dark,m2:.73}])
+  assert.deepEqual(m.parts.find(o=>o.id==='C1').paint.lo.zones[1].rect,[380.7,0,743.3,389])
+  assert.deepEqual(cut(q).layout.sheets.map(s=>s.items.map(i=>i.id)),cut(p).layout.sheets.map(s=>s.items.map(i=>i.id)))
+  tool.run('eraser');hit(2);tool.run('apply')
+  assert.deepEqual(file().paint.S1.hi.zones,[{bay:3,hex:green}])
+  hit(3);tool.run('apply')
+  assert.equal(file().paint,undefined)
+  const expanded=structuredClone(q)
+  resizeBand(expanded,0,3)
+  assert.deepEqual(expanded.paint.S1.hi.zones.map(z=>z.bay),[3,4])
+  assert.equal(design(expanded).parts.find(o=>o.id==='S1').finishNote.includes('vano 5'),true)
+})
+
+test('Solo il vano · la gomma può lasciare una zona grezza su una faccia dipinta',()=>{
+  const p=withPaint(madia(),{S1:{hi:green}}),ctx=single(p),{tool,file}=bench(p)
+  tool.run('scope','vano');tool.run('extent','local');tool.run('eraser')
+  tool.paint(touch(ctx,'S1',2,1));tool.run('apply')
+  const q=readProject(file()),back=design(q).parts.find(o=>o.id==='S1')
+  assert.match(back.finishNote,/vano 2.*grezzo/)
+  const [z]=back.paint.hi.zones
+  assert.deepEqual(paintedArea([back]),[{colour:green,m2:Math.round((back.a*back.b-(z.rect[2]-z.rect[0])*(z.rect[3]-z.rect[1]))/1e4)/100}])
+  tool.run('eraser');tool.run('colour',green);tool.paint(touch(ctx,'S1',2,1));tool.run('apply')
+  assert.deepEqual(file().paint.S1,p.paint.S1)
+  const bad={base:'',zones:[{bay:0,hex:'<no>'}]}
+  assert.throws(()=>readProject({...p,paint:{S1:{hi:bad}}}))
+  assert.throws(()=>readProject({...p,paint:{S1:{edge:{base:'',zones:[{bay:0,hex:dark}]}}}}))
+})
+
+test('Solo il vano · la zona segue la nuova larghezza e i colori dei vicini restano separati',()=>{
+  const q=withPaint(madia(),{S1:{hi:{base:'',zones:[{bay:0,hex:green},{bay:1,hex:dark}]}}})
+  for(const w of [q.w,q.w+100]){
+    const m=design(readProject({...q,w})),back=m.parts.find(o=>o.id==='S1')
+    const [a,b]=back.paint.hi.zones
+    assert.ok(Math.abs(a.rect[2]-a.rect[0]-m.openings[0].width)<.001)
+    assert.ok(Math.abs(b.rect[0]-a.rect[2]-q.t)<.001)
+    const cache=panelCache()
+    cache.begin()
+    const {geo}=cache.panel(q,m,back,0,false,null,true)
+    assert.equal(geo.userData.zones.length,2)
+    assert.equal(geo.getAttribute('coatPoint').count,geo.getAttribute('position').count)
+    cache.finish()
+  }
+})

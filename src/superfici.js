@@ -124,17 +124,36 @@ export function tintedMDF(shader){
 // Vernice data a mano su singole facce: copre venatura, strati e tinta del
 // foglio e conserva l'ombreggiatura del pannello. Si aggiunge dopo gli altri
 // ritocchi dello stesso materiale, che restano validi sulle facce non dipinte.
-export function coated(mat){
+export function coated(mat,zones=[]){
+  const n=zones.length
   const base=Object.hasOwn(mat,'onBeforeCompile')?mat.onBeforeCompile:null
   const on=mat.userData.coatOn={value:1}
   const compile=shader=>{
     base?.(shader)
     shader.uniforms.coatOn=on
+    if(n){
+      shader.uniforms.zoneBounds={value:zones.map(z=>z.bounds)}
+      shader.uniforms.zoneTone={value:zones.map(z=>z.tone)}
+      shader.vertexShader='attribute vec3 coatPoint; varying vec3 vCoatPoint;\n'+
+        shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vCoatPoint=coatPoint;')
+      shader.fragmentShader=`varying vec3 vCoatPoint;
+        uniform vec4 zoneBounds[${n}];
+        uniform vec4 zoneTone[${n}];
+        vec3 localCoat(vec3 base){
+          for(int i=0;i<${n};i++){
+            vec4 r=zoneBounds[i];
+            if(abs(vCoatPoint.z-zoneTone[i].w)<0.5 &&
+              all(greaterThanEqual(vCoatPoint.xy,r.xy)) && all(lessThanEqual(vCoatPoint.xy,r.zw)))return zoneTone[i].rgb;
+          }
+          return base;
+        }
+      `+shader.fragmentShader
+    }
     shader.vertexShader='attribute vec3 coat; varying vec3 vCoat;\n'+
       shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n vCoat=coat;')
     shader.fragmentShader='varying vec3 vCoat; uniform float coatOn;\n'+shader.fragmentShader.replace('#include <alphamap_fragment>',`
-  if(coatOn>0.5&&vCoat.r>=0.0){
-    vec3 paint=vCoat;
+  vec3 paint=${n?'localCoat(vCoat)':'vCoat'};
+  if(coatOn>0.5&&paint.r>=0.0){
     #if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )
       paint*=vColor.rgb;
     #endif
@@ -143,7 +162,7 @@ export function coated(mat){
   #include <alphamap_fragment>`)
   }
   // Un programma per combinazione: il testo della funzione composta sarebbe sempre lo stesso.
-  compile.toString=()=>'coat/'+(base?base.toString():'')
+  compile.toString=()=>'coat/'+n+'/'+(base?base.toString():'')
   mat.onBeforeCompile=compile
   mat.customProgramCacheKey=()=>compile.toString()
 }

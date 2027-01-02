@@ -1,6 +1,7 @@
 import {icon} from './icons.js'
 import {esc} from './shop-dati.js'
-import {tones,mats,colourName,sheetColour,faceKeys,faceLabel,paintFaces} from './finiture.js'
+import {tones,mats,colourName,sheetColour,faceKeys,faceLabel,paintFaces,thicknessAxis} from './finiture.js'
+import {resolveZones,tonesOf,toneAt,hasZoneFace} from './zone-colore.js'
 import {faceKey,bayBox,bayAt,facesInside,brush,paintDiff,withPaint,setSheet,colouredRows,dropColour,clearColours} from './colore.js'
 import {behindBack,behindNote} from './retro.js'
 
@@ -85,11 +86,13 @@ export function vanoFaces(ctx,{unit,bay}){
 }
 const paintsOf=ctx=>Object.fromEntries(ctx.units.map(u=>[u.index,structuredClone(u.q.paint||{})]))
 // Vernice per codice del pezzo mostrato: su un pannello in comune si sommano i moduli.
-export function coatsOf(ctx,paints){
+export function coatsOf(ctx,paints,preview=false){
   const map=new Map()
   for(const u of ctx.units)for(const [id,a] of Object.entries(paints[u.index]||{})){
     const name=label(ctx,u,id)
-    map.set(name,{...map.get(name),...a})
+    const o=preview&&hasZoneFace(a)&&u.model.parts.find(v=>v.id===id)
+    const coat=o?resolveZones(a,o,thicknessAxis(o),u.q,u.model):a
+    map.set(name,{...map.get(name),...coat})
   }
   return map
 }
@@ -112,7 +115,7 @@ function rowsOf(ctx){
   const coats=common.size?coatsOf(ctx,paintsOf(ctx)):null
   for(const [name,row] of common){
     const o=byId.get(name),a=coats.get(name)
-    Object.assign(row,{title:name+' · '+o.name,detail:paintFaces(o,a),colours:[...new Set(faceKeys.map(k=>a[k]).filter(Boolean))]})
+    Object.assign(row,{title:name+' · '+o.name,detail:paintFaces(o,a),colours:tonesOf(a)})
   }
   const c=ctx.combined&&ctx.file.cover
   if(c&&c.mode!=='none'&&c.tint)rows.push({via:'sheet',key:'cover',title:'Coprizoccolo',detail:mats[c.mat][0]+' · fascia delle basi',colours:[c.tint]})
@@ -122,7 +125,7 @@ const count=(n,one,many)=>n+' '+(n===1?one:many)
 
 let tool=null
 export function secchiello(api){
-  let colour='',scope='face',erasing=false,draft=null,aimed=false,last='',picked=''
+  let colour='',scope='face',local=false,erasing=false,draft=null,aimed=false,last='',picked=''
   // Facce e pezzi della bozza come li mostra il modello: un pannello in comune conta una volta.
   const shown=paints=>Object.fromEntries(coatsOf(draft.ctx,paints))
   const drafted=()=>paintDiff(shown(draft.base),shown(draft.paints))
@@ -137,14 +140,14 @@ export function secchiello(api){
     return ctx
   }
   function show(text){
-    api.coats(draft?coatsOf(api.context(),draft.paints):null)
+    api.coats(draft?coatsOf(api.context(),draft.paints,true):null)
     api.refresh()
     if(text)api.notify(text)
   }
   // La pennellata si legge nella bozza; l'avviso a comparsa solo dove non copre il modello.
   function stroke(text){
     last=text
-    api.coats(coatsOf(api.context(),draft.paints))
+    api.coats(coatsOf(api.context(),draft.paints,true))
     api.refresh()
     api.tell(text+' · in bozza')
   }
@@ -155,7 +158,8 @@ export function secchiello(api){
     const now=draft?.paints||paintsOf(ctx)
     // Alt + clic prende il colore già dato a quella faccia.
     if(event?.altKey){
-      const got=coatsOf(ctx,now).get(face.id)?.[faceKey(face.part,face.axis,face.side)]
+      const c=coatsOf(ctx,now,true).get(face.id)?.[faceKey(face.part,face.axis,face.side)]
+      const got=toneAt(c,face.part,thicknessAxis(face.part),face.point)
       if(!got)return api.notify('Su questa faccia non c’è colore a mano da prendere.')
       colour=got;erasing=false
       api.refresh()
@@ -168,8 +172,12 @@ export function secchiello(api){
       if(!spot)return api.notify('Tocca una faccia interna del vano, oppure il suo frontale.')
       if(spot.rear)return api.notify(behindNote)
       faces=vanoFaces(ctx,spot)
+      if(local){
+        if(faces.some(f=>ctx.units[f.unit].shared?.[f.id]))return api.notify('Il vano ha pannelli condivisi tra moduli. Scegli «Facce intere» o separa i moduli prima di delimitare il colore.')
+        faces=faces.map(f=>({...f,bay:spot.bay}))
+      }
       const unique=new Set(faces.map(f=>label(ctx,ctx.units[f.unit],f.id)+':'+f.face))
-      said=(ctx.combined?ctx.units[spot.unit].id+' · ':'')+'Interno del vano '+(spot.bay+1)+' · '+count(unique.size,'faccia','facce')
+      said=(ctx.combined?ctx.units[spot.unit].id+' · ':'')+(local?'Solo il vano ':'Interno del vano ')+(spot.bay+1)+' · '+count(unique.size,'faccia','facce')
     }else{
       const keys=scope==='piece'?faceKeys:[faceKey(face.part,face.axis,face.side)]
       faces=own.flatMap(o=>keys.map(k=>({...o,face:k})))
@@ -252,6 +260,7 @@ export function secchiello(api){
   function run(key,value){
     switch(key){
       case 'colour':colour=value;erasing=false;return api.refresh()
+      case 'extent':local=value==='local';return api.refresh()
       case 'scope':scope=value;api.fronts(aimed&&scope==='vano');return api.refresh()
       case 'eraser':erasing=!erasing;return api.refresh()
       case 'apply':return apply()
@@ -278,7 +287,7 @@ export function secchiello(api){
   function html(s){
     const ctx=sync(s.ctx),rows=rowsOf(ctx),unit=ctx.units[s.index]||ctx.units[0],q=unit.q
     if(!colour)colour=first(ctx)
-    const used=[...new Set([...rows.flatMap(r=>r.colours),...(draft?[...coatsOf(ctx,draft.paints).values()].flatMap(a=>Object.values(a)):[])])]
+    const used=[...new Set([...rows.flatMap(r=>r.colours),...(draft?[...coatsOf(ctx,draft.paints).values()].flatMap(tonesOf):[])])]
     const chipTones=[...new Set([...used,...tones,colour])]
     const chips='<div class="pcChips" role="group" aria-label="Colore">'+chipTones.map(c=>'<button type="button" class="pcChip" data-paint="colour" data-value="'+c+'" aria-pressed="'+(c===colour)+
       '" title="'+esc(colourName(c))+'" aria-label="'+esc(colourName(c))+'">'+swatch(c)+'</button>').join('')+
@@ -308,7 +317,13 @@ export function secchiello(api){
       '<div class="pcScopes" role="group" aria-label="Il secchiello colora">'+scopes.filter(([k])=>k!=='vano'||bays).map(([k,name])=>
         '<button type="button" class="decisionCmd" data-paint="scope" data-value="'+k+'" aria-pressed="'+(k===scope)+'">'+name+'</button>').join('')+
       '<button type="button" class="decisionCmd pcEraser" data-paint="eraser" aria-pressed="'+erasing+'">'+icon('eraser',16)+'Gomma</button></div>'+
-      '<p class="decisionNote pcHow">'+(erasing?erases:hows)[scope]+'</p>'+keys+
+      (scope==='vano'?'<div class="pcScopes" role="group" aria-label="Estensione del colore">'+
+        '<button type="button" class="decisionCmd" data-paint="extent" data-value="full" aria-pressed="'+!local+'">Facce intere</button>'+
+        '<button type="button" class="decisionCmd" data-paint="extent" data-value="local" aria-pressed="'+local+'">Solo il vano</button></div>':'')+
+      '<p class="decisionNote pcHow">'+(scope==='vano'&&local?
+        (erasing?'La gomma toglie il colore solo entro i bordi del vano.':'Il colore si ferma ai bordi del vano. La distinta riporta le quote di ogni zona.')+
+        (ctx.units.some(u=>Object.keys(u.shared||{}).length)?' Sui pannelli condivisi tra moduli usa «Facce intere».':''):
+        (erasing?erases:hows)[scope])+'</p>'+keys+
       '<div class="pcDraft"'+(d?' data-open':'')+'><p role="status">'+(d?'<b>Bozza</b> · '+count(d.faces,'faccia','facce')+' su '+count(d.pieces,'pezzo','pezzi')+', non ancora nel progetto.'+(last?'<br>Ultima: '+esc(last)+'.':''):'Nessuna pennellata in bozza.')+'</p>'+
       '<div class="puActions"><button type="button" class="decisionCmd puQuiet" data-paint="back"'+(d?'':' disabled')+'>'+icon('undo',16)+'Togli l’ultima</button>'+
       '<button type="button" class="decisionCmd" data-paint="cancel"'+(d?'':' disabled')+'>Annulla bozza</button>'+

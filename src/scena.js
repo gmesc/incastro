@@ -414,7 +414,7 @@ export function scene3D(host,pick,onOrbit,onMove,handles){
       const mat=flags.realistic?new T.MeshStandardMaterial({color:0xffffff,roughness:.6}):new T.MeshBasicMaterial({vertexColors:true,color:mats[material][1],transparent:!!ghost,opacity:flags.install?.067:flags.xray?.13:1,depthWrite:!ghost})
       if(geo.hasAttribute('ply')&&!ghost)mat.onBeforeCompile=birchEdges
       else if(o.tint&&material==='mdf')mat.onBeforeCompile=tintedMDF
-      if(geo.hasAttribute('coat')&&!ghost)coated(mat)
+      if(geo.hasAttribute('coat')&&!ghost)coated(mat,geo.userData.zones)
       if(flags.realistic)relief.add(mat,material,document.querySelector('#finishes [data-wood="'+material+'"] img'),draw)
       const mesh=new T.Mesh(geo,mat)
       mesh.userData.tint=o.tint

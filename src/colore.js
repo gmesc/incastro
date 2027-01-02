@@ -1,3 +1,4 @@
+import {paintZone,tonesOf,groundTone} from './zone-colore.js'
 import {faceKeys,thicknessAxis,sheetColour,paintFaces,mats,validPart} from './finiture.js'
 
 // Colore delle parti: la logica, senza interfaccia.
@@ -55,8 +56,10 @@ export const facesOfBay=(q,m,bay,parts=m.parts)=>{
 // Restituisce una mappa nuova; le voci rimaste vuote spariscono.
 export function brush(paint,faces,hex){
   const next=structuredClone(paint||{})
-  for(const {id,face} of faces){
-    if(hex)(next[id]??={})[face]=hex.toLowerCase()
+  for(const {id,face,bay} of faces){
+    const c=hex?.toLowerCase()||''
+    const value=bay==null?c:paintZone(next[id]?.[face],bay,c)
+    if(value)(next[id]??={})[face]=value
     else if(next[id]){
       delete next[id][face]
       if(!Object.keys(next[id]).length)delete next[id]
@@ -70,7 +73,7 @@ export function paintDiff(before={},after={}){
   let faces=0
   const pieces=new Set()
   for(const id of new Set([...Object.keys(before),...Object.keys(after)]))for(const k of faceKeys)
-    if((before[id]?.[k]||'')!==(after[id]?.[k]||'')){faces++;pieces.add(id)}
+    if(JSON.stringify(before[id]?.[k])!==JSON.stringify(after[id]?.[k])){faces++;pieces.add(id)}
   return {faces,pieces:pieces.size}
 }
 // La mappa scritta nel progetto: solo pezzi che esistono, in ordine stabile.
@@ -101,8 +104,8 @@ export function colouredRows(q,m,find=id=>m.parts.find(o=>o.id===id)){
     if(o)rows.push({via:'sheet',key:'tint:'+id,id,title:id+' · '+o.name,detail:f.offer?f.offer.name+' · articolo dello Shop':mats[f.mat][0],colours:[f.tint],fixed:!!f.offer})
   }
   for(const [id,a] of Object.entries(q.paint||{})){
-    const o=find(id),colours=[...new Set(faceKeys.map(k=>a[k]).filter(Boolean))]
-    rows.push(o?{via:'hand',key:'paint:'+id,id,title:id+' · '+o.name,detail:paintFaces(o,a),colours}:
+    const o=find(id),colours=tonesOf(a)
+    rows.push(o?{via:'hand',key:'paint:'+id,id,title:id+' · '+o.name,detail:paintFaces(o,o.paint||a),colours}:
       {via:'idle',key:'paint:'+id,id,title:id+' · pezzo non presente',detail:'colore a mano rimasto nel progetto',colours})
   }
   // Una tinta annotata che il materiale di adesso non usa resta in vista, e si può togliere.
@@ -145,8 +148,14 @@ export function clearColours(file){
 export function paintedArea(parts){
   const area=new Map()
   for(const o of parts)for(const k of faceKeys){
-    const c=o.paint?.[k]
-    if(c)area.set(c,(area.get(c)||0)+(k==='edge'?2*(o.a+o.b)*o.t:o.a*o.b)/1e6)
+    const tone=o.paint?.[k],base=groundTone(tone)
+    let rest=k==='edge'?2*(o.a+o.b)*o.t:o.a*o.b
+    for(const {rect:[x,y,x1,y1],hex} of tone?.zones||[]){
+      const mm2=(x1-x)*(y1-y)
+      if(hex)area.set(hex,(area.get(hex)||0)+mm2/1e6)
+      rest-=mm2
+    }
+    if(base&&rest>1e-5)area.set(base,(area.get(base)||0)+rest/1e6)
   }
   return [...area].map(([colour,m2])=>({colour,m2:Math.round(m2*100)/100}))
 }

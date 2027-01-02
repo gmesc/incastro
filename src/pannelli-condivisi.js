@@ -5,6 +5,7 @@ import {solids,inventory} from './domino.js'
 import {routesOf,routeIssues,routeBox} from './cave.js'
 import {overlap,jointConflicts,meetsChannel} from './interferenze.js'
 import {isBackJoint} from './schiena.js'
+import {hasZoneFace} from './zone-colore.js'
 import {paintNote} from './finiture.js'
 
 // I moduli descrivono le luci. Le loro quote esterne includono lo spessore
@@ -35,6 +36,7 @@ const intersects=(a,b)=>a.xyz.every((v,j)=>v<end(b,j)&&b.xyz[j]<end(a,j))
 const finish=o=>JSON.stringify([o.mat,o.material,o.grain,o.tint,o.layers,o.offer])
 // Il pannello in comune porta la vernice data a mano su ciascuno dei pezzi che sostituisce.
 function sharedPaint(panel,sources){
+  if(sources.some(s=>hasZoneFace(s.o.paint)))throw Error('Togli le zone «Solo il vano» dai pannelli da condividere. I loro confini cambierebbero.')
   const paint=Object.assign({},...sources.map(s=>s.o.paint))
   delete panel.paint;delete panel.finishNote
   if(Object.keys(paint).length){

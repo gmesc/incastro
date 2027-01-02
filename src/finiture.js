@@ -2,6 +2,7 @@ import {tableKinds} from './famiglie.js'
 import {frontZones} from './spazi.js'
 import {readInserts} from './inserti.js'
 import {fmt} from './misure.js'
+import {localTone,resolveZones,planeAxes} from './zone-colore.js'
 
 export const mats={
   rovere:['Rovere naturale','#dcb47e',true],
@@ -77,6 +78,17 @@ export function faceLabel(o,key){
 // «interno + coste · Verde bosco»: le facce dipinte di un pezzo, per colore.
 export function paintFaces(o,paint){
   const keys=faceKeys.filter(k=>paint[k])
+  if(keys.some(k=>localTone(paint[k]))){
+    const axes=planeAxes(thicknessAxis(o)).map(j=>['da sinistra','dal basso','dal fronte'][j])
+    return keys.map(k=>{
+      const c=paint[k],side=faceLabel(o,k)
+      if(!localTone(c))return side+' · '+colourName(c)
+      return side+(c.base?' · resto '+colourName(c.base):'')+' · '+c.zones.map(({bay,rect,hex})=>{
+        const bounds=rect?axes.map((name,i)=>name+' '+fmt(rect[i])+'–'+fmt(rect[i+2])+' mm').join(', '):''
+        return 'vano '+(bay+1)+(bounds?' · '+bounds:'')+' · '+(hex?colourName(hex):'grezzo')
+      }).join(' / ')
+    }).join(' / ')
+  }
   if(keys.length===3&&new Set(keys.map(k=>paint[k])).size===1)return 'tutto il pezzo · '+colourName(paint.lo)
   const groups=new Map()
   for(const k of keys)groups.set(paint[k],[...(groups.get(paint[k])||[]),faceLabel(o,k)])
@@ -108,8 +120,18 @@ const common=a=>{
 function cleanPaint(a){
   if(!plain(a))fail()
   const keys=Object.keys(a)
-  if(!keys.length||!keys.every(k=>faceKeys.includes(k)&&typeof a[k]==='string'&&/^#[\da-f]{6}$/i.test(a[k])))fail()
-  return Object.fromEntries(faceKeys.filter(k=>a[k]).map(k=>[k,a[k].toLowerCase()]))
+  if(!keys.length||!keys.every(k=>faceKeys.includes(k)))fail()
+  return Object.fromEntries(faceKeys.filter(k=>Object.hasOwn(a,k)).map(k=>{
+    const c=a[k]
+    if(c&&validTint(c))return [k,c.toLowerCase()]
+    if(k==='edge'||!plain(c)||!validTint(c.base)||!Array.isArray(c.zones)||!c.zones.length||c.zones.length>78)fail()
+    const seen=new Set(),zones=c.zones.map(z=>{
+      if(!plain(z)||!Number.isInteger(z.bay)||z.bay<0||z.bay>=78||seen.has(z.bay)||!validTint(z.hex))fail()
+      seen.add(z.bay)
+      return {bay:z.bay,hex:z.hex.toLowerCase()}
+    }).sort((a,b)=>a.bay-b.bay)
+    return [k,{base:c.base.toLowerCase(),zones}]
+  }))
 }
 function cleanFinish(a){
   if(!plain(a)||!Object.hasOwn(mats,a.mat)||typeof a.mat!=='string'||typeof a.grain!=='boolean'||
@@ -208,7 +230,7 @@ export function readFinishes(p){
   return data
 }
 
-export function finishPart(p,o){
+export function finishPart(p,o,m){
   const f=p.finishes?.[o.id]??(o.role==='back'&&p.smartBack&&p.finishes?.S1?.offer?.t===o.t?p.finishes.S1:null)
   if(f){
     o.mat=f.mat
@@ -232,8 +254,8 @@ export function finishPart(p,o){
     o.material=base+(tint?' · '+colourName(tint):'')
   }
   // Dipinto a mano: il foglio resta quello grezzo, in distinta va la nota per faccia.
-  const paint=p.paint?.[o.id]
-  if(paint){
+  const paint=resolveZones(p.paint?.[o.id],o,thicknessAxis(o),p,m)
+  if(paint&&Object.keys(paint).length){
     o.paint=paint
     o.finishNote=paintNote(o,paint)
   }

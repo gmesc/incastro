@@ -3,6 +3,7 @@ import {editBack,changeGroup} from './schiene-progetto.js'
 import {setSmart} from './schiene-smart.js'
 import {plinthDefaults} from './rinforzi.js'
 import {templates,newProject,fromTemplate,dominoExample,hardwareExample,concealedExample,insetExample,readProject,design,mats} from './mobile.js'
+import {reindexZones} from './zone-colore.js'
 import {predefinito,storico,partMaps} from './finiture.js'
 import {legTypes} from './famiglie.js'
 import {volumes,createFamily} from './progetti-ui.js'
@@ -173,6 +174,7 @@ export function convertLayout(file,horizontal){
   unassign(q)
   if(q.smartBack)clearBackGroups(q)
   delete q.corrections
+  reindexZones(q,()=>null)
   for(const key of partMaps)if(q[key])for(const id of Object.keys(q[key]))if(/^(?:A|C[FDISBR]|D|R|LS|S(?!1$))\d/.test(id))delete q[key][id]
   if(q.paint&&!Object.keys(q.paint).length)delete q.paint
   if(horizontal){

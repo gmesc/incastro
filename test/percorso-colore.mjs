@@ -5,6 +5,7 @@ import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
 import assert from 'node:assert/strict'
 import {newProject,hardwareExample} from '../src/mobile.js'
+import {conRetro} from './retro-esempio.js'
 import {setFinish} from '../src/finiture.js'
 import {makePattern} from '../src/modelli-modulari.js'
 const browser=await chromium.launch({channel:'chrome',headless:true})
@@ -489,6 +490,29 @@ await test('composizione: «Interno del vano» vale per il modulo toccato, a fro
   assert.deepEqual(await kitchen(),before)
   await paint('scope','face')
   assert.match(await page.locator('[data-act=kOpen]').first().innerText(),/Nascondi frontali/)
+})
+
+await test('Solo il vano · due colori sul bancone a cinque vani, ripristino in una conferma',async()=>{
+  await load(conRetro())
+  await section('scocca','colore')
+  await paint('scope','vano');await paint('extent','local')
+  await $('#cam [data-view=front]').click()
+  const b=await $('#host canvas').boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2-76
+  const before=await project()
+  await paint('colour',green);await tap([x,y])
+  assert.match(await draft(),/Solo il vano 4 · 5 facce/)
+  await paint('colour',dark);await tap([x-148,y])
+  assert.match(await draft(),/Solo il vano 3 · 5 facce/)
+  assert.deepEqual(await project(),before)
+  await paint('apply')
+  const after=await project()
+  assert.deepEqual(after.paint.S1.hi.zones,[{bay:2,hex:dark},{bay:3,hex:green}])
+  assert.match(await $(root+'.pcList').innerText(),/vano 4.*380,7.*743,3/)
+  if(process.env.INCASTRO_SHOTS)await page.screenshot({path:resolve(process.env.INCASTRO_SHOTS,'zone.png')})
+  await $('#undo').click()
+  assert.deepEqual(await project(),before)
+  await $('#redo').click()
+  assert.deepEqual(await project(),after)
 })
 
 console.log(passed.length+' riuscite');if(failed.length)console.log(failed.length+' fallite\n- '+failed.join('\n- '))

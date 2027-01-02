@@ -1,3 +1,4 @@
+import {reindexZones} from './zone-colore.js'
 import {retainBackCells} from './assegnazioni.js'
 import {round} from './misure.js'
 
@@ -165,6 +166,7 @@ export function startRows(p,n=2){
   reindex(p,()=>null)
 }
 function reindex(p,index){
+  reindexZones(p,index)
   const mapped=id=>{
     const match=/^(vano|A|D|SV|CF|CS|CD|CI|CB|CR)(\d+)(\.\d+)?$/.exec(id)
     if(!match)return id

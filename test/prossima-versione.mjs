@@ -42,7 +42,7 @@ async function cycle(html,doc,reject=false){
   }finally{await ctx.close()}
 }
 try{
-  const p=chooseAssembly(setSheet(withPaint(conRetro(),{S1:{lo:'#ae3e24'},'RT1.1':{hi:'#464caf'}}),'#ababab'),'mixed')
+  const p=chooseAssembly(setSheet(withPaint(conRetro(),{S1:{lo:'#ae3e24',hi:{base:'',zones:[{bay:2,hex:'#363737'},{bay:3,hex:'#35675f'}]}},'RT1.1':{hi:'#464caf'}}),'#ababab'),'mixed')
   const k={...newKitchen(),name:'Bancone e base',modules:[{type:'custom',q:p,space:0},{...generateModule('base'),space:100}]}
   const pair=readKitchen({...newKitchen(),name:'Fianco comune',modules:[generateModule('base'),generateModule('base')]})
   const joined=sharePlan(pair,{file:pair,...assemble(pair)}).file
@@ -52,6 +52,8 @@ try{
     const model=file=>file.modules?assemble(readKitchen(file)).model:design(readProject(file))
     const counts=file=>{const m=model(file);return [m.parts.length,m.connectors?.groups.length||0,m.tenons.length,m.parts.filter(o=>o.paint).length]}
     assert.deepEqual(counts(saved),counts(sample))
+    const notes=file=>model(file).parts.filter(o=>o.paint).map(o=>[o.id,o.finishNote])
+    assert.deepEqual(notes(saved),notes(sample))
     assert.equal(v,sample.modules?3:sample.rearSide?2:1)
     assert.deepEqual(await cycle(current,saved),saved)
     if(previous&&v>1)await cycle(previous,saved,true)

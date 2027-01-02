@@ -33,6 +33,7 @@ import {applyMitres} from './coste.js'
 import {familyData,makeFamily,tableDefaults,legTypes} from './famiglie.js'
 import {plinthLinks} from './giunti-pannelli.js'
 import {exampleRates,checkRates} from './profilo.js'
+import {reindexZones} from './zone-colore.js'
 import {mats,readFinishes,finishPart,syncProfileOrders,livePaint,predefinito,storico} from './finiture.js'
 import {checkRear,readRear,buildRear} from './retro.js'
 export {mats} from './finiture.js'
@@ -218,6 +219,7 @@ export function resizeBays(p,n,copy){
   if(p.dividerT)p.dividerT=p.dividerT.slice(0,n-1)
   p.widths=resizeWidths(p,n)
   p.bays=p.bays.slice(0,n)
+  reindexZones(p,i=>i<n?i:null)
   while(p.bays.length<n)p.bays.push(structuredClone(copy||{n:0,levels:[],doors:0}))
   if(p.fittings)p.fittings=p.fittings.filter(f=>!/^vano\d+$/.test(f.target)||+f.target.slice(4)<=n)
   retainBackCells(p)
@@ -551,7 +553,7 @@ function designBody(p,shop,custom,checkOnly=false,loose=null){
   // dimensionamento DOMINO e quella per l’analisi usano la stessa densità.
   for(const part of parts){
     if(p.handle&&p.handle!=='none'&&['door','drawerFace'].includes(part.role))part.handle=p.handle
-    finishPart(p,part)
+    finishPart(p,part,{openings,H,innerD})
   }
   annotateGrain(p.matching,parts,stockOf(p),shop.fleet)
   const info=prepareDetails(p,parts,edges,detailBays)

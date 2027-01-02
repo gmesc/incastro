@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {groundTone,planeAxes} from '../zone-colore.js'
 import {engine} from './kernel.js'
 import {mats,plyCount,faceKeys,thicknessAxis} from '../finiture.js'
 import {machinedGeometry} from '../incastri.js'
@@ -79,11 +80,25 @@ function panelGeometry(p,m,piece,idx,exploded,milled,others,physical){
 function coatAttribute(g,piece,paint){
   const n=g.attributes.normal,k=thicknessAxis(piece),coat=new Float32Array(n.count*3).fill(-1)
   const flip=face=>!!piece.turned&&face!==1
-  const rgb=Object.fromEntries(faceKeys.filter(key=>paint[key]).map(key=>[key,new T.Color(paint[key]).toArray()]))
+  const rgb=Object.fromEntries(faceKeys.filter(key=>groundTone(paint[key])).map(key=>[key,new T.Color(groundTone(paint[key])).toArray()]))
+  const zones=['lo','hi'].flatMap((key,s)=>(paint[key]?.zones||[]).map(({rect,hex})=>({
+    bounds:new T.Vector4(...rect),tone:new T.Vector4(...(hex?new T.Color(hex).toArray():[-1,-1,-1]),s?1:-1)
+  })))
+  // La posizione sul pezzo è interpolata. Il confine viene deciso al pixel,
+  // anche su una faccia realistica formata da due soli triangoli.
+  const local=zones.length?new T.BufferAttribute(new Float32Array(n.count*3),3):null
+  const [u,v]=planeAxes(k),coord=(i,j)=>piece.size[j]/2+
+    g.attributes.position.getComponent(i,j)*((j===2)!==flip(j)?-1:1)
   for(let i=0;i<n.count;i++){
     const a=[n.getX(i),n.getY(i),n.getZ(i)],size=a.map(Math.abs),face=size.indexOf(Math.max(...size))
-    const tone=rgb[face===k?(a[face]<0!==flip(face)?'lo':'hi'):'edge']
+    const key=face===k?(a[face]<0!==flip(face)?'lo':'hi'):'edge'
+    if(local)local.setXYZ(i,coord(i,u),coord(i,v),key==='edge'?0:key==='lo'?-1:1)
+    const tone=rgb[key]
     if(tone)coat.set(tone,i*3)
+  }
+  if(local){
+    g.setAttribute('coatPoint',local)
+    g.userData.zones=zones
   }
   g.setAttribute('coat',new T.BufferAttribute(coat,3))
 }

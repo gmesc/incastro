@@ -4,6 +4,7 @@ import {plinthDefaults} from './rinforzi.js'
 import {widthsOf,readProject,round} from './mobile.js'
 import {mats,faceKeys,faceLabel,colourName} from './finiture.js'
 import {hurdle} from './struttura-comune.js'
+import {hasZones} from './zone-colore.js'
 import {jointChoices} from './giunti-locali.js'
 
 export function neighbours(file,i){
@@ -92,7 +93,9 @@ export function reasons(a,b){
       add('Sono presenti finiture individuali della struttura. Uniformale prima di eliminare un fianco.','finishes','manual','finiture diverse su singoli pannelli della scocca')
     if(z.matching?.scope==='selection')add('Sciogli il gruppo locale di venatura selettiva prima della fusione.','selection','manual','gruppo di vena su pezzi scelti da sciogliere')
   }
-  const clash=paintClash(p,q)
+  const local=hasZones(p.paint)||hasZones(q.paint)
+  if(local)add('Togli le zone «Solo il vano» prima di fondere le casse. I loro confini cambierebbero.','paint','manual','pittura delimitata sui vani')
+  const clash=!local&&paintClash(p,q)
   if(clash)add('Il colore a mano di '+clash+' è diverso nei due moduli: nella cassa unita è un pezzo solo. Uniformalo o toglilo prima di unire.','paint','manual','colore a mano diverso su '+clash)
   const same=(id,x,y)=>{
     if(stable(x)===stable(y))return
