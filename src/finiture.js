@@ -83,9 +83,9 @@ export function paintFaces(o,paint){
     return keys.map(k=>{
       const c=paint[k],side=faceLabel(o,k)
       if(!localTone(c))return side+' · '+colourName(c)
-      return side+(c.base?' · resto '+colourName(c.base):'')+' · '+c.zones.map(({bay,rect,hex})=>{
+      return side+(c.base?' · resto '+colourName(c.base):'')+' · '+c.zones.map(({bay,rect,hex,unit})=>{
         const bounds=rect?axes.map((name,i)=>name+' '+fmt(rect[i])+'–'+fmt(rect[i+2])+' mm').join(', '):''
-        return 'vano '+(bay+1)+(bounds?' · '+bounds:'')+' · '+(hex?colourName(hex):'grezzo')
+        return (unit?unit+' · ':'')+'vano '+(bay+1)+(bounds?' · '+bounds:'')+' · '+(hex?colourName(hex):'grezzo')
       }).join(' / ')
     }).join(' / ')
   }

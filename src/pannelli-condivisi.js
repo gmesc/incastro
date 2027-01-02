@@ -5,8 +5,8 @@ import {solids,inventory} from './domino.js'
 import {routesOf,routeIssues,routeBox} from './cave.js'
 import {overlap,jointConflicts,meetsChannel} from './interferenze.js'
 import {isBackJoint} from './schiena.js'
-import {hasZoneFace} from './zone-colore.js'
-import {paintNote} from './finiture.js'
+import {groundTone,resolveZones,localTone} from './zone-colore.js'
+import {paintNote,thicknessAxis} from './finiture.js'
 
 // I moduli descrivono le luci. Le loro quote esterne includono lo spessore
 // del pannello in comune. In distinta e in scena quel pannello esiste una volta.
@@ -35,9 +35,27 @@ const end=(o,j)=>round(o.xyz[j]+o.size[j])
 const intersects=(a,b)=>a.xyz.every((v,j)=>v<end(b,j)&&b.xyz[j]<end(a,j))
 const finish=o=>JSON.stringify([o.mat,o.material,o.grain,o.tint,o.layers,o.offer])
 // Il pannello in comune porta la vernice data a mano su ciascuno dei pezzi che sostituisce.
-function sharedPaint(panel,sources){
-  if(sources.some(s=>hasZoneFace(s.o.paint)))throw Error('Togli le zone «Solo il vano» dai pannelli da condividere. I loro confini cambierebbero.')
-  const paint=Object.assign({},...sources.map(s=>s.o.paint))
+// Le coordinate della vernice sono riferite al pezzo finito. Per ogni
+// proprietario portiamo il pannello nel modulo, poi intersechiamo i suoi vani.
+// Bozza, modello e distinta usano lo stesso calcolo anche per cieli passanti.
+export const unitShift=(u,d)=>[u.x,u.y,round(u.z+u.q.d-projection(u.q)-d)]
+export function sharedCoat(panel,sources,d){
+  const paint={},zones={}
+  for(const {unit,coat} of sources){
+    if(!coat)continue
+    const shift=unitShift(unit,d)
+    const local={...panel,xyz:panel.xyz.map((x,j)=>round(x-shift[j]))}
+    const current=resolveZones(coat,local,thicknessAxis(panel),unit.q,unit.model)
+    for(const [key,c] of Object.entries(current)){
+      if(groundTone(c))paint[key]=groundTone(c)
+      if(localTone(c))for(const z of c.zones)(zones[key]??=[]).push({...z,unit:unit.id})
+    }
+  }
+  for(const [key,list] of Object.entries(zones))paint[key]={base:paint[key]||'',zones:list}
+  return paint
+}
+function sharedPaint(panel,sources,d){
+  const paint=sharedCoat(panel,sources.map(({unit,o})=>({unit,coat:unit.q.paint?.[o.id]})),d)
   delete panel.paint;delete panel.finishNote
   if(Object.keys(paint).length){
     panel.paint=paint
@@ -167,8 +185,8 @@ function joinedFrames({units,d}){
         }
       }
       attachOperations(panel,sources)
-      sharedPaint(panel,sources)
       panel.xyz[2]=round(panel.xyz[2]-d)
+      sharedPaint(panel,sources,d)
       common.push(panel)
     }
   }
@@ -228,7 +246,7 @@ export function shareFrames(frame,options){
       attachOperations(panel,sources)
       panel.xyz[2]=round(panel.xyz[2]-d)
       const shared={...panel,id,name,role:axis?'divider':'shelf',a:panel.size[axis]}
-      sharedPaint(shared,sources)
+      sharedPaint(shared,sources,d)
       common.push(shared)
     }
   }

@@ -420,6 +420,8 @@ Le misure sono esempi generici regolabili. Le clip prevedono esclusivamente pref
 
 Apri la composizione da **Scegli mobile → Apri file**. Nei progetti con **Pannelli condivisi** trovi in questa sezione i ripiani passanti (RP) e i montanti condivisi (MP). Il generatore li conta una sola volta nella vista 3D, nella distinta, nelle tavole e nel piano di taglio. Le dimensioni del modulo singolo comprendono anche i pannelli condivisi. Per tagliare usa la distinta dell'intera composizione.
 
+In **Scocca → Colore e finitura → Interno del vano**, scegli **Solo il vano** e tocca l’interno che vuoi dipingere. Anche su un ripiano passante ogni zona segue il suo modulo. La distinta riporta il modulo, il vano e le quote della zona. Puoi usare la gomma su un vano senza cancellare la pittura dei vicini.
+
 **Disponi volumi** usa come quota del modulo superiore la faccia inferiore del cielo sottostante. Con una base alta 320 mm e pannelli da 18 mm la seconda fila parte a 302 mm. A parità di quota, uno spazio sinistro di 0 mm condivide il fianco con il modulo precedente. Le nicchie alte restano aperte dove i ripiani si interrompono.
 
 Queste bozze usano il formato di composizione 2 con `sharedPanels` e casse a cielo e fondo continui, senza zoccolo. Il campo `fullTop` estende il cielo unico alla larghezza massima del mobile. I pannelli da unire devono avere la stessa sezione e finitura. Incastro ricalcola mortase e giunti sui pezzi effettivi. Le schiene interne a DOMINO possono avere un rientro e le file sulle facce opposte vengono sfalsate. Restano escluse le cave e le lavorazioni locali incompatibili con la fusione. Le composizioni in formato 1 conservano le casse indipendenti.

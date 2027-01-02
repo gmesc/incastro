@@ -515,6 +515,35 @@ await test('Solo il vano · due colori sul bancone a cinque vani, ripristino in 
   assert.deepEqual(await project(),after)
 })
 
+await test('Due colori sullo stesso cielo condiviso, riapertura e gomma locale',async()=>{
+  const q={...newProject(4),w:500,h:400,d:300,base:0,back:18,backMode:'dominoInner',t:18,method:'none',
+    topFit:'cover',bottomFit:'cover',bays:[{n:0,levels:[],doors:0}]}
+  const file={format:'incastro-cucina',version:2,sharedPanels:{fullTop:true},name:'Due moduli',level:1440,
+    modules:[0,1].map(()=>({type:'custom',q,space:0}))}
+  const start=async data=>{
+    await load(data,'prova.cucina.incastro.json')
+    await section('scocca','colori')
+    await paint('scope','vano');await paint('extent','local')
+    await $('[data-act=kFront]:visible').first().click();await frames()
+    const b=await $('#kStage canvas').boundingBox()
+    return [0.31,0.69].map(f=>[b.x+b.width*f,b.y+b.height/2])
+  }
+  const [left,right]=await start(file),before=await kitchen()
+  await paint('colour',green);await tap(left)
+  await paint('colour',dark);await tap(right)
+  assert.deepEqual(await kitchen(),before)
+  await paint('apply')
+  const after=await kitchen()
+  const zones=k=>k.modules.map(u=>u.q.paint?.C1?.lo.zones)
+  assert.deepEqual(zones(after),[[{bay:0,hex:green}],[{bay:0,hex:dark}]])
+  await $('#undo').click();assert.deepEqual(await kitchen(),before)
+  await $('#redo').click();assert.deepEqual(await kitchen(),after)
+  const [first]=await start({...after,name:'Due moduli riaperti',version:3})
+  assert.deepEqual(zones(await kitchen()),zones(after))
+  await paint('eraser');await tap(first);await paint('apply')
+  assert.deepEqual(zones(await kitchen()),[undefined,[{bay:0,hex:dark}]])
+})
+
 console.log(passed.length+' riuscite');if(failed.length)console.log(failed.length+' fallite\n- '+failed.join('\n- '))
 console.log('errori di pagina',errors.length,[...new Set(errors)].slice(0,4).join('\n'))
 await browser.close()

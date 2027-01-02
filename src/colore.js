@@ -56,9 +56,9 @@ export const facesOfBay=(q,m,bay,parts=m.parts)=>{
 // Restituisce una mappa nuova; le voci rimaste vuote spariscono.
 export function brush(paint,faces,hex){
   const next=structuredClone(paint||{})
-  for(const {id,face,bay} of faces){
+  for(const {id,face,bay,base} of faces){
     const c=hex?.toLowerCase()||''
-    const value=bay==null?c:paintZone(next[id]?.[face],bay,c)
+    const value=bay==null?c:paintZone(next[id]?.[face]??base,bay,c)
     if(value)(next[id]??={})[face]=value
     else if(next[id]){
       delete next[id][face]

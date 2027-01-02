@@ -23,7 +23,7 @@ Stai modificando il progetto aperto. **Annulla** e **Ripeti** agiscono su una co
 Scegli **Dal foglio già finito** per cambiare il materiale da ordinare. Per annotare la verniciatura successiva al taglio usa il secchiello in **Scocca → Colore e finitura**. In **Interno del vano** scegli l’estensione della pennellata.
 
 - **Facce intere** dipinge ogni faccia fino ai bordi del pezzo. Su un fondo, un cielo o una schiena continui il colore si vede anche nei vani vicini.
-- **Solo il vano** segue i confini dell’apertura. La distinta riporta il numero del vano, il colore e gli intervalli in millimetri misurati da sinistra, dal basso o dal fronte del pezzo. Se cambi le dimensioni, le quote si aggiornano. Per i vani con pannelli condivisi tra moduli usa **Facce intere**.
+- **Solo il vano** segue i confini dell’apertura. La distinta riporta il numero del vano, il colore e gli intervalli in millimetri misurati da sinistra, dal basso o dal fronte del pezzo. Se cambi le dimensioni, le quote si aggiornano. Sui pannelli condivisi la distinta indica anche il modulo. Due vani possono avere colori diversi sulla stessa faccia e la gomma può pulirne uno alla volta.
 
 Con **Togli l’ultima** correggi la bozza. **Applica colore** registra tutte le pennellate insieme. Una sola azione di **Annulla** le rimuove.
 

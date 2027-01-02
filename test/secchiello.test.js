@@ -798,3 +798,53 @@ test('Solo il vano · la zona segue la nuova larghezza e i colori dei vicini res
     cache.finish()
   }
 })
+
+import {documentForSave} from '../src/formato.js'
+const across=()=>{
+  const q={...newProject(4),w:500,h:400,d:300,base:0,back:0,t:18,method:'none',topFit:'cover',bottomFit:'cover',bays:[{n:0,levels:[],doors:0}]}
+  return readKitchen({format:'incastro-cucina',version:2,sharedPanels:{fullTop:true},name:'Due moduli',level:1440,
+    modules:[0,1].map(()=>({type:'custom',q:structuredClone(q),space:0}))})
+}
+test('Solo il vano · due moduli sullo stesso cielo e su lati diversi dello stesso montante',()=>{
+  const start=across(),ctx=combined(start),{tool,log,file}=bench(start,combined)
+  const hit=(id,side)=>tool.paint(touch(ctx,id,0,side))
+  tool.run('scope','vano');tool.run('extent','local');tool.run('colour',green);hit('MP1',-1)
+  assert.deepEqual(tool.state().draft,{faces:4,pieces:4})
+  tool.run('colour',dark);hit('MP1',1)
+  assert.deepEqual(tool.state().draft,{faces:6,pieces:5})
+  const preview=log.coats.at(-1),zones=preview.get('RP2').lo.zones
+  assert.deepEqual(zones.map(z=>[z.unit,z.bay,z.hex,z.rect]),[['M01',0,green,[18,0,482,300]],['M02',0,dark,[500,0,964,300]]])
+  assert.equal(log.commits.length,0)
+  tool.run('apply')
+  assert.equal(log.commits.length,1)
+  const opened=readKitchen(JSON.parse(JSON.stringify(documentForSave(file())))),after=combined(opened)
+  const panel=id=>after.model.parts.find(o=>o.id===id)
+  for(const id of ['MP1','RP1','RP2'])assert.deepEqual(panel(id).paint,preview.get(id))
+  assert.match(panel('RP2').finishNote,/M01 · vano 1.*M02 · vano 1/)
+  assert.equal(panel('MP1').paint.lo.zones[0].hex,green)
+  assert.equal(panel('MP1').paint.hi.zones[0].hex,dark)
+  assert.deepEqual(paintedArea([panel('RP2')]),[{colour:green,m2:.14},{colour:dark,m2:.14}])
+  tool.run('eraser');hit('MP1',-1);tool.run('apply')
+  assert.deepEqual(combined(file()).model.parts.find(o=>o.id==='RP2').paint.lo.zones,[zones[1]])
+  assert.equal(file().modules[0].q.paint,undefined)
+  tool.run('scope','face');tool.paint(touch(ctx,'RP2',1,-1));tool.run('apply')
+  assert.equal(combined(file()).model.parts.find(o=>o.id==='RP2').paint,undefined)
+})
+test('Solo il vano · unione dopo la pittura, ricalcolo e gomma su una base piena',()=>{
+  const file=readKitchen(threeBases())
+  file.modules[0].q=withPaint(file.modules[0].q,{F2:{lo:{base:'',zones:[{bay:0,hex:green}]}}})
+  const shared=sharePlan(file,combined(file),{}).file
+  const side=combined(shared).model.parts.find(o=>o.id==='MP1')
+  assert.equal(side.paint.lo.zones[0].unit,'M01')
+  const k=across()
+  k.modules[0].q=withPaint(k.modules[0].q,{C1:{lo:green}})
+  const ctx=combined(k),b=bench(k,combined)
+  b.tool.run('scope','vano');b.tool.run('extent','local');b.tool.run('eraser')
+  b.tool.paint(touch(ctx,'MP1',0,1));b.tool.run('apply')
+  const p=b.file()
+  p.modules[0].q.w=540
+  const top=combined(p).model.parts.find(o=>o.id==='RP2')
+  assert.equal(top.paint.lo.base,green)
+  assert.deepEqual(top.paint.lo.zones[0].rect,[540,0,1004,300])
+  assert.equal(top.paint.lo.zones[0].hex,'')
+})

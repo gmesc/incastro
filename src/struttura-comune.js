@@ -2,6 +2,7 @@ import {readKitchen,assemble,isWall} from './cucina.js'
 import {modulePositions} from './composizione.js'
 import {readProject,design,round,fmt} from './mobile.js'
 import {projection,frontDefaults} from './posa.js'
+import {groundTone} from './zone-colore.js'
 import {mats,sheetColour,colourName} from './finiture.js'
 
 const overlap=(a,b)=>Math.min(a.end,b.end)>Math.max(a.x,b.x)
@@ -162,7 +163,9 @@ export function joinStructure(source,adjust=true){
   // Due colori sulla stessa faccia non si possono risolvere con l’ordine dei moduli.
   const painted=new Map()
   for(const u of result.units)for(const [id,panel] of Object.entries(u.shared||{})){
-    for(const [face,tone] of Object.entries(u.q.paint?.[id]||{})){
+    for(const [face,coat] of Object.entries(u.q.paint?.[id]||{})){
+      const tone=groundTone(coat)
+      if(!tone)continue
       const key=panel+':'+face,old=painted.get(key),part=u.id+'-'+id
       if(old&&old.tone!==tone)throw Error('Colori diversi sulla stessa faccia di '+old.part+' e '+part+'. Scegli un colore comune prima di unire.')
       painted.set(key,{tone,part})

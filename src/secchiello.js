@@ -1,7 +1,8 @@
 import {icon} from './icons.js'
 import {esc} from './shop-dati.js'
 import {tones,mats,colourName,sheetColour,faceKeys,faceLabel,paintFaces,thicknessAxis} from './finiture.js'
-import {resolveZones,tonesOf,toneAt,hasZoneFace} from './zone-colore.js'
+import {sharedCoat,unitShift} from './pannelli-condivisi.js'
+import {resolveZones,tonesOf,toneAt,hasZoneFace,groundTone} from './zone-colore.js'
 import {faceKey,bayBox,bayAt,facesInside,brush,paintDiff,withPaint,setSheet,colouredRows,dropColour,clearColours} from './colore.js'
 import {behindBack,behindNote} from './retro.js'
 
@@ -42,6 +43,10 @@ export function owners(ctx,id){
 // nelle coordinate del modulo, dove `lo` e `hi` sono quelli dei suoi pezzi.
 function poseOf(ctx,u){
   if(!ctx.combined)return {turned:false,shift:[0,0,0],local:v=>[...v]}
+  if(u.shared&&Number.isFinite(u.x)){
+    const shift=unitShift(u,ctx.model.D)
+    return {turned:false,shift,local:v=>v.map((n,k)=>n-shift[k])}
+  }
   for(const o of u.model.parts){
     const twin=ctx.model.parts.find(a=>a.id===u.id+'-'+o.id)
     if(!twin)continue
@@ -87,12 +92,21 @@ export function vanoFaces(ctx,{unit,bay}){
 const paintsOf=ctx=>Object.fromEntries(ctx.units.map(u=>[u.index,structuredClone(u.q.paint||{})]))
 // Vernice per codice del pezzo mostrato: su un pannello in comune si sommano i moduli.
 export function coatsOf(ctx,paints,preview=false){
-  const map=new Map()
+  const map=new Map(),shared=new Map()
   for(const u of ctx.units)for(const [id,a] of Object.entries(paints[u.index]||{})){
     const name=label(ctx,u,id)
+    if(u.shared?.[id]&&ctx.model){
+      if(!shared.has(name))shared.set(name,[])
+      shared.get(name).push({unit:u,coat:a})
+      continue
+    }
     const o=preview&&hasZoneFace(a)&&u.model.parts.find(v=>v.id===id)
     const coat=o?resolveZones(a,o,thicknessAxis(o),u.q,u.model):a
     map.set(name,{...map.get(name),...coat})
+  }
+  for(const [name,sources] of shared){
+    const panel=ctx.model.parts.find(o=>o.id===name)
+    if(panel)map.set(name,sharedCoat(panel,sources,ctx.model.D))
   }
   return map
 }
@@ -173,8 +187,11 @@ export function secchiello(api){
       if(spot.rear)return api.notify(behindNote)
       faces=vanoFaces(ctx,spot)
       if(local){
-        if(faces.some(f=>ctx.units[f.unit].shared?.[f.id]))return api.notify('Il vano ha pannelli condivisi tra moduli. Scegli «Facce intere» o separa i moduli prima di delimitare il colore.')
-        faces=faces.map(f=>({...f,bay:spot.bay}))
+        // La zona appartiene al solo vano scelto. L’eventuale fondo pieno
+        // può essere scritto sul modulo vicino, soprattutto nei file precedenti.
+        const existing=coatsOf(ctx,now)
+        faces=faces.filter(f=>f.unit===spot.unit).map(f=>({...f,bay:spot.bay,
+          base:groundTone(existing.get(label(ctx,ctx.units[f.unit],f.id))?.[f.face])}))
       }
       const unique=new Set(faces.map(f=>label(ctx,ctx.units[f.unit],f.id)+':'+f.face))
       said=(ctx.combined?ctx.units[spot.unit].id+' · ':'')+(local?'Solo il vano ':'Interno del vano ')+(spot.bay+1)+' · '+count(unique.size,'faccia','facce')
@@ -322,7 +339,7 @@ export function secchiello(api){
         '<button type="button" class="decisionCmd" data-paint="extent" data-value="local" aria-pressed="'+local+'">Solo il vano</button></div>':'')+
       '<p class="decisionNote pcHow">'+(scope==='vano'&&local?
         (erasing?'La gomma toglie il colore solo entro i bordi del vano.':'Il colore si ferma ai bordi del vano. La distinta riporta le quote di ogni zona.')+
-        (ctx.units.some(u=>Object.keys(u.shared||{}).length)?' Sui pannelli condivisi tra moduli usa «Facce intere».':''):
+        (ctx.units.some(u=>Object.keys(u.shared||{}).length)?' Sui pannelli condivisi ogni zona segue il vano del proprio modulo.':''):
         (erasing?erases:hows)[scope])+'</p>'+keys+
       '<div class="pcDraft"'+(d?' data-open':'')+'><p role="status">'+(d?'<b>Bozza</b> · '+count(d.faces,'faccia','facce')+' su '+count(d.pieces,'pezzo','pezzi')+', non ancora nel progetto.'+(last?'<br>Ultima: '+esc(last)+'.':''):'Nessuna pennellata in bozza.')+'</p>'+
       '<div class="puActions"><button type="button" class="decisionCmd puQuiet" data-paint="back"'+(d?'':' disabled')+'>'+icon('undo',16)+'Togli l’ultima</button>'+
