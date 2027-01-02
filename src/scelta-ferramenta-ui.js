@@ -76,14 +76,16 @@ function describe(entry,type){
       entry.group==='Esempi'?'<p>Misure di esempio da verificare.</p>':'')
 }
 
-function frontFields(b){
+// Con più spazi (`many`) la posa nasce su «Come ora»: ogni vano tiene la sua finché non se ne sceglie una per tutti.
+function frontFields(b,many){
+  const pose=(key,title,now,names)=>select(key,title,many?'keep':now,[...(many?[['keep','Come ora']]:[]),...names])
   return openingBoxes(b)+'<div class="pickFronts" role="group" aria-label="Tipo di frontale">'+
     choices.map(([k,t])=>'<button type="button" data-front="'+k+'">'+t+'</button>').join('')+'</div>'+
     distribution()+distribution(true)+
     '<div class="pickGrid">'+select('hand','Lato cerniere',doorHand(b),[...handOptions,['keep','Come ora']])+
     select('count','Cassetti per pila',1,[...positions.slice(0,8),['keep','Come ora']])+
-    select('doorPose','Posa anta',b.fronts?.door||'overlay',[['overlay','Sovrapposta'],['inset','A filo']])+
-    select('drawerPose','Posa frontale',b.fronts?.drawer||'overlay',[['overlay','Sovrapposto'],['inset','A filo']])+'</div>'+
+    pose('doorPose','Posa anta',b.fronts?.door||'overlay',[['overlay','Sovrapposta'],['inset','A filo']])+
+    pose('drawerPose','Posa frontale',b.fronts?.drawer||'overlay',[['overlay','Sovrapposto'],['inset','A filo']])+'</div>'+
     '<label class="pickCheck" hidden><input type="checkbox" name="clear">Rimuovi i ripiani per una pila unica</label>'
 }
 function hingeFields(b){
@@ -129,7 +131,7 @@ export function chooseHardware(ctx,index,bay,api,wall=false){
       return [k,list]
     }))
     const title=(wall?'Sospensione del pensile':'Frontali e scelta ferramenta')+(many?' · più spazi':(unit.id?' · '+unit.id:'')+(wall?'':' · '+bayTitle(draft,bay)))
-    const where=wall?select('system','Montaggio',draft.hanging?.mode||'none',[['none','Nessuna sospensione'],['cleat','Listello in legno'],['rail','Binario e attaccaglie']]):frontFields(b)
+    const where=wall?select('system','Montaggio',draft.hanging?.mode||'none',[['none','Nessuna sospensione'],['cleat','Listello in legno'],['rail','Binario e attaccaglie']]):frontFields(b,!!many)
     api.modal(title,'<form id="fittingChoice" autocomplete="off"><div class="pickLayout">'+
       '<div class="pickWhere">'+where+'</div>'+
       '<div class="pickWhich">'+(wall?'':'<div data-stack></div>')+types.map(t=>menu(t,entries[t])).join('')+
@@ -157,6 +159,8 @@ export function chooseHardware(ctx,index,bay,api,wall=false){
     }
     const keep=form.querySelector('[data-keep]')
     let explicit=false,front='',layout='joined',covers=[],state
+    // La posa scritta negli spazi: «Come ora» (solo con più spazi) non ne scrive nessuna. `mounted` ricorda la posa messa da un articolo.
+    const poseOf=name=>get(name)==='keep'?undefined:get(name),mounted=new Set()
     function selectAreas(next){
       if(wall)return
       areas=next
@@ -220,8 +224,10 @@ export function chooseHardware(ctx,index,bay,api,wall=false){
             if(attr)stack.querySelector('['+attr+'="'+focus.getAttribute(attr)+'"]')?.focus({preventScroll:true})
           }
         }
-        scope.textContent=many?(doors?(get('hinge')==='keep'?'':'Le stesse cerniere per tutte le ante scelte: sostituiscono quelle dei vani che le hanno già. ')+'La posizione delle cerniere si regola vano per vano, in «Questo vano».':
-            box?'Una pila per spazio. '+(get('count')==='keep'?'Le pile che ci sono restano come sono, le nuove prendono il numero di cassetti del vano di partenza. ':'')+(get('guide')==='keep'?'':'Le stesse guide per tutti gli spazi scelti: sostituiscono quelle dei vani che le hanno già. ')+'I frontali alti si regolano vano per vano, in «Questo vano».':
+        scope.textContent=many?(doors?(get('hinge')==='keep'?'':'Le stesse cerniere per tutte le ante scelte: sostituiscono quelle dei vani che le hanno già. ')+
+              (poseOf('doorPose')?'La posa scelta vale per tutte le ante scelte, anche quelle che ci sono già. ':'')+'La posizione delle cerniere si regola vano per vano, in «Questo vano».':
+            box?'Una pila per spazio. '+(get('count')==='keep'?'Le pile che ci sono restano come sono, le nuove prendono il numero di cassetti del vano di partenza. ':'')+(get('guide')==='keep'?'':'Le stesse guide per tutti gli spazi scelti: sostituiscono quelle dei vani che le hanno già. ')+
+              (poseOf('drawerPose')?'La posa scelta vale per tutti i cassetti scelti, anche quelli che ci sono già. ':'')+'I frontali alti si regolano vano per vano, in «Questo vano».':
             front==='open'?'Gli spazi scelti restano aperti.':'Scegli un tipo di frontale per gli spazi scelti.'):
           doors?'Cerniere e quote di posa comuni alle ante del vano.':
           box?(areas.length>1&&!clear?'Una pila per spazio. ':'')+(count===1&&get('count')!=='keep'?'Il frontale alto aggiunge un secondo cassetto. ':'')+'Guide comuni ai cassetti del vano.':
@@ -259,7 +265,7 @@ export function chooseHardware(ctx,index,bay,api,wall=false){
           centers:get('centers').trim()?get('centers').trim().split(/[\s;]+/).map(readNum):[]}:undefined
         const opts={front,count,layout,covers,
           keepFronts:!explicit,hand:get('hand')==='keep'?undefined:get('hand'),
-          pose:box?get('drawerPose'):doors?get('doorPose'):null,positions,replaceShelves:clear,
+          pose:box?poseOf('drawerPose'):doors?poseOf('doorPose'):null,positions,replaceShelves:clear,
           article:current?.article,profile:current?.profile,noDrill:doors&&get('hinge')==='none'}
         if(many){
           // Posizione delle cerniere e frontali alti restano del singolo vano.
@@ -334,11 +340,14 @@ export function chooseHardware(ctx,index,bay,api,wall=false){
         covers=el.value==='joined'?[[0,+get('count')-1]]:[]
       }
       if(name==='count')covers=resizedCovers({covers},+el.value)
+      if(name==='doorPose'||name==='drawerPose')mounted.delete(name==='doorPose'?'hinge':'guide')
       if(!wall&&types.includes(name)){
-        const opt=entries[name].find(o=>o.id===get(name))
+        const opt=entries[name].find(o=>o.id===get(name)),pose=field(name==='hinge'?'doorPose':'drawerPose')
         try{
           const s=opt.article?shopProfile(opt.article):opt.profile
-          if(s?.spec.mount)field(name==='hinge'?'doorPose':'drawerPose').value=s.spec.mount
+          if(s?.spec.mount){pose.value=s.spec.mount;mounted.add(name)}
+          // Tornando a «Come ora» la posa che l'articolo aveva portato con sé torna «Come ora».
+          else if(many&&opt.id==='keep'&&mounted.delete(name))pose.value='keep'
         }catch{}
       }
       preview()

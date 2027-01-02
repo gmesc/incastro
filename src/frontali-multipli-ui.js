@@ -11,7 +11,7 @@ import {moduleCode} from './cucina.js'
 import {bayTitle,bayFrame} from './struttura.js'
 import {zoneAt,zoneName,doorHand} from './spazi.js'
 import {spaceMap,mapCell,mapBox,mapLevels} from './mappa-spazi.js'
-import {spaceTargets,unitBoxes,scopeTargets,sameAs,spotName,spotKey,manyState,donorOf,applyFronts,frontWords} from './frontali-multipli.js'
+import {spaceTargets,unitBoxes,scopeTargets,sameAs,spotName,spotKey,manyState,donorOf,applyFronts,frontWords,lockReason} from './frontali-multipli.js'
 
 const spazi=n=>formatCount(n,'spazio','spazi')
 const commands=['scope','spot','spotRow','spotBay','spotUnit','spotAll','spotNone','spotOpen','undoMany']
@@ -44,6 +44,15 @@ const byReason=rows=>{
   return [...groups]
 }
 const doneText=(front,n)=>front==='open'?formatCount(n,'spazio aperto','spazi aperti')+'.':frontWords[front]+' in '+spazi(n)+'.'
+const chosenText=(n,all)=>n?(n===1?'Scelto 1 spazio':'Scelti '+n+' spazi')+' su '+all:'Nessuno spazio scelto'
+// La posa del frontale che chiude lo spazio: quella scritta nel vano per ante o cassetti, sovrapposta se manca.
+const poseOf=(b,z)=>z?.count||z?.doors?b.fronts?.[z.count?'drawer':'door']||'overlay':''
+// L'impronta della struttura: per ogni modulo chi è, come è diviso e quanti ripiani ha ogni vano.
+// Gli spazi spuntati sono indici (modulo, vano, spazio): valgono solo finché l'impronta resta la stessa.
+const shape=s=>JSON.stringify(s.ctx.units.map(u=>{
+  const a=s.file.modules?.[u.index],q=u.q
+  return [a?[a.joinId??'',a.type,a.side||'',q.w,q.h]:'',lockReason(q),q.rows?q.rows.bands.map(b=>b.count):'',q.bays.map(b=>b.n)]
+}))
 
 // Il prospetto: la cassa di ogni modulo sullo sfondo, una casella per spazio.
 // Le caselle scelte mostrano già il frontale che riceveranno; quelle che non
@@ -62,7 +71,9 @@ function spotMap(v,result){
   const words=t=>{
     const o=out.get(t.key),q=projectUnit(file,t.unit),b=q.bays[t.bay],now=zoneAt(b,t.space)
     const next=o?.state==='ok'?projectUnit(result.file,t.unit).bays[t.bay]:b,z=zoneAt(next,t.space)
-    const change=zoneName(z)!==zoneName(now)?', diventa '+lower(zoneName(z)):''
+    // La posa si dice solo quando cambia: un frontale nuovo in un'altra posa, o lo stesso frontale che passa a filo o sovrapposto.
+    const pose=poseOf(next,z),posed=pose&&pose!==(b.fronts?.[z.count?'drawer':'door']||'overlay')?pose==='inset'?'a filo':'sovrapposta':''
+    const change=zoneName(z)!==zoneName(now)?', diventa '+lower(zoneName(z))+(posed?', posa '+posed:''):posed?', la posa diventa '+posed:''
     return {skip:o?.state==='skip',z,hand:doorHand(next,z),label:spotName(file,t)+': '+lower(zoneName(now))+change+(o?.state==='skip'?'. Resta com’è: '+o.why:'')}
   }
   const mark=(t,o)=>(o.skip?' data-state="skip"':'')+(t.key===spotKey(ref)?' data-ref':'')
@@ -88,7 +99,7 @@ function spotMap(v,result){
   const skipped=result?.skipped||[]
   const reasons=skipped.length?'<ul class="spotSkips" aria-label="Spazi che restano come sono">'+byReason(skipped).map(([why,list])=>
     '<li><b>'+esc(listed(compact(file,list).map(o=>o.name)))+'</b><span>'+esc(why)+'</span></li>').join('')+'</ul>':''
-  return spaceMap({kind:'spotMap',title:'Scelti '+chosen.length+' di '+spazi(free.length),tools:cmd('spotAll','Tutti')+cmd('spotNone','Svuota'),
+  return spaceMap({kind:'spotMap',title:chosenText(chosen.length,free.length),tools:cmd('spotAll','Tutti')+cmd('spotNone','Svuota'),
     frame:' role="group" aria-label="Prospetto degli spazi, visto dal fronte"',
     ratio:w/h,rows,columns,cells:cases+grid,levels:shortcuts+behind,
     foot:reasons+note('Vista dal fronte. Tocca uno spazio per aggiungerlo o toglierlo, qui o sul modello. Lo spazio è la luce fra due ripiani.')})
@@ -114,8 +125,13 @@ function swap(el,html){
 
 // `host` collega il percorso: stato del progetto, conferma, annulla, vano in uso, contorni sul modello.
 export function frontiMultipli(host){
-  let scope='bay',picked=new Set(),last=null,done=null,refresh=null,seenFile=null,seenKeys='',where=null
+  let scope='bay',picked=new Set(),last=null,done=null,refresh=null,seenFile=null,seenKeys='',where=null,home=null,mark=null,stale=false
   function view(s=host.state()){
+    // La struttura è cambiata sotto gli spazi spuntati (un ripiano, un vano, l'ordine dei moduli, anche con Annulla o Ripeti):
+    // gli stessi indici indicherebbero altri spazi. La scelta si svuota, si torna a «Questo vano» e lo si dice.
+    const sign=shape(s)
+    if(scope==='pick'&&mark!==null&&mark!==sign){scope='bay';picked=new Set();last=null;stale=true;host.refit()}
+    mark=sign
     const q=projectUnit(s.file,s.index),bay=Math.max(0,Math.min(s.bay,q.bays.length-1))
     const ref={unit:s.index,bay,space:Math.max(0,Math.min(s.space,q.bays[bay]?.n||0))}
     const all=spaceTargets(s.ctx),free=all.filter(t=>!t.lock),valid=new Set(free.map(t=>t.key))
@@ -127,11 +143,12 @@ export function frontiMultipli(host){
   function draw(v){
     if(!where?.isConnected)return
     const multi=scope!=='bay',result=multi?current(v):null
-    swap(where.querySelector('.puSpots'),multi?spotMap(v,result):'')
+    swap(where.querySelector('.puSpots'),multi?spotMap(v,result):stale?'<p class="decisionNote" role="status">La struttura è cambiata: scegli di nuovo gli spazi.</p>':'')
     const skip=new Set((result?.skipped||[]).map(spotKey))
     host.spots(multi?v.chosen.filter(t=>!t.rear).map(({key,x,y,z,w,h})=>({x,y,z,w,h,...(skip.has(key)?{tone:'skip'}:{})})):[])
   }
   function paint(fields,s){
+    home=fields
     where=fields.querySelector(':scope>.puWhere')
     if(!where)return host.spots([])
     const v=view(s),multi=scope!=='bay',same=sameAs(v.free,v.ref).length
@@ -148,6 +165,16 @@ export function frontiMultipli(host){
     swap(fields.querySelector(':scope>.puOutcome'),done?outcomeBox(done):'')
     // La scelta è cambiata: il modulo rifà l'anteprima senza perdere tipo e ferramenta già indicati.
     if(multi&&(seenFile!==v.file||seenKeys!==v.keys)){seenFile=v.file;seenKeys=v.keys;refresh?.()}
+  }
+  // Il fuoco di chi usa la tastiera: sulla scelta di «Dove» in uso; se «Dove» non c'è, sul titolo della sezione.
+  function focusScope(){
+    const at=where?.isConnected?where.querySelector('.puScope [aria-pressed=true]'):home?.closest?.('[data-step-id]')?.querySelector('[data-fold]')
+    at?.focus({preventScroll:true})
+  }
+  // Dopo una ricostruzione il comando premuto può non esserci più: il fuoco non deve finire fuori dal pannello.
+  function refocus(){
+    const a=document.activeElement
+    if(!a?.isConnected||a===document.body)focusScope()
   }
   function choose(keys){
     const fresh=scope==='bay'
@@ -179,7 +206,7 @@ export function frontiMultipli(host){
     multi:()=>scope!=='bay',
     // Chiave del modulo: cambia solo passando da un vano a più spazi, non a ogni spunta.
     key:()=>scope==='bay'?'':'many',
-    reset(){scope='bay';picked=new Set();last=done=refresh=seenFile=where=null;seenKeys='';host.spots([])},
+    reset(){scope='bay';picked=new Set();last=done=refresh=seenFile=where=home=mark=null;seenKeys='';stale=false;host.spots([])},
     idle(on){if(!on)host.spots([])},
     // Monta «Dove» in testa alla sezione, con il menu del vano dentro, e «Che cosa» sopra il modulo.
     mount(fields,block,s){
@@ -223,16 +250,21 @@ export function frontiMultipli(host){
       return true
     },
     command(key,value){
-      const v=view()
+      const told=stale,v=view()
+      if(told)stale=false
       switch(key){
         case 'scope':{
-          if(value===scope)return
+          // La riga che avvisa della struttura cambiata esce al primo comando, anche se la scelta resta «Questo vano».
+          if(value===scope)return told?host.render():undefined
           // «Scelgo sul disegno» parte da ciò che è scelto in quel momento.
           if(value==='pick')picked=new Set(v.chosen.map(t=>t.key))
           const turn=(scope==='bay')!==(value==='bay')
           scope=value
           if(turn)host.refit()
-          return host.render()
+          host.render()
+          // Fra un vano e più spazi la sezione si ricostruisce: il fuoco torna sulla scelta appena fatta.
+          if(turn)focusScope()
+          return
         }
         case 'spot':return toggle([value])
         case 'spotRow':{
@@ -249,9 +281,10 @@ export function frontiMultipli(host){
           scope='bay'
           host.refit()
           host.pickSpot(unit,bay,space)
-          return host.render()
+          host.render()
+          return refocus()
         }
-        case 'undoMany':done=null;return host.undo()
+        case 'undoMany':done=null;host.undo();host.render();return refocus()
       }
     },
     // Clic su un vano nel modello: con più spazi in scelta lo aggiunge o lo toglie. Dice se l'ha preso.
