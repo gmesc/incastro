@@ -11,6 +11,8 @@ import {newProject,validate} from '../src/mobile.js'
 import {decide} from '../src/decisioni.js'
 import {changePartition} from '../src/interni.js'
 import {kitchenExample,generateModule,readKitchen} from '../src/cucina.js'
+import {placeHardware} from '../src/scelta-ferramenta.js'
+import {frontExample} from '../src/esempi-schiena.js'
 import {bancone} from './retro-esempio.js'
 const shots=process.argv.find(a=>a.startsWith('--foto='))?.slice(7)
 if(shots)mkdirSync(shots,{recursive:true})
@@ -98,7 +100,7 @@ await test('«Tutto il mobile»: cinque caselle spuntate nel prospetto, il pulsa
   const before=await project(),undoable=await $('#undo').isEnabled()
   await scope('unit')
   assert.equal(await active(),'Tutto il mobile · 5 spazi')
-  assert.equal(await head(),'Scelti 5 di 5 spazi')
+  assert.equal(await head(),'Scelti 5 spazi su 5')
   assert.deepEqual(await cells(),[['0.0.0',true,'','Fila 1 · vano 1: 3 cassetti'],['0.1.0',true,'','Fila 1 · vano 2: 3 cassetti'],['0.2.0',true,'','Fila 2 · vano 1: 3 cassetti'],
     ['0.3.0',true,'','Fila 2 · vano 2: 3 cassetti'],['0.4.0',true,'','Fila 2 · vano 3: aperto']])
   // Il menu del vano e le caselle per spazio lasciano il posto al prospetto.
@@ -147,12 +149,12 @@ await test('prospetto: spunte da tastiera con il fuoco che resta, «Svuota», «
   const cell=$(step+'.spotMap [data-do=spot][data-value="0.4.0"]')
   await cell.focus();await page.keyboard.press('Space')
   assert.deepEqual(await picked(),['0.0.0','0.1.0','0.2.0','0.3.0'])
-  assert.equal(await active(),'Scelgo sul disegno · 4');assert.equal(await head(),'Scelti 4 di 5 spazi')
+  assert.equal(await active(),'Scelgo sul disegno · 4');assert.equal(await head(),'Scelti 4 spazi su 5')
   assert.equal(await page.evaluate(()=>document.activeElement?.dataset.value),'0.4.0')
   await page.keyboard.press('Space')
   assert.equal((await picked()).length,5)
   await $(step+'[data-do=spotNone]').click()
-  assert.deepEqual(await picked(),[]);assert.equal(await head(),'Scelti 0 di 5 spazi')
+  assert.deepEqual(await picked(),[]);assert.equal(await head(),'Nessuno spazio scelto')
   assert.equal(await status(),'Scegli almeno uno spazio: sul disegno qui sopra o sul modello.')
   assert.equal(await submit.isDisabled(),true)
   await $(step+'[data-do=spotRow][data-value="1"]').click()
@@ -195,7 +197,7 @@ await test('«Scelgo sul disegno»: il clic su un vano nel modello lo aggiunge o
   await tap(right)
   const both=await picked()
   assert.equal(both.length,2);assert.ok(both.includes(first[0]))
-  assert.equal(await head(),'Scelti 2 di 5 spazi');assert.equal(await active(),'Scelgo sul disegno · 2')
+  assert.equal(await head(),'Scelti 2 spazi su 5');assert.equal(await active(),'Scelgo sul disegno · 2')
   // Lo stesso vano toccato di nuovo esce dalla scelta.
   await tap(left)
   assert.deepEqual(await picked(),both.filter(k=>k!==first[0]))
@@ -226,6 +228,90 @@ await test('numero di cassetti «Come ora»: le pile che ci sono restano com’e
   await undo();await undo()
   assert.deepEqual(await project(),start)
   await scope('bay')
+})
+await test('da tastiera il fuoco resta sulla scelta di «Dove»: fra un vano e più spazi, e dopo «Annulla l’applicazione»',async()=>{
+  const before=await project()
+  const focused=()=>page.evaluate(()=>{const a=document.activeElement;return a===document.body?'fuoco perso':[a.dataset.do,a.dataset.value].join(' ')})
+  const key=async k=>{await $(step+'[data-do=scope][data-value='+k+']').focus();await page.keyboard.press('Space')}
+  await key('unit')
+  assert.equal(await active(),'Tutto il mobile · 5 spazi');assert.equal(await focused(),'scope unit')
+  await key('same')
+  assert.equal(await focused(),'scope same')
+  await key('bay')
+  assert.equal(await active(),'Questo vano');assert.equal(await focused(),'scope bay')
+  // Applica porta il fuoco sull'esito, come prima; «Annulla l'applicazione» lo riporta sulla scelta in uso.
+  await key('unit');await front('drawers')
+  await submit.focus();await page.keyboard.press('Space')
+  assert.equal(await page.evaluate(()=>document.activeElement.className),'puOutcome')
+  await $(step+'.puOutcome [data-do=undoMany]').focus();await page.keyboard.press('Space')
+  assert.deepEqual(await project(),before)
+  assert.equal(await focused(),'scope unit')
+  await scope('bay')
+})
+await test('più spazi in scelta valgono finché la sezione resta aperta: chiusa la sezione o cambiata fase si riparte da «Questo vano»',async()=>{
+  const before=await project(),undoable=await $('#undo').isEnabled(),fold=$(root+'[data-fold=hardware]')
+  await scope('unit')
+  assert.equal((await spots('#dimensions')).length,5)
+  // Sezione chiusa: contorni spenti. Un clic su un vano nel modello la riapre su quel vano, non su cinque spazi.
+  await fold.click()
+  assert.deepEqual(await spots('#dimensions'),[])
+  assert.equal(await $('#hint').innerText(),'Tocca un vano per sceglierlo nel pannello')
+  const [at]=await points('#host',1,1)
+  assert.ok(at,'nessun vano risponde nel modello')
+  await tap(at)
+  assert.equal(await fold.getAttribute('aria-expanded'),'true')
+  assert.equal(await active(),'Questo vano');assert.equal(await $(step+'.spotMap').count(),0)
+  assert.match(await submit.innerText(),/^Applica a fila \d · vano \d$/)
+  // Un secondo clic sullo stesso vano non toglie nulla da una scelta che non c'è più.
+  await tap(at)
+  assert.equal(await active(),'Questo vano')
+  // Cambio di fase e ritorno, con la sezione rimasta aperta.
+  await scope('pick')
+  assert.equal(await active(),'Scelgo sul disegno · 1')
+  await phase('interni');await section('frontali','hardware')
+  assert.equal(await active(),'Questo vano')
+  assert.deepEqual(await spots('#dimensions'),[])
+  assert.deepEqual(await project(),before);assert.equal(await $('#undo').isEnabled(),undoable)
+})
+await test('«Scelgo sul disegno»: se la struttura cambia sotto la scelta (qui con un Annulla) la scelta si svuota e lo dice',async()=>{
+  const start=await project()
+  await section('interni','columns')
+  await field('band.0').selectOption('3')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('incastro.progetto.v1')).bays.length===6)
+  await section('frontali','hardware')
+  await scope('pick');await $(step+'[data-do=spotNone]').click()
+  await $(step+'.spotMap [data-do=spot][data-value="0.5.0"]').click()
+  assert.deepEqual((await cells()).filter(c=>c[1]).map(c=>c[3]),['Fila 2 · vano 3: aperto'])
+  // Annulla riporta la fila bassa a due vani: l'indice spuntato indicherebbe uno spazio che non c'è, o un altro.
+  await undo()
+  assert.deepEqual(await project(),start)
+  assert.equal(await active(),'Questo vano')
+  assert.equal(await $(step+'.puSpots [role=status]').innerText(),'La struttura è cambiata: scegli di nuovo gli spazi.')
+  assert.equal(await $(step+'.spotMap').count(),0)
+  assert.deepEqual(await spots('#dimensions'),[])
+  assert.match(await submit.innerText(),/^Applica a fila \d · vano \d$/)
+  // Al primo comando la riga esce e si riparte dal vano in uso.
+  await scope('pick')
+  assert.equal(await $(step+'.puSpots [role=status]').count(),0)
+  assert.equal(await active(),'Scelgo sul disegno · 1')
+  await scope('bay')
+  assert.deepEqual(await project(),start)
+})
+await test('tipo di frontale: i quattro pulsanti non escono dal loro riquadro, nemmeno fra 821 e 979 px',async()=>{
+  try{for(const width of [1440,979,900,834,821,820,768,390]){
+    await page.setViewportSize({width,height:900})
+    await section('frontali','hardware')
+    // Il testo di ogni pulsante sta dentro il suo bordo: misurato sul testo, non sulla casella.
+    const wide=await $(step+'.pickFronts button').evaluateAll(l=>l.flatMap(b=>{
+      const range=document.createRange()
+      range.selectNodeContents(b)
+      const text=range.getBoundingClientRect(),box=b.getBoundingClientRect()
+      return text.left<box.left-.5||text.right>box.right+.5?[b.textContent+' '+Math.round(text.width)+' in '+Math.round(box.width)]:[]
+    }))
+    assert.deepEqual(wide,[],'a '+width+' px')
+    assert.equal(await $(step+'.pickFronts button').count(),4)
+    await fits('tipo di frontale a '+width)
+  }}finally{await page.setViewportSize({width:1440,height:900})}
 })
 
 // 2. Un vano fitto di ripiani e un separatore: chi non può ricevere i cassetti si salta, con il motivo.
@@ -311,7 +397,7 @@ await test('composizione: «Dove» offre il modulo e la composizione; nel prospe
   assert.equal(await field('pickModule').inputValue(),'0')
   assert.deepEqual(await scopes(),['Questo vano','Spazi uguali a questo · 4','Tutto il modulo M01 · 2 spazi','Tutta la composizione · 17 spazi','Scelgo sul disegno'])
   await scope('all')
-  assert.equal(await head(),'Scelti 17 di 17 spazi')
+  assert.equal(await head(),'Scelti 17 spazi su 17')
   assert.equal(await $(step+'.spotMap .backMapGrid [role=checkbox]').count(),15)
   assert.deepEqual(await $(step+'.spotCase b').allInnerTexts(),['M01','M02','M03','M04','M05','M06'])
   assert.equal(await $(step+'.spotCase[data-on] b').innerText(),'M01')
@@ -320,14 +406,14 @@ await test('composizione: «Dove» offre il modulo e la composizione; nel prospe
   assert.equal(await $(step+'.backLevel').innerText().then(t=>t.replace(/\s+/g,' ')),'Intero modulo M01 M02 M03 M04 M05 M07')
   // Un modulo intero si toglie e si rimette con un tocco.
   await $(step+'[data-do=spotUnit][data-value="2"]').click()
-  assert.equal(await head(),'Scelti 12 di 17 spazi')
+  assert.equal(await head(),'Scelti 12 spazi su 17')
   await $(step+'[data-do=spotUnit][data-value="2"]').click()
-  assert.equal(await head(),'Scelti 17 di 17 spazi')
+  assert.equal(await head(),'Scelti 17 spazi su 17')
   await photo('piu-vani-09-composizione-prospetto-1440')
 })
 await onceFile('composizione: «Tutto il modulo» mette i cassetti nel solo modulo in uso, in un passaggio',async()=>{
   await scope('unit')
-  assert.equal(await head(),'Scelti 2 di 17 spazi')
+  assert.equal(await head(),'Scelti 2 spazi su 17')
   await front('drawers')
   assert.equal(await status(),'Cassetti in 2 spazi.')
   assert.equal(await submit.innerText(),'Applica a 2 spazi')
@@ -482,6 +568,135 @@ await test('i comandi per gli altri vani stanno nel pannello anche a 390 px',asy
     await photo('piu-vani-13-cassa-negli-altri-vani-390')
     await undo()
   }finally{await page.setViewportSize({width:1440,height:900})}
+})
+
+// 6. La posa su più spazi: nasce su «Come ora», e una posa scelta si legge prima di confermare.
+const pose=()=>$(step+'[name=drawerPose]')
+const poses=q=>q.bays.map(b=>b.drawers?b.fronts?.drawer||'overlay':'-')
+// Vano 1 con due cassetti a filo per spazio, gli altri aperti.
+const inset=placeHardware(validate(newProject()),0,[0,1,2],{front:'drawers',count:2,pose:'inset'})
+await load({...inset,name:'Libreria con cassetti a filo'})
+await section('frontali','hardware')
+await field('pickBay').selectOption('1')
+await onceProject('posa «Come ora»: dal vano 2, «Tutto il mobile» e Cassetti lasciano a filo i cassetti del vano 1',async()=>{
+  await scope('unit');await front('drawers')
+  assert.deepEqual(await pose().locator('option').allInnerTexts(),['Come ora','Sovrapposto','A filo'])
+  assert.equal(await pose().inputValue(),'keep')
+  assert.equal(await $(step+'[name=guide]').inputValue(),'keep')
+  assert.equal(await status(),'Cassetti in 8 spazi.')
+  const list=await cells()
+  assert.deepEqual(list.slice(0,4).map(c=>c[3]),['Vano 1 · sotto il ripiano 1: 2 cassetti','Vano 1 · tra i ripiani 1 e 2: 2 cassetti','Vano 1 · sopra il ripiano 2: 2 cassetti','Vano 2 · sotto il ripiano 1: aperto, diventa 2 cassetti'])
+  assert.doesNotMatch(await $(step+'[data-scope]').innerText(),/La posa scelta/)
+  await submit.click()
+},async(q,before)=>{
+  assert.deepEqual(poses(before),['inset','-','-']);assert.deepEqual(poses(q),['inset','overlay','overlay'])
+  assert.deepEqual(q.bays[0],before.bays[0])
+})
+await test('una posa scelta vale per tutti gli spazi: la casella del frontale che la cambia lo dice, prima di confermare',async()=>{
+  const before=await project()
+  await front('drawers')
+  await pose().selectOption('overlay')
+  assert.equal((await cells())[0][3],'Vano 1 · sotto il ripiano 1: 2 cassetti, la posa diventa sovrapposta')
+  assert.match(await $(step+'[data-scope]').innerText(),/La posa scelta vale per tutti i cassetti scelti, anche quelli che ci sono già\./)
+  await pose().selectOption('inset')
+  const list=await cells()
+  assert.equal(list[0][3],'Vano 1 · sotto il ripiano 1: 2 cassetti')
+  assert.equal(list[3][3],'Vano 2 · sotto il ripiano 1: aperto, diventa 2 cassetti, posa a filo')
+  await pose().selectOption('keep')
+  assert.equal((await cells())[3][3],'Vano 2 · sotto il ripiano 1: aperto, diventa 2 cassetti')
+  assert.deepEqual(await project(),before)
+  await scope('bay')
+})
+// Tutti gli spazi hanno già i cassetti: fra i vani cambia solo la posa.
+let mixed=inset
+mixed=placeHardware(mixed,1,[0,1],{front:'drawers',count:2,pose:'overlay'})
+mixed=placeHardware(mixed,2,[0,1,2],{front:'drawers',count:2,pose:'overlay'})
+await load({...mixed,name:'Libreria a pose miste'})
+await section('frontali','hardware')
+await field('pickBay').selectOption('1')
+await test('pose diverse fra i vani: «Tutto il mobile» senza toccare nulla non ha niente da applicare, e non le uniforma',async()=>{
+  const before=await project(),undoable=await $('#undo').isEnabled()
+  await scope('unit')
+  assert.equal(await pose().inputValue(),'keep')
+  assert.equal(await status(),'Gli spazi scelti sono già così: niente da applicare.')
+  assert.equal(await submit.isDisabled(),true)
+  assert.ok((await cells()).every(c=>!/diventa/.test(c[3])))
+  assert.deepEqual(await project(),before);assert.equal(await $('#undo').isEnabled(),undoable)
+  await scope('bay')
+})
+// Esempio dell'app con le guide fatte per la posa a filo nel vano 1.
+await load({...JSON.parse(readFileSync(new URL('../Esempi/Madia a filo.incastro.json',import.meta.url),'utf8')),name:'Madia a filo'})
+await section('frontali','hardware')
+await field('pickBay').selectOption('1')
+await onceProject('«Madia a filo»: dal vano 2 i cassetti entrano in tutti gli spazi, con la posa per cui le guide sono fatte',async()=>{
+  await scope('unit');await front('drawers')
+  assert.equal(await pose().inputValue(),'keep')
+  assert.match(await status(),/^Cassetti in \d spazi\.$/)
+  assert.ok((await cells()).every(c=>c[2]!=='skip'))
+  await submit.click()
+},async q=>{
+  assert.ok(q.bays.every(b=>b.drawers&&b.fronts.drawer==='inset'))
+})
+
+// 7. Interni su più vani: ciò che non si vede non si perde, e «erano già così» non lascia traccia.
+const inStep=(id,k)=>$(root+'[data-step-id='+id+'] [data-decision="'+k+'"]')
+await load(frontExample())
+await section('interni','shelves')
+await inStep('shelves','pickBay').selectOption('1')
+await onceProject('«Madia con frontale alto»: i ripiani del vano 2 vanno nel vano 1; il vano 3, con tre ante per spazio, resta com’è e si dice perché',async()=>{
+  assert.equal(await spreadText('shelves'),'Stessi ripiani, numero e quote, anche in | Tutti gli altri vani · 2')
+  await $(root+'[data-do=shelvesMany][data-value=all]').click()
+},async(q,before)=>{
+  assert.deepEqual(before.bays.map(b=>b.n),[2,0,2]);assert.deepEqual(q.bays.map(b=>b.n),[0,0,2])
+  assert.deepEqual(q.bays[2],before.bays[2])
+  assert.equal(await told('shelves'),'0 ripiani anche in Vano 1. | Vano 3 resta com’è: Ante o cassetti di questo vano cambierebbero insieme ai ripiani. Cambia i ripiani dal vano stesso. | Un solo passaggio: Annulla riporta tutto a prima.')
+})
+await load({...validate(newProject()),name:'Libreria con gesti'})
+await section('interni','shelves')
+await test('«erano già così»: lo si dice senza scrivere nulla; il primo Annulla toglie l’ultima modifica vera',async()=>{
+  // Vano 2 a due ripiani come gli altri, la portata di un suo ripiano, poi un separatore: le chiavi del vano restano nell'ordine dei gesti.
+  await inStep('shelves','pickBay').selectOption('1')
+  await inStep('shelves','shelves.1').selectOption('2')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('incastro.progetto.v1')).bays[1].n===2)
+  const load35=inStep('shelves','shelfLoad.1.0')
+  await load35.fill('35');await load35.press('Enter')
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('incastro.progetto.v1')).bays[1].loads?.[0]===35)
+  await section('interni','separatori')
+  const bare=await project()
+  await $(root+'[data-step-id=separatori] [data-act=insideAdd][data-space="0"]').click()
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('incastro.progetto.v1')).bays[1].partitions?.length===1)
+  await page.keyboard.press('Escape')
+  const before=await project()
+  assert.deepEqual(Object.keys(before.bays[1]).slice(-2),['loads','partitions'])
+  await inStep('shelves','pickBay').selectOption('0')
+  await $(root+'[data-do=shelvesMany][data-value=all]').click()
+  assert.equal(await told('shelves'),'Vano 2, Vano 3: erano già così.')
+  assert.deepEqual(await project(),before)
+  await undo()
+  assert.deepEqual(await project(),bare,'il primo Annulla toglie il separatore: il comando non ha lasciato un passaggio vuoto')
+})
+
+// 8. Più giunti in scelta: anche loro valgono finché la sezione resta aperta.
+await load({...newProject(1),name:'Bancone dei giunti',w:2000,h:900,d:700,base:0,bays:[0,1,2,3].map(()=>({n:1,doors:0,levels:[]})),fastening:'d8',clamping:'ess'})
+await section('giunti','joints')
+await test('giunti: sequenza manuale e giunti scelti non sopravvivono alla sezione chiusa né al cambio di fase',async()=>{
+  const here=root+'[data-step-id=joints] ',before=await project(),undoable=await $('#undo').isEnabled()
+  const manual=()=>$(here+'[data-do=manualJoints]').getAttribute('aria-pressed'),pins=()=>$('#host .joint-alerts button[aria-pressed=true]').count()
+  await $(here+'[data-do=manualJoints]').click()
+  await $(here+'[data-do=pickGroup][data-value=all]').click()
+  assert.match(await $(here+'.puPicked').innerText(),/^\d+ giunti scelti/)
+  assert.ok(await pins()>3)
+  await $(root+'[data-fold=joints]').click();await $(root+'[data-fold=joints]').click()
+  assert.equal(await manual(),'false');assert.equal(await $(here+'.puManual').count(),0);assert.equal(await pins(),0)
+  await $(here+'[data-do=manualJoints]').click()
+  assert.equal(await $(here+'.puPicked').innerText(),'Nessun giunto scelto.')
+  await $(here+'[data-do=pickGroup][data-value=corner]').click()
+  assert.match(await $(here+'.puPicked').innerText(),/^4 giunti scelti/)
+  await phase('frontali');await section('giunti','joints')
+  assert.equal(await manual(),'false');assert.equal(await pins(),0)
+  await $(here+'[data-do=manualJoints]').click()
+  assert.equal(await $(here+'.puPicked').innerText(),'Nessun giunto scelto.')
+  assert.deepEqual(await project(),before);assert.equal(await $('#undo').isEnabled(),undoable)
 })
 
 console.log(passed.length+' riuscite');if(failed.length)console.log(failed.length+' fallite\n- '+failed.join('\n- '))
