@@ -15,7 +15,7 @@ page.setDefaultTimeout(6000)
 const errors=[]
 page.on('pageerror',e=>errors.push(e.stack))
 page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
-await page.goto(pathToFileURL(resolve(process.argv[2]||'Demo - Percorso unico.html')).href)
+await page.goto(pathToFileURL(resolve(process.argv[2]||'Incastro.html')).href)
 await page.waitForSelector('html[data-ready=true]',{state:'attached'})
 const $=s=>page.locator(s),root='#percorso '
 // L'errore sta in testa alla sezione che l'ha causato; in testata solo quelli senza sezione.
@@ -801,7 +801,7 @@ await test('puntamento, prospetto senza WebGL: gli stessi esiti',async()=>{
     HTMLCanvasElement.prototype.getContext=function(type,...rest){return type==='webgl2'?null:original.call(this,type,...rest)}
   })
   try{
-    await plain.goto(pathToFileURL(resolve(process.argv[2]||'Demo - Percorso unico.html')).href)
+    await plain.goto(pathToFileURL(resolve(process.argv[2]||'Incastro.html')).href)
     await plain.waitForSelector('html[data-ready=true]',{state:'attached'})
     const at=s=>plain.locator(s)
     if(await at('#chooseMobile').isVisible())await at('#chooseMobile [data-start=exit]').first().click()

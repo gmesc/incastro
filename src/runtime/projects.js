@@ -1,3 +1,4 @@
+import {documentForSave} from '../formato.js'
 import {archive} from './archive.js'
 import {storage} from './storage.js'
 import {esc} from '../shop-dati.js'
@@ -49,7 +50,7 @@ export function openProject(key,read){
 }
 export function keepProject(key,doc){
   try{
-    const changed=book.save(key,doc)
+    const changed=book.save(key,documentForSave(doc))
     unsafe.delete(key)
     if(changed){
       if(!window.incastroDesktop)confirmed(key)
@@ -91,7 +92,7 @@ export function historyDialog({key,read,restore,modal,saveFile}){
     const row=entries[Number(b.dataset.backup??b.dataset.restore)]
     if(!row)return
     if(b.hasAttribute('data-backup')){
-      saveFile('.archivio.incastro.json',book.export(row),'application/json',row.file.name)
+      saveFile('.archivio.incastro.json',book.export({...row,file:documentForSave(row.file)}),'application/json',row.file.name)
       return
     }
     try{

@@ -1,5 +1,5 @@
 import {isWall} from './cucina.js'
-import './demo-isolata.js'
+import {documentForSave} from './formato.js'
 import {percorsoUnico} from './percorso-unico.js'
 import {aimPill,dockPill,aimHint} from './modo-puntamento.js'
 import {hasJointPins} from './segnali-giunti.js'
@@ -1326,7 +1326,7 @@ function launchModel(file,save=false,index=0){
     if(!update(readProject(file),true))throw Error('Verifica le misure del progetto.')
     navigate('model')
     closeSide()
-    if(save)saveFile('.incastro.json',JSON.stringify(p,null,2),'application/json')
+    if(save)saveFile('.incastro.json',JSON.stringify(documentForSave(p),null,2),'application/json')
   }
 }
 function menu(){
@@ -1580,7 +1580,7 @@ const actions={
   tools:machines,close:()=>$('dialog').close(),
   open:()=>{$('dialog').close();$('input').click()},
   history:()=>historyDialog({key,read:readProject,restore:next=>update(next,true),modal,saveFile}),
-  save:()=>inKitchen()?kitchen.save():saveFile('.incastro.json',JSON.stringify(p,null,2),'application/json'),
+  save:()=>inKitchen()?kitchen.save():saveFile('.incastro.json',JSON.stringify(documentForSave(p),null,2),'application/json'),
   undo:()=>undo(false),redo:()=>undo(true),print,csv,
   lockSheets:()=>{if(m.connectors?.cuts.length){drawings.setScope('locks');sel=drawings.pick(m,sel).id;navigate('draw')}},
   toDraw:()=>navigate('draw'),
@@ -1923,11 +1923,12 @@ async function loadDesign(f,isCurrent){
     const data=unwrap(JSON.parse(await f.text()))
     if(!isCurrent())return
     if(data?.format==='incastro-cucina'){
-      if(Number.isInteger(data.version)&&data.version>2){
+      if(Number.isInteger(data.version)&&data.version>3){
         notify('Questa composizione richiede una versione più recente di Incastro.');return
       }
       kitchen.load(data);closeSide();notify('Composizione aperta');return
     }
+    if(Number.isInteger(data?.v)&&data.v>2){notify('Questo mobile richiede una versione più recente di Incastro.');return}
     const clean=readProject(data)
     // Se la convalida lo rifiuta resta in vista il suo motivo: il progetto non è stato aperto.
     if(!update(clean,true))return

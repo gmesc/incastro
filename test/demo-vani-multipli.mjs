@@ -26,7 +26,7 @@ page.setDefaultTimeout(20000)
 const errors=[]
 page.on('pageerror',e=>errors.push(e.stack))
 page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
-await page.goto(pathToFileURL(resolve(process.argv[2]||'Demo - Percorso unico.html')).href,{timeout:90000})
+await page.goto(pathToFileURL(resolve(process.argv[2]||'Incastro.html')).href,{timeout:90000})
 await page.waitForSelector('html[data-ready=true]',{state:'attached',timeout:90000})
 const $=s=>page.locator(s),root='#percorso ',step=root+'[data-step-id=hardware] '
 const project=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('incastro.progetto.v1')))

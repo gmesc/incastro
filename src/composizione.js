@@ -135,6 +135,25 @@ export function frameFor(file,isWall){
   return {units,bed,tops:readTops(tops),w:round(Math.max(w,s?tops[0].x+tops[0].w+barExtent(s,'right'):0)),
     d:round(Math.max(d,s?tops[0].wall+tops[0].d+barExtent(s,'front'):0)),h:Math.max(h,s&&s.level!=='none'?s.height:0)}
 }
+// Le quote del foro appartengono al piano. Confronta gli appoggi nel suo
+// riferimento, anche lungo Z e quando si sposta l'intera fila.
+export function checkTopPositions(file,before,isWall){
+  if(!before||!file.tops?.some(t=>t.cuts.some(c=>c.checked)))return file
+  const old=frameFor(before,isWall),now=frameFor(file,isWall)
+  function footprintOf(frame,i){
+    const t=frame.tops[i]
+    if(!t)return null
+    return frame.units.filter(u=>underTop(u)&&u.x<t.x+t.w&&u.end>t.x&&u.z<t.wall+t.d&&u.z+u.q.d>t.wall)
+      .map(u=>[u.index,u.type,u.side||'front',round(u.x-t.x),round(u.z-t.wall),u.top,u.q.w,u.q.d,u.q.t])
+  }
+  for(const [i,t] of file.tops.entries()){
+    if(!t.cuts.some(c=>c.checked)||!old.tops[i])continue
+    if(JSON.stringify(footprintOf(old,i))!==JSON.stringify(footprintOf(now,i)))
+      for(const c of t.cuts)c.checked=false
+  }
+  return file
+}
+
 export function resizeLinked(file,s,t,mat,isWall){
   const next=structuredClone(file),old=next.island
   next.island=readIsland(s)

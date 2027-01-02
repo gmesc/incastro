@@ -16,7 +16,7 @@ import {bayTitle} from './struttura.js'
 import {discardCorrections} from './cave.js'
 import {positionDialog,patternDialog,islandDialog,coverDialog} from './composizione-ui.js'
 import {shareDialog,fuseDialog,integrateDialog,shareName} from './unione-ui.js'
-import {underTop} from './composizione.js'
+import {underTop,checkTopPositions} from './composizione.js'
 import {drawerMotion} from './selezione-frontali.js'
 import {measureList,depthBudget,backCaption,backDetail,passField} from './ingombri.js'
 import {backOptions,insetOf,backHint,dominoMode} from './schiena.js'
@@ -32,6 +32,7 @@ import {openerButton,openerDialog} from './aperture-ui.js'
 import {gripDialog} from './prese-ui.js'
 import {changeFamily,familyFields,edgeFields,edgeDialog} from './progetti-ui.js'
 import {mitreOptions} from './coste.js'
+import {documentForSave} from './formato.js'
 import {openProject,keepProject,historyDialog} from './runtime/projects.js'
 import {storage} from './runtime/storage.js'
 import {fitEditor,topEditor} from './editor-cucina.js'
@@ -133,8 +134,9 @@ export function kitchenController(ui,app){
     stored=keepProject(key,file)
     if(repaint)app.paint()
   }
-  function commit(next,index=active,display=mode,editing=editedIndex,repaint=true){
+  function commit(next,index=active,display=mode,editing=editedIndex,repaint=true,opening=false){
     const clean=readKitchen(next)
+    if(!opening)checkTopPositions(clean,file,isWall)
     for(const {q} of clean.modules.slice(1))keepStock(q,clean.modules[0].q)
     if(file&&JSON.stringify(clean)===JSON.stringify(file)){
       // Cambiare modulo o riferimento delle misure non è una modifica del progetto.
@@ -855,7 +857,7 @@ export function kitchenController(ui,app){
     app.notify('Premi Modello per ritrovare il mobile intero. Usa Aggiorna da Modello per riportare le modifiche del modulo isolato.')
   }
   function save(){
-    saveAs('.cucina.incastro.json',JSON.stringify(file,null,2),'application/json')
+    saveAs('.cucina.incastro.json',JSON.stringify(documentForSave(file),null,2),'application/json')
   }
   function saveAs(suffix,data,type){
     app.saveFile(suffix,data,type,file.name)
@@ -907,7 +909,7 @@ export function kitchenController(ui,app){
     ensure()
     // Prepara l’intera composizione prima di aggiornare la vista corrente.
     const target=Number.isInteger(index)&&next.modules[index]?index:0
-    commit(next,target,'shell',-1,false)
+    commit(next,target,'shell',-1,false,true)
     pins=false
     app.fresh()
     showModel()

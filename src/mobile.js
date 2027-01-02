@@ -142,6 +142,7 @@ export const inside=p=>round(p.h-p.base-2*p.t)
 // I progetti scritti dalla prima versione hanno sempre la schiena applicata
 // (oppure assente) e i piani compresi tra i fianchi. Non cambiare le quote.
 export function readProject(value){
+  if(value?.v===2)value={...value,v:1}
   if(!value||value.v!==1)throw Error('Progetto non riconosciuto.')
   // Conserva numero, margini e tassello 5 × 30 dei file anteriori
   // al dimensionamento automatico, senza ricalibrare il progetto in apertura.

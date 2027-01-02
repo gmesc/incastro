@@ -13,7 +13,7 @@ const errors=[]
 page.on('pageerror',e=>errors.push(e.stack))
 page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
 await page.addInitScript(v=>{if(!sessionStorage.seeded){localStorage['incastro.progetto.v1']=v;sessionStorage.seeded='1'}},JSON.stringify({...newProject(),name:'Sintetico'}))
-await page.goto(pathToFileURL(resolve(process.argv[2]||'Demo - Percorso unico.html')).href)
+await page.goto(pathToFileURL(resolve(process.argv[2]||'Incastro.html')).href)
 await page.waitForSelector('html[data-ready=true]',{state:'attached'})
 const $=s=>page.locator(s),root='#percorso ',ui='#ixFasteners ',editor=ui+'[data-spacing] '
 const project=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('incastro.progetto.v1')))

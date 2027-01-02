@@ -3,7 +3,7 @@ import {esc} from './shop-dati.js'
 import {icon} from './icons.js'
 import {grid,note,extra,group,number,select,input,cmd,kv,formatCount} from './scelte-ui.js'
 import {moduleCode,moduleTypes,isWall,shellOf,frontOf,configure,followStack,generateModule,assemblyFrontLinks,readKitchen} from './cucina.js'
-import {modulePositions,underTop,defaultCover} from './composizione.js'
+import {modulePositions,underTop,defaultCover,checkTopPositions} from './composizione.js'
 import {pickFastening,setClamping} from './regola-serraggio.js'
 import {setPattern} from './montaggio-ui.js'
 import {dropUnitChoices} from './giunti-locali.js'
@@ -234,12 +234,7 @@ export function settle(file,before,index,ctx){
 }
 // Se una base si sposta sotto il piano, la dima già verificata non vale più.
 function loosen(file,ctx){
-  if(!file.tops?.some(t=>t.cuts.some(c=>c.checked)))return file
-  const now=modulePositions(file,isWall)
-  const moved=now.length!==ctx.units.length||now.some((u,i)=>underTop(u)&&(u.end-u.x!==ctx.units[i].end-ctx.units[i].x||
-    round(u.x-now[0].x)!==round(ctx.units[i].x-ctx.units[0].x)||u.type!==ctx.units[i].type))
-  if(moved)for(const t of file.tops)for(const c of t.cuts)c.checked=false
-  return file
+  return checkTopPositions(file,ctx?.file,isWall)
 }
 // Riferimenti per posizione (vena) e per modulo (serraggi) dopo un riordino.
 // `order` dà, per ogni nuova posizione, quella di partenza.

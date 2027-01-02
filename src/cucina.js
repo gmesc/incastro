@@ -93,6 +93,7 @@ function validOffset(n,max){
   return n
 }
 export function readKitchen(data){
+  if(data?.version===3)data={...data,version:data.sharedPanels===undefined?1:2}
   if(!data||data.format!=='incastro-cucina'||typeof data.name!=='string'||!data.name.trim()||data.name.length>72||
     !Array.isArray(data.modules)||!data.modules.length||data.modules.length>24)throw Error('Composizione non valida. Sono ammessi da 1 a 24 moduli.')
   const modules=data.modules.map(entry=>{

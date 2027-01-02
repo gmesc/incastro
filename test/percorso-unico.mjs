@@ -8,22 +8,22 @@ import {newProject} from './storico.js'
 import {plinthDefaults,supportDefaults} from '../src/rinforzi.js'
 const browser=await chromium.launch({channel:'chrome',headless:true})
 const context=await browser.newContext({viewport:{width:1440,height:900},offline:true,locale:'it-IT'})
-// Un progetto dell'app originale già presente nel browser.
+// La bozza della demo resta nel suo spazio separato.
 const foreign=JSON.stringify({...newProject(),name:'Originale intoccabile'})
 const page=await context.newPage()
 page.setDefaultTimeout(6000)
 const errors=[]
 page.on('pageerror',e=>errors.push(e.stack))
 page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
-const url=pathToFileURL(resolve(process.argv[2]||'Demo - Percorso unico.html')).href
-await page.addInitScript(v=>{if(!sessionStorage.seeded){localStorage['incastro.progetto.v1']=v;sessionStorage.seeded='1'}},foreign)
+const url=pathToFileURL(resolve(process.argv[2]||'Incastro.html')).href
+await page.addInitScript(v=>{if(!sessionStorage.seeded){localStorage['demo-percorso.incastro.progetto.v1']=v;sessionStorage.seeded='1'}},foreign)
 await page.goto(url)
 await page.waitForSelector('html[data-ready=true]',{state:'attached'})
 const $=s=>page.locator(s),root='#percorso '
 // L'errore sta in testa alla sezione che l'ha causato; in testata solo quelli senza sezione.
 const said=()=>page.evaluate(()=>[...document.querySelectorAll('#percorso .puStepAlert[role=alert]:not([hidden]),#percorso header p')].map(e=>e.textContent).join(''))
 const project=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('incastro.progetto.v1')))
-const raw=()=>page.evaluate(()=>({mine:Object.keys(localStorage).filter(k=>k.startsWith('demo-percorso.')).length,other:Object.keys(localStorage).filter(k=>!k.startsWith('demo-percorso.')&&!k.startsWith('seeded')),original:localStorage['incastro.progetto.v1']}))
+const raw=()=>page.evaluate(()=>({demo:localStorage['demo-percorso.incastro.progetto.v1'],main:localStorage['incastro.progetto.v1']}))
 const phase=id=>$(root+'[data-phase='+id+']').click()
 const current=()=>$(root+'[aria-current=step]').getAttribute('data-phase')
 const section=async(p,s)=>{
@@ -423,14 +423,12 @@ await test('zoccolo basso: l’avviso DOMINO è in Da risolvere e rinvia al tela
   await $(root+'[data-step-id=controlli] [data-go=scocca][data-step=plinth]').first().click()
   assert.equal(await current(),'scocca');assert.equal(await $(root+'[data-fold=plinth]').getAttribute('aria-expanded'),'true')
 })
-await test('dati separati dall’originale',async()=>{
-  // La lettura diretta delle proprietà non passa dal prefisso della demo.
+await test('salva nello spazio dell’app e conserva la bozza della demo',async()=>{
   const r=await raw()
-  assert.equal(r.original,foreign)
-  assert.ok(r.mine>0)
-  assert.deepEqual(r.other,['incastro.progetto.v1'])
+  assert.equal(r.demo,foreign)
+  assert.deepEqual(JSON.parse(r.main),await project())
 })
-await test('riapertura: il progetto della demo resta',async()=>{
+await test('riapertura: il progetto corrente resta',async()=>{
   const q=await project()
   await page.reload();await page.waitForSelector('html[data-ready=true]',{state:'attached'})
   assert.equal((await project()).name,q.name)
