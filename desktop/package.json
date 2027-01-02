@@ -2,7 +2,7 @@
   "name": "incastro-desktop",
   "productName": "Incastro",
   "description": "Progettazione di mobili e tavole di falegnameria offline",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "license": "AGPL-3.0-only",
   "private": true,
   "main": "main.cjs",

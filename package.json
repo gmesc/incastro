@@ -1,7 +1,7 @@
 {
   "name": "incastro",
   "private": true,
-  "version": "2.0.0",
+  "version": "2.1.0",
   "type": "module",
   "scripts": {
     "build": "node src/build.mjs",
@@ -23,7 +23,8 @@
     "test:cpp": "node --import ./test/con-motore.mjs --test test/*.test.js",
     "test:native": "npm run build:native && node test/native.mjs",
     "test:sanitize": "node scripts/native.mjs --sanitize && node test/native.mjs .build/incastro-render-san",
-    "test:browser": "npm run test:ui && node test/edizioni.mjs && node test/flussi.mjs && node test/studio.mjs && node test/prestazioni.mjs",
+    "test:percorso": "node test/prossima-versione.mjs && node test/prossima-ux.mjs && node test/percorso-unico.mjs && node test/percorso-composizioni.mjs && node test/demo-selezione.mjs && node test/demo-vani-multipli.mjs && node test/demo-vani.mjs && node test/demo-montaggio.mjs && node test/sostituzione-giunti.mjs && node test/percorso-colore.mjs",
+    "test:browser": "npm run test:percorso && npm run test:ui && node test/edizioni.mjs && node test/flussi.mjs && node test/studio.mjs && node test/prestazioni.mjs",
     "test:mac": "node desktop/macos.mjs --test && node test/macos-store.mjs && node test/macos.mjs",
     "test:electron": "npm run build:native && node test/desktop.mjs && node test/app.mjs",
     "benchmark": "node scripts/benchmark.mjs",

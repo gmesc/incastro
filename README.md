@@ -1,15 +1,8 @@
 # Incastro · Studio di falegnameria
 
-**Versione 2.0.0** · Apri [Incastro.html](Incastro.html) con Chrome per progettare offline.
+**Versione 2.1.0** · Apri [Incastro.html](Incastro.html) con Chrome per progettare offline.
 
-> **Per usare le novità di questa guida** compila i sorgenti. L’HTML incluso su GitHub è la versione precedente. Per ottenere la modifica diretta, le bozze MCP e le aperture a pressione scarica **Code → Download ZIP**, estrai la cartella e aprila nel terminale. Con Node.js 22.13 o successivo e npm esegui
->
-> ```sh
-> npm ci
-> npm run build
-> ```
->
-> Apri il file `Incastro.html` appena generato. Da quel momento puoi lavorare offline.
+**Progetta** apre lo stesso percorso per un mobile singolo o una composizione. Il modello resta visibile mentre scegli i vani, metti a punto i frontali e controlli i giunti. In [Progetto](docs/PERCORSO.md) trovi anche come ripristinare la prova, centrare la schiena e dipingere un solo vano.
 
 Il file completo contiene il motore C++ in WebAssembly, il visualizzatore 3D, i cataloghi, il lettore PDF e l’OCR. Le viste con lavorazioni e materiali realistici richiedono WebGL 2. Quando il browser lo blocca puoi ruotare gli ingombri dei pannelli, cambiare vista, selezionare i pezzi, regolare lo zoom e premere **Riprova WebGL**. Non servono un account o un server.
 
@@ -21,7 +14,7 @@ Puoi anche compilare il [sito statico, l’HTML Lite e l’app Mac](docs/ARCHITE
 
 ![Incastro con la libreria di esempio](Anteprima.png)
 
-## Prova la versione 2.0
+## Prova la versione 2.1
 
 Per provare una modifica dal modello apri la [madia con interni su misura](Esempi/Madia%20con%20interni%20su%20misura.incastro.json). Premi **Cerca** o **⌘ K** / **Ctrl K**, scrivi **R1.1** e premi Invio. Porta la profondità da 300 a 240 mm. Tieni premuto **Prima** per confrontare, poi premi la spunta o **Esc**. La [guida illustrata](docs/MODELLAZIONE-DIRETTA.md) spiega anche come inserire un separatore dietro le ante e come modificare le sponde di un solo cassetto.
 
@@ -31,7 +24,7 @@ In [Ante a pressione](Esempi/Ante%20a%20pressione.incastro.json) seleziona un ba
 
 Per provare gli appoggi apri [Moduli in appoggio](Esempi/Moduli%20in%20appoggio.cucina.incastro.json). Con **Misure di → Cassa** porta lo zoccolo di M01 da 80 a 160 mm. M03 sale di 80 mm, M02 rimane a terra.
 
-1. Premi il logo e in **Scegli mobile → Armadi e scaffali** cerca **Madia con ante e cassetti**. Prova **Apri** e premi **Adatta**. Per seguire i passaggi di configurazione fin dall’inizio premi **Progetta**.
+1. Premi il logo e in **Scegli mobile → Armadi e scaffali** cerca **Madia con ante e cassetti**. Prova **Apri** e premi **Progetta**.
 2. In **Officina → Studio di rendering** ruota il modello, imposta l’apertura e scegli la luce, l’inquadratura e l’ambiente. Per una prima prova usa **640 × 480** e **Bozza**. Premi **Genera render**, quindi **Salva PNG**. Puoi fermare il calcolo e salvare un’anteprima già comparsa. La qualità alta usa 64 campioni per pixel e richiede più tempo e memoria.
 3. In **Verifiche → Collisioni dinamiche** controlla l’apertura e aumenta il campionamento nei punti critici. Su un mobile con ripiani, **Verifiche → Analisi dei ripiani** mostra la curva di flessione e l’effetto di 3 mm di spessore in più. Sono simulazioni indicative. Prima della costruzione verifica carichi, ferramenta e condizioni reali.
 4. In **Scegli mobile → File e cronologia** apri la cronologia del mobile o della cucina per esportare o ripristinare una revisione. Per conservare una copia indipendente del progetto corrente usa **Salva**. Il salvataggio automatico del browser dipende dalla posizione del file, dal profilo e dallo spazio disponibile. Nell’app Mac apri **Incastro → Mostra risorse e progetti** per trovare i file sul disco.
@@ -74,9 +67,9 @@ Le quote descrivono le geometrie finite. Prima di lavorare verifica giochi, uten
 
 Su Mac apri un progetto JSON con **File → Apri progetto…** (⌘O) oppure selezionalo nel Finder e scegli **Apri con → Incastro**. Apri un progetto alla volta. Il salvataggio automatico lavora su una copia locale. Il file di origine rimane intatto.
 
-Alla prima apertura **Scegli mobile** occupa la finestra. Dal logo puoi riaprirla in ogni momento. A sinistra dai un nome al nuovo lavoro e scegli la famiglia. Al centro cerca un modello, un esempio o un design modulare. A destra ruota l’anteprima e prova **Fianchi a terra**, **Casuale** e **Apri** se disponibili. Con **Adatta** entri direttamente nel modello scelto.
+Alla prima apertura **Scegli mobile** occupa la finestra. Dal logo puoi riaprirla in ogni momento. A sinistra dai un nome al nuovo lavoro e scegli la famiglia. Al centro cerca un modello, un esempio o un design modulare. A destra ruota l’anteprima e prova **Fianchi a terra**, **Casuale** e **Apri** se disponibili. Con **Progetta** entri nel modello scelto.
 
-**Progetta** apre **Progetto** a finestra intera. Ogni passo riunisce le quote e la vista utile alla decisione. Con **Indietro** puoi rivedere una scelta. **Ripristina passo** annulla le modifiche del passo corrente. **Esci** abbandona la bozza. In **Riepilogo** controlla l’anteprima 3D, i dati e le segnalazioni. **Salva e apri modello** conferma il progetto e ne salva una copia con il nome scelto. Dal modello premi il nome accanto al logo per modificare i parametri. Lo schema costruttivo resta quello scelto alla partenza.
+Scegli una delle sette fasi per andare direttamente alle regolazioni che ti interessano. Le modifiche confermate aggiornano il progetto aperto. **Annulla** torna indietro di un’operazione, anche se hai agito su più vani. In **Tipologia** puoi usare **Ripristina inizio prova** per recuperare in un colpo solo il punto di partenza della sessione. In **Riepilogo** controlla le segnalazioni e segui i rimandi al pezzo interessato. Usa **Salva** per conservare una copia.
 
 Segui la [guida al progetto](docs/PERCORSO.md). Fra gli esempi trovi la [madia con S1 interna](Esempi/Madia%20con%20S1%20interna.incastro.json), le [quattro schiene DOMINO](Esempi/Quattro%20schiene%20DOMINO.cucina.incastro.json) e la [madia con frontale alto](Esempi/Madia%20con%20frontale%20alto.incastro.json).
 
@@ -528,7 +521,7 @@ Il calcolo parte da un serraggio per contatto strutturale e ne condivide uno per
 
 ### Comporre un mobile da più volumi
 
-In **Scegli mobile** i 22 design modulari sono suddivisi fra **Armadi e scaffali**, **Moduli cucina** e **Tavoli**. Con **Progetta** definisci la composizione e scegli il modulo da regolare. Con **Adatta** apri subito il modello. All’interno di una composizione puoi anche aprire il catalogo dei moduli. **Aggiungi modulo** preleva il singolo elemento indicato. **Aggiungi tutti i moduli** mantiene le impostazioni e i piani della composizione di destinazione.
+In **Scegli mobile** i 22 design modulari sono suddivisi fra **Armadi e scaffali**, **Moduli cucina** e **Tavoli**. Con **Progetta** definisci la composizione e scegli il modulo da regolare. All’interno di una composizione puoi anche aprire il catalogo dei moduli. **Aggiungi modulo** preleva il singolo elemento indicato. **Aggiungi tutti i moduli** mantiene le impostazioni e i piani della composizione di destinazione.
 
 - In **Disponi volumi** assegna fila, quota e distacchi. Le casse sul retro sono ruotate di 180°. **Fondi moduli** unisce due casse compatibili a contatto nella stessa fila. Controlla nell’anteprima i pezzi e le luci. Il fianco condiviso sostituisce due fianchi e la larghezza recuperata si divide tra i vani adiacenti. Puoi ripetere la fusione fino a sei vani. Mantieni separati gli incassi e applica eventuali scorrevoli alla cassa finita.
 - **Fondi la struttura** nella vista **Modello** mantiene separati i parametri dei moduli. Le casse a contatto condividono i montanti MP e, se sovrapposte sulla stessa larghezza, il ripiano RP. Le larghezze dei moduli includono entrambe la sponda comune. Confronta le misure esterne nell’anteprima. Controlla le modifiche a frontali, schiene e giunti prima di premere **Condividi pannelli**. **Annulla** ripristina l’intera composizione.
@@ -788,7 +781,7 @@ Su Mac, con gli strumenti di sviluppo Apple, `npm run build:desktop` produce `di
 
 La build ordinaria incorpora il catalogo di base e gli otto JSON in `Cataloghi/`. Per aggiungere le schede di `Dati locali/Shop.json` alla sola copia privata usa `npm run build:personal`. La cartella dei dati locali è esclusa da Git. Con `npm run build -- --senza-cataloghi` generi un HTML senza catalogo iniziale. Esegui i controlli di pubblicazione sui byte finali prima di qualunque distribuzione.
 
-Per le prove facoltative nel browser servono Google Chrome e Playwright. Dopo `npm ci`, con Chrome installato, esegui `npm run test:browser`. Le prove usano profili temporanei ed esercitano il file locale con la rete disattivata e il sito su un server di prova locale. Puoi inoltre verificare un fascicolo già esportato con `node test/fascicolo.mjs "percorso del fascicolo.html"`.
+Per le prove facoltative nel browser servono Google Chrome e Playwright. Dopo la compilazione, con Chrome installato, esegui `npm run test:percorso` per le prove del percorso unico. `npm run test:browser` comprende anche i test delle altre viste e quelli dell’interfaccia precedente. Le prove usano profili temporanei ed esercitano il file locale con la rete disattivata e il sito su un server di prova locale. Puoi inoltre verificare un fascicolo già esportato con `node test/fascicolo.mjs "percorso del fascicolo.html"`.
 
 Il carattere Atkinson Hyperlegible Next e la [licenza OFL](src/fonti/OFL-Atkinson.txt) sono inclusi nella distribuzione. Le texture sono sintetiche. Puoi rigenerarle con `node src/genera-materiali.mjs` se disponi di `cwebp`.
 

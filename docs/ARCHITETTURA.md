@@ -1,4 +1,4 @@
-# Incastro 2.0.0
+# Incastro 2.1.0
 
 ## Quale versione usare
 
@@ -61,7 +61,9 @@ Nell'HTML il salvataggio automatico dipende dallo spazio e dai permessi del brow
 | Collegamento C++ e WebAssembly | `src/engine/kernel.js`, `native/engine.cpp` e intestazioni in `native/` |
 | Movimento, interferenze e flessione | `src/collisioni.js`, `src/engine/motion.js`, `src/engine/bending.js` |
 | Studio, preparazione della scena e luce | `src/render/`, `native/tracer.hpp`, `native/light.hpp` |
-| Avvio, risorse, documenti e cronologia | `src/runtime/` |
+| Avvio, risorse, documenti e cronologia | `src/runtime/`, `src/formato.js` |
+| Fasi, comandi e rinvii del percorso | `src/percorso-unico.js`, `src/percorso-composizione.js`, `src/retro-ui.js` |
+| Colore del foglio e verniciatura | `src/finiture.js`, `src/secchiello.js`, `src/zone-colore.js` |
 | Importazione 3D e lettura delle schede | `src/import/`, `src/pdfimport.js`, `src/ocrlocale.js` |
 | Composizione delle edizioni e controlli | `src/build.mjs` e `scripts/` |
 | Dischi, protocolli e finestre desktop | `desktop/macos/` e adattatori `desktop/*.cjs` |
@@ -96,6 +98,7 @@ npm run test:cpp
 | --- | --- |
 | `npm run typecheck` | TypeScript rigoroso su archivio, storage, risorse e ciclo di vita delle finestre con JSDoc |
 | `npm test` e `npm run test:cpp` | Casi di dominio e regressioni con il motore di base e con il WASM precaricato |
+| `npm run test:percorso` | Percorso unico, salvataggi e riaperture, selezioni nel modello, giunti, pittura e schermate da 320 a 2560 px |
 | `npm run test:browser` | Layout, tastiera, Laboratorio, Shop, strumenti, edizioni, import, cronologia, simulazioni, PNG e misure di prestazioni dopo la build |
 | `npm run benchmark` | Tempi mediani di geometrie e contorni con e senza riuso, esclusa la GPU |
 | `npm run test:native` e `npm run test:sanitize` | Confronto tra immagine nativa e WASM, pacchetti errati, annullamento, AddressSanitizer e UndefinedBehaviorSanitizer sui sistemi compatibili |
@@ -116,6 +119,12 @@ Gli adattatori per Windows e Linux sono separati dall'app principale. Su macOS �
 - Il sito usa percorsi relativi e impronte SHA-256. La politica CSP limita gli script a quelli preparati dalla build e ai moduli locali temporanei. La versione desktop serve solo file dell'elenco tramite protocollo interno e blocca la navigazione esterna. Il modello 3D importato ha un limite di 32 MiB e 500.000 triangoli per l'anteprima. Il PDF ha limiti su dimensione, pagine, area raster e durata di lettura. Le prove generano in RAM una scheda sintetica con una quota da 35 mm.
 - Prima di ogni invio, pubblicazione, firma esterna o distribuzione segui la procedura locale `~/.codex/publication-guard/README.md`. La verifica locale con `npm run privacy -- html web mac` esamina i byte finali, inclusi gli archivi annidati. `npm run privacy -- source` verifica la copia di lavoro inclusa da Git. La verifica della storia, dei nuovi oggetti Git raggiungibili, dei metadati e degli archivi effettivamente trasferiti resta distinta e obbligatoria.
 - Usa il [registro dei media](media-verificati.sha256) solo dopo ispezione visiva, OCR dove utile, verifica dei metadati e provenienza. Se il verificatore manca, una parte è illeggibile o emergono dati personali, credenziali o PDF, ferma il trasferimento. Dopo ogni modifica ricompila e ripeti le verifiche sui byte effettivi. Questi comandi non caricano o pubblicano file.
+
+## Cambiamenti della versione 2.1.0
+
+Il [percorso unico](PERCORSO.md) sostituisce la finestra Progetto. Il modello aperto mantiene la cronologia locale del mobile o della composizione. La versione sul disco è scelta da `documentForSave`. Quando servono le nuove proprietà, un mobile usa `v: 2` e una composizione `version: 3`. In memoria restano i formati del motore. `documentForOpen` riconosce le regole precedenti per serraggi D8 e scassi del coprizoccolo all’apertura di un file o di una revisione.
+
+Le zone di pittura sono memorizzate per vano e faccia. Il modello ricava i rettangoli in millimetri dalle luci attuali per il disegno, il conteggio della superficie e le note di finitura. Se una fusione cambierebbe i confini, la verifica segnala le zone da rivedere prima di procedere.
 
 ## Cambiamenti della versione 2.0.0
 

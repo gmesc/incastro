@@ -5,15 +5,31 @@ Apri [Incastro](../Incastro.html). Alla prima apertura compare **Scegli mobile**
 1. Nella prima colonna scrivi il nome e seleziona **Volumi**, **Armadi e scaffali**, **Moduli cucina** o **Tavoli**. Cambiare famiglia conserva il nome che hai digitato.
 2. Nella seconda cerca un modello, un design modulare o un esempio all’interno della famiglia.
 3. Nella terza ruota l’anteprima 3D. Sui mobili compatibili usa **Fianchi a terra** per portare i fianchi a pavimento, **Casuale** per provare altre combinazioni di ante e cassetti e **Apri** per vedere l’interno. Il pulsante con la freccia circolare ripristina modello e vista.
-4. **Adatta** apre il modello così come appare nell’anteprima. **Progetta** apre la bozza a finestra intera. Ogni passo affianca i comandi alla vista utile per la decisione, senza finestre aggiuntive.
+4. Premi **Progetta**. Il mobile rimane visibile accanto ai comandi e, sugli schermi più stretti, sopra di essi.
 
-## Una decisione per volta
+## Il percorso in sette fasi
 
-**Avanti** conserva la decisione e presenta il passo successivo. **Indietro** torna al passo precedente. Con **Ripristina passo** recuperi i valori che avevi quando sei entrato nel passo. **Esci** o **Esc** abbandona la bozza. Per una composizione, seleziona il modulo dal menu in alto. I passi cambiano in base al modulo e al tipo di mobile.
+Puoi passare liberamente tra **Tipologia**, **Ingombro**, **Scocca**, **Interni**, **Frontali**, **Giunti e accessori** e **Riepilogo**. In una composizione scegli il modulo da regolare. La dicitura sopra il modello indica su cosa agirà il clic.
 
-In **Riepilogo** controlla i pezzi, le quote, le lavorazioni e gli avvisi. Ruota il mobile oppure seleziona **Fronte** e **Retro**. **Salva e apri modello** conferma la bozza, salva il progetto con il nome scelto e apre il modello. Puoi conservare un progetto ancora da verificare. Se le lavorazioni sono sospese, risolvi i problemi segnalati prima di produrre le tavole di lavorazione.
+Stai modificando il progetto aperto. **Annulla** e **Ripeti** agiscono su una conferma alla volta. In **Tipologia**, **Ripristina inizio prova** riporta il progetto al punto di partenza della sessione e puoi annullare anche questo ripristino. Usa **Salva** per conservare una copia indipendente prima di una prova.
 
-Per rivedere le quote premi il nome del progetto accanto al logo. Lo schema costruttivo si decide all’inizio. Nel modello rimangono modificabili quantità, misure, spessori, giunti, zoccolo, schiene e frontali secondo lo schema e i vincoli della ferramenta scelta.
+- In **Scocca** controlla il materiale e gli spessori. Una nuova cassa parte dal multistrato di betulla da 18 mm. I progetti già salvati mantengono le loro scelte.
+- In **Schiena**, con una schiena interna a DOMINO, confronta le luci anteriori e posteriori nella sezione. **Centra la schiena** le rende uguali. Il rientro resta fisso quando cambi frontali. Se vuoi pareggiare di nuovo le due luci, ripeti il comando. Prima di eliminare vani posteriori controlla l’elenco dei pezzi coinvolti.
+- In **Frontali** scegli più vani sulla mappa. Per applicare la stessa scelta a quattro vani su cinque, usa **Tutti** e deseleziona quello da lasciare com’è. Verifica gli accessori, le esclusioni e le quote prima di confermare.
+- In **Giunti e accessori** confronta i conteggi prima e dopo la sostituzione di un tassello. Scegli il punto da sostituire oppure aggiungi un serraggio accanto. In **Riepilogo** controlla gli avvisi, compresi quelli sulle dime quando cambia la posizione di una base rispetto al piano.
+
+## Colore e finitura
+
+Scegli **Dal foglio già finito** per cambiare il materiale da ordinare. Per annotare la verniciatura successiva al taglio usa il secchiello in **Scocca → Colore e finitura**. In **Interno del vano** scegli l’estensione della pennellata.
+
+- **Facce intere** dipinge ogni faccia fino ai bordi del pezzo. Su un fondo, un cielo o una schiena continui il colore si vede anche nei vani vicini.
+- **Solo il vano** segue i confini dell’apertura. La distinta riporta il numero del vano, il colore e gli intervalli in millimetri misurati da sinistra, dal basso o dal fronte del pezzo. Se cambi le dimensioni, le quote si aggiornano. Per i vani con pannelli condivisi tra moduli usa **Facce intere**.
+
+Con **Togli l’ultima** correggi la bozza. **Applica colore** registra tutte le pennellate insieme. Una sola azione di **Annulla** le rimuove.
+
+## Aprire e salvare
+
+I file con le nuove funzioni usano la versione 2 per il mobile e la 3 per una composizione. I progetti compatibili conservano il formato precedente. Le edizioni precedenti possono rifiutare i nuovi formati. Conserva l’originale e usa una copia per lo scambio. Se apri una vecchia configurazione di serraggio o coprizoccolo, controlla il **Riepilogo** prima di aggiornare le regole.
 
 ## Struttura interna
 
@@ -30,7 +46,7 @@ Per arretrare una costa scegli **Profondità** sul modello o nel disegno di **Qu
 
 ## Schiene miste
 
-Apri **Scegli mobile → Armadi e scaffali**, cerca **Armadio con schiena mista** e premi **Progetta**. Procedi fino a **Schiena**. Puoi ricreare la stessa distribuzione su un armadio con ripiani premendo **Armadio misto**. Il comando sostituisce la distribuzione della bozza. **Ripristina passo** recupera quella iniziale.
+Apri **Scegli mobile → Armadi e scaffali**, cerca **Armadio con schiena mista** e premi **Progetta**. Procedi fino a **Schiena**. Puoi ricreare la stessa distribuzione su un armadio con ripiani premendo **Armadio misto**. Il comando sostituisce la distribuzione della bozza. **Annulla** recupera quella iniziale.
 
 1. Nella vista **Vani** leggi il mobile dal fronte. I vani si contano da sinistra e le file dal basso. Seleziona un gruppo e spunta una casella, una fila o l’intero mobile. Ripremi una casella per lasciare aperto il retro di quel vano. Assegnandola a un altro gruppo la sposti. Se svuoti un gruppo, assegnagli almeno un vano o eliminalo.
 2. Nel **Gruppo 1** scegli **DOMINO**. Per un gruppo nuovo indica lo spessore reale. Il rientro iniziale è 0 mm, a filo. I tasselli sono automatici. **Continua sugli appoggi** unisce, quando possibile, la fila bassa e prevede gli innesti anche sulla costa dei divisori intermedi. **Un pannello per vano** genera una schiena separata per ciascuna apertura. Anche una fila senza divisori può avere il proprio gruppo.
@@ -152,6 +168,6 @@ Per **entrambi** i passanti prevedi **chiodini o viti** per tenere aderente S1. 
 
 Nella madia i vani hanno luce di **510, 480 e 614 mm**. Il primo ospita tre cassetti, il secondo due ripiani a quota 215 e 459 mm, il terzo due ante. La profondità interna è **498 mm** perché ai 550 mm esterni vanno sottratti 19 mm di frontale, 18 mm di schiena e 15 mm di rientro. Le casse dei cassetti sono profonde 450 mm.
 
-In **Schiena** porta il rientro a zero. La profondità interna sale a **513 mm**. Verifica cosa resta vincolato dalla ferramenta e cosa si adatta. Premi **Ripristina passo** per scartare la modifica, oppure **Esci** per abbandonare l’intera bozza.
+In **Schiena** porta il rientro a zero. La profondità interna sale a **513 mm**. Verifica cosa resta vincolato dalla ferramenta e cosa si adatta. Premi **Annulla** per scartare la modifica oppure torna in **Tipologia** e scegli **Ripristina inizio prova**.
 
 Nelle simulazioni di esempio le ante della madia si fermano a **84°** e quelle delle basi a **90°**. Sono limiti scelti per la prova virtuale. Verifica gli angoli e gli eventuali limitatori con le cerniere reali, poi ripeti la prova delle aperture singole e simultanee.
