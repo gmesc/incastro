@@ -53,6 +53,18 @@ export function changeSupport(q,value,locked=false){
     const free=new Set(mitreOptions(q).map(o=>o.key))
     q.mitres=had.filter(k=>free.has(k))
     notes.push(...mitreNotes(had,q.mitres))
+    const suspended=had.filter(k=>!free.has(k)&&/^(Z|B)/.test(k))
+    if(suspended.length)q.mitresBefore=[...new Set([...(q.mitresBefore||[]),...suspended])]
+  }
+  if(value==='plinth'&&q.mitresBefore){
+    const free=new Set(mitreOptions(q).map(o=>o.key))
+    const restored=q.mitresBefore.filter(k=>free.has(k)&&!q.mitres?.includes(k))
+    if(restored.length){
+      q.mitres=[...(q.mitres||[]),...restored]
+      notes.push(restored.length===1?'Ripristinato 1 spigolo a 45°':'Ripristinati '+restored.length+' spigoli a 45°')
+    }
+    if(q.mitresBefore.some(k=>!free.has(k)))notes.push('Gli spigoli a 45° incompatibili con il nuovo telaio restano esclusi.')
+    delete q.mitresBefore
   }
   if(value!=='sides'&&restoreRear(q)&&value==='plinth')notes.push(rearBack(q))
   const s=q.supports

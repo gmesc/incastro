@@ -233,13 +233,13 @@ function conflictsOf(ctx){
 const spotActions=i=>act('showConflict','Mostra nel modello','search','data-spot="'+i+'"')+act('solveConflict','Risolvi','edit','data-spot="'+i+'"')
 // Promemoria del progetto: non fermano il lavoro, ma vanno letti prima di tagliare.
 const reminders={
-  'Rilievo del locale':()=>['ingombro','sizes'],'Profili da controllare':()=>['frontali','hardware'],'Fissaggio schiena':()=>['scocca','smart'],'Dime da verificare':()=>['scocca','builtin'],
+  'Rilievo del locale':()=>['ingombro','sizes'],'Profili da controllare':()=>['frontali','hardware'],'Fissaggio schiena':()=>['scocca','smart'],'Dime da verificare':t=>/^PT\d+-S/.test(t)?['scocca','cutouts']:['scocca','builtin'],
   'Avvisi di progetto':t=>/\bCZ\d|coprizoccolo|fascia/i.test(t)?['scocca','cover']:/zoccolo|travers/i.test(t)?['scocca','plinth']:/cernier|guid[ae]|ant[ae]\b|cassett/i.test(t)?['frontali','hardware']:
     /ripian/i.test(t)?['interni','shelves']:/DOMINO|tassell|giunt|mortas/i.test(t)?['giunti','joints']:[]
 }
 const levelOf=p=>p.level||'fix'
 const levelCount=list=>[['fix','da risolvere'],['check','da verificare']].map(([k,name])=>[list.filter(p=>levelOf(p)===k).length,name]).filter(([n])=>n).map(a=>a.join(' ')).join(' · ')
-function problems(ctx,items=[]){
+export function problems(ctx,items=[],index=0){
   const {units,model,layout,conflicts=[],issues=[],combined}=ctx
   const list=[]
   for(const u of units){
@@ -284,10 +284,27 @@ function problems(ctx,items=[]){
   let checks=[]
   try{checks=designReview(ctx)}catch{}
   const known=new Set(list.map(o=>o.text))
-  for(const c of checks)if(reminders[c.label])for(const t of c.messages)if(!known.has(t)){
-    const u=combined?units.find(u=>u.id&&t.startsWith(u.id+' · ')):null
+  for(const c of checks)if(reminders[c.label])for(const t of c.label==='Dime da verificare'?c.messages.flatMap(t=>t.split(', ')):c.messages)if(!known.has(t)){
+    const u=combined?units.find(u=>u.id&&(t.startsWith(u.id+' · ')||t.startsWith(u.id+'-'))):null
     const [phase,step]=reminders[c.label](t)
     list.push({phase:phase||'verifica',step:step||'controlli',stay:!phase,text:t,link:'',level:'check',...(u?{index:u.index}:{})})
+  }
+  // La sezione deve esistere per il modulo che riceve il rinvio, anche
+  // quando il riepilogo è aperto su un altro modulo della composizione.
+  for(const p of list){
+    if(p.stay)continue
+    const u=units[p.index??index],s={ctx,file:ctx.file,index:u.index,q:u.q,m:u.model,combined}
+    const available=(phase,id)=>phases.find(x=>x.id===phase)?.steps.find(x=>x.id===id)?.when(u.q,u.model,s)
+    if(p.step==='cutouts'){
+      const hit=/\bPT(\d+)-S(\d+)/.exec(p.text)
+      if(hit&&ctx.file.tops?.[+hit[1]-1]?.cuts[+hit[2]-1]){p.top=+hit[1]-1;p.slot=+hit[2]-1}
+    }
+    if(available(p.phase,p.step))continue
+    const alternatives={hardware:[['frontali','sliding'],['scocca','builtin']],shelves:[['interni','bands']],
+      plinth:[['scocca','builtin'],['ingombro','appoggio']],smart:[['scocca','builtin']],handles:[['scocca','builtin']]}
+    const alt=alternatives[p.step]?.find(([phase,id])=>available(phase,id))
+    if(alt)[p.phase,p.step]=alt
+    else p.stay=true
   }
   return list
 }
@@ -302,7 +319,7 @@ function problemList(s){
   return [['fix','Da risolvere'],['check','Da verificare']].map(([level,name])=>{
     const rows=list.filter(p=>levelOf(p)===level)
     return rows.length?'<h4 class="puLevelName">'+name+' · '+rows.length+'</h4><ul class="puProblems" data-level="'+level+'">'+rows.map(p=>'<li><span>'+esc(p.text)+'</span>'+(p.stay?'':'<span class="puActions">'+(p.spot===undefined?
-      '<button type="button" class="decisionCmd" data-go="'+p.phase+'" data-step="'+p.step+'"'+(p.index===undefined?'':' data-unit="'+p.index+'"')+'>'+icon('next',16)+esc('Vai a '+target(p,s))+'</button>'+p.link:
+      '<button type="button" class="decisionCmd" data-go="'+p.phase+'" data-step="'+p.step+'"'+(p.top===undefined?'':' data-cut-top="'+p.top+'" data-cut-slot="'+p.slot+'"')+(p.index===undefined?'':' data-unit="'+p.index+'"')+'>'+icon('next',16)+esc('Vai a '+target(p,s))+'</button>'+p.link:
       spotActions(p.spot))+'</span>')+'</li>').join('')+'</ul>':''
   }).join('')
 }
@@ -395,7 +412,7 @@ export function percorsoUnico(api){
     if(!tops[cut.top])cut=newCutSelection()
     cut.slot=Math.max(0,Math.min(cut.slot,(tops[cut.top]?.cuts.length||1)-1))
     return {file,q,m:src.m,layout:ctx.layout,bay:Math.min(src.bay,q.bays.length-1),space:api.space(),row:Math.min(row,(q.rows?.bands.length||1)-1),groupIndex:Math.max(0,Math.min(groupIndex,smartGroups(q).length-1)),
-      index,ctx,combined,cut,addType,mode:q.family?'outer':src.mode||measureMode(q),articles:api.articles,percorso:true,pending:!!pending,options:[],applied:fix,adjust,problems:problems(ctx,items),assembly:joints.ui,
+      index,ctx,combined,cut,addType,mode:q.family?'outer':src.mode||measureMode(q),articles:api.articles,percorso:true,pending:!!pending,options:[],applied:fix,adjust,problems:problems(ctx,items,index),assembly:joints.ui,
       spots:items.flatMap((o,i)=>!o.q&&o.unit===index?[{text:o.text,spot:i,move:!combined&&o.kind==='mortise'}]:[])}
   }
   const stepsOf=(p,s)=>p.steps.filter(o=>o.when(s.q,s.m,s))
@@ -468,7 +485,10 @@ export function percorsoUnico(api){
       fields.hidden=!on
       if(!on){fields.replaceChildren();if(['hardware','wall'].includes(o.id))fittingKey='';return}
       if(o.id==='hardware'||o.id==='wall')return fitting(o,fields,s)
-      const markup=local(o.html(o.id==='clearance'&&!pending?{...s,options:correctionOptions(s.q,s.m)}:s),s)
+      const sharedKey={material:'mat',sizes:'d',case:'topFit',plinth:'base',appoggio:'base'}[o.id]
+      const targets=s.combined&&sharedKey?sharedTargets(s.file,s.index,sharedKey,s.ctx):[]
+      const impact=targets.length>1?note((o.id==='sizes'?'La profondità vale per ':o.id==='material'?'Materiale, spessore e vena valgono per ':'Pannelli in comune fra ')+targets.map(moduleCode).join(', ')+'.'):''
+      const markup=impact+local(o.html(o.id==='clearance'&&!pending?{...s,options:correctionOptions(s.q,s.m)}:s),s)
       refreshDecision(fields,markup,fields.childElementCount?{}:null,new Map(error?bad:[]))
       for(const input of fields.querySelectorAll('[aria-invalid=true]'))input.setAttribute('aria-describedby',alertBox.id)
       // Un valore rifiutato resta nel campo da correggere. Dopo una modifica
@@ -599,7 +619,7 @@ export function percorsoUnico(api){
       const stuck=source.modules&&rowSupportIssue(file,targets,v)
       if(stuck)throw Error(stuck)
       const rows=[],id=i=>source.modules&&targets.length>1?moduleCode(i):''
-      const others=targets.filter(i=>i!==index&&!sharedTargets(file,index,'base').includes(i))
+      const others=targets.filter(i=>i!==index&&!sharedTargets(file,index,'base',ctx).includes(i))
       if(step==='appoggio'&&others.length)rows.push(['','Appoggio cambiato anche per '+others.map(moduleCode).join(', ')+': il coprizoccolo collega le basi'])
       for(const i of targets){
         const unit=projectUnit(file,i)
@@ -647,7 +667,7 @@ export function percorsoUnico(api){
         if(supportOf(q)===v)return
         if(!source.modules)return support(v,[0],'appoggio')
         // Il coprizoccolo collega le basi come i pannelli in comune: zoccolo e fianchi a terra valgono per tutta la fila.
-        return support(v,[...new Set([...sharedTargets(file,index,'base'),
+        return support(v,[...new Set([...sharedTargets(file,index,'base',ctx),
           ...(file.cover&&file.cover.mode!=='none'&&['plinth','sides'].includes(v)?coverBases(file).filter(i=>supportOf(projectUnit(file,i))!==v):[])])],'appoggio')
       case 'allSupport':return support(v,coverBases(file).filter(i=>supportOf(projectUnit(file,i))!==v),'cover')
       // L'alternativa all'arretramento: nessuna mortasa nei fianchi, la quota di prima torna.
@@ -806,6 +826,7 @@ export function percorsoUnico(api){
       if(d.go){
         const said=b.closest('.puProblems li')?.firstElementChild.textContent||''
         if(d.unit!==undefined&&+d.unit!==unit)pickUnit(+d.unit)
+        if(d.cutTop!==undefined)cut={...cut,top:+d.cutTop,slot:+d.cutSlot}
         return go(d.go,d.step,'field',said)
       }
       if(d.turn){const list=usable(state());return go(list[list.findIndex(p=>p.id===phase)+ +d.turn].id,undefined,true)}

@@ -4,7 +4,7 @@ import {plinthDefaults} from './rinforzi.js'
 import {widthsOf,readProject,round} from './mobile.js'
 import {mats,faceKeys,faceLabel,colourName} from './finiture.js'
 import {hurdle} from './struttura-comune.js'
-import {dropUnitChoices} from './giunti-locali.js'
+import {jointChoices} from './giunti-locali.js'
 
 export function neighbours(file,i){
   const units=modulePositions(file,isWall),a=units[i]
@@ -78,8 +78,15 @@ export function reasons(a,b){
   if(p.base!==q.base)add(uniform,'base',p.base&&q.base?'fix':'manual','zoccolo',p.base,q.base)
   if(shellOf(p).d!==shellOf(q).d)add(uniform,'shellD','fix','profondità della cassa',shellOf(p).d,shellOf(q).d)
   if(p.bays.length+q.bays.length>6)add('Una cassa ammette fino a sei vani.','bays','no','più di sei vani in tutto')
-  for(const z of [p,q]){
-    if(z.mitres?.length||z.supports&&!['none','dividers'].includes(z.supports.mode)||z.fittings?.length||z.order&&Object.values(z.order).some(Boolean))
+  for(const {q:z,index} of [a,b]){
+    const code=moduleCode(index)
+    const detail=z.details?.find(d=>!/^V\d+\.\d+$/.test(d.target)&&!partsByBay.test(d.target))
+    if(detail){
+      const what=code+' · accessorio su '+detail.target+' senza destinazione certa'
+      add(what+'. Rimuovilo prima di unire le casse.','detail','manual',what)
+    }
+    if(z.fastenerOverrides) add(code+' ha scelte per giunto interne al modulo. Verificale prima di unire.','local','manual',code+' · scelte interne al modulo')
+    if(z.mitres?.length||z.mitresBefore?.length||z.supports&&!['none','dividers'].includes(z.supports.mode)||z.fittings?.length||z.order&&Object.values(z.order).some(Boolean))
       add('Verifica prima biselli, supporti personalizzati o articoli associati alle singole casse.','custom','manual','spigoli a 45°, supporti o articoli legati a una sola cassa')
     if(Object.keys(z.finishes||{}).some(id=>!partsByBay.test(id)))
       add('Sono presenti finiture individuali della struttura. Uniformale prima di eliminare un fianco.','finishes','manual','finiture diverse su singoli pannelli della scocca')
@@ -114,10 +121,33 @@ function checkPair(a,b){
   const first=reasons(a,b)[0]
   if(first)mismatch(first.msg)
 }
+// Solo i contatti che conservano gli stessi pannelli esterni o un vano
+// identificabile possono cambiare codice. Un fianco interno diventa un altro pezzo.
+function transferChoices(file,left,right,rear,n){
+  const prefix=i=>'U'+(file.modules[i].joinId??i+1)+'-'
+  const first=prefix(rear?right:left),second=prefix(rear?left:right),dest=prefix(left)
+  const changes=[],memo={}
+  for(const [ref,value] of Object.entries(file.fastenerOverrides||{})){
+    const parts=ref.split('|')
+    if(!parts.some(x=>x.split('+').some(id=>id.startsWith(first)||id.startsWith(second)))){memo[ref]=value;continue}
+    const stop=()=>mismatch('Il giunto '+ref+' non ha una destinazione certa. Rivedi la scelta locale prima di unire.')
+    const start=parts[0].startsWith(first)?first:second
+    if(!parts.every(id=>id.startsWith(start))||ref.includes('+'))stop()
+    const ids=parts.map(id=>id.slice(start.length)),shift=start===first?0:n
+    if(ids.includes(shift?'F1':'F2')||!ids.some(id=>/^(F[12]|D\d+)$/.test(id)||partsByBay.test(id)))stop()
+    const to=ids.map(id=>dest+(/^D\d+$/.test(id)?'D'+(+id.slice(1)+shift):partAfter(id,shift))).join('|')
+    if(Object.hasOwn(memo,to))stop()
+    memo[to]=value
+    changes.push({ref,to})
+  }
+  if(changes.length)file.fastenerOverrides=memo
+  return changes
+}
 export function fuseModules(file,i,j){
   if(i===j||!file.modules[i]||!file.modules[j])mismatch('Seleziona una coppia di moduli.')
   const units=modulePositions(file,isWall),left=Math.min(i,j),right=Math.max(i,j)
   const a=units[left],b=units[right]
+  if(a.q.rearSide||b.q.rearSide)mismatch('I vani sul retro non si possono conservare in una cassa sola.')
   checkPair(a,b)
   // Il retro è ruotato. Il primo vano locale deve restare alla destra
   // dell’osservatore che guarda il fronte della composizione.
@@ -138,6 +168,15 @@ export function fuseModules(file,i,j){
   }
   if(q.finishes)combined.finishes={...p.finishes,...Object.fromEntries(Object.entries(q.finishes).map(([id,v])=>[partAfter(id,n),v]))}
   const rear=a.side==='rear',coats=p.paint||q.paint?fusePaint(p,q,n,(rear?[right,left]:[left,right]).map(moduleCode)):null
+  const transfers=[]
+  if(p.details?.length||q.details?.length){
+    combined.details=[]
+    for(const [z,shift,i] of [[p,0,rear?right:left],[q,n,rear?left:right]])for(const detail of z.details||[]){
+      const target=partAfter(detail.target,shift).replace(/^V(\d+)\./,(_,v)=>'V'+(+v+shift)+'.')
+      combined.details.push({...structuredClone(detail),target})
+      transfers.push(moduleCode(i)+' · accessorio su '+detail.target+' → '+target)
+    }
+  }
   if(coats){
     if(Object.keys(coats.paint).length)combined.paint=coats.paint
     else delete combined.paint
@@ -146,8 +185,7 @@ export function fuseModules(file,i,j){
   if(p.base)combined.supports={mode:'dividers',count:combined.bays.length-1,centers:[]}
   const next=structuredClone(file)
   next.modules[left]={...next.modules[left],type:'custom',q:readProject(combined)}
-  // Il modulo assorbito non esiste più: le sue scelte per giunto non restano orfane.
-  dropUnitChoices(next,next.modules[right].joinId??right+1)
+  const moved=transferChoices(next,left,right,rear,n)
   next.modules.splice(right,1)
   if(next.matching?.ids?.length)next.matching.ids=next.matching.ids.map(id=>{
     const match=/^M(\d+)-(.+)$/.exec(id)
@@ -157,10 +195,19 @@ export function fuseModules(file,i,j){
     return moduleCode(k-(k>right?1:0))+'-'+match[2]
   })
   const clean=readKitchen(next),result=assemble(clean),joined=result.units[left]
+  if(joined.model.detailIssue)mismatch(joined.model.detailIssue)
+  if(moved.length){
+    const choices=new Map(jointChoices(clean,result.model).map(o=>[o.ref,o]))
+    for(const {ref,to} of moved){
+      const item=choices.get(to)
+      if(!item||item.problem||!item.custom)mismatch('Il giunto '+ref+' non si può trasferire su '+to+'. Verifica la scelta locale.')
+      transfers.push('Giunto '+ref+' → '+to)
+    }
+  }
   if(joined.model.recessIssues?.length)mismatch(joined.model.recessIssues[0])
   if(joined.model.hardwareIssues.length)mismatch(joined.model.hardwareIssues[0])
   if(joined.model.issues.length)mismatch(joined.model.issues[0])
-  return {file:clean,index:left,result,unit:joined,notes:coats?paintNotes(coats,joined):[]}
+  return {file:clean,index:left,result,unit:joined,transfers,notes:coats?paintNotes(coats,joined):[]}
 }
 // Ciò che l'unione fa alla vernice, detto a chi conferma: facce tolte, pezzi
 // che non esistono più e colori che ora valgono per tutto il pezzo unito.

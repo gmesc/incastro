@@ -206,14 +206,20 @@ test('Una cassa sola · le scelte per giunto del modulo assorbito non restano or
   k=readKitchen(k)
   assert.deepEqual(k.modules.map(a=>a.joinId),[1,2,3])
   assert.equal(assemble(k).model.connectors.missing.length,0)
-  const {file}=fuseModules(k,0,1)
+  // I giunti sui due fianchi che diventano un divisorio non hanno
+  // una destinazione equivalente. Non si autorizza una perdita silenziosa.
+  assert.throws(()=>fuseModules(k,0,1),/giunto U1-Z1\|U1-F2/)
+  assert.equal(Object.keys(k.fastenerOverrides).length,12)
+  const outer=readKitchen({...k,fastenerOverrides:Object.fromEntries(Object.entries(k.fastenerOverrides)
+    .filter(([ref])=>!ref.endsWith('U1-F2')&&!ref.endsWith('U2-F1')))})
+  const {file}=fuseModules(outer,0,1)
   assert.deepEqual(file.modules.map(a=>a.joinId),[1,3])
   assert.deepEqual(Object.keys(file.fastenerOverrides).filter(key=>/U2-/.test(key)),[])
   assert.equal(Object.keys(file.fastenerOverrides).length,8)
   assert.deepEqual(assemble(file).model.connectors.missing.filter(o=>o.orphan),[])
-  // L'ultima scelta tolta porta via anche il contenitore vuoto.
+  assert.deepEqual(file.fastenerOverrides['U1-Z1|U1-F2'],k.fastenerOverrides['U2-Z1|U2-F2'])
   const only=readKitchen({...k,fastenerOverrides:{'U2-Z1|U2-F1':[{key:'cam34',at:null,wood:[51]}]}})
-  assert.equal(fuseModules(only,0,1).file.fastenerOverrides,undefined)
+  assert.throws(()=>fuseModules(only,0,1),/giunto U2-Z1\|U2-F1/)
 })
 
 test('Unire · il titolo del passo conta i contatti senza le prove a secco della sezione aperta',()=>{

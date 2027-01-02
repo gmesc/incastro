@@ -94,7 +94,14 @@ export function volumeOrder(p){
   return order
 }
 export function validateEdges(p){
-  if(p.mitres===undefined)return {}
+  const memo={}
+  if(p.mitresBefore!==undefined){
+    const keys=p.mitresBefore
+    const possible=new Set(mitreOptions({...p,base:1,floorSides:false,plinth:undefined}).map(o=>o.key).filter(k=>/^(Z|B)/.test(k)))
+    if(p.family||p.builtin||!Array.isArray(keys)||keys.length>6||!keys.every(k=>possible.delete(k)))throw Error('Spigoli dell’appoggio precedente non validi.')
+    if(keys.length)memo.mitresBefore=[...keys]
+  }
+  if(p.mitres===undefined)return memo
   if(!Array.isArray(p.mitres)||p.mitres.length>24)throw Error('Elenco delle coste a 45° non valido.')
   const valid=new Set(mitreOptions(p).map(o=>o.key))
   for(const k of p.mitres)if(!valid.delete(k))throw Error('Spigolo non disponibile o duplicato per il taglio a 45°.')
@@ -104,7 +111,7 @@ export function validateEdges(p){
     if(p.table.inset<t||p.table.top==='solid'&&Math.floor(p.d/p.table.boards)<=t)
       throw Error('Aumenta lo sbalzo e la larghezza delle tavole per liberare la costa inclinata del piano.')
   }
-  return {mitres:[...p.mitres]}
+  return {...memo,mitres:[...p.mitres]}
 }
 
 export const edgeName=(axis,sign)=>[['sinistra','destra'],['basso','alto'],['retro','fronte']][axis][Number(sign>0)]

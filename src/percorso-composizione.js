@@ -2,7 +2,7 @@ import {fmt,round} from './misure.js'
 import {esc} from './shop-dati.js'
 import {icon} from './icons.js'
 import {grid,note,extra,group,number,select,input,cmd,kv,formatCount} from './scelte-ui.js'
-import {moduleCode,moduleTypes,isWall,shellOf,frontOf,configure,followStack,generateModule,assemblyFrontLinks,readKitchen} from './cucina.js'
+import {arrange,moduleCode,moduleTypes,isWall,shellOf,frontOf,configure,followStack,generateModule,assemblyFrontLinks,readKitchen} from './cucina.js'
 import {modulePositions,underTop,defaultCover,checkTopPositions} from './composizione.js'
 import {pickFastening,setClamping} from './regola-serraggio.js'
 import {setPattern} from './montaggio-ui.js'
@@ -38,13 +38,24 @@ export const measureMode=q=>q.family||q.keepHeight||q.builtin?.kind==='dishwashe
 // progetto e ne restituisce la versione modificata. Per una composizione gli
 // appoggi seguono la nuova altezza nella stessa operazione.
 // Con i pannelli in comune queste scelte devono restare uguali: si scrivono
-// insieme su tutte le casse, altrimenti ogni passo intermedio è rifiutato.
+// insieme sulle casse collegate. Una luce vera interrompe il gruppo.
 const commonKeys=/^(shell\.d|d|t|mat|grain|topFit|bottomFit|base|baseOn|floorSides|keepHeight|plinth\..+)$/
 const baseKeys=/^(base|baseOn|floorSides|keepHeight|plinth\..+)$/
-export function sharedTargets(file,index,key){
+export function sharedTargets(file,index,key,ctx){
   const now=file.modules[index].q
   if(!file.sharedPanels||!commonKeys.test(key)||now.family||now.builtin)return [index]
-  return file.modules.flatMap((a,i)=>i===index||!a.q.family&&!a.q.builtin&&(!baseKeys.test(key)||!!a.q.base===!!now.base&&!a.rise)?[i]:[])
+  // Usa le sorgenti dei pannelli disegnati. Funziona anche con più pile,
+  // passanti e con due gruppi distinti nella stessa composizione.
+  const units=ctx?.units??arrange(file).units
+  const group=new Set([index]),panels=new Set()
+  for(let grew=true;grew;){
+    grew=false
+    for(const i of group)for(const id of Object.values(units[i].shared||{}))panels.add(id)
+    for(const u of units)if(!group.has(u.index)&&Object.values(u.shared||{}).some(id=>panels.has(id))){
+      group.add(u.index);grew=true
+    }
+  }
+  return file.modules.flatMap((a,i)=>i===index||group.has(i)&&!a.q.family&&!a.q.builtin&&(!baseKeys.test(key)||!!a.q.base===!!now.base&&!a.rise)?[i]:[])
 }
 // Nel riferimento Cassa la sporgenza dei frontali si aggiunge fuori: la cassa resta ferma.
 export function keepShell(q,before,mode){
@@ -85,8 +96,6 @@ export function changeRow(file,old,index,x=old[index].x){
     try{placeRows(trial,new Map([...others,[index,place]]));file.modules=trial.modules;return file}
     catch(e){failure||=e}
   }
-  // A terra, senza pile da tenere allineate, il modulo si inserisce nella fila.
-  if(!u.wall&&!u.y&&!now.some(v=>v.y&&!v.wall)){file.modules[index].space=0;return file}
   throw failure
 }
 // Con i pannelli in comune quota e posizione di chi sta sopra dipendono da
@@ -201,7 +210,7 @@ export function editFile(file,index,key,value,{ctx,cut,articles,bay=0,space=0,mo
       return file
   }
   const width=key==='w'||key==='shell.w'
-  const targets=width&&file.sharedPanels?pileOf(file,index):sharedTargets(file,index,key)
+  const targets=width&&file.sharedPanels?pileOf(file,index):sharedTargets(file,index,key,ctx)
   if(targets.length>1){
     for(const i of targets){
       const part=file.modules[i],old=copy(part.q)
@@ -210,7 +219,9 @@ export function editFile(file,index,key,value,{ctx,cut,articles,bay=0,space=0,mo
       if(key==='mat'||key==='grain')followFinish(file.modules[i].q,old)
       assemblyFrontLinks(file,old,i)
     }
-    return loosen(restack(file,ctx),ctx)
+    restack(file,ctx)
+    if(key==='t')placeRows(file,new Map(modulePositions(ctx.file,isWall).filter(u=>!targets.includes(u.index)).map(u=>[u.index,u.x])))
+    return loosen(file,ctx)
   }
   const before=copy(q),entry=file.modules[index]
   if(name==='shell')file.modules[index]=configure(entry,{[a]:value},'shell')

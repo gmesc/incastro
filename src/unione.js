@@ -203,7 +203,7 @@ export function fusePlan(file,ctx,i,j,{ref=-1}={}){
   try{plan=fuseModules(start,a,b)}
   catch(e){throw Error((start===file?'':'Anche uniformando a '+moduleCode(ref)+', ')+pairName(pair)+' in una cassa sola non riesce: '+e.message.replace(/^Fusione · /,''))}
   const q=plan.unit.q,lines=['nome «'+q.name+'»','misure '+[q.w,q.h,q.d].map(fmt).join(' × ')+' mm',
-    q.bays.length+' vani, luci '+widthsOf(q).map(fmt).join(' / ')+' mm','un divisorio al posto dei due fianchi a contatto']
+    q.bays.length+' vani, luci '+widthsOf(q).map(fmt).join(' / ')+' mm','un divisorio al posto dei due fianchi a contatto',...plan.transfers]
   const moved=file.modules.map((_,k)=>k).filter(k=>k>b).map(k=>moduleCode(k)+' diventa '+moduleCode(k-1))
   return {...plan,changes:[...unitLines(file,start),{id:moduleCode(a)+' + '+moduleCode(b)+' → '+moduleCode(a),lines},...(moved.length?[{id:'Numerazione',lines:moved}]:[]),...(plan.notes?.length?[{id:'Colore a mano',lines:plan.notes}]:[]),...topLines(file,plan.file)],
     message:moduleCode(a)+' e '+moduleCode(b)+' uniti in una cassa sola. Annulla per ripristinarli.'}

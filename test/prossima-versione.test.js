@@ -67,3 +67,80 @@ test('Dime · si controllano entrambe le direzioni rispetto al piano fisso',()=>
     assert.ok(edit(k,0,key,value).tops[0].cuts.every(c=>!c.checked))
   }
 })
+
+test('Fianco comune · il cambio di materiale e di spessore rispetta la base separata',()=>{
+  const raw=bases(3)
+  raw.modules[2].space=300
+  const k=share(raw),mats=f=>f.modules.map(m=>m.q.mat)
+  assert.deepEqual(mats(edit(k,0,'mat','mdf')),['mdf','mdf','betulla'])
+  assert.deepEqual(mats(edit(k,2,'mat','noce')),['betulla','betulla','noce'])
+  const n=edit(k,1,'t',21)
+  assert.deepEqual(n.modules.map(m=>m.q.t),[21,21,18])
+  assert.equal(assemble(n).units[2].x,assemble(k).units[2].x)
+})
+test('Fila · M01 non prende il posto di M02 spingendola a destra',()=>{
+  const k=bases()
+  k.modules[0].side='rear'
+  k.modules[1].q.w=800
+  assert.throws(()=>edit(k,0,'module.side','front'),/M01.*M02/)
+  k.modules[1].space=700
+  assert.deepEqual(assemble(edit(k,0,'module.side','front')).units.map(u=>u.x),[0,700])
+})
+
+import {patterns} from '../src/modelli-modulari.js'
+import {previewContext} from '../src/strumenti.js'
+import {phases,problems} from '../src/percorso-unico.js'
+import {changeSupport} from '../src/appoggio-terra.js'
+import {initialDetail} from '../src/dettagli.js'
+import {fusePlan} from '../src/unione.js'
+test('Riepilogo · ogni avviso con un rinvio porta a un comando disponibile nel modulo indicato',()=>{
+  for(const {id} of patterns){
+    const ctx=previewContext(makePattern(id))
+    for(const {index} of ctx.units)for(const p of problems(ctx,[],index)){
+      if(p.stay)continue
+      const u=ctx.units[p.index??index],s={ctx,index:u.index,q:u.q,m:u.model,file:ctx.file,combined:true}
+      const step=phases.find(x=>x.id===p.phase)?.steps.find(x=>x.id===p.step)
+      assert.ok(step?.when(u.q,u.model,s),id+' / '+u.id+' / '+p.text+' → '+p.step)
+    }
+  }
+  const cuts=problems(previewContext(makePattern('atlante'))).filter(p=>p.top!=null)
+  assert.deepEqual(cuts.map(p=>[p.step,p.top,p.slot]),[['cutouts',0,0],['cutouts',0,1]])
+})
+test('Appoggio · gli spigoli sospesi tornano anche dopo riapertura con fianchi a terra',()=>{
+  const mitres=['C1:F1','B1:F1','Z1:Z3','Z1:Z4']
+  const q=readProject({...newProject(),mitres})
+  changeSupport(q,'sides')
+  const file=documentForSave(q)
+  assert.equal(file.v,2)
+  const next=readProject(json(file))
+  assert.deepEqual(next.mitres,['C1:F1'])
+  assert.match(changeSupport(next,'plinth').join(' '),/3 spigoli/)
+  assert.deepEqual(readProject(next).mitres,mitres)
+  assert.ok(!next.mitresBefore)
+  assert.throws(()=>readProject({...file,mitresBefore:['S1:S9']}))
+})
+
+test('Fusione · trasferisce il traverso e il giunto incollato della seconda cassa nella nuova',()=>{
+  const k=bases()
+  k.modules.forEach((u,i)=>u.joinId=i+1)
+  k.fastening='domino'
+  k.modules[1].q.details=[{...initialDetail('rail','V1.1'),y:165}]
+  k.fastenerOverrides={'U2-C1|U2-F2':'glued'}
+  const file=readKitchen(k),plan=fusePlan(file,scene(file),0,1)
+  assert.equal(plan.unit.q.details[0].target,'V2.1')
+  assert.deepEqual(plan.file.fastenerOverrides,{'U1-C1|U1-F2':'glued'})
+  assert.match(JSON.stringify(plan.changes),/V2\.1/)
+  assert.equal(file.modules[1].q.details[0].target,'V1.1')
+  assert.ok(!plan.result.model.connectors.missing.some(o=>o.orphan))
+})
+test('Fusione · blocca accessori e scelte senza destinazione sicura',()=>{
+  const k=bases()
+  k.modules.forEach((u,i)=>u.joinId=i+1)
+  k.fastening='domino'
+  k.fastenerOverrides={'U1-C1|U1-F2':'glued'}
+  const file=readKitchen(k)
+  assert.throws(()=>fusePlan(file,scene(file),0,1),/giunto.*F2/i)
+  const other=bases()
+  other.modules[1].q.details=[initialDetail('sideShelves','F2')]
+  assert.throws(()=>fusePlan(other,scene(other),0,1),/M02.*F2/)
+})
