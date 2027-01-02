@@ -5,7 +5,7 @@ import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
 import assert from 'node:assert/strict'
 import {kitchenExample} from '../src/cucina.js'
-import {bancone} from './retro-esempio.js'
+import {bancone,conRetro} from './retro-esempio.js'
 const browser=await chromium.launch({channel:'chrome',headless:true})
 const context=await browser.newContext({viewport:{width:1440,height:900},offline:true,locale:'it-IT'})
 const page=await context.newPage()
@@ -64,6 +64,43 @@ const rearFields=s=>$(root+'[data-step-id='+s+'] input[data-decision]').evaluate
 const warnings=async()=>{await phase('verifica');return $(root+'[data-fold=controlli] small').innerText()}
 await load({...bancone(),name:'Bancone su ruote'})
 const start=await project(),calm=await warnings()
+// Il secchiello nasconde i frontali per colorare l'interno di un vano: passando da Interni non devono restare nascosti.
+const frontsHidden=()=>$('#options [data-act=openDoors]').getAttribute('aria-pressed')
+await test('colore «Interno del vano», poi Interni, poi Frontali: i frontali tornano visibili',async()=>{
+  await phase('frontali');await frames()
+  assert.equal(await frontsHidden(),'false')
+  await section('scocca','colore')
+  await $(root+'[data-paint=scope][data-value=vano]').click();await frames()
+  assert.equal(await frontsHidden(),'true','il secchiello doveva nasconderli')
+  await phase('interni');await frames()
+  assert.equal(await frontsHidden(),'true','in Interni restano nascosti')
+  await phase('frontali');await frames()
+  assert.equal(await frontsHidden(),'false','usciti da Interni dovevano tornare')
+  await phase('ingombro');await frames()
+  assert.equal(await frontsHidden(),'false')
+  // Il secchiello torna a «Faccia» e la sezione si chiude: le prove che seguono partono dal modello intero.
+  await section('scocca','colore')
+  await $(root+'[data-paint=scope][data-value=face]').click();await frames()
+  assert.equal(await frontsHidden(),'false')
+  await $(root+'[data-fold=colore]').click()
+  assert.deepEqual(await project(),start)
+})
+// Una chiave in più nel campo non deve spostare i conti della convalida: il file è rifiutato e l'app non dice di averlo aperto.
+await test('un file con uno spessore di comodo nei vani sul retro è rifiutato, e il progetto sul banco resta quello',async()=>{
+  const dirty={...conRetro(),name:'Retro con campo in più'}
+  Object.assign(dirty.rearSide,{widths:[1010],dividerT:[1]})
+  await page.evaluate(()=>{
+    const toast=document.querySelector('#toast')
+    window.__said=[]
+    new MutationObserver(()=>window.__said.push(toast.textContent)).observe(toast,{childList:true,characterData:true,subtree:true,attributes:true})
+  })
+  await $('input[type=file]').first().setInputFiles({name:'sporco.incastro.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(dirty))})
+  await page.waitForFunction(()=>window.__said.length>0)
+  await frames()
+  assert.equal(await $('#toast').textContent(),'File non valido. Apri un progetto JSON salvato da Incastro.')
+  assert.equal(await $('#projectName').textContent(),'Bancone su ruote')
+  assert.deepEqual(await project(),start)
+})
 await tryOnce('lo spazio dietro la schiena passa da vuoto a vani in un passaggio',async()=>{
   await section('scocca','smart')
   assert.match(await rearRow(),/Spazio dietro la schiena\s+425 mm · vuoto\s+Usa come vani sul retro\s+Lo spazio dietro S1 diventa un vano aperto sul retro\. Poi lo dividi in Interni\./)
@@ -198,6 +235,39 @@ await test('«Guarda il retro» porta il retro davanti: i vani del retro rispond
   assert.deepEqual(await project(),before)
   await $('[data-act=resetView]').first().click();await frames()
 })
+// Dal retro il secchiello «Interno del vano» non deve colorare il vano frontale che sta dall'altra parte della schiena.
+await test('secchiello «Interno del vano» dal retro: nessun vano frontale colorato, e l’avviso dice come si colora lì',async()=>{
+  const before=await project()
+  await section('interni','retroRipiani')
+  await $(root+'[data-step-id=retroRipiani] [data-act=seeRear]').click();await frames()
+  await section('scocca','colore')
+  await $(root+'[data-paint=scope][data-value=vano]').click();await frames()
+  // I punti dove il secchiello risponde, cercati con il puntatore intorno al centro della vista.
+  const spots=await page.evaluate(async()=>{
+    const host=document.querySelector('#host'),canvas=host.querySelector('canvas'),b=canvas.getBoundingClientRect(),list=[]
+    const wait=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
+    scan:for(let dx=-240;dx<=240;dx+=24)for(const dy of [0,-40,40,-90,90]){
+      const x=Math.round(b.left+b.width/2+dx),y=Math.round(b.top+b.height/2+dy)
+      if(document.elementFromPoint(x,y)!==canvas)continue
+      canvas.dispatchEvent(new PointerEvent('pointermove',{clientX:x,clientY:y,bubbles:true,pointerType:'mouse',pointerId:1,isPrimary:true}))
+      await wait()
+      if(canvas.style.cursor.startsWith('url(')&&host.querySelector('.dq-prepaint'))list.push([x,y])
+      if(list.length>=8)break scan
+    }
+    canvas.dispatchEvent(new PointerEvent('pointerleave'))
+    return list
+  })
+  assert.ok(spots.length>=3,'pochi punti del retro rispondono al secchiello: '+spots.length)
+  const said=new Set(),behind='Dietro la schiena «Interno del vano» non colora nulla: qui usa «Faccia» o «Pezzo intero».'
+  for(const at of spots){await tap(at);said.add(await $('#toast').textContent())}
+  assert.ok(said.has(behind),[...said].join(' | '))
+  for(const text of said)assert.ok(text===behind||text==='Tocca una faccia interna del vano, oppure il suo frontale.',text)
+  assert.match(await $(root+'.pcDraft p').innerText(),/^Nessuna pennellata in bozza\./)
+  assert.deepEqual(await project(),before)
+  await $(root+'[data-paint=scope][data-value=face]').click();await frames()
+  await $(root+'[data-fold=colore]').click()
+  await $('[data-act=resetView]').first().click();await frames()
+})
 // Lo spazio basta per i vani ma non per i tasselli con il margine di 50 mm: si dice dove nasce e si risolve in due passaggi.
 await test('spazio corto per i tasselli: l’avviso sta nelle sezioni del retro, porta alle correzioni e quella del margine lo toglie',async()=>{
   const before=await project()
@@ -330,6 +400,42 @@ await test('in composizione: la schiena spostata toglie i vani sul retro in un p
   assert.equal(await $(root+'[data-step-id=smart] .puStepAlert').innerText(),'M01 · Vani sul retro rimossi: 1 divisorio e 1 ripiano. Annulla ripristina. Per usare il retro servono almeno 100 mm dietro la schiena.')
   await undo()
   assert.deepEqual(await file(),before)
+})
+
+// 3. Composizione con un pensile: è sospeso per il suo tipo, anche prima di scegliere il fissaggio a parete.
+const line=kitchenExample()
+line.name='Pensile e retro'
+await load(line)
+await test('in composizione: sul pensile lo spazio dietro la schiena dice perché non diventa un vano; sulla base c’è il comando',async()=>{
+  const wall=line.modules.findIndex(a=>a.type==='wall')
+  const inner=async i=>{
+    await pick(i)
+    await section('scocca','smart')
+    await set('backMode','dominoInner');await set('back',18);await set('backInset',150)
+    return $(root+'[data-step-id=smart] .puRear').innerText()
+  }
+  assert.match(await inner(wall),/Spazio dietro la schiena\s+150 mm · vuoto\s+I vani sul retro richiedono una cassa con due fianchi, cielo e fondo, non sospesa e senza incasso\.$/)
+  assert.equal(await $(root+'[data-do=rear]').count(),0)
+  const k=await file()
+  assert.equal(k.modules[wall].q.hanging,undefined)
+  assert.equal(k.modules[wall].q.rearSide,undefined)
+  assert.match(await inner(0),/150 mm · vuoto\s+Usa come vani sul retro/)
+  assert.equal(await $(root+'[data-do=rear][data-value=on]').count(),1)
+})
+await test('in composizione: dopo «Interno del vano» e un passaggio da Interni i frontali tornano visibili',async()=>{
+  const fronts=async()=>(await $('[data-act=kOpen]').first().innerText()).trim()
+  await phase('frontali');await frames()
+  assert.equal(await fronts(),'Nascondi frontali')
+  await section('scocca','colori')
+  await $(root+'[data-paint=scope][data-value=vano]').click();await frames()
+  assert.equal(await fronts(),'Mostra frontali','il secchiello doveva nasconderli')
+  await phase('interni');await frames()
+  assert.equal(await fronts(),'Mostra frontali','in Interni restano nascosti')
+  await phase('frontali');await frames()
+  assert.equal(await fronts(),'Nascondi frontali','usciti da Interni dovevano tornare')
+  await section('scocca','colori')
+  await $(root+'[data-paint=scope][data-value=face]').click();await frames()
+  await $(root+'[data-fold=colori]').click()
 })
 
 console.log(passed.length+' riuscite');if(failed.length)console.log(failed.length+' fallite\n- '+failed.join('\n- '))
